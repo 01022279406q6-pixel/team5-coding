@@ -1,0 +1,2529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>중세 영지 팩토리오 (Medieval Factorio v0.22)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #1a1815;
+    color: #f0e6d2;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #topbar {
+    background: #2b2620;
+    border-bottom: 2px solid #5a4a35;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+  .title-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .title-area h1 {
+    font-size: 18px;
+    color: #e6b85c;
+    letter-spacing: -0.5px;
+  }
+  .wave-badge {
+    background: #6b2424;
+    border: 1px solid #d9534f;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffcccc;
+  }
+  .skip-btn {
+    background: linear-gradient(135deg, #8c3838, #b84a39);
+    border: 1px solid #ff8a80;
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .skip-btn:hover {
+    background: linear-gradient(135deg, #a64444, #d95843);
+    transform: translateY(-1px);
+  }
+  .skip-btn:active {
+    transform: translateY(0);
+  }
+  .speed-controls { display:flex; align-items:center; gap:5px; margin-left:10px; white-space:nowrap; }
+  .speed-btn { background:#343b2b; border:1px solid #82935c; color:#f0e6d2; padding:6px 9px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold; }
+  .speed-btn.active { background:#8a682b; border-color:#f0d27d; color:#fff4c5; box-shadow:0 0 0 1px #d9b45b inset; }
+  .restart-top-btn { background:#71372d; border:1px solid #d98b6c; color:#fff1df; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold; white-space:nowrap; }
+  .restart-top-btn:hover { background:#914638; }
+  .master-btn { background:linear-gradient(135deg,#80602a,#b88a36); border:1px solid #f0d27d; color:#fff4c5; padding:6px 11px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold; white-space:nowrap; box-shadow:0 0 0 1px #5a421e inset; }
+  .master-btn:hover { background:linear-gradient(135deg,#9a7535,#d2a34b); }
+  .resources {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .save-controls { display:flex; gap:6px; margin-left:12px; }
+  .save-btn {
+    background:#3a4a35; border:1px solid #71845a; color:#f0e6d2;
+    padding:6px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;
+  }
+  .save-btn:hover { background:#506344; }
+  .load-btn { background:#3b414d; border-color:#68788f; }
+  .load-btn:hover { background:#4d5b70; }
+  .res-item {
+    background: #1e1b17;
+    border: 1px solid #4a3d2c;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .res-val {
+    font-weight: bold;
+    color: #ffd166;
+    font-size: 15px;
+  }
+  .res-sub {
+    font-size: 12px;
+    color: #a89f91;
+  }
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    background: #232b1b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  canvas {
+    background: #6ab04c;
+    box-shadow: 0 0 25px rgba(0,0,0,0.8);
+    border: 3px solid #5c4b32;
+    cursor: crosshair;
+    image-rendering: pixelated;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #zoom-hud {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    background: rgba(28, 25, 21, 0.88);
+    border: 1px solid #5a4a35;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #e6b85c;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  #zoom-hud button {
+    background: #3a3228;
+    border: 1px solid #6b5840;
+    color: #f0e6d2;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  #zoom-hud button:hover {
+    background: #524637;
+  }
+  #sidebar {
+    width: 310px;
+    background: #24201b;
+    border-left: 2px solid #5a4a35;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  .panel {
+    background: #1c1915;
+    border: 1px solid #453828;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .panel h2 {
+    font-size: 14px;
+    color: #e6b85c;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #3a3022;
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .build-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn {
+    background: #332c24;
+    border: 1px solid #5c4c38;
+    color: #f0e6d2;
+    padding: 8px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 12px;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .btn:hover { background: #453b30; border-color: #e6b85c; }
+  .btn.active {
+    background: #594628;
+    border: 2px solid #ffd166;
+    box-shadow: 0 0 8px rgba(255, 209, 102, 0.3);
+  }
+  .btn-title {
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-icon-img {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+    border-radius: 2px;
+  }
+  .btn-cost { color: #b8ad9e; font-size: 11px; }
+  
+  .action-btn {
+    width: 100%;
+    padding: 9px;
+    margin-bottom: 6px;
+    background: #2f4232;
+    border: 1px solid #527a57;
+    color: #e8f5e9;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .action-btn:hover { background: #3c5440; }
+  .action-btn:disabled {
+    background: #262421;
+    border-color: #3d3934;
+    color: #6e685f;
+    cursor: not-allowed;
+  }
+  .sell-btn {
+    background: #4a3b1f;
+    border-color: #b88c35;
+    color: #ffe8a3;
+  }
+  .sell-btn:hover { background: #634f29; }
+  .controls-tip {
+    font-size: 12px;
+    color: #bfb5a4;
+    line-height: 1.5;
+  }
+  .controls-tip kbd {
+    background: #3a332a;
+    border: 1px solid #5c5042;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #ffd166;
+    font-family: monospace;
+  }
+  #log-box {
+    font-size: 12px;
+    color: #a89f91;
+    height: 110px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .log-warn { color: #ff8a80; }
+  .log-good { color: #a5d6a7; }
+
+  #war-modal {
+    position:fixed; inset:0; z-index:1000; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.78); padding:20px;
+  }
+  #war-modal.show { display:flex; }
+  .war-dialog { width:min(440px, 94vw); background:#2b2620; border:2px solid #c59a4a; border-radius:12px;
+    box-shadow:0 12px 45px rgba(0,0,0,.7); padding:24px; text-align:center; }
+  .war-dialog h2 { color:#ffd166; font-size:22px; margin-bottom:12px; }
+  .war-dialog p { color:#e8dcc8; line-height:1.7; margin:8px 0; }
+  .war-actions { display:flex; justify-content:center; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .war-actions button, #btn-war { border:1px solid #b18b45; border-radius:7px; padding:9px 16px; font-weight:bold; cursor:pointer; color:#fff; background:#72512a; }
+  .war-actions button:disabled { opacity:.5; cursor:default; }
+  .war-actions .war-cancel { background:#46413b; border-color:#777; }
+  #war-coin { width:84px; height:84px; margin:18px auto; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    color:#593b0d; font-size:19px; font-weight:900; background:radial-gradient(circle at 35% 30%,#fff0a8,#e5b83f 55%,#a86e17);
+    border:5px solid #9a6b1f; box-shadow:0 4px 12px #0008; }
+  #war-coin.flipping { animation:coinFlip 1.35s ease-in-out; }
+  @keyframes coinFlip { 0%{transform:rotateY(0) scale(1)} 25%{transform:rotateY(540deg) scale(1.15)} 55%{transform:rotateY(1080deg) scale(.9)} 100%{transform:rotateY(1800deg) scale(1)} }
+  #btn-war { display:none; background:linear-gradient(135deg,#8b2d25,#bd5637); border-color:#f0a05a; white-space:nowrap; }
+  #start-screen {
+    position:fixed; inset:0; z-index:20000; display:flex; align-items:center; justify-content:center;
+    padding:24px; background:radial-gradient(ellipse at 50% 38%,rgba(91,70,39,.72),rgba(12,13,11,.97) 72%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px);
+  }
+  .start-panel {
+    width:min(680px,94vw); padding:54px 34px 46px; text-align:center; position:relative;
+    background:linear-gradient(150deg,rgba(64,52,34,.97),rgba(28,25,20,.98));
+    border:3px solid #b88a42; outline:1px solid rgba(255,220,145,.28); outline-offset:7px;
+    box-shadow:0 22px 80px #000e; border-radius:8px;
+  }
+  .start-emblem { font-size:66px; line-height:1.2; filter:drop-shadow(0 5px 8px #0009); margin-bottom:12px; }
+  .start-panel h1 { color:#f3d27d; font-size:clamp(32px,6vw,52px); letter-spacing:3px; text-shadow:0 3px 8px #000; }
+  .start-subtitle { color:#d1bd96; font-size:14px; letter-spacing:4px; margin:10px 0 28px; }
+  .start-divider { width:150px; height:2px; margin:0 auto 24px; background:linear-gradient(90deg,transparent,#c49a51,transparent); }
+  .start-description { color:#e8dcc5; font-size:15px; line-height:1.9; margin:0 auto 32px; }
+  .start-button { min-width:220px; padding:15px 34px; border:2px solid #f0d27d; border-radius:5px;
+    color:#fff4d5; font-size:19px; font-weight:900; letter-spacing:2px; cursor:pointer;
+    background:linear-gradient(180deg,#98713a,#68451f); box-shadow:0 5px 0 #382714,0 9px 20px #0008; }
+  .start-button:hover { background:linear-gradient(180deg,#b28a4a,#805729); transform:translateY(-1px); }
+  .start-button:active { transform:translateY(3px); box-shadow:0 2px 0 #382714,0 5px 12px #0008; }
+  .start-footnote { color:#9f927b; font-size:11px; margin-top:25px; }
+
+</style>
+</head>
+<body>
+
+<div id="start-screen">
+  <div class="start-panel">
+    <div class="start-emblem">🏰</div>
+    <h1>왕국건설</h1>
+    <div class="start-subtitle">KINGDOM BUILDER</div>
+    <div class="start-divider"></div>
+    <p class="start-description">황무지에서 시작해 영지를 발전시키고,<br>생산과 물류를 연결해 강력한 왕국을 건설하세요.</p>
+    <button class="start-button" onclick="startNewGame()">게임 시작</button>
+    <div class="start-footnote">당신의 통치가 시작됩니다</div>
+  </div>
+</div>
+
+<div id="topbar">
+  <div class="title-area">
+    <h1>🏰 중세 영지 팩토리오 v0.23</h1>
+    <div class="wave-badge" id="wave-info">다음 습격: 45초 (Wave 1)</div>
+    <button class="skip-btn" onclick="skipWave()" title="남은 습격 대기 시간을 건너뛰고 즉시 전투를 시작합니다">⏩ 즉시 습격 (스킵)</button>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
+  <div class="speed-controls" aria-label="게임 시간 속도">
+    <span style="font-size:12px;color:#d7c6a4;">게임 시간</span>
+    <button id="btn-speed-normal" class="speed-btn active" onclick="setGameSpeed(1)">보통 ×1</button>
+    <button id="btn-speed-fast" class="speed-btn" onclick="setGameSpeed(10)">빠르게 ×10</button>
+    <button class="restart-top-btn" onclick="confirmRestartGame()" title="현재 진행 상황을 초기화하고 처음부터 시작합니다">🔄 다시하기</button>
+  </div>
+  <div class="resources">
+    <div class="res-item">💰 금화: <span class="res-val" id="res-gold">300</span></div>
+    <div class="res-item">🌾 밀: <span class="res-val" id="res-wheat">20</span></div>
+    <div class="res-item">🍞 빵: <span class="res-val" id="res-bread">10</span></div>
+    <div class="res-item">⛏️ 철광석: <span class="res-val" id="res-ore">20</span></div>
+    <div class="res-item">⚔️ 무구: <span class="res-val" id="res-gear">10</span></div>
+    <div class="res-item">👥 인구: <span class="res-val" id="res-pop">15</span><span class="res-sub" id="res-pop-cap"> / 30 (최대 300)</span></div>
+    <div class="res-item">🛡️ 병사: <span class="res-val" id="res-army">5</span></div>
+    <div class="res-item">🧱 성벽 HP: <span class="res-val" id="res-wall-hp">1000 / 1000</span> <button id="btn-repair-wall" class="save-btn" onpointerdown="startWallRepairHold(event)" onpointerleave="stopWallRepairHold()" style="margin-left:6px;padding:4px 8px;">🔧 수리</button></div>
+  </div>
+  <div class="save-controls">
+    <button class="master-btn" id="btn-master" onclick="activateMasterButton()" title="금화, 밀, 빵, 철광석, 무구를 각각 100,000개 추가합니다">👑 마스터</button>
+    <button id="btn-war" onclick="openWarModal()">⚔️ 영지전</button>
+    <button class="save-btn" onclick="saveGame()" title="현재 영지를 파일로 저장">💾 저장</button>
+    <button class="save-btn load-btn" onclick="loadGame()" title="저장 파일을 선택해 불러오기">📂 불러오기</button>
+    <input id="save-file-input" type="file" accept=".json,application/json" style="display:none" onchange="handleSaveFile(event)">
+  </div>
+  </div>
+</div>
+
+<div id="kingdom-ending" style="display:none; position:fixed; inset:0; z-index:10001; background:rgba(8,12,18,.94); align-items:center; justify-content:center;">
+  <div style="width:min(560px,92vw); padding:38px 30px; text-align:center; background:linear-gradient(145deg,#40331f,#211d19); border:3px solid #d9b45b; border-radius:16px; box-shadow:0 14px 55px #000d;">
+    <div style="font-size:54px; margin-bottom:8px;">👑</div>
+    <h1 style="color:#f5d77e; margin:0 0 18px; font-size:32px;">왕국 건설</h1>
+    <p style="color:#fff1cf; line-height:1.9; font-size:17px;">아홉 영지를 모두 통일했습니다.<br>흩어져 있던 영지들이 하나의 깃발 아래 모였고,<br>마침내 새로운 왕국이 탄생했습니다.</p>
+    <h2 style="color:#e8c56d; margin:22px 0 8px;">🏰 당신의 왕국이 세워졌습니다 🏰</h2>
+    <button onclick="restartGame()" style="margin-top:18px; padding:12px 28px; border:1px solid #f0d27d; border-radius:8px; background:#8a682b; color:white; font-weight:bold; font-size:16px; cursor:pointer;">새 왕국 시작</button>
+  </div>
+</div>
+
+<div id="game-over" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.88); align-items:center; justify-content:center;">
+  <div style="width:min(440px,92vw); padding:32px; text-align:center; background:#2b2620; border:2px solid #b94a3b; border-radius:14px; box-shadow:0 12px 45px #000b;">
+    <h1 style="color:#ff6b5e; margin:0 0 14px;">💀 게임 오버</h1>
+    <p style="color:#eee0cc; line-height:1.7;">성벽이 무너지고 모든 병사가 전사했습니다.<br>영지를 다시 시작하시겠습니까?</p>
+    <button onclick="restartGame()" style="margin-top:18px; padding:12px 28px; border:1px solid #e6b65c; border-radius:8px; background:#8a5a25; color:white; font-weight:bold; font-size:16px; cursor:pointer;">🔄 재시작</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="zoom-hud">
+      <span>🔍 배율: <b id="zoom-label">100%</b></span>
+      <button onclick="adjustZoom(-0.2)" title="축소">-</button>
+      <button onclick="resetCamera()" title="화면 초기화">초기화</button>
+      <button onclick="adjustZoom(0.2)" title="확대">+</button>
+      <span style="color:#aaa; font-size:11px;">(휠: 확대/축소 · 휠드래그: 이동)</span>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="panel">
+      <h2>🛠️ 시설 건설 <span style="font-size:11px; color:#aaa;">[R] 회전</span></h2>
+      <div class="build-grid" id="build-buttons"></div>
+      <div id="building-actions" style="margin-top:10px; padding:10px; background:#252a30; border:1px solid #555; border-radius:6px; display:none;"></div>
+    </div>
+
+    <div class="panel">
+      <h2>💰 시장 교역 & 자동 판매</h2>
+      <button class="action-btn sell-btn" id="btn-sell-wheat" onpointerdown="startMarketHold('sell', 'wheat', 5, 30, event)" onpointerleave="stopMarketHold()">
+        <span>🌾 밀 5개 즉시 판매</span>
+        <span>+💰 30</span>
+      </button>
+      <button class="action-btn sell-btn" id="btn-sell-ore" onpointerdown="startMarketHold('sell', 'ore', 5, 50, event)" onpointerleave="stopMarketHold()">
+        <span>⛏️ 철광석 5개 즉시 판매</span>
+        <span>+💰 50</span>
+      </button>
+      <button class="action-btn sell-btn" id="btn-sell-bread" onpointerdown="startMarketHold('sell', 'bread', 5, 60, event)" onpointerleave="stopMarketHold()">
+        <span>🍞 빵 5개 즉시 판매</span>
+        <span>+💰 60</span>
+      </button>
+      <button class="action-btn sell-btn" id="btn-sell-gear" onpointerdown="startMarketHold('sell', 'gear', 5, 125, event)" onpointerleave="stopMarketHold()">
+        <span>⚔️ 무구 5개 즉시 판매</span>
+        <span>+💰 125</span>
+      </button>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #555;">
+        <h3 style="margin:0 0 8px;color:#e7c875;font-size:15px;">📦 자원 구매 (판매가의 1.2배)</h3>
+        <button class="action-btn" id="btn-buy-wheat" onpointerdown="startMarketHold('buy', 'wheat', 5, 36, event)" onpointerleave="stopMarketHold()">
+          <span>🌾 밀 5개 구매</span><span>−💰 36</span>
+        </button>
+        <button class="action-btn" id="btn-buy-ore" onpointerdown="startMarketHold('buy', 'ore', 5, 60, event)" onpointerleave="stopMarketHold()">
+          <span>⛏️ 철광석 5개 구매</span><span>−💰 60</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>👑 영지 관리 & 징집 (인구 한도 300)</h2>
+      <div class="controls-tip" style="margin-bottom:8px;">🏠 주택은 오른쪽 <b>시설 건설</b>에서 선택한 뒤, 지도에서 원하는 빈 땅을 클릭해 건설하세요. (건설 비용 💰40)<br>버튼을 누르고 있으면 자원이 허용되는 동안 자동으로 모집·징집됩니다.</div>
+      <button class="action-btn" id="btn-peasant" onpointerdown="startAutoRecruit('peasant', event)" onpointerleave="stopAutoRecruit()" onkeydown="autoRecruitKey('peasant', event)">
+        <span>👨‍🌾 영지민 모집 (+1 인구)</span>
+        <span>🍞 2 / 💰 10</span>
+      </button>
+      <button class="action-btn" id="btn-soldier" onpointerdown="startAutoRecruit('soldier', event)" onpointerleave="stopAutoRecruit()" onkeydown="autoRecruitKey('soldier', event)">
+        <span>⚔️ 군인 징집 (+1 병사)</span>
+        <span>🍞 3 / ⚔️ 2</span>
+      </button>
+    </div>
+
+    <div class="panel">
+      <h2>📖 조작 및 전투 가이드</h2>
+      <div class="controls-tip">
+        • <kbd>마우스 휠</kbd> 커서 위치 기준 화면 <b>확대/축소</b><br>
+        • <kbd>휠 클릭 드래그</kbd> 또는 <kbd>WASD/방향키</kbd> 지도 이동<br>
+        • <kbd>좌클릭</kbd> 시설 설치 / <kbd>우클릭</kbd> 건물 선택 / <kbd>R</kbd> 회전<br>
+        • <kbd>Space</kbd> 또는 <b>[⏩ 즉시 습격]</b> 버튼으로 웨이브 스킵<br>
+        • <b>성벽 방어</b>: 성벽이 있으면 적 전투력만큼 성벽 HP 감소, 병사 피해 없음<br>• <b>성벽 파괴 후</b>: 병사가 전투 피해를 받으며, 성벽 HP와 병사가 모두 0이면 게임 오버
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>📜 영지 기록</h2>
+      <div id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="war-modal" role="dialog" aria-modal="true" aria-labelledby="war-title">
+  <div class="war-dialog">
+    <h2 id="war-title">⚔️ 영지전 제안</h2>
+    <p id="war-message">인구 200명과 골드 10,000을 확보했습니다.<br>영지전을 통해 신규 영지를 얻을 수 있습니다.<br>영지전을 시작하시겠습니까?</p>
+    <div id="war-coin" style="display:none;">앞면</div>
+    <p id="war-result" aria-live="polite"></p>
+    <div class="war-actions" id="war-actions">
+      <button onclick="startEstateWar()">영지전 시작</button>
+      <button class="war-cancel" onclick="dismissWarOffer()">나중에</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvasWrap = document.getElementById('canvas-wrap');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const TILE_SIZE = 40;
+const FIELD_COLS = 21;
+const FIELD_ROWS = 21;
+const FIELD_GAP = 1;
+const SECOND_FIELD_START = FIELD_COLS + FIELD_GAP;
+const MAX_ESTATES = 9;
+const ESTATE_STRIDE_X = FIELD_COLS + FIELD_GAP;
+const ESTATE_STRIDE_Y = FIELD_ROWS + FIELD_GAP;
+const ESTATE_POSITIONS = [
+  [1, 1], // 시작 영지: 중앙
+  [0, 1], // 좌
+  [2, 1], // 우
+  [1, 0], // 상
+  [1, 2], // 하
+  [0, 0], // 좌상
+  [2, 0], // 우상
+  [0, 2], // 좌하
+  [2, 2]  // 우하
+];
+const ROWS = FIELD_ROWS * 3 + FIELD_GAP * 2;
+const COLS = FIELD_COLS * 3 + FIELD_GAP * 2;
+const WORLD_W = COLS * TILE_SIZE;
+const WORLD_H = ROWS * TILE_SIZE;
+function getEstateOrigin(index) {
+  const [gx, gy] = ESTATE_POSITIONS[index] || ESTATE_POSITIONS[0];
+  return { c: gx * ESTATE_STRIDE_X, r: gy * ESTATE_STRIDE_Y };
+}
+const MAX_POP_CAP = 300;
+const BASE_HOUSE_BUILD_LIMIT = 30;
+function getHouseBuildLimit() { return BASE_HOUSE_BUILD_LIMIT + Math.max(0, Number(state.houseBuildLimitBonus) || 0); }
+function getMaxPopCap() { return getHouseBuildLimit() * 10; }
+function countHouses() {
+  let count = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (grid[r][c] && grid[r][c].type === 'house') count++;
+  }
+  return count;
+}
+function isUnlockedTile(c, r) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+  return ESTATE_POSITIONS.slice(0, state.estates).some(([gx, gy]) => {
+    const left = gx * ESTATE_STRIDE_X, top = gy * ESTATE_STRIDE_Y;
+    return c >= left && c < left + FIELD_COLS && r >= top && r < top + FIELD_ROWS;
+  });
+}
+
+// 카메라 (확대/축소 및 이동) 상태
+const camera = {
+  x: 0,
+  y: 0,
+  zoom: 1.5,
+  minZoom: 0.75,
+  maxZoom: 4.5,
+  isPanning: false,
+  panPending: false,
+  panButton: null,
+  panStartX: 0,
+  panStartY: 0,
+  camStartX: 0,
+  camStartY: 0
+};
+
+function resizeCanvas() {
+  const rect = canvasWrap.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  ctx.imageSmoothingEnabled = false;
+}
+
+function resetCamera() {
+  // 새 기준 화면 배율: 실제 150%를 UI의 100%로 표시
+  camera.zoom = 1.5;
+  camera.x = (canvas.width - WORLD_W * camera.zoom) / 2;
+  camera.y = (canvas.height - WORLD_H * camera.zoom) / 2;
+  updateZoomUI();
+}
+
+function adjustZoom(delta) {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  zoomAtPoint(cx, cy, camera.zoom + delta);
+}
+
+function zoomAtPoint(screenX, screenY, nextZoom) {
+  const clamped = Math.max(camera.minZoom, Math.min(camera.maxZoom, nextZoom));
+  // 마우스 커서 위치의 월드 좌표 유지
+  const worldX = (screenX - camera.x) / camera.zoom;
+  const worldY = (screenY - camera.y) / camera.zoom;
+  camera.zoom = clamped;
+  camera.x = screenX - worldX * camera.zoom;
+  camera.y = screenY - worldY * camera.zoom;
+  updateZoomUI();
+}
+
+function updateZoomUI() {
+  document.getElementById('zoom-label').textContent = `${Math.round(camera.zoom / 1.5 * 100)}%`;
+}
+
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - camera.x) / camera.zoom,
+    y: (sy - camera.y) / camera.zoom
+  };
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+const FARM_SPRITE_SRC = "data:image/png;base64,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";
+const BAKERY_SPRITE_SRC = "data:image/png;base64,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";
+const MINE_SPRITE_SRC = "data:image/png;base64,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";
+const SMITHY_SPRITE_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAty0lEQVR42tW8d3gc1dUHfM65d2ZnV6tiuclF7rbcce/GptjCBkzvhPICyZuQAoQaEkKH9LyUJC+EQCAEDAQw3cY2YBuwjbtc5d5tyerS7s7Mved8f8xKlmWnvM/3z/fto0fPzM6dmXvuPfV3zlm88U/Xwf+7DzMT0X8y0oIAYPYuQQAmzJ6qEwZGX0p0bEFIoHngf/JBEUHElie0nBrhfzpR/s9foOg/GWxBCBhABAVAAMOjq49o4wgACVmQaIwFscDNcwULrOD/RC0ACGLLep1wqrF5Z0Sk9fIiAAkwZslGEkAWsAL2ZDJQLIoF5ONjkBGO3x59SJT4aJdhsAzimZz0F7bLmKLKNdVKCMBGj1IoBKyauQCQSU6Y3vHnIbd+S5t3RVfh+FVm5GjAv2JFkuNM2/JKEYmOBWzrZWqzavakPSE04XK1f/cBHZKnYu1HJ7txcWEmP+SgZa7ZJ7d6V3b+J21xyzT+001vHqyz54QCQAIYCRcACEU0y3G5AwYCZAIARBBgZALASABZkEBEODuc4cQFFVCANh7PsVa2vLvTZaeho3HO5Mp1VUUjOp0og9xCCpKAICBH8zlOYnSKx3elhQUEwAoq4Vb8QIgsYgFU2x2Wk/YcERAxWmOCrNBHC0an4gcCQJHo7/hsRLwgHmLIbDgZ5rUrSHbITZ7tVH5V3W9ir+huyq7RSZsDNvsfOXssEp22fHNc9YgAgEIBwuixKDaaNh3fYWQSaqXjiCFEIAGLzetrMXsDAwkCIoqIEgYACxYRMeIZoUh4WuYanTR8nmmsPGYMx3MS3SZ2aUo3hkfTgQQdJ7VvTKcjYVOIJ3OpMCKIQJbVGRSBBQQUFa0EgQhYAAbRx/W7CAATkGQZkLOKWppZ+kQdx9u3Z7Tnu0BfPv6WZZh5+xWpJBgJAZBQG2MAQ6WRhK1F1DFSuPgXbyZSEgJM/tlFCC5CoBSGbMVYR1MR5Dah375DXnWhXXdoN5KkwXMPhghkOXAcx4rmIKWVEYgrtIFhTYw654uH5zoMmRhMu+tiBBcoQPYZHCSyNk1ExFqILNm8+vjC3/1dKxx/70UBMAr06alab+SJMgwWABCUiGzdWZvXrmHGtB5J6XbexlExl+5+au5DS28MDRMoQRZklEiEFZNVgIhyU90NtQc25xf3ODKzQCAEcUnAgADKp/+z91itYbFT72jXENS6jscCBAolJsgAHqISCBAKUEgQUEgoFAal7K21lxw8uL+g77hj52SsBCAskES0gJY5SYgiIYGjtDxw+ou/u3w0C+rzShrsgc2b6srKK4b1L4ITxV6foBUjbiFXY0wAJNCrDioHOW3hgUkv2lZSTYTMYgUIQCkSkdIJY/NC9neXv/2bMoUMACLAAKDirOz0qTNjKvajKX/K1cA2y6MIoDVZywyAkn1ydGN0oARmjzotrpx0xdp5v1qJ1rRwvSCgACIIAjAggPK85bvZMk30M6DwaMUBsF1RUICllbLTJ9tsBc6ZZ/XjsBEAiIiBczXOGT1CyEr0eCAQBLSRpkIkRMwIGrRIztWTRxljBAyCdgo61SeLFi/+XATXblj/0/sf2f/ZOxaEbESfZUFG0CDISiKFDIAElgURlNJhaK1Ysnj5+KHMTIxC0uw5gQAiWAQNKG+vXqeRFKECANATJo96771DcpJa0CdSqwCAJZSwBkAjysHqhiXbNyulRv72tBA0CjGI0sLMwgqAQSySJqLV927GVCAQDvv1eBZhMSDUUfX/6NebE15869atrusKhyN+M8YPDCmDqAAYRQsjoBEE1Mg2MthAChgsEZXducGGJhQY+5vR1lpBELEEjogFIKVdYzMKXI3hq5PXvb5q9eS+A0crBGBPh0o5WRue5ZxmgiOVi4gCgGIBlXULVNgUafZoXX404yUIIxesWRVG/h8DahSWb42dIgjI8uMzn2cEAuEQ3njklr79e/Xq1X192cbRo0cuX7lu8ZPzRDngGCABk/VMQQSstDamRMSWtYYrh4wgQAJz+9Q/g0skICJC2NqlaLHcRkCyXgSE4LE0tPY6EBlB6TYeUvTC1St3jBvZ/bixtf6Vg4a52kGwLARCIoIkCEogRFSWwUeMATDoa4eNNeLb0Pzk29OONdSsWVvmOM6hQ4dibo4XU0+dP3JFKp/q6gC4hb+4xZYKISICsyChBIGRaPGELxo81PO0FhU5IUgiItEBCDGGb31ThszMDMyCsuLrdQjdstS18uR01pQjCoCIRQCy/qihXUHM6lWVzAwAQvr0X11MOq0wZsVng0ppICMWrGT1zZL7l4sIEp3x5Ey2tv1n5W6Y8vfsy83pv2nTpr59+23ZsnX7zvVXXDt9Wj7d8uXaP7x3t2gElhavRlp0FgIKkFYEuPSODxlEa136zEUc0aOImQVAKUUIAioSqzfPLFMhIMoXXx4eO1VNHD/s7X8cAsiDZl8wok5n+VkiTkEAANd9/+OyC88bURFWuu1yMwTn33nhh0vXCISR0sJILwgBsjAyMyJ+svULaASIg1lefEtTPI8bUOcElrdt2+zFEjt27EAEB5xUplKw6C/XXLh2pV9j6hAjIYkcfSHByA9XAoKOUPjaljL02TpMS0pIUCw3C5oQKbHMIHVelTHmzNsu+/jXcyUnUZdJAbZbvqpcVAEiCtgo+hREBNYgBGAZAIkkih2ZLrj4DDHVZ0xLvvdWoNs7U+ckEBPR6jOECM4JPj0DAJxVeh2IBH7ThK87usEWQwSgCjp37t5dW8uFhf39INizZ+uew2Gf7sJ123+YF3cQrbUfLVh2bulkACCtAIAABUEsAKW8eMc77jpLIyGilSOIyOASBQoERDZtOTppQkkG7IAfv//Lxd9CpI//ACnlX1qaK4Azz5n20p832chsNTt/DKAZoXW8KYhieenSpdMmDrIoSinjhy2XO9WP+vTNb067iQ1l4joehhrAosIsd2Bs7KdHteMZGwJqpRSC65Ls2FeeSAzbuXdfaEJ0YtozO/e2W/r0MssZUAAWVm37nAWVA6LEGnGQQsMArJUCqxDRcqi1Do1RGh3yCMBSgIifrD6U4+VAJ2gJ9xUSgyDQF4uWKNUp4pdW3hadwrUkhUp3AiAAi4iALUEIVOdvHndpf4b9d53z6usvvXGg8wfSEtNZLr/jix4luUV98q048VhHZna0FuQ37yut27l+2vw1jlY5YEJ2tKlsksydlwyJdERkjR30IiYymHGQQmEGKd9WTVoNLukRhnWCQIDIyEhaxay1SG6NH/S6eFKLZcZIo4AFiYeR+4jYyu8ATcAtzr5CtCIGw7qqYwDts8zKx8OygNO6w6F4pmthvfP8X18Ze3nPon71JrDAieJ5h/YFGWNijjAlO2zbvHNilyHbyiu+3V8nMkEjyrW9iqokJ5QMhdCzW/JALW+vdMcM7yViFQIQIhlEzRaElEMohADctaclIiEW6UwCgVHRhBQaRhRWOX643RFrorAuEjQlDLV1ldopBgDF1KKYSUCDEIKNUBAb2SurCjsVRncimOz+ijDRPXP+9ufrr7jn98/f/NJPAj/ttQsyGQI/nLCCjhw9lBExoFnHqOnAgAGdCIQzFQVOO5SYQvDRvXBk3uptDZ2KTa64NvCbGsyxQzvAGiJiZOTjwJa1oaOpBf1CVIBG2AHxARWKRu0bdkgAYg5RkcHIRwMRAVHAkJ9XWN+kAJBRAFSzXgTNyK2REwBAwYAVAAlL2lqwWRnv/L7/g5mzXk4du+CFWR367SciEQEO+n1cT86x4h5JXn+sV498jeSjeBRahLjnGFBglbXW1bamDkb3KQCK7d5T0ciZhE4t3JicNTJuAx9ZbdtdGc3DMnfv0mHHtqPDBhZr5Zbv3itMzFwyoJOmmIVQhNA6jlLWWsPi+yEpJ6JCGQ8RAdk3gUhIclxjZVkaT4pCyYGKwwdE2hVgz4v775szeKaCuIHUG1Q5/ccDeviKKQ0SRHdp1D2LO1UfPBTHQFNIKtaU9hNu3qat+yZ272kNdCjUL7++AylMq/wuHTiTAqBY964F2482ZnThkG71f/jHxge/P1Ekp2uvwkgOX3u37Ozh3XuXtHdIEWCnHgMccFmJmFApx4Q+6oRY33VdAGq0mawjZbxnLzjThgBhQZpqJk0Y+ta8I0gMbXzpk2NuE4Tt8gsBwBhJgKlLN7LtiQqnz+6AQT0goRwHmRCUl+wovOethQdJyNG0bFXF+CE+oCaivn2K0kHuwL6ZTNC0o7Lxq3UVwwf2WbC0rGfCJ/L2796ztqrp7EkTD+xNIRhmG63+xOFd95RXkBIiAgZBMMwRwKCUUkgAaWsZAERRwKxGdM7OPN3kaZURAaEPP1kqtgdAsq1KPgUAoJxzSoehkBJcuaumbEdd5A+AuNIC5DQvk0VkdSTuuJeeMSgU/nRp+VnT+jiklMLQ6KKirn96/+s/Lj1yz9zVX+6vmzJ6eMnIiaVTep82drQNTZfOeReU9sw01Pzug0p0XHTiomKgvfJdFXt2VWplQRyLmm1m9/ZDjhZFApjwrQlFVDxOngcYUxQXcAQssny9tWLN7gbUgMCzZ0wCsbbtdvIpzJKy/uefrZo6pRcy+tYj180CeiicVQ3Q7AyCiO/XasuBF8tpl9dnZIlGa0LBvr3yXU3/WHYgyBQVe43FfQcDwM0vffG/V6v1G1aNHTYwBDffRUU5qUxTkatq0mpA/w7Iokl179UdhIwAomiwgtCl71ASH4AQFCMLaDbiuEoYKYYPLTs0e1qcQTteflOoFIMgbNyy2UL+ydRpFEE8Ua4x5nkeADFYEYuCkYN216xXoUkAI6UNEOFiGtY9cnW6iRNeJtW0v137/qmMAdIdO5f8/KmFKt6zgNKa3FoWsfbigcPf2NFw85QJXQeXLN7wyf4607nYFCRUKmwq3x8WqPLILyAiEvKtScSUH4YAIKIss1bSo/dgseH+fduIyFokIovEsaSYXC0KWQxGPrI0pZFO5WXoSPG3igSBxdalkiKCqI7V+Ut2bhnGYxEx1kF8AZX2bG4GGFQdWK2AraV0fm6utalUJoMiSil2Ov5jXapDuz4T2teEWBC3zBiu2NkwuV+HGj+87a+rHrygPmw4oK0SSTZBYeBXxQm3HS2Qxj0oNGBABwsshClfysuPAakB/dpHUMSenVsBmEGUIDNbZoPCjmeZBeGtNevH9+4HjhIG33ebEcR/AQCIIKIByIRHQApQANRxpPX+5y77+UVvgxFIAbpw080/eu7V/+kdYDzWzccNGeoUiycEnYSDP33h8/yOfc8b2DWRyGtMc20oGlJjhnbMQHCwMjy/pN8HhxOXzhrfvWe/TN0e4HqVbJdU1TVhx2276gBg9e5KpRxrwwhaEYR1e6oMWwCwRrRDBEoTIygj4MXjzrkdhdBYJkLl6CggsbYWIPFvCM5KJjszzxqF0vTxoqOIQgjLlzZNOIMemP3mvWOGkSvzjnrnt6tr2vjpgtuvWHNJTurzau3kiQT5CTeW6PbedtulfV/Xpj9fuyPmoNbKDwFMmJvjVgUZBApCzDsWfu9/Nz7/HZi7YM3pI0rQVFunV1eVfnDrUQGKUPMo4hVWRMDMQoqDtOt6ApAOOeFIjeU84YYETJw9QpH5YmkagBTSgo/qpsyEadNG/eOdqlMTLNgG1gqWLNp11lmdTNKXRBIUimcBiBScPbYTxmKv/OaT54nn/vCczZt26vOGWjGZTK2X1/XaCyfMuPvFy0ZPnNFTK69zmGoMhbXrOmwBEyxG0F1bfmzUgI4IfFbJlFc22ksnDx4yYWLZjncgtKEE03uPGtBeBVY1MCXQAsCBmlRBjjZMbCVGUB1wz6RrNdkweHvD+punnPbo8pVfPvPuzGlXWSdNntsoirRvRZYt2aix6ykihVMkGwFUUgHA9CkSOOm0JxMnuYAoCNqBlNv+qfuuf+HH39pQdtAIGqUcoFgsnkmH/9gYXjV26rQSZby8IJ1yYh4p1wShcZJIEhh3SXn9sH5dtI4lc+OuQxd1T9752vqd68pcqQrDhiabmVScW5yf7NIxESac51d/E+/Tw9E8vrhwbN/OY7p5wzp7OWFj30Ioae/27JpLJl2Q0/TjCy9IHA1fu+qD0ml59Zi2OebMsxWB1vF8AXUygbolnXgc+yStpQ4AGEIiim4REWDIWAjrKu5679BT359z2pB9q7fVagw4dNx44eUPz/3e7LH/dVOJ4zgSsKM7MzoERiQK8Y0wj5NegAoFAjQECtEuPfem37+59ewJEwqLOu89tG1NRWpwR33+s3/c/d3vPHP9jC83bHpiwQdLvn/jfe8u+OU9Nzlrd0wf3KHSSf7yvY8emToRBYpyY+VVNVedO2tab9ydronCaQARRK3YWolcaGrrWrZYYAEGINJDhpcANLXyOhFAJBcWb3SCoOH8kpwFCz9Xoc3Lax8PQtC587amJ/YbNrGPc3jTXis2hiiCVbVNDSkLAOl0elD/ToQCoqOs385DDcDYr2dCTGzW4E7X/WLuH6+b/tbSg+3ze605kq549Y3TB+a9Xh5eUBJ/5tnnu6K3dP3OPYd2rC7cIyvfnXXfr3b2GOVvWikA7TrGw4bcpB/uqHAenvk2JMEYEymjs6aPf3HPlkgNt6CUAKBPoblNWLZx19SxnZGzeVEkFuYn5l2jmJjagxAJMLGyIYAz8eEXHpo0euHmsoPhkHhO3uB2OQHKV3sOHaip6tq9t7BBSJg9GRsaBvE8b1v5hnYhX1865fZnlkwtGVflb7jzjBHL012dznZI3Aas0uTMXVbe+/xr6w+sTmdsB8dc990fHN20/K7SCU5j5cJfP9hp4DhHBxqAkHUqxZn0kbpjgAAukM5y64KFXxAVIaJCbKH5FDJMAExqxOhejCDIKDrKRUX7j4gCShMgRnlMzwCEAYP1HQTP5t9yVvdzRzkV9ak++TmdO/Xr3LGIrUqnM2LR9w0wOSo2fMi4qacNLxnS85FZwxua/AIvJy/XV7WbnaaAnXzHzX32uT9dcFpR3Ud/w7oD+9eVaaLv9o7fNmc0NKRq07Ejew6ufPtvBrRxSEANGd5l8MD8MSMH/+azyzEEAgVoAHjEyCGMQs2Z5GakFk8ozuCWcgdrSFoyjFk1jqBK+g6kwLBFC5Jre919/stiLMYgrgNAuO2SoqC2+ncLa/ItL9i0tV/fHvsO7EfEO+/5wXe/d+M999z5ox99v7GxLp3OLN64ZemiLb/+YM1VI1R5xeGEq8eM7itKuTrjQeNtw/o3Dp7D7P7sk60X5DbV19SYyqNd2sXB+PmOqWczuFfPmASBYWOlrLx20x6zvLzmx6VviI3UkBaRzxatcF23TSZdRHSbXUZEa61QDKChJefZElFt27kNHXR9965Zf5n351du6TM4vm5CzJ87vH+BnQ9rN+7efMzraG0AUjJozM7dO0qnTe8SVjZ8uTDHU59tOzRwQM9v33LTkuXLc3ISQSY1ddh422vMFT537OIFBAlt1+ysMAzVBSr+1799snXrDWOnlVU0Kj+wGvNT+QlodDUOau/tOFzXVBhjggP7fcvIMS1kf/HR9T+55K+IyCKMkkrFhFMAsTY0U2tSo2uKvKWLvskCmMwtQyI/AACSTo/SMSN3zXt6+qieBRsWWety6GoNn+7yaipSR1N8uMEHtDOnTprYgVZsXNVYW31479Furn37zy92OrZzSFGXeE6iNs1VjZn3/rHihU9WVVQ0ukonc2Knde80f/umBRvW6HjO72dPHNUh0+uiywZ31sM6QLeKAz1zmvKhIc8elbqjOeR7Aq5W1aMLN0+ID31gFLuhtcDMiASART1dUaoNtYioIZsdaxUtQXhW6WkgQSTwgNk0atY4CabTTTp023Xu+u7yvTNH9xIXA43pEPonkDp0SrHmdE2Hvv1c4z/4y6f+Xjp11+HyibHqedCz2/iBj//6qfwBg3qPnID1NSBxgnBKlyndisQ3DMZ+eaSmyon/9LYfbX/vva/3YSrFvcZlVu5uVCEj2bhyGMRHZdjZuM9nNwcUO44Ikw8NiimqZ7DAADBqeP9D+2qzKaQsh7IIaUSkE4NGVrxg0e7ZZ3ZRYgHNybmYhpz9k666Cja8dfFp7Y71mcD0DikggDTCOyu+1CCFhNMG9b+2uF5NGT+g5nC3Gbrohgtv/eDY3o8qKs49v7iz7E7kv/TO+nMHDgdAl1AAyXWEcXy3/MufmLfkf596Y+euv5wzQgj9sgWQgOKSIT+Z+zYqMsa6AAzgE6QQ7npzRU3BKvBtaemNCpkFGBwhA1av+WabxqJmKDOimbIs3cLMLeo7x4sjZpUWUtuqGU877x35cEf/88r7lf7g6fsUoDEBAPio2aQckz7MtlevPh9uaugqQe744uTNc6D4PphSwP265Hvy4vtflm3aUROEdcW96nv0OKQ8sdwIxA4cDb2DH7/0yqcf6CBVz1KN+Y6fGT6g6La5b58+esqosZMagGZccXPKK5wx58rLL70+5SUv7T9pzsCxyZQXVV0gIogWxqGnDWQxJ5bw8CmiJQDQog8fOkCQj8KIKKalKocEwGJoQzv73ETG30iOfnDKBQ/P+mhLeY0Xg083rIpeGxq7ZcuWJ0Z3XFdX/Ojmss9GP3f7uatf/WrzoaP19333mtyCyWv8bgi4fPmKiy66cMXKr9cPnZ7ZWv3mqhUpn349ZE5G4JHrSm99fX5X8kIRIHJAH3MdP2Nv/d6Ply//xnPjXy79aurUaWNGTjad2y/54K0ZzjgRCxIZHmKkLxavcZw+rUk9dUIcAITk0kuGAWQAwFp7gtlCcCE5dv+Qr3t+89jZ72hX3fvxTOZgxMAu6U+3znz4msWPvuraEC0M6Tvgg1q/gBv7dEhedseN3+w4cN91ly1av3dfyNJ+UB+OCwQTJ05obGycMGHCTRfMdLmuQNkFQzqmdzWMf+jibjXqzPsuswhoUDQsf/QNrXVlfVVDQ+rQof0DBgwYOHDghx9+pBRt3hwGFhYt3TNpervIoFjLIHjRJdPffGPXiTGCI2B1aw2W9UUEVq47Mnl0nhLQ4GahHKB7Lvzbh4/ev37QrvVfb8Re6pcfXZervaN0CBTGL3+Un5n8bQ8HnT9x/t5U9eoNPQb0RuBnn33uL9+amrG275ip0lA+9fQhe9sNSQd+UTwPwY0ndSZI5xXk1tYfTDY2VFRUpIvozlc+nPqTy//7j2+dc+c1FxT21w2VoGiphZlDu8GYHn6Q/t41s2wYep7b44rpeUnPiJNpbNgQ2AhA15TNNpTv3GVD3doYRXD88YR4i4hakgnjumDgeyp33ap1eQBFZtgRvYoaYc3XZY/d/t63Z0575qwvdBpCgdxErAOop39yf8zDnWv2fL0vfaymxmpe+NlyALAU//3GcMWKFdZ+CRhOmDAOZIXv+04spl1nc9k2RYknLzztV7/9689++N9c0L3vTmh36zWV5E+497Ib4h2fKBNVOKOgMDllwJJjdVUdKtJxrZjZYSfD6YSjwiqtFTtuPosUpAcW1sPGVRvn+OOsE/Tpmbfum4ZshN9KV1ObCj9EROv5gWYEx3Z44qopP79m0nfOvgfBUQriDhIlB825yQspAJe0p61blZL3vtnQ5FMqTI875zzDxBYBDbOZOGFkdV1lY1N9U0N9yjfxeK6xqW7du/iZBmYu6t3j6mFubRj+5uffW/bZJ6n6ul/dPOM7DikGyzhv3rxJI4fqvJwxQ7pfXjpg7epyyz4HTcqh7TsPuGR37dq1r6J66879qaDB5ge3lT7y+FUTHr9ycgzaAUA8WUxAEfzYOnigk+slBdO1x5pASCznFvfv1rVX9LU1EBh5aP6lDPrBzy4FEQty+6IL3MLY+4s+1NojMBsz60bf0J/J37B+44b16z/8aNGnn3/6/vn91rw09IzMzoam2lWr1s2b986GDRuVUrnxxF1Xnff6srKpV3//jtcX9+9V+OxLb4yfMOLrB9+yTjjsynu3vfjYOXufXf+zC95aWxVgbP3WQ2U76rduq/L9cMPWirTvNh6rPVYb/m3hOgSHNOR17ZXbbUBE2Kpv1oZhyGKOF4eKiIjGU5TmYl7SAbDM/MHitYx8HHZHROD+Jf3WWuO5lGFDGPqZxt59+lz9/GXOxzti7ZTRGpI0bNgwBF6xcq0T0sw/ffBI1YghF8xZtLey4ljN2TPOQNBb9pQtnv/+H9XBr1YvO3fQYF/UoV17d6v2f//oy0W//ckD/s4dH712pCnz12W7M0jDUvUfbt+c1MpPZBKN4AegiZi5TsOdT//w/R8+NTAMlFIfLt0MjONmzRBSXbsWbitrOtEOAyJqlOMQz/FvtWbJIKr1ew/1L+4GgIAmwpYQIenGMYMZNq4mG2oSiXk0sK8T+DB2TA7EZfL7V+b6nJhfN6dnv1D6xQAATRL9G/Lo+uFjROpJS9fZE3tOvvTlV/+ekZwuXdsLO8cy6VeXL+x+1Y0byyuxi8kfV9q/7rXRfbusKNuxO+RffnKjH69jUZqBWyQRycjRJxdfwcif+7aq0VRVNY1BAOC9+2tJuSeX+dLJJbpKu0JpAGSRKYMHfrxmDQODaIvgOXDXjJdrm+rumfMPV3lByA+c+2rMOH2Lev/o/OdDCOIOhQDGQv4i6yAQsNYOoXAkTkRErJQEPk8c2OmRn9+5bu1KP+MH6SYFNm/0mTlN3r0zBjzz3Muzxg/5/W8f3VcPL6+u2GFy8lzdqELLhAIWgYktWoshIWtyAMgBDxA+37Y5Jy+XVCiCJf27CuCpMa0WVZbV0qGJebmI6GjNAo4DCMQSCEHZnnp2oEPnAgkg0E2gLcQgnRMEbiM0wZHD/hcrGjXrRD1p2xTh+1u37mNBk9ddQAMJAxpQGcNVkt+YQVfFEhj+/bM1PcbOsvXB/U8+Xl7ndGG/mzRc8oezP6/euHr/qpWH17kXxx0nIEAWtGSIKUZ5D1z4hqw58+6pc1E5Aj4KKAABQ0SIKp1uAgxb+5EAgAKnKFsKQwsmIVJHUf2zAXQQhCCE4g45591z7c/ffXz2PVcLKRsG4BCyMHM6JoVLDu7xJWS/3Yq0T45iQMRhA7oZMYO7eLubrI0lTMnFLkFDTerjD+enN9wGhQ32UM2Aca899si94y6/8ff3/P5+CN+67+Lwsz19SnMee22OQzlAEIhtEbcey3tf/cgv8k3HrvlDSdkOHbo8NGOen6rTgsDCzFZYxMa8JGHQZi9FRAM1GyjKsjdLkMlkYpqsNj6zQcC8mBb3/Hsue+SpN88ZcqEiC4r8IO26Xhj6CjUIt3fyfvblVxdN7xhz8urPcfM+bFpXfmhkSQ8LAkAbt+6Na22aguuuumLy5FlBEOTGZOGf8kwiv2nQ9Cf+PKewcseKJsq59pbX5r4UWrGo1725cuS1o1lMc81vNHWo27mjsJ4wP+bleGNHj3RicWyqjgGkCp1YGgLmQEIATrheOp0WyWmLWmZXTgA4y/MxL/HF4m0zSzvWcSW6Ejjw5NxbLR6dPFNPPvtKQYhS9XHbMwSbcY44GEcAYJj4wdWoOASz+ZX1PQuGjhxULALE1lhxlQcmgyAv3X2xuN4Nj706Z87VP/1quwDAwlWIKEqvXv3Z98+a/uJPr4amKoV23NXjmVmQqXWng2htTRAjsibdlPnT08+7pK1wroInF9z3w2kPhUkHdYjM8977Mp7s05I9agsAMAgfR3+kf0l3AGRpsAYgDqIPMpgkdf1V6RsPT3v9oYte9bxEgM7WV6li7iDX5oRpypFidhiAFODwa0aa6OFC4na45nef7M4bdaTHOTbRXgE4QePcB781MCnbtm9pno8pW/XVAxed/ez8Tw6UHwTMolEAfKLVZCIGB+MGE4nEubPPWb1y7bXX/JdC7QOkm3YCgkdgqRFEdetCYsPsRp6ww4yQrfbN+l9CdtOmTX16DwAQjloVKHRN3o6HP7nq8VtP231oXTLpvFLVdGVd7+uSm5bVdYPgpxe8nud0uv+j0hAMsVVESIGINsj//djzD9907c9/dq9ImOPAS/ddta5sX+jxsn3+GWecUVCQ57puefnOWDz5i3cXPXpVaZdueYBh5YxcwZB9nzyvVUqE2IjregHqy2bP+XTRwspjBw4e2NO/uPe28vXiRDXcmkWLyOHKkIhPTvdTS+X0cTssEKSzlTuIQAhach84+4XagcPG7z2WSzVDQ3zm82X3z3jLoXDEFG0h84uHnrzj3emxIPlQ6dv33/AGgK4/q1AYUSCWiO/esvGWs4edPWyQMY4fBuC0D0M1ePDA/IKcLZu2r1uz0Rj/imsuT4cmDHjvntr9ebVpN127ZGc8J7+NTnVdd8m6/d+aOaFjVdmBXevS9bVF9ZuGdcuzoIkVaEASEUZEpTBbMXjqZFpLqTwyEXXt2QEArQ0QmEMI0M8wxJJevZEvFx2eNLnYwRhovnvOK7OnnTv19k5m4sZ9L7TfnE79df7/HAhWMgQ1Md+fFi/8sv7Jm8//4f+8kYtQL3DnReeIhZLescDpfMOjz9x1zYV9e6NvjK9iv/7fZ+Iai3sUupPz9xc1CmP+6X3TYfq+2a+DA4+9dbFyYwhiOIw57jMLviiMd3r4iT8NHNJvzoWzwLMFmkQij8RGVBR361q+jU9AXaUZtcQT22PY2PpAiwigMiCIgGKv+e31p++sWVjYfuPBqpiH04s6D7n1tEGDky7q9tShUR/rf0M9EuyVz8ChSKemk3C4NG6QHkpOz6VEDJUVU401SafQUPXf775IOGjKTVSe7sU1PDfwnJpZeUctAzTl+J3vOPuZx+d//76ZL9x++89mzDjrsvMv/v07d91Set+fv364Xb+Uns/xwnZ9+hYDQI8uJRXV+9jWI0kUsiMwg25sCi0owVNmD9v0/SAXd80BEBBLlhBBgTN0jMytCZc88hcS2Pz0Szf95jsjhtUdOcydysffcv+d33n6/F7D3aicmhG0RCWbbEWIRGZ1bRAIVUI1QYPX1ABKiAqaXEGpXb4nRskQbFVpEoxEeJKIdMtL3F/63C03fbu6svbll/7239/9wW3nPpqDYMIUsO8BaK2XfPE1KfG8hAIwAL4owAjiUQImnlNE+mjUrybNrYwIqBGgrVwz9envg/EQJRDtxoBIGw4mzyicWnq9MYzIAI3MUL55jzOEHv/8kqi3qbmBxwCofBgMVhr0VuZsXJa2GfCylbzEXB/PCDJO7xRCVLxjO9OAMHCrvXKGWDpIO67jQ/i3N14koiuvuA7FOgRiwQSglAqBX3r1r0Hg5+cXZIJ0QgFJ4CHEnDytXA4zwwbC7u2JNtspWTt8YsDkxXNRPMSGnIae07ofmtl38g+nvPTQkqsjr5OouWcT8fQz+rdSoQZRAYtmffes156eM4lA7nr7618uuroNMhw1FbVx4Lu7Q+ufWkAWcm+cZmNhdTq468JJktp190XTmVlndv3o0jP++O4Cx/PWbt159TlTNWBOTu9UQyPFY5IY8fwbb/yidN6v5kwgEgnaB3BY6U6Ijf9EaYlIq8KcdFMjSBIAnZx4YIPQKB2XXFsYGhOSRUbFAAChgqzUACGiZgCWUIEjMbBgQFAUxFv3HmIWZzsVjBb61vd9x5XOiY5VfmXMobKhPZHEMKBYEEK21aHFdL7bZcChIYVpk0JEBQXgYAebS0zIaZekNsXapNFBUMZaK20KOlq0dOtJuK7r2gqL2kH19T4RNBkLa+/+BESJIKKVqPgRWAQFOeJSBCOiBNknKQhh7d4gC/s1x6IiJ3amohIxxzeZsGyfiElX3fFCFwqvOm2Q/Xh51BqIEWCK/F+jSr666zkAbrebCtBEjk3UEXDlqH4vr9u1bFeomUcpnRYJMoej3JKIZPsi2qKWzSCItfbDT/bPPq83h0yIGiSp3Uyik3KILQKICYzWmsWCoKAgEhGBMAIJCqEh7QLbqE3YCmOrHDRDVAXFIkSgGGy08KSsBYuYdHMTdcwOGCARRrEiZAkQCEFIiQ7QZG2PEIEWtEKkyFfGEIOgY41CV1XX+MJKmFsnwE/Vt8QgYVDYOYctEBGTCVmHxp72WB8WyaoloTadkCfgRhh7ZfbXLZdPhaiAQCwRcz//avvYUd2yncBRWkvD7EemNzQ13jfzl2f99OqWziIAcGz42W/e/cXHt698YlnlhD5RgzUIaaJCJ/fvP3vWdUEJGLRKKQA+eKAhNMmTY0FqGzEigqN276jMdqMDAXIYWOFm/0TUiT2NrdCSqOHFhtDS5Yxw8isjpdWUSY8bXdwSvrE93qvckNNw+kNzAt0QOo1G1xhdY3Rdymuc9tCsVH7D/jNy2WmwutHqRuvU+qp6P+6c+diV6aA54nVIRI4crkKkUymtlh2PDlAIvZIRwwDNgsXHEkyixPXUgs8biSIArCV/0dKfEa2ajXQ+S7Yll4hAUBgBUEiyWFJ2LbilaB8RhfHzxdUaySr/k4/3NiTSoBICSgAQBFkAkClMW5w/vxIlaVCEXMgyl3IgNBBg1AVEMn9pxehJJj/e/5if/vd1WiICYPr2TghzPR1+c8MaQDn37mstHiOlFGFoDCEqpYy12YKqlo5EyQiCtnTG9y54+Q/zwKizbp3dYucFISK+NarW4vgdiVd/smkNhDx9epc4RS20oJRCAGMtCgpJttvDWqGovwkVUWgMiLLMU++98i+/ex0Qzr2kF1Ji1OTYwvnmFDVKN/zh2hOlC8r3pgxsn3POcIUc1dEyUhRHARCSidpxAYgABYgRRISiHl3QiIhkxChgRCeriltavJulgQAY0DbvMImwRiUEwGDFCoQIDpKAKEAbdaZHtSUAyAgCJlo+FZW8iyIlbCIYwwi5H368Pgz6DeqX+Dd1WlG1v7JDjO1AXp7VnY6mXFS9TVjcGCSWr86EWFKfSTSkC8FN+pLLjrdlW9DY2NlKMpbo2ZDuHoCbDnvvO2pT1J0dZahQVOd0kO9T8t33DqbDPo1B34zEjBTpWF4sPoBU5x0VZtlXfkY6N3JhOkx8vDj8dLFfl/aWLcv4Nm/eB5Vscw0Wz19Yv/SrxlDyg1CUGsKiU6nOyi0WlZ/C+HsfpUJqV512Q9Vv3kf72ZaA+k92WASAt+32JeqSFQJG7VhFbmBCACDSwGglcBCtchRrimHop0SEGFg7HFhwRNk46tBxHBP4aNmgBkbUJiouZ1IkJhOyq4ksoqvRhgxImoS1gEUIhbWIZTSk3cDaGDpiGRGNMXE3Zjl0VU7a1pEoq0VjLDCGAAyzS44Baw31727dmPOvZDiSKEEq6R2X7G+JcEvnGEAMWvriwTvhty0g1opl1PFaAuDmS9ET3FbD2jCX1zxGAHTzVdV8i27Fj9HzHYBAxGtl9nRzaxs334XC0EZVn5wfxubuZW5b3NN8fGKbRJtCL/7nB6ccBv/sLf/RT7K0KdLBNi/FbDt1S0qNsr708Yq7kwPI1qmJk4H8/y9/Wjys1hNu0zANrd2w6LT1ly3QQevTf/GyNgParN3Jj/0XV//Z6p/yxuwDmzf2+FUG+j8sWHNiCv5/8slCsHjC/LXwCeHwSbXTrb4UybZ+4b/fzFNu/r/fq5OaqP5Pjz3lTE6tpbO7d2IvQNtfw8ETKG0Z0+JYnzz11uzQkis5fm+rAVmQmNvOlgBPeNcpJ9Amp3/ir1S1mgEIwP8DlUTGqS4rEgIAAAAASUVORK5CYII=";
+const BG_SPRITE_SRC = "data:image/png;base64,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";
+
+const sprites = {};
+let bgPattern = null;
+
+function loadSprite(key, src) {
+  const img = new Image();
+  img.onload = () => {
+    sprites[key] = img;
+    if (key === 'bg') {
+      bgPattern = ctx.createPattern(img, 'repeat');
+    }
+  };
+  img.src = src;
+}
+loadSprite('farm', FARM_SPRITE_SRC);
+loadSprite('bakery', BAKERY_SPRITE_SRC);
+loadSprite('mine', MINE_SPRITE_SRC);
+loadSprite('smithy', SMITHY_SPRITE_SRC);
+loadSprite('bg', BG_SPRITE_SRC);
+
+let gameSpeed = 1;
+function setGameSpeed(speed) {
+  gameSpeed = speed === 10 ? 10 : 1;
+  document.getElementById("btn-speed-normal").classList.toggle("active", gameSpeed === 1);
+  document.getElementById("btn-speed-fast").classList.toggle("active", gameSpeed === 10);
+}
+
+const state = {
+  gold: 300,
+  wheat: 20,
+  bread: 10,
+  ore: 20,
+  gear: 10,
+  pop: 15,
+  popCap: 30,
+  houseBuildLimitBonus: 0,
+  army: 5,
+  wallHp: 1000,
+  wallMaxHp: 1000,
+  gameOver: false,
+  kingdomEnded: false,
+  selectedTool: null,
+  selectedBuilding: null,
+  buildDir: 0,
+  wave: 1,
+  waveTimer: 45,
+  foodConsumeTimer: 0,
+  estates: 1,
+  warOfferDismissed: false
+};
+
+const BUILDINGS = {
+  belt:     { name: '길', cost: 5,  color: '#6e6559', icon: '➡️', desc: '물자 운송 경로 · 인구 소모 없음' },
+  farm:     { name: '밀 농장',   cost: 30, color: '#8c7a36', icon: '🌾', desc: '영지민 1명 필요 · 밀 생산 · 빵집 공급 시 영지민 운송 경로 필요', img: FARM_SPRITE_SRC },
+  bakery:   { name: '빵집',     cost: 50, color: '#b56533', icon: '🍞', desc: '영지민 1명 필요 · 운송된 밀2 → 빵1 생산', img: BAKERY_SPRITE_SRC },
+  mine:     { name: '철광산',   cost: 40, color: '#4d5661', icon: '⛏️', desc: '영지민 1명 필요 · 철광석 생산 · 대장간 공급 시 영지민 운송 경로 필요', img: MINE_SPRITE_SRC },
+  smithy:   { name: '대장간',   cost: 70, color: '#7a3b3b', icon: '⚔️', desc: '영지민 1명 필요 · 운송된 철광석 2 → 무구1 생산', img: SMITHY_SPRITE_SRC },
+  market:   { name: '시장', cost: 60, color: '#2e6b4e', icon: '💰', desc: '영지민 1명 필요 · 영지민 운송 경로로 연결된 생산품 자동 판매' },
+  house:    { name: '영지 주택', cost: 40, color: '#5c4332', icon: '🏠', desc: '인구 한도 +10' },
+};
+
+const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+const items = [];
+const floatingTexts = [];
+let staffingWarningTimer = 0;
+let lastStaffingShortageKey = '';
+const keysPressed = {};
+
+const DIRS = [
+  { dx: 1, dy: 0 },
+  { dx: 0, dy: 1 },
+  { dx: -1, dy: 0 },
+  { dx: 0, dy: -1 }
+];
+
+function addLog(msg, type = '') {
+  const box = document.getElementById('log-box');
+  const div = document.createElement('div');
+  if (type) div.className = type;
+  div.textContent = `[Wave ${state.wave}] ${msg}`;
+  box.prepend(div);
+  if (box.children.length > 30) box.lastChild.remove();
+}
+
+let populationShortageToastTimer = null;
+function showPopulationShortageToast() {
+  let toast = document.getElementById('population-shortage-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'population-shortage-toast';
+    toast.textContent = '인구가 부족합니다';
+    Object.assign(toast.style, {
+      position: 'fixed', top: '82px', left: '50%', transform: 'translateX(-50%)',
+      zIndex: '99999', padding: '10px 20px', borderRadius: '6px',
+      background: 'rgba(35, 25, 20, 0.94)', border: '1px solid #c77b65',
+      color: '#ffb7a6', fontSize: '15px', fontWeight: '700',
+      textAlign: 'center', pointerEvents: 'none',
+      boxShadow: '0 4px 16px rgba(0,0,0,.45)'
+    });
+    document.body.appendChild(toast);
+  }
+  toast.style.display = 'block';
+  if (populationShortageToastTimer) clearTimeout(populationShortageToastTimer);
+  populationShortageToastTimer = setTimeout(() => {
+    toast.style.display = 'none';
+    populationShortageToastTimer = null;
+  }, 3000);
+}
+
+function addFloatingText(c, r, text, color = '#ffd166') {
+  floatingTexts.push({
+    x: c * TILE_SIZE + TILE_SIZE / 2,
+    y: r * TILE_SIZE,
+    text,
+    color,
+    life: 1.2
+  });
+}
+
+function initBuildMenu() {
+  // 시설 건설 패널 자체가 중복 삽입된 경우 첫 번째 패널만 남긴다.
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) {
+    const buildPanels = Array.from(sidebar.querySelectorAll('.panel')).filter(panel =>
+      panel.querySelector('h2')?.textContent.includes('시설 건설')
+    );
+    buildPanels.slice(1).forEach(panel => panel.remove());
+  }
+  let container = document.getElementById('build-buttons');
+  if (!container && sidebar) {
+    const panel = Array.from(sidebar.querySelectorAll('.panel')).find(p => p.querySelector('h2')?.textContent.includes('시설 건설'));
+    if (panel) {
+      container = document.createElement('div');
+      container.id = 'build-buttons';
+      container.className = 'build-grid';
+      panel.appendChild(container);
+    }
+  }
+  if (!container) return;
+  // 재호출되어도 기존 목록을 완전히 비우고 단일 목록만 다시 구성한다.
+  container.replaceChildren();
+  // 이전 렌더링에서 컨테이너 밖에 남은 동일한 건설 버튼도 정리한다.
+  document.querySelectorAll('#sidebar button[id^="tool-"]').forEach(button => {
+    if (!container.contains(button)) button.remove();
+  });
+  Object.entries(BUILDINGS).forEach(([key, b]) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn' + (state.selectedTool === key ? ' active' : '');
+    btn.id = 'tool-' + key;
+    const iconHtml = b.img
+      ? `<img src="${b.img}" class="btn-icon-img" alt="${b.name}">`
+      : `<span>${b.icon}</span>`;
+    btn.innerHTML = `
+      <span class="btn-title">${iconHtml} ${b.name}</span>
+      <span class="btn-cost">💰 ${b.cost} | ${b.desc}</span>
+    `;
+    btn.onclick = () => selectTool(key);
+    container.appendChild(btn);
+  });
+
+  const demolishBtn = document.createElement('button');
+  demolishBtn.className = 'btn demolish-tool' + (state.selectedTool === 'demolish' ? ' active' : '');
+  demolishBtn.id = 'tool-demolish';
+  demolishBtn.innerHTML = `
+    <span class="btn-title"><span>🧨</span> 철거</span>
+    <span class="btn-cost">선택 후 건물을 클릭해 철거</span>
+  `;
+  demolishBtn.onclick = () => selectTool('demolish');
+  container.appendChild(demolishBtn);
+
+  // 동일 ID가 중복 생성되는 상황을 최종적으로 차단한다.
+  const seenIds = new Set();
+  Array.from(container.querySelectorAll('button[id]')).forEach(button => {
+    if (seenIds.has(button.id)) button.remove();
+    else seenIds.add(button.id);
+  });
+}
+
+function showBuildingActions(found) {
+  state.selectedBuilding = found ? { c: found.c, r: found.r } : null;
+  const panel = document.getElementById('building-actions');
+  if (!panel) return;
+  if (!found) {
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    return;
+  }
+  const info = BUILDINGS[found.building.type];
+  if (found.building.type === 'farm' || found.building.type === 'mine') {
+    const isFarm = found.building.type === 'farm';
+    const stack = Math.max(0, Number(isFarm ? found.building.wheatStack : found.building.oreStack) || 0);
+    const resourceName = isFarm ? '밀' : '철광석';
+    const facilityName = isFarm ? '밀 농장' : '철광산';
+    const icon = isFarm ? '🌾' : '⛏️';
+    const destination = isFarm ? '빵집' : '대장간';
+    panel.style.display = 'block';
+    panel.innerHTML = `<div style="font-weight:bold; margin-bottom:8px;">${icon} ${facilityName} 선택됨</div>
+      <div style="font-size:12px;color:#f2d36b;margin-bottom:8px;">시설 전용 ${resourceName} 스택: ${stack}개</div>
+      <button class="action-btn" id="move-building-btn" style="width:100%;">↔️ 이동</button>
+      <div style="font-size:11px;color:#bbb;margin-top:6px;">${destination}과 연결되면 보관된 ${resourceName}부터 운송합니다.</div>`;
+    document.getElementById('move-building-btn').onclick = () => {
+      state.selectedTool = 'move-building';
+      document.querySelectorAll('#build-buttons .btn').forEach(b => b.classList.remove('active'));
+    };
+    return;
+  }
+  if (found.building.type === 'bakery' || found.building.type === 'smithy') {
+    const isBakery = found.building.type === 'bakery';
+    const stack = Math.max(0, Number(isBakery ? found.building.breadStack : found.building.gearStack) || 0);
+    const productName = isBakery ? '빵' : '무구';
+    const facilityName = isBakery ? '빵집' : '대장간';
+    const icon = isBakery ? '🍞' : '⚔️';
+    panel.style.display = 'block';
+    panel.innerHTML = `<div style="font-weight:bold; margin-bottom:8px;">${icon} ${facilityName} 선택됨</div>
+      <div style="font-size:12px;color:#f2d36b;margin-bottom:8px;">시설 전용 ${productName} 스택: ${stack}개</div>
+      <button class="action-btn" id="move-building-btn" style="width:100%;">↔️ 이동</button>
+      <div style="font-size:11px;color:#bbb;margin-top:6px;">영주성과 운송 경로로 연결되면 보관된 ${productName}부터 영주성으로 운송합니다.</div>`;
+    document.getElementById('move-building-btn').onclick = () => {
+      state.selectedTool = 'move-building';
+      document.querySelectorAll('#build-buttons .btn').forEach(b => b.classList.remove('active'));
+      addLog(`${facilityName}: 이동할 위치를 선택하세요.`, 'log-good');
+    };
+    return;
+  }
+  if (found.building.type === 'lordCastle') {
+    panel.style.display = 'block';
+    panel.innerHTML = '<div style="font-weight:bold;">🏰 영주성</div><div style="font-size:11px;color:#bbb;margin-top:6px;">이 영지의 중심 시설입니다. 영주성은 이동하거나 철거할 수 없습니다.</div>';
+    return;
+  }
+  panel.style.display = 'block';
+  panel.innerHTML = `<div style="font-weight:bold; margin-bottom:8px;">${info.icon} ${info.name} 선택됨</div>
+    <button class="action-btn" id="move-building-btn" style="width:100%;">↔️ 이동</button>
+    <div style="font-size:11px;color:#bbb;margin-top:6px;">이동 버튼을 누른 뒤 빈 위치를 클릭하세요.</div>`;
+  document.getElementById('move-building-btn').onclick = () => {
+    state.selectedTool = 'move-building';
+    document.querySelectorAll('#build-buttons .btn').forEach(b => b.classList.remove('active'));
+    addLog(`${info.name}: 이동할 위치를 선택하세요.`, 'log-good');
+  };
+}
+
+function moveSelectedBuilding(c, r) {
+  if (!state.selectedBuilding) { state.selectedTool = null; return; }
+  const old = state.selectedBuilding;
+  const building = grid[old.r]?.[old.c];
+  if (!building) { showBuildingActions(null); state.selectedTool = null; return; }
+  if (building.type === 'lordCastle') { addLog('영주성은 이동할 수 없습니다.', 'log-warn'); return; }
+  const size = buildingFootprint(building.type);
+  // 원래 건물을 잠시 비워 자기 자신의 타일을 점유 검사에서 제외한다.
+  grid[old.r][old.c] = null;
+  let valid = true;
+  for (let yy = r; yy < r + size.h; yy++) {
+    for (let xx = c; xx < c + size.w; xx++) {
+      if (!isUnlockedTile(xx, yy) || getBuildingAt(xx, yy)) valid = false;
+    }
+  }
+  if (!valid) {
+    grid[old.r][old.c] = building;
+    addLog('이동할 위치가 잠겨 있거나 다른 건물이 차지하고 있습니다.', 'log-warn');
+    return;
+  }
+  grid[r][c] = building;
+  state.selectedBuilding = { c, r };
+  state.selectedTool = null;
+  showBuildingActions({ building, c, r });
+  addLog(`${BUILDINGS[building.type].name} 이동 완료!`, 'log-good');
+  updateUI();
+}
+
+function selectTool(key) {
+  state.selectedTool = key;
+  if (key !== 'move-building') showBuildingActions(null);
+  document.querySelectorAll('#build-buttons .btn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('tool-' + key);
+  if (el) el.classList.add('active');
+}
+
+function deselectTool() {
+  state.selectedTool = null;
+  showBuildingActions(null);
+  document.querySelectorAll('#build-buttons .btn').forEach(b => b.classList.remove('active'));
+}
+
+function createLordCastle(estateIndex) {
+  // 영지마다 하나씩, 해당 영지 안의 빈 4x4 공간을 무작위로 선택합니다.
+  const origin = getEstateOrigin(estateIndex);
+  const existing = grid.some(row => row.some(cell => cell && cell.type === 'lordCastle' && cell.estateIndex === estateIndex));
+  if (existing) return true;
+  const candidates = [];
+  for (let r = origin.r; r <= origin.r + FIELD_ROWS - 4; r++) {
+    for (let c = origin.c; c <= origin.c + FIELD_COLS - 4; c++) {
+      let free = true;
+      for (let yy = r; yy < r + 4 && free; yy++) {
+        for (let xx = c; xx < c + 4; xx++) {
+          // grid에는 다칸 건물의 시작점만 저장되므로, 해당 타일을 덮는 건물 전체를 조회합니다.
+          if (getBuildingAt(xx, yy)) { free = false; break; }
+        }
+      }
+      if (free) candidates.push({ c, r });
+    }
+  }
+  if (!candidates.length) return false;
+  const spot = candidates[Math.floor(Math.random() * candidates.length)];
+  grid[spot.r][spot.c] = { type: 'lordCastle', footprintW: 4, footprintH: 4, dir: 0, progress: 0, buffer: 0, cycle: 0, estateIndex };
+  return true;
+}
+
+function ensureEstateCastles() {
+  for (let i = 0; i < Math.max(1, Math.min(MAX_ESTATES, state.estates)); i++) createLordCastle(i);
+}
+
+function createEstateMarket(estateIndex) {
+  // 영지마다 시장 하나를 영지 내부의 무작위 빈 3x3 공간에 배치합니다.
+  const origin = getEstateOrigin(estateIndex);
+  const existing = grid.some(row => row.some(cell => cell && cell.type === 'market' && cell.estateIndex === estateIndex));
+  if (existing) return true;
+  const candidates = [];
+  const size = buildingFootprint('market');
+  for (let r = origin.r; r <= origin.r + FIELD_ROWS - size.h; r++) {
+    for (let c = origin.c; c <= origin.c + FIELD_COLS - size.w; c++) {
+      let free = true;
+      for (let yy = r; yy < r + size.h && free; yy++) {
+        for (let xx = c; xx < c + size.w; xx++) {
+          if (getBuildingAt(xx, yy)) { free = false; break; }
+        }
+      }
+      if (free) candidates.push({ c, r });
+    }
+  }
+  if (!candidates.length) return false;
+  const spot = candidates[Math.floor(Math.random() * candidates.length)];
+  const placed = placeBuilding(spot.c, spot.r, 'market', 0, true);
+  if (placed) grid[spot.r][spot.c].estateIndex = estateIndex;
+  return placed;
+}
+
+function setupInitialFactory(estateIndex = 0, announce = true) {
+  const origin = getEstateOrigin(estateIndex);
+  const offset = origin.c, rowOffset = origin.r;
+  placeBuilding(2 + offset, 2 + rowOffset, 'farm', 0, true);
+  placeBuilding(4 + offset, 2 + rowOffset, 'belt', 0, true);
+  placeBuilding(5 + offset, 2 + rowOffset, 'bakery', 0, true);
+
+  placeBuilding(2 + offset, 6 + rowOffset, 'mine', 0, true);
+  placeBuilding(4 + offset, 6 + rowOffset, 'belt', 0, true);
+  placeBuilding(5 + offset, 6 + rowOffset, 'smithy', 0, true);
+
+  placeBuilding(2 + offset, 10 + rowOffset, 'house', 0, true);
+  placeBuilding(3 + offset, 10 + rowOffset, 'house', 0, true);
+  createEstateMarket(estateIndex);
+  createLordCastle(estateIndex);
+
+  if (announce) addLog('마우스 휠 확대/축소 및 화면 이동 기능 적용! 영지 가동 시작!', 'log-good');
+}
+
+function buildingFootprint(type) {
+  if (type === 'lordCastle') return { w: 4, h: 4 };
+  if (type === 'farm' || type === 'bakery' || type === 'mine') return { w: 2, h: 2 };
+  if (type === 'smithy' || type === 'market') return { w: 3, h: 3 };
+  return { w: 1, h: 1 };
+}
+
+function getBuildingAt(c, r) {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const b = grid[y][x];
+      if (!b) continue;
+      const size = buildingFootprint(b.type);
+      if (c >= x && c < x + size.w && r >= y && r < y + size.h) return { building: b, c: x, r: y };
+    }
+  }
+  return null;
+}
+
+const BUILD_CONSTRUCTION_SECONDS = {
+  farm: 3, mine: 3, house: 2,
+  market: 5, smithy: 5, bakery: 5
+};
+
+function placeBuilding(c, r, type, dir, free = false) {
+  if (!isUnlockedTile(c, r)) return false;
+  const size = buildingFootprint(type);
+  for (let yy = r; yy < r + size.h; yy++) {
+    for (let xx = c; xx < c + size.w; xx++) {
+      if (!isUnlockedTile(xx, yy) || getBuildingAt(xx, yy)) return false;
+    }
+  }
+
+  if (type === 'wall') return false; // 성벽은 기본 제공 시설이며 건설할 수 없습니다.
+
+  const info = BUILDINGS[type];
+  if (!free && WORKER_BUILDING_TYPES.has(type) && unassignedWorkers() < 1) {
+    addLog('영지민이 부족합니다. 기존 시설에 배정할 인력이 부족해 건설할 수 없습니다.', 'log-warn');
+    showPopulationShortageToast();
+    return false;
+  }
+  if (!free) {
+    if (type === 'house' && countHouses() >= getHouseBuildLimit()) {
+      addLog(`주택 건설 한도(${getHouseBuildLimit()}채)에 도달했습니다!`, 'log-warn');
+      return false;
+    }
+    if (state.gold < info.cost) {
+      addLog('금화가 부족합니다!', 'log-warn');
+      return false;
+    }
+    state.gold -= info.cost;
+  }
+
+  grid[r][c] = {
+    type, footprintW: size.w, footprintH: size.h,
+    dir,
+    progress: 0,
+    buffer: 0,
+    cycle: 0,
+    constructionRemaining: free ? 0 : (BUILD_CONSTRUCTION_SECONDS[type] || 0)
+  };
+
+  if (!free && grid[r][c].constructionRemaining > 0) {
+    addLog(`${info.name} 건설 시작 (${BUILD_CONSTRUCTION_SECONDS[type]}초)`, 'log-good');
+  }
+  if (type === 'house' && grid[r][c].constructionRemaining <= 0) {
+    recalcPopCap();
+    if (!free) addLog(`주택 건설 완료! (인구 한도: ${state.popCap}/${getMaxPopCap()})`, 'log-good');
+  }
+  updateUI();
+  return true;
+}
+
+function removeBuilding(c, r) {
+  if (!isUnlockedTile(c, r)) return;
+  const found = getBuildingAt(c, r);
+  if (!found) return;
+  c = found.c; r = found.r;
+  const b = found.building;
+  if (b.type === 'lordCastle') { addLog('영주성은 철거할 수 없습니다.', 'log-warn'); return; }
+  const refund = BUILDINGS[b.type] ? Math.floor(BUILDINGS[b.type].cost * 0.5) : 0;
+  state.gold += refund;
+  const residualStacks = [
+    ['wheatStack', 'wheat'], ['breadStack', 'bread'],
+    ['oreStack', 'ore'], ['gearStack', 'gear']
+  ];
+  let liquidationGold = 0;
+  for (const [stackKey, kind] of residualStacks) {
+    const quantity = Math.max(0, Math.floor(Number(b[stackKey]) || 0));
+    if (quantity > 0 && AUTO_SELL_PRICES[kind]) {
+      liquidationGold += quantity * AUTO_SELL_PRICES[kind];
+      b[stackKey] = 0;
+    }
+  }
+  if (liquidationGold > 0) {
+    state.gold += liquidationGold;
+    addLog(`건물 철거 재고 정산: 잔여 생산품 판매 (+💰${liquidationGold})`, 'log-good');
+  }
+  const wasHouse = b.type === 'house';
+  grid[r][c] = null;
+  if (wasHouse) {
+    recalcPopCap();
+    addLog(`주택 철거 (인구 한도: ${state.popCap}/${getMaxPopCap()})`, 'log-warn');
+  }
+  updateUI();
+}
+
+function recalcPopCap() {
+  let houseCount = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] && grid[r][c].type === 'house') houseCount++;
+    }
+  }
+  // 인구 한도는 실제 건설한 주택으로만 증가하며, 영지전 보상은 주택 건설 가능 수량에 반영됩니다.
+  state.popCap = Math.min(getMaxPopCap(), 10 + houseCount * 10);
+}
+
+function countBelts() {
+  let count = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] && grid[r][c].type === 'belt') count++;
+    }
+  }
+  return count;
+}
+
+const WORKER_BUILDING_TYPES = new Set(['farm', 'bakery', 'mine', 'smithy', 'market']);
+
+// 영지민 운송 경로를 통해 담당 시장에 도착한 생산품의 자동 판매 단가
+const AUTO_SELL_PRICES = { wheat: 4, ore: 5, bread: 12, gear: 25 };
+const RESOURCE_STOCK_KEYS = { wheat: 'wheat', ore: 'ore', bread: 'bread', gear: 'gear' };
+
+function countWorkerFacilities() {
+  let count = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] && WORKER_BUILDING_TYPES.has(grid[r][c].type)) count++;
+    }
+  }
+  return count;
+}
+
+function availableWorkers() {
+  return Math.max(0, state.pop - state.army);
+}
+
+// 운송 경로와 가동 시설에 배정하고 남은 실제 여유 인력
+function unassignedWorkers() {
+  return Math.max(0, availableWorkers() - countWorkerFacilities());
+}
+
+// 운송 경로에 배정된 영지민을 제외하고 각 생산·판매 시설에 한 명씩 배치합니다.
+// 인력이 부족하면 맵 좌측 상단부터 순서대로 가동 인력을 배정합니다.
+function getStaffedFacilities() {
+  const staffed = new Set();
+  let workers = availableWorkers();
+  for (let r = 0; r < ROWS && workers > 0; r++) {
+    for (let c = 0; c < COLS && workers > 0; c++) {
+      const b = grid[r][c];
+      if (b && WORKER_BUILDING_TYPES.has(b.type)) {
+        staffed.add(`${c},${r}`);
+        workers--;
+      }
+    }
+  }
+  return staffed;
+}
+
+function hasMarket() {
+  const staffed = getStaffedFacilities();
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] && grid[r][c].type === 'market' && staffed.has(`${c},${r}`)) return true;
+    }
+  }
+  return false;
+}
+
+function activateMasterButton() {
+  const amount = 100000;
+  state.gold += amount;
+  state.wheat += amount;
+  state.bread += amount;
+  state.ore += amount;
+  state.gear += amount;
+  addLog(`마스터 보급: 금화·밀·빵·철광석·무구 각각 ${amount.toLocaleString()}개 추가`, 'log-good');
+  updateUI();
+}
+
+function sellManual(kind, amount, goldGain, quiet = false) {
+  if (!hasMarket()) {
+    addLog('영지에 시장(💰)가 있어야 판매할 수 있습니다!', 'log-warn');
+    return;
+  }
+  if (state[kind] < amount) {
+    addLog(`판매할 재고가 부족합니다! (필요: ${amount}개)`, 'log-warn');
+    return;
+  }
+  state[kind] -= amount;
+  state.gold += goldGain;
+  const labels = { wheat: '밀', ore: '철광석', bread: '빵', gear: '무구' };
+  const label = labels[kind] || kind;
+  if (!quiet) addLog(`시장 교역: ${label} ${amount}개 판매 완료 (+💰${goldGain})`, 'log-good');
+  updateUI();
+}
+
+function buyManual(kind, amount, goldCost, quiet = false) {
+  if (!hasMarket()) {
+    addLog('영지에 시장(💰)가 있어야 구매할 수 있습니다!', 'log-warn');
+    return;
+  }
+  if (state.gold < goldCost) {
+    addLog(`구매할 금화가 부족합니다! (필요: 💰${goldCost})`, 'log-warn');
+    return;
+  }
+  state.gold -= goldCost;
+  state[kind] += amount;
+  const labels = { wheat: '밀', ore: '철광석' };
+  if (!quiet) addLog(`시장 교역: ${labels[kind]} ${amount}개 구매 완료 (−💰${goldCost})`, 'log-good');
+  updateUI();
+}
+
+let marketHoldTimer = null;
+let marketHoldAction = null;
+function startMarketHold(mode, kind, amount, value, event) {
+  if (event && event.button !== 0) return;
+  stopMarketHold();
+  marketHoldAction = { mode, kind, amount, value };
+  const run = (quiet = false) => {
+    if (!marketHoldAction || state.gameOver) { stopMarketHold(); return; }
+    if (mode === 'sell') sellManual(kind, amount, value, quiet);
+    else buyManual(kind, amount, value, quiet);
+    const enough = mode === 'sell' ? state[kind] >= amount : state.gold >= value;
+    if (!enough || !hasMarket()) stopMarketHold();
+  };
+  run(false); // 첫 교역은 즉시
+  if (marketHoldAction) marketHoldTimer = setInterval(() => run(true), 50);
+}
+function stopMarketHold() {
+  if (marketHoldTimer !== null) clearInterval(marketHoldTimer);
+  marketHoldTimer = null;
+  marketHoldAction = null;
+}
+
+let autoRecruitTimer = null;
+let autoRecruitKind = null;
+function startAutoRecruit(kind, event) {
+  if (event && event.button !== 0) return;
+  stopAutoRecruit();
+  autoRecruitKind = kind;
+  const action = kind === 'peasant' ? recruitPeasant : recruitSoldier;
+  action(); // 첫 모집은 누르는 즉시
+  autoRecruitTimer = setInterval(() => {
+    if (!autoRecruitKind || state.gameOver) { stopAutoRecruit(); return; }
+    const canBuy = kind === 'peasant'
+      ? state.pop < getMaxPopCap() && state.pop < state.popCap && state.bread >= 2 && state.gold >= 10
+      : availableWorkers() >= 1 && state.bread >= 3 && state.gear >= 2;
+    if (!canBuy) { stopAutoRecruit(); return; }
+    action();
+  }, 50); // 누르고 있는 동안 0.05초 간격으로 반복
+}
+function stopAutoRecruit() {
+  if (autoRecruitTimer !== null) clearInterval(autoRecruitTimer);
+  autoRecruitTimer = null;
+  autoRecruitKind = null;
+}
+function autoRecruitKey(kind, event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  if (event.repeat) return;
+  event.preventDefault();
+  startAutoRecruit(kind, {button: 0});
+}
+document.addEventListener('pointerup', () => { stopAutoRecruit(); stopMarketHold(); stopWallRepairHold(); });
+document.addEventListener('pointercancel', () => { stopAutoRecruit(); stopMarketHold(); stopWallRepairHold(); });
+document.addEventListener('keyup', stopAutoRecruit);
+window.addEventListener('blur', () => { stopAutoRecruit(); stopMarketHold(); stopWallRepairHold(); });
+
+function recruitPeasant() {
+  if (state.pop >= getMaxPopCap() || state.pop >= state.popCap) {
+    addLog(`인구 한도(${state.popCap}/${getMaxPopCap()})에 도달했습니다! 주택을 더 지으세요.`, 'log-warn');
+    return;
+  }
+  if (state.bread < 2 || state.gold < 10) {
+    addLog('영지민 모집에는 빵 2개와 금화 10이 필요합니다.', 'log-warn');
+    return;
+  }
+  state.bread -= 2;
+  state.gold -= 10;
+  state.pop = Math.min(getMaxPopCap(), state.pop + 1);
+  addLog(`농노 1명 합류! (현재 인구: ${state.pop}/${state.popCap})`, 'log-good');
+  updateUI();
+}
+
+let wallRepairTimer = null;
+function startWallRepairHold(event) {
+  if (event && event.button !== 0) return;
+  stopWallRepairHold();
+  const run = (quiet = false) => {
+    if (state.gameOver || state.wallHp >= state.wallMaxHp || state.gold < 500) {
+      stopWallRepairHold();
+      return;
+    }
+    repairWall(quiet);
+    if (state.wallHp >= state.wallMaxHp || state.gold < 500) stopWallRepairHold();
+  };
+  run(false);
+  if (state.wallHp < state.wallMaxHp && state.gold >= 500 && !state.gameOver) {
+    wallRepairTimer = setInterval(() => run(true), 50);
+  }
+}
+function stopWallRepairHold() {
+  if (wallRepairTimer !== null) clearInterval(wallRepairTimer);
+  wallRepairTimer = null;
+}
+
+function repairWall(quiet = false) {
+  const repairAmount = 50;
+  const repairCost = 500;
+  if (state.gameOver) return;
+  if (state.wallHp >= state.wallMaxHp) {
+    addLog('성벽은 이미 최대 내구도입니다.', 'log-warn');
+    return;
+  }
+  if (state.gold < repairCost) {
+    addLog(`성벽 수리에는 금화 ${repairCost}개가 필요합니다.`, 'log-warn');
+    return;
+  }
+  state.gold -= repairCost;
+  const restored = Math.min(repairAmount, state.wallMaxHp - state.wallHp);
+  state.wallHp += restored;
+  if (!quiet) addLog(`성벽 수리 완료! 금화 ${repairCost}개를 사용해 HP ${restored} 회복 (${state.wallHp.toLocaleString()}/${state.wallMaxHp.toLocaleString()}).`, 'log-good');
+  updateUI();
+}
+
+function isGameOver() {
+  return state.wallHp <= 0 && state.army <= 0;
+}
+
+function triggerGameOver() {
+  if (state.gameOver) return;
+  state.gameOver = true;
+  state.waveTimer = 0;
+  document.getElementById('game-over').style.display = 'flex';
+  addLog('성벽이 무너지고 병사가 모두 전사했습니다. 게임 오버!', 'log-warn');
+}
+
+function confirmRestartGame() {
+  if (confirm("현재 진행 상황을 초기화하고 처음부터 다시 시작할까요?")) restartGame();
+}
+
+function restartGame() {
+  if (typeof stopAutoRecruit === "function") stopAutoRecruit();
+  setGameSpeed(1);
+  Object.assign(state, {
+    gold: 300, wheat: 20, bread: 10, ore: 20, gear: 10,
+    pop: 15, popCap: 30, army: 5, wallHp: 1000, wallMaxHp: 1000, gameOver: false, kingdomEnded: false,
+    selectedTool: null, selectedBuilding: null, buildDir: 0,
+    wave: 1, waveTimer: 45, foodConsumeTimer: 0,
+    estates: 1, warOfferDismissed: false
+  });
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = null;
+  items.length = 0;
+  floatingTexts.length = 0;
+  document.getElementById('log-box').innerHTML = '';
+  document.getElementById('game-over').style.display = 'none';
+  document.getElementById('kingdom-ending').style.display = 'none';
+  document.getElementById('war-modal').classList.remove('show');
+  resetCamera();
+  initBuildMenu();
+  setupInitialFactory(0, false);
+  addLog('새로운 영지 운영을 시작합니다.', 'log-good');
+  updateUI();
+}
+
+function recruitSoldier() {
+  if (availableWorkers() < 1) {
+    addLog('군인 징집에는 군인으로 편성되지 않은 영지민이 최소 1명 필요합니다.', 'log-warn');
+    showPopulationShortageToast();
+    return;
+  }
+  if (state.bread < 3 || state.gear < 2) {
+    addLog('군인 징집에는 빵 3개와 무구 2개가 필요합니다.', 'log-warn');
+    return;
+  }
+  state.bread -= 3;
+  state.gear -= 2;
+  state.army += 1;
+  addLog(`군인 1명 징집 완료! (인구: ${state.pop}명 / 병력: ${state.army}명 / 생산 영지민: ${availableWorkers()}명)`, 'log-good');
+  updateUI();
+}
+
+function skipWave() {
+  if (state.gameOver) return;
+  const skippedSec = Math.ceil(state.waveTimer);
+  addLog(`⏩ 대기 시간(${skippedSec}초)을 건너뛰고 즉시 습격을 맞이합니다!`);
+  triggerRaid();
+  state.wave += 1;
+  state.waveTimer = 45;
+  updateUI();
+}
+
+// 건물의 입력 면으로 실제 진행하는 영지민 운송 경로 수를 셉니다.
+// 서로 다른 두 줄이 빵집/대장간으로 들어오면 제작 속도가 2배가 됩니다.
+function getIncomingWorkerLaneCount(c, r, building) {
+  const size = buildingFootprint(building.type);
+  const incoming = new Set();
+  for (let y = r - 1; y <= r + size.h; y++) {
+    for (let x = c - 1; x <= c + size.w; x++) {
+      // 건물 외곽의 타일만 검사합니다.
+      const onPerimeter = (x === c - 1 || x === c + size.w) && y >= r && y < r + size.h ||
+                          (y === r - 1 || y === r + size.h) && x >= c && x < c + size.w;
+      if (!onPerimeter || x < 0 || x >= COLS || y < 0 || y >= ROWS) continue;
+      const belt = grid[y][x];
+      if (!belt || belt.type !== 'belt') continue;
+      const touchesBuilding = DIRS.some(d => {
+        const next = getBuildingAt(x + d.dx, y + d.dy);
+        return next && next.building === building;
+      });
+      if (touchesBuilding) incoming.add(`${x},${y}`);
+    }
+  }
+  return incoming.size;
+}
+
+function getOutputTile(c, r, building) {
+  const size = buildingFootprint(building.type);
+  const d = DIRS[building.dir] || DIRS[0];
+  // Output ports are placed outside the complete footprint, not beside its anchor.
+  if (d.dx > 0) return { c: c + size.w, r };
+  if (d.dx < 0) return { c: c - 1, r };
+  if (d.dy > 0) return { c, r: r + size.h };
+  return { c, r: r - 1 };
+}
+
+function spawnItem(c, r, kind) {
+  const px = c * TILE_SIZE + TILE_SIZE / 2;
+  const py = r * TILE_SIZE + TILE_SIZE / 2;
+  const crowded = items.some(it => Math.hypot(it.x - px, it.y - py) < 14);
+  if (crowded) return false;
+  items.push({ x: px, y: py, kind });
+  return true;
+}
+
+// 건물의 어느 면에 길이 닿아도 연결로 인정합니다. 길의 화살표 방향과 무관하게
+// 인접한 길 타일을 탐색해 목적 건물까지의 최단 경로를 찾습니다.
+function findBuildingRoute(c, r, source, targetType) {
+  const size = buildingFootprint(source.type);
+  const queue = [];
+  const previous = new Map();
+  const inside = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
+  const keyOf = (x, y) => `${x},${y}`;
+  for (let y = r - 1; y <= r + size.h; y++) {
+    for (let x = c - 1; x <= c + size.w; x++) {
+      const edge = ((x === c - 1 || x === c + size.w) && y >= r && y < r + size.h) ||
+                   ((y === r - 1 || y === r + size.h) && x >= c && x < c + size.w);
+      if (!edge || !inside(x, y)) continue;
+      if (grid[y][x]?.type === 'belt') {
+        const k = keyOf(x, y);
+        if (!previous.has(k)) { previous.set(k, null); queue.push({x,y}); }
+      }
+    }
+  }
+  const dirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const d of dirs) {
+      const x = cur.x + d.dx, y = cur.y + d.dy;
+      if (!inside(x,y)) continue;
+      const occupied = getBuildingAt(x,y);
+      if (occupied && occupied.building.type === targetType) {
+        const path = [{c:x,r:y}];
+        let k = keyOf(cur.x,cur.y);
+        while (k) {
+          const [px,py] = k.split(',').map(Number);
+          path.unshift({c:px,r:py});
+          k = previous.get(k);
+        }
+        return path;
+      }
+      if (grid[y][x]?.type !== 'belt') continue;
+      const k = keyOf(x,y);
+      if (previous.has(k)) continue;
+      previous.set(k, keyOf(cur.x,cur.y));
+      queue.push({x,y});
+    }
+  }
+  return null;
+}
+function farmHasBakeryRoute(c, r, farm) { return !!findBuildingRoute(c,r,farm,'bakery'); }
+function mineHasSmithyRoute(c, r, mine) { return !!findBuildingRoute(c,r,mine,'smithy'); }
+function facilityHasLordCastleRoute(c, r, facility) { return !!findBuildingRoute(c,r,facility,'lordCastle'); }
+
+// 생산품의 목적지를 종류별로 구분합니다. 가공시설이 연결되어 있으면 원료를
+// 먼저 공급하고, 그 외에는 시장 판매, 영주성 자원 보유 순으로 처리합니다.
+function getFacilityOutputRoute(c, r, facility) {
+  let targets = [];
+  if (facility.type === 'farm') targets = ['bakery', 'market', 'lordCastle'];
+  else if (facility.type === 'mine') targets = ['smithy', 'market', 'lordCastle'];
+  else if (facility.type === 'bakery' || facility.type === 'smithy') targets = ['market', 'lordCastle'];
+  for (const targetType of targets) {
+    const route = findBuildingRoute(c, r, facility, targetType);
+    if (route) return route;
+  }
+  return null;
+}
+
+function dispatchStoredStack(c, r, facility, stackKey, kind, route) {
+  const quantity = Math.max(0, Math.floor(Number(facility[stackKey]) || 0));
+  if (!route || quantity <= 0) return false;
+  if (!spawnRoutedItem(route, kind, quantity)) return false;
+  facility[stackKey] = 0;
+  return true;
+}
+
+function spawnRoutedItem(route, kind, amount = 1) {
+  if (!route || !route.length || amount <= 0) return false;
+  const first = route[0];
+  const px = first.c * TILE_SIZE + TILE_SIZE / 2;
+  const py = first.r * TILE_SIZE + TILE_SIZE / 2;
+  // 단일 물품은 기존처럼 입구 혼잡을 확인하고, 스택 일괄 운송은 묶음으로 통과시킵니다.
+  if (amount === 1 && items.some(it => Math.hypot(it.x - px, it.y - py) < 14)) return false;
+  items.push({ x:px, y:py, kind, amount, route:route.map(p=>({...p})), routeIndex:0 });
+  return true;
+}
+
+function update(dt) {
+  if (state.gameOver) return;
+  // WASD / 방향키 카메라 이동
+  const panSpeed = 420;
+  if (keysPressed['ArrowUp'] || keysPressed['w'] || keysPressed['W'] || keysPressed['ㅈ']) camera.y += panSpeed * dt;
+  if (keysPressed['ArrowDown'] || keysPressed['s'] || keysPressed['S'] || keysPressed['ㄴ']) camera.y -= panSpeed * dt;
+  if (keysPressed['ArrowLeft'] || keysPressed['a'] || keysPressed['A'] || keysPressed['ㅁ']) camera.x += panSpeed * dt;
+  if (keysPressed['ArrowRight'] || keysPressed['d'] || keysPressed['D'] || keysPressed['ㅇ']) camera.x -= panSpeed * dt;
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    floatingTexts[i].y -= 20 * dt;
+    floatingTexts[i].life -= dt;
+    if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  state.waveTimer -= dt;
+  if (state.waveTimer <= 0) {
+    triggerRaid();
+    state.wave += 1;
+    state.waveTimer = 45;
+  }
+
+  state.foodConsumeTimer += dt;
+  if (state.foodConsumeTimer >= 15) {
+    state.foodConsumeTimer = 0;
+    const needed = Math.max(1, Math.floor(state.pop / 10));
+    if (state.bread >= needed) {
+      state.bread -= needed;
+    } else {
+      state.bread = 0;
+      if (state.pop > 5) {
+        state.pop -= 1;
+        addLog('빵이 부족해 영지민 1명이 떠났습니다!', 'log-warn');
+      }
+    }
+  }
+
+  const popBonus = 1 + Math.min(1.0, state.pop / 150);
+  const staffedFacilities = getStaffedFacilities();
+  const workerBuildingTypes = new Set(['farm', 'bakery', 'mine', 'smithy', 'market']);
+  const understaffedFacilities = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const facility = grid[r][c];
+      if (facility && workerBuildingTypes.has(facility.type) && !staffedFacilities.has(`${c},${r}`)) {
+        understaffedFacilities.push({ c, r, type: facility.type });
+      }
+    }
+  }
+  const shortageKey = understaffedFacilities.map(f => `${f.c},${f.r}`).join('|');
+  if (shortageKey && shortageKey !== lastStaffingShortageKey) {
+    addLog('영지민이 부족합니다. 인력이 배정되지 않은 시설은 가동을 멈춥니다.', 'log-warn');
+  }
+  lastStaffingShortageKey = shortageKey;
+  staffingWarningTimer -= dt;
+  if (understaffedFacilities.length && staffingWarningTimer <= 0) {
+    understaffedFacilities.forEach(f => addFloatingText(f.c, f.r, '영지민이 부족합니다', '#ff7777'));
+    staffingWarningTimer = 3;
+  }
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const b = grid[r][c];
+      if (!b) continue;
+      if (Number(b.constructionRemaining) > 0) {
+        b.constructionRemaining = Math.max(0, b.constructionRemaining - dt);
+        if (b.constructionRemaining <= 0) {
+          addLog(`${BUILDINGS[b.type]?.name || '시설'} 건설 완료!`, 'log-good');
+          if (b.type === 'house') {
+            recalcPopCap();
+            addLog(`주택 완공! 인구 한도 ${state.popCap}/${getMaxPopCap()}`, 'log-good');
+          }
+        }
+        continue;
+      }
+      if (['farm', 'bakery', 'mine', 'smithy', 'market'].includes(b.type) &&
+          !staffedFacilities.has(`${c},${r}`)) continue;
+
+      if (['farm', 'mine', 'bakery', 'smithy'].includes(b.type)) {
+        const outputRoute = getFacilityOutputRoute(c, r, b);
+        if (b.type === 'farm') dispatchStoredStack(c, r, b, 'wheatStack', 'wheat', outputRoute);
+        else if (b.type === 'mine') dispatchStoredStack(c, r, b, 'oreStack', 'ore', outputRoute);
+        else if (b.type === 'bakery') dispatchStoredStack(c, r, b, 'breadStack', 'bread', outputRoute);
+        else if (b.type === 'smithy') dispatchStoredStack(c, r, b, 'gearStack', 'gear', outputRoute);
+      }
+
+      const output = getOutputTile(c, r, b);
+      const nc = output.c;
+      const nr = output.r;
+      const target = (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) ? grid[nr][nc] : null;
+
+      if (b.type === 'farm') {
+        b.progress += dt / 3; // 밀 1개 생산: 3초
+        if (b.progress >= 1) {
+          const outputRoute = getFacilityOutputRoute(c, r, b);
+          if (outputRoute && spawnRoutedItem(outputRoute, 'wheat', 1)) {
+            // 빵집 연결이면 원료 공급, 시장 연결이면 자동 판매, 영주성 연결이면 영지 자원에 합산됩니다.
+          } else {
+            b.wheatStack = (Number(b.wheatStack) || 0) + 1;
+          }
+          b.progress = 0;
+        }
+      } else if (b.type === 'mine') {
+        b.progress += dt / 3; // 철광석 1개 생산: 3초
+        if (b.progress >= 1) {
+          const outputRoute = getFacilityOutputRoute(c, r, b);
+          if (outputRoute && spawnRoutedItem(outputRoute, 'ore', 1)) {
+            // 대장간 공급, 시장 자동판매, 영주성 자원 합산을 목적지별로 처리합니다.
+          } else {
+            b.oreStack = (Number(b.oreStack) || 0) + 1;
+          }
+          b.progress = 0;
+        }
+      } else if (b.type === 'bakery') {
+        // 빵집은 창고의 밀을 직접 가져오지 않고, 영지민 운송 경로로 도착한 밀만 사용합니다.
+        if (b.buffer >= 2) {
+          b.progress += dt / 5; // 빵 1개 제작: 5초
+          if (b.progress >= 1) {
+            b.buffer -= 2;
+            b.progress = 0;
+            b.cycle += 1;
+
+            const outputRoute = getFacilityOutputRoute(c, r, b);
+            if (!outputRoute || !spawnRoutedItem(outputRoute, 'bread', 1)) {
+              b.breadStack = (Number(b.breadStack) || 0) + 1;
+            }
+          }
+        }
+      } else if (b.type === 'smithy') {
+        // 대장간은 전역 철광석 재고를 직접 가져오지 않습니다.
+        // 철광산에서 영지민이 배정된 벨트 운송 경로로 전달된 철광석만 사용합니다.
+        if (b.buffer >= 2) {
+          b.progress += dt / 5; // 무구 1개 제작: 5초
+          if (b.progress >= 1) {
+            b.buffer -= 2;
+            b.progress = 0;
+            b.cycle += 1;
+
+            const outputRoute = getFacilityOutputRoute(c, r, b);
+            if (!outputRoute || !spawnRoutedItem(outputRoute, 'gear', 1)) {
+              b.gearStack = (Number(b.gearStack) || 0) + 1;
+            }
+          }
+        }
+      } else if (b.type === 'market') {
+        // 시장 도착 물품은 운송 아이템 처리 단계에서 자동 판매됩니다.
+      }
+    }
+  }
+
+  const speed = 55;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    const c = Math.floor(it.x / TILE_SIZE);
+    const r = Math.floor(it.y / TILE_SIZE);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) {
+      items.splice(i, 1);
+      continue;
+    }
+    if (it.route && it.routeIndex < it.route.length) {
+      const waypoint = it.route[it.routeIndex];
+      const tx = waypoint.c * TILE_SIZE + TILE_SIZE / 2;
+      const ty = waypoint.r * TILE_SIZE + TILE_SIZE / 2;
+      const dx = tx - it.x, dy = ty - it.y;
+      const distance = Math.hypot(dx,dy);
+      const step = speed * dt;
+      if (distance <= step + 0.5) {
+        it.x = tx; it.y = ty; it.routeIndex++;
+        if (it.routeIndex >= it.route.length) delete it.route;
+      } else {
+        it.x += dx / distance * step;
+        it.y += dy / distance * step;
+      }
+      continue;
+    }
+    const anchor = grid[r][c];
+    // 다중 타일 건물의 비-앵커 타일로 들어온 원료도 해당 시설에 전달합니다.
+    const occupied = anchor ? { building: anchor, c, r } : getBuildingAt(c, r);
+    const b = occupied ? occupied.building : null;
+    if (!b) {
+      const quantity = Number(it.amount) || 1;
+      if (it.kind === 'wheat') state.wheat += quantity;
+      if (it.kind === 'ore') state.ore += quantity;
+      if (it.kind === 'bread') state.bread += quantity;
+      if (it.kind === 'gear') state.gear += quantity;
+      items.splice(i, 1);
+      continue;
+    }
+
+    if (b.type === 'lordCastle') {
+      const stockKey = RESOURCE_STOCK_KEYS[it.kind];
+      if (stockKey) state[stockKey] += Number(it.amount) || 1;
+      items.splice(i, 1);
+    } else if (b.type === 'belt') {
+      const d = DIRS[b.dir];
+      const cx = c * TILE_SIZE + TILE_SIZE / 2;
+      const cy = r * TILE_SIZE + TILE_SIZE / 2;
+      if (d.dx !== 0) it.y += (cy - it.y) * 5 * dt;
+      if (d.dy !== 0) it.x += (cx - it.x) * 5 * dt;
+      it.x += d.dx * speed * dt;
+      it.y += d.dy * speed * dt;
+    } else if (b.type === 'bakery' && it.kind === 'wheat') {
+      b.buffer += Number(it.amount) || 1;
+      items.splice(i, 1);
+    } else if (b.type === 'smithy' && it.kind === 'ore') {
+      b.buffer += Number(it.amount) || 1;
+      items.splice(i, 1);
+    } else if (b.type === 'market') {
+      // 생산 시설의 출력이 영지민 운송 경로(벨트)를 따라 시장에 도착하고,
+      // 시장에도 영지민이 배정되어 있을 때만 자동 판매합니다.
+      // 밀밭·철광산·빵집·대장간의 생산품 모두 같은 규칙을 적용합니다.
+      const marketKey = `${occupied.c},${occupied.r}`;
+      const gain = AUTO_SELL_PRICES[it.kind] || 0;
+      if (staffedFacilities.has(marketKey) && gain > 0) {
+        const quantity = Number(it.amount) || 1;
+        state.gold += gain * quantity;
+        addFloatingText(occupied.c, occupied.r, `+${gain * quantity}💰`);
+      } else {
+        // 시장에 영지민이 없거나 판매 대상이 아니면 창고 재고로 보관합니다.
+        const stockKey = RESOURCE_STOCK_KEYS[it.kind];
+        if (stockKey) state[stockKey] += Number(it.amount) || 1;
+      }
+      items.splice(i, 1);
+    } else {
+      const quantity = Number(it.amount) || 1;
+      if (it.kind === 'wheat') state.wheat += quantity;
+      if (it.kind === 'ore') state.ore += quantity;
+      if (it.kind === 'bread') state.bread += quantity;
+      if (it.kind === 'gear') state.gear += quantity;
+      items.splice(i, 1);
+    }
+  }
+
+  if (state.selectedBuilding) {
+    const selected = grid[state.selectedBuilding.r] && grid[state.selectedBuilding.r][state.selectedBuilding.c];
+    if (selected && ['farm', 'mine', 'bakery', 'smithy'].includes(selected.type)) showBuildingActions({ ...state.selectedBuilding, building: selected });
+  }
+  updateUI();
+}
+
+function triggerRaid() {
+  if (state.gameOver) return;
+  const enemyPower = state.wave * 3 + Math.floor(state.pop / 15);
+  if (state.wallHp > 0) {
+    const damage = Math.min(state.wallHp, enemyPower);
+    state.wallHp = Math.max(0, state.wallHp - enemyPower);
+    if (state.wallHp > 0) {
+      const reward = enemyPower * 5;
+      state.gold += reward;
+      addLog(`도적단(전투력 ${enemyPower}) 격퇴! 성벽이 ${damage} 피해를 받아 HP ${state.wallHp.toLocaleString()}/${state.wallMaxHp.toLocaleString()} 남음. 보상 💰${reward} 획득.`, 'log-good');
+    } else {
+      addLog(`도적단(전투력 ${enemyPower})의 공격! 성벽이 ${damage} 피해를 받아 HP ${state.wallHp.toLocaleString()}/${state.wallMaxHp.toLocaleString()} 남음.`, 'log-warn');
+    }
+    if (state.wallHp <= 0) {
+      addLog('성벽이 파괴되었습니다! 수리하기 전까지 다음 습격부터 병사가 직접 피해를 받습니다.', 'log-warn');
+      if (state.army <= 0) triggerGameOver();
+    }
+    return;
+  }
+
+  const baseCasualties = Math.round(enemyPower / 10);
+  if (state.army >= enemyPower) {
+    const loot = enemyPower * 5;
+    state.gold += loot;
+    const dead = Math.min(state.army, baseCasualties);
+    state.army -= dead;
+    state.pop = Math.max(5, state.pop - dead);
+    const deadText = dead > 0 ? ` (전투 피해: 병사 ${dead}명 전사)` : ` (아군 피해 없음)`;
+    addLog(`도적단(전투력 ${enemyPower}) 격퇴! 전리품 💰${loot} 획득!${deadText}`, 'log-good');
+  } else {
+    const lossGold = Math.min(state.gold, state.wave * 25);
+    state.gold -= lossGold;
+    const extraLoss = Math.ceil((enemyPower - state.army) / 2);
+    const totalDead = Math.min(state.army, baseCasualties + extraLoss);
+    state.army -= totalDead;
+    state.pop = Math.max(5, state.pop - totalDead);
+    addLog(`방어 실패! (적 ${enemyPower}) 금화 ${lossGold} 약탈 & 병사 ${totalDead}명 전사!`, 'log-warn');
+  }
+  if (isGameOver()) triggerGameOver();
+}
+
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 카메라 변환 행렬 적용 (이동 + 휠 확대/축소)
+  ctx.setTransform(camera.zoom, 0, 0, camera.zoom, camera.x, camera.y);
+  ctx.imageSmoothingEnabled = false;
+
+  // 영지는 시작 영지를 중앙에 두고 좌·우·상·하·대각선 순서로 3x3 배치합니다.
+  const fields = ESTATE_POSITIONS.slice(0, Math.max(1, Math.min(MAX_ESTATES, state.estates)))
+    .map(([gx, gy]) => ({ x: gx * ESTATE_STRIDE_X, y: gy * ESTATE_STRIDE_Y }));
+  ctx.fillStyle = '#18140f';
+  fields.forEach(f => ctx.fillRect(f.x * TILE_SIZE - 6, f.y * TILE_SIZE - 6, FIELD_COLS * TILE_SIZE + 12, FIELD_ROWS * TILE_SIZE + 12));
+  // 각 소유 영지의 바깥 테두리를 회색으로 표시합니다.
+  ctx.strokeStyle = 'rgba(190, 195, 200, 0.95)';
+  ctx.lineWidth = 3;
+  fields.forEach(f => ctx.strokeRect(
+    f.x * TILE_SIZE - 6,
+    f.y * TILE_SIZE - 6,
+    FIELD_COLS * TILE_SIZE + 12,
+    FIELD_ROWS * TILE_SIZE + 12
+  ));
+  ctx.fillStyle = '#28231c';
+  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) {
+    if (gx < 2) ctx.fillRect(((gx + 1) * ESTATE_STRIDE_X - FIELD_GAP) * TILE_SIZE, gy * ESTATE_STRIDE_Y * TILE_SIZE, FIELD_GAP * TILE_SIZE, FIELD_ROWS * TILE_SIZE);
+    if (gy < 2) ctx.fillRect(gx * ESTATE_STRIDE_X * TILE_SIZE, ((gy + 1) * ESTATE_STRIDE_Y - FIELD_GAP) * TILE_SIZE, FIELD_COLS * TILE_SIZE, FIELD_GAP * TILE_SIZE);
+  }
+
+  // 아직 소유하지 않은 영지는 짙은 초록색 숲으로 표시합니다.
+  // 영지 획득 시 이 숲 표현은 사라지고 일반 건설 지형으로 전환됩니다.
+  const ownedCountForForest = Math.max(1, Math.min(MAX_ESTATES, Number(state.estates) || 1));
+  const ownedForestSet = new Set(ESTATE_POSITIONS.slice(0, ownedCountForForest).map(([gx, gy]) => `${gx},${gy}`));
+  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) {
+    if (ownedForestSet.has(`${gx},${gy}`)) continue;
+    const left = gx * ESTATE_STRIDE_X * TILE_SIZE;
+    const top = gy * ESTATE_STRIDE_Y * TILE_SIZE;
+    const width = FIELD_COLS * TILE_SIZE;
+    const height = FIELD_ROWS * TILE_SIZE;
+    ctx.fillStyle = '#123b22';
+    ctx.fillRect(left, top, width, height);
+    // 일정한 간격의 나무를 약간씩 변형해 숲의 반복감을 줄입니다.
+    for (let tr = 0; tr < FIELD_ROWS; tr += 2) {
+      for (let tc = 0; tc < FIELD_COLS; tc += 2) {
+        const seed = (gx * 977 + gy * 619 + tc * 37 + tr * 53) % 11;
+        const cx = left + tc * TILE_SIZE + TILE_SIZE / 2 + ((seed % 3) - 1) * 5;
+        const cy = top + tr * TILE_SIZE + TILE_SIZE / 2 + ((seed % 5) - 2) * 4;
+        const crown = 13 + (seed % 4) * 2;
+        ctx.fillStyle = '#38291a';
+        ctx.fillRect(cx - 3, cy + 5, 6, 12);
+        ctx.fillStyle = seed % 2 ? '#1d5a2d' : '#246b35';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - crown);
+        ctx.lineTo(cx - crown * 0.9, cy + 7);
+        ctx.lineTo(cx + crown * 0.9, cy + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d7b3c';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - crown * 0.65);
+        ctx.lineTo(cx - crown * 0.62, cy + 1);
+        ctx.lineTo(cx + crown * 0.62, cy + 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = 'rgba(7, 30, 15, 0.8)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(left, top, width, height);
+  }
+
+  // 소유 중인 영지끼리 맞닿은 경계에만 회색 연결선을 표시합니다.
+  // 새 영지는 영지전 승리로 state.estates가 증가한 뒤에만 소유 영지로 취급됩니다.
+  const ownedEstateSet = new Set(ESTATE_POSITIONS.slice(0, Math.max(1, Math.min(MAX_ESTATES, state.estates)))
+    .map(([gx, gy]) => `${gx},${gy}`));
+  ctx.strokeStyle = 'rgba(190, 195, 200, 0.9)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ESTATE_POSITIONS.slice(0, Math.max(1, Math.min(MAX_ESTATES, state.estates))).forEach(([gx, gy]) => {
+    // 오른쪽 영지와 연결
+    if (gx < 2 && ownedEstateSet.has(`${gx + 1},${gy}`)) {
+      const x = ((gx + 1) * ESTATE_STRIDE_X - FIELD_GAP / 2) * TILE_SIZE;
+      const y = (gy * ESTATE_STRIDE_Y + FIELD_ROWS / 2) * TILE_SIZE;
+      ctx.beginPath(); ctx.moveTo(x - TILE_SIZE / 2, y); ctx.lineTo(x + TILE_SIZE / 2, y); ctx.stroke();
+    }
+    // 아래쪽 영지와 연결
+    if (gy < 2 && ownedEstateSet.has(`${gx},${gy + 1}`)) {
+      const x = (gx * ESTATE_STRIDE_X + FIELD_COLS / 2) * TILE_SIZE;
+      const y = ((gy + 1) * ESTATE_STRIDE_Y - FIELD_GAP / 2) * TILE_SIZE;
+      ctx.beginPath(); ctx.moveTo(x, y - TILE_SIZE / 2); ctx.lineTo(x, y + TILE_SIZE / 2); ctx.stroke();
+    }
+  });
+
+  fields.forEach(f => {
+    if (bgPattern) { ctx.fillStyle = bgPattern; ctx.fillRect(f.x * TILE_SIZE, f.y * TILE_SIZE, FIELD_COLS * TILE_SIZE, FIELD_ROWS * TILE_SIZE); }
+    else { ctx.fillStyle = '#6ab04c'; ctx.fillRect(f.x * TILE_SIZE, f.y * TILE_SIZE, FIELD_COLS * TILE_SIZE, FIELD_ROWS * TILE_SIZE); }
+    ctx.strokeStyle = 'rgba(30, 45, 20, 0.18)';
+    ctx.lineWidth = 1;
+    for (let c = 0; c <= FIELD_COLS; c++) {
+      ctx.beginPath(); ctx.moveTo((f.x + c) * TILE_SIZE, f.y * TILE_SIZE); ctx.lineTo((f.x + c) * TILE_SIZE, (f.y + FIELD_ROWS) * TILE_SIZE); ctx.stroke();
+    }
+    for (let r = 0; r <= FIELD_ROWS; r++) {
+      ctx.beginPath(); ctx.moveTo(f.x * TILE_SIZE, (f.y + r) * TILE_SIZE); ctx.lineTo((f.x + FIELD_COLS) * TILE_SIZE, (f.y + r) * TILE_SIZE); ctx.stroke();
+    }
+  });
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const b = grid[r][c];
+      if (!b) continue;
+      const x = c * TILE_SIZE;
+      const y = r * TILE_SIZE;
+      const size = buildingFootprint(b.type);
+      const drawW = size.w * TILE_SIZE;
+      const drawH = size.h * TILE_SIZE;
+      const info = BUILDINGS[b.type];
+
+      if (b.type === 'lordCastle') {
+        // 4x4 영주성 전용 도트풍 외관
+        ctx.fillStyle = '#77716a'; ctx.fillRect(x + 2, y + 2, drawW - 4, drawH - 4);
+        ctx.fillStyle = '#b9a889'; ctx.fillRect(x + 12, y + 26, drawW - 24, drawH - 38);
+        ctx.fillStyle = '#6b2926';
+        ctx.fillRect(x + 8, y + 10, 22, 30); ctx.fillRect(x + drawW - 30, y + 10, 22, 30);
+        ctx.fillRect(x + drawW / 2 - 16, y + 4, 32, 38);
+        ctx.fillStyle = '#c7b58f';
+        ctx.fillRect(x + 15, y + 15, 8, 10); ctx.fillRect(x + drawW - 23, y + 15, 8, 10);
+        ctx.fillRect(x + drawW / 2 - 7, y + 13, 14, 12);
+        ctx.fillStyle = '#3a2921'; ctx.fillRect(x + drawW / 2 - 10, y + drawH - 42, 20, 40);
+        ctx.fillStyle = '#d7c49a'; ctx.fillRect(x + 5, y + drawH - 7, drawW - 10, 4);
+        ctx.strokeStyle = '#2b211a'; ctx.lineWidth = 3; ctx.strokeRect(x + 2, y + 2, drawW - 4, drawH - 4);
+        ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff0c9'; ctx.fillText('영주성', x + drawW / 2, y + drawH - 17);
+      } else if (sprites[b.type]) {
+        ctx.drawImage(sprites[b.type], x + 1, y + 1, drawW - 2, drawH - 2);
+        ctx.strokeStyle = '#3d2e18';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 1, y + 1, drawW - 2, drawH - 2);
+      } else {
+        ctx.fillStyle = info.color;
+        ctx.fillRect(x + 2, y + 2, drawW - 4, drawH - 4);
+        ctx.strokeStyle = '#221c14';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 2, y + 2, drawW - 4, drawH - 4);
+
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.icon, x + drawW / 2, y + drawH / 2);
+      }
+
+      if (Number(b.constructionRemaining) > 0) {
+        const totalBuildTime = BUILD_CONSTRUCTION_SECONDS[b.type] || 1;
+        const builtFraction = Math.max(0, Math.min(1, 1 - b.constructionRemaining / totalBuildTime));
+        ctx.fillStyle = 'rgba(25, 22, 18, 0.58)';
+        ctx.fillRect(x + 1, y + 1, drawW - 2, drawH - 2);
+        ctx.fillStyle = '#fff0c9';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`건설 ${Math.ceil(b.constructionRemaining)}초`, x + drawW / 2, y + drawH / 2);
+        const barW = Math.max(12, drawW - 14);
+        ctx.fillStyle = '#211b15';
+        ctx.fillRect(x + 7, y + drawH - 10, barW, 5);
+        ctx.fillStyle = '#e8bd56';
+        ctx.fillRect(x + 7, y + drawH - 10, barW * builtFraction, 5);
+      }
+
+      if (b.type !== 'house' && b.type !== 'market' && b.type !== 'lordCastle') {
+        const d = DIRS[b.dir];
+        const ox = x + drawW / 2 + d.dx * 14;
+        const oy = y + drawH / 2 + d.dy * 14;
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#221c14';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (['farm', 'mine', 'bakery', 'smithy'].includes(b.type)) {
+        // 밀밭·철광산·빵집·대장간의 자체 보관 스택을 건물 위에 실시간 숫자로 표시합니다.
+        const stackConfig = {
+          farm: ['wheatStack', '🌾'],
+          mine: ['oreStack', '⛏️'],
+          bakery: ['breadStack', '🍞'],
+          smithy: ['gearStack', '⚔️']
+        };
+        const [stackKey, stockIcon] = stackConfig[b.type];
+        const stock = Math.max(0, Math.floor(Number(b[stackKey]) || 0));
+        const badgeText = `${stockIcon} ${stock}`;
+        const badgeW = Math.max(46, badgeText.length * 9 + 16);
+        const badgeH = 20;
+        const badgeX = x + drawW / 2 - badgeW / 2;
+        const badgeY = y - badgeH - 3;
+        ctx.fillStyle = 'rgba(20, 18, 15, 0.92)';
+        ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+        ctx.strokeStyle = '#f2d36b';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff4cf';
+        ctx.fillText(badgeText, x + drawW / 2, badgeY + badgeH / 2 + 0.5);
+      }
+
+      if (b.type !== 'belt' && b.type !== 'house' && b.type !== 'lordCastle') {
+        // 진행 게이지도 건물 footprint 전체 폭에 맞춰 표시
+        const gaugeX = x + 5;
+        const gaugeY = y + drawH - 9;
+        const gaugeW = Math.max(8, drawW - 10);
+        const gaugeH = 5;
+        const progress = Math.max(0, Math.min(1, b.progress || 0));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.fillRect(gaugeX, gaugeY, gaugeW, gaugeH);
+        ctx.fillStyle = b.type === 'market' ? '#ffd166' : '#76ff03';
+        ctx.fillRect(gaugeX, gaugeY, gaugeW * progress, gaugeH);
+        ctx.strokeStyle = '#342719';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(gaugeX, gaugeY, gaugeW, gaugeH);
+      }
+    }
+  }
+
+  items.forEach(it => {
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const icon = it.kind === 'wheat' ? '🌾' : it.kind === 'ore' ? '🪨' : it.kind === 'bread' ? '🍞' : '⚔️';
+    ctx.fillText(icon, it.x, it.y);
+  });
+
+  floatingTexts.forEach(ft => {
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#1a1815';
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = Math.max(0, ft.life / 1.2);
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.globalAlpha = 1.0;
+  });
+
+  if (isUnlockedTile(hoverTile.c, hoverTile.r)) {
+    const hoveredBuilding = getBuildingAt(hoverTile.c, hoverTile.r);
+    const hoverC = hoveredBuilding ? hoveredBuilding.c : hoverTile.c;
+    const hoverR = hoveredBuilding ? hoveredBuilding.r : hoverTile.r;
+    const hoverSize = hoveredBuilding ? buildingFootprint(hoveredBuilding.building.type) : { w: 1, h: 1 };
+    const hx = hoverC * TILE_SIZE;
+    const hy = hoverR * TILE_SIZE;
+
+    if (state.selectedTool === 'move-building' && state.selectedBuilding) {
+      // 이동 모드에서는 목적지에도 선택한 건물의 전체 크기를 미리 표시합니다.
+      const origin = state.selectedBuilding;
+      const moving = grid[origin.r]?.[origin.c];
+      if (moving) {
+        const size = buildingFootprint(moving.type);
+        const pw = size.w * TILE_SIZE;
+        const ph = size.h * TILE_SIZE;
+        let valid = true;
+        for (let yy = hoverTile.r; yy < hoverTile.r + size.h; yy++) {
+          for (let xx = hoverTile.c; xx < hoverTile.c + size.w; xx++) {
+            const occupied = getBuildingAt(xx, yy);
+            const isOwnFootprint = occupied && occupied.c === origin.c && occupied.r === origin.r;
+            if (!isUnlockedTile(xx, yy) || (occupied && !isOwnFootprint)) valid = false;
+          }
+        }
+        if (sprites[moving.type]) {
+          ctx.globalAlpha = 0.58;
+          ctx.drawImage(sprites[moving.type], hx + 1, hy + 1, pw - 2, ph - 2);
+          ctx.globalAlpha = 1.0;
+        }
+        ctx.fillStyle = valid ? 'rgba(255,209,102,0.10)' : 'rgba(255,77,77,0.12)';
+        ctx.fillRect(hx + 1, hy + 1, pw - 2, ph - 2);
+        ctx.strokeStyle = valid ? '#ffd166' : '#ff4d4d';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(hx + 1, hy + 1, pw - 2, ph - 2);
+        ctx.strokeStyle = valid ? 'rgba(255,209,102,0.8)' : 'rgba(255,77,77,0.85)';
+        ctx.lineWidth = 1;
+        for (let tx = 1; tx < size.w; tx++) {
+          ctx.beginPath(); ctx.moveTo(hx + tx * TILE_SIZE, hy); ctx.lineTo(hx + tx * TILE_SIZE, hy + ph); ctx.stroke();
+        }
+        for (let ty = 1; ty < size.h; ty++) {
+          ctx.beginPath(); ctx.moveTo(hx, hy + ty * TILE_SIZE); ctx.lineTo(hx + pw, hy + ty * TILE_SIZE); ctx.stroke();
+        }
+      }
+    } else if (state.selectedTool && BUILDINGS[state.selectedTool] && sprites[state.selectedTool]) {
+      const size = buildingFootprint(state.selectedTool);
+      const pw = size.w * TILE_SIZE;
+      const ph = size.h * TILE_SIZE;
+      let valid = true;
+      for (let yy = hoverTile.r; yy < hoverTile.r + size.h; yy++) {
+        for (let xx = hoverTile.c; xx < hoverTile.c + size.w; xx++) {
+          if (!isUnlockedTile(xx, yy) || getBuildingAt(xx, yy)) valid = false;
+        }
+      }
+      ctx.globalAlpha = 0.58;
+      ctx.drawImage(sprites[state.selectedTool], hx + 1, hy + 1, pw - 2, ph - 2);
+      ctx.globalAlpha = 1.0;
+      ctx.strokeStyle = valid ? '#ffd166' : '#ff4d4d';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(hx + 1, hy + 1, pw - 2, ph - 2);
+      // 격자 경계를 표시해 설치 footprint를 즉시 알아볼 수 있게 합니다.
+      ctx.strokeStyle = valid ? 'rgba(255,209,102,0.8)' : 'rgba(255,77,77,0.85)';
+      ctx.lineWidth = 1;
+      for (let tx = 1; tx < size.w; tx++) {
+        ctx.beginPath(); ctx.moveTo(hx + tx * TILE_SIZE, hy); ctx.lineTo(hx + tx * TILE_SIZE, hy + ph); ctx.stroke();
+      }
+      for (let ty = 1; ty < size.h; ty++) {
+        ctx.beginPath(); ctx.moveTo(hx, hy + ty * TILE_SIZE); ctx.lineTo(hx + pw, hy + ty * TILE_SIZE); ctx.stroke();
+      }
+      const d = DIRS[state.buildDir];
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(hx + pw / 2 + d.dx * (pw / 2 - 8), hy + ph / 2 + d.dy * (ph / 2 - 8), 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const outlineW = hoverSize.w * TILE_SIZE;
+      const outlineH = hoverSize.h * TILE_SIZE;
+      if (hoveredBuilding) {
+        // 건물 위에 마우스를 올리면 앵커 타일이 아닌 건물 전체 footprint를 강조합니다.
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.10)';
+        ctx.fillRect(hx + 1, hy + 1, outlineW - 2, outlineH - 2);
+      }
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hx + 1, hy + 1, outlineW - 2, outlineH - 2);
+      if (hoveredBuilding) {
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+        ctx.lineWidth = 1;
+        for (let tx = 1; tx < hoverSize.w; tx++) {
+          ctx.beginPath(); ctx.moveTo(hx + tx * TILE_SIZE, hy); ctx.lineTo(hx + tx * TILE_SIZE, hy + outlineH); ctx.stroke();
+        }
+        for (let ty = 1; ty < hoverSize.h; ty++) {
+          ctx.beginPath(); ctx.moveTo(hx, hy + ty * TILE_SIZE); ctx.lineTo(hx + outlineW, hy + ty * TILE_SIZE); ctx.stroke();
+        }
+      }
+    }
+  }
+}
+
+function createSavePayload() {
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    state: { ...state },
+    grid: grid.map(row => row.map(cell => cell ? { ...cell } : null)),
+    items: items.map(item => ({ ...item })),
+    camera: { x: camera.x, y: camera.y, zoom: camera.zoom, zoomBase: 1.5 },
+    logs: Array.from(document.getElementById('log-box').children).map(el => ({
+      text: el.textContent,
+      className: el.className
+    }))
+  };
+}
+
+function saveGame() {
+  try {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const suggestedName = `medieval_estate_save_${stamp}`;
+    const enteredName = window.prompt('저장 파일 이름을 입력하세요.', suggestedName);
+    if (enteredName === null) return; // 취소하면 저장하지 않음
+
+    // 파일명에 사용할 수 없는 문자를 정리하고 확장자를 자동으로 붙입니다.
+    const safeName = enteredName.trim()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\.json$/i, '')
+      .trim();
+    if (!safeName) {
+      alert('저장 파일 이름을 입력해 주세요.');
+      return;
+    }
+
+    const payload = createSavePayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${safeName}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    addLog(`영지를 '${safeName}.json' 파일로 저장했습니다.`, 'log-good');
+  } catch (err) {
+    console.error('Save failed:', err);
+    alert('저장 파일을 만드는 데 실패했습니다.');
+  }
+}
+
+function loadGame() {
+  const input = document.getElementById('save-file-input');
+  input.value = '';
+  input.click();
+}
+
+async function handleSaveFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  let payload;
+  try {
+    const raw = await file.text();
+    payload = JSON.parse(raw);
+    if (!payload || payload.version !== 1 || !payload.state ||
+        !Array.isArray(payload.grid) || payload.grid.length !== ROWS ||
+        payload.grid.some(row => !Array.isArray(row) || (row.length !== FIELD_COLS && row.length !== COLS))) {
+      throw new Error('저장 데이터 형식이 올바르지 않습니다.');
+    }
+    for (const key of ['gold','wheat','bread','ore','gear','pop','popCap','army','wave','waveTimer','foodConsumeTimer']) {
+      if (!Number.isFinite(payload.state[key])) throw new Error('저장 데이터의 자원 정보가 손상되었습니다.');
+    }
+    for (const row of payload.grid) {
+      for (const cell of row) {
+        if (cell && ((!BUILDINGS[cell.type] && cell.type !== 'wall' && cell.type !== 'lordCastle') || !Number.isInteger(cell.dir))) {
+          throw new Error('저장 데이터의 건물 정보가 올바르지 않습니다.');
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Load failed:', err);
+    alert('불러오기에 실패했습니다. 올바른 영지 저장 파일인지 확인해 주세요.');
+    event.target.value = '';
+    return;
+  }
+
+  Object.assign(state, payload.state);
+  state.wallMaxHp = Number.isFinite(state.wallMaxHp) ? Math.max(1000, state.wallMaxHp) : 1000;
+  state.houseBuildLimitBonus = Number.isFinite(state.houseBuildLimitBonus) ? Math.max(0, state.houseBuildLimitBonus) : 0;
+  delete state.houseCapBonus;
+  state.wallHp = Number.isFinite(state.wallHp) ? Math.max(0, Math.min(state.wallMaxHp, state.wallHp)) : state.wallMaxHp;
+  state.gameOver = Boolean(state.gameOver);
+  state.kingdomEnded = Boolean(state.kingdomEnded);
+  document.getElementById('kingdom-ending').style.display = state.kingdomEnded ? 'flex' : 'none';
+  document.getElementById('game-over').style.display = state.gameOver && !state.kingdomEnded ? 'flex' : 'none';
+  state.estates = Math.max(1, Math.min(MAX_ESTATES, Number(state.estates) || 1));
+  state.warOfferDismissed = Boolean(state.warOfferDismissed);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      grid[r][c] = payload.grid[r][c] && payload.grid[r][c].type !== 'wall' ? { ...payload.grid[r][c] } : null;
+    }
+  }
+  state.popCap = Math.min(getMaxPopCap(), Math.max(10, Number(state.popCap) || 10));
+  items.splice(0, items.length, ...(Array.isArray(payload.items) ? payload.items.filter(it =>
+    it && Number.isFinite(it.x) && Number.isFinite(it.y) && typeof it.kind === 'string'
+  ).map(it => ({ ...it })) : []));
+
+  if (payload.camera && Number.isFinite(payload.camera.x) &&
+      Number.isFinite(payload.camera.y) && Number.isFinite(payload.camera.zoom)) {
+    const savedZoom = payload.camera.zoom;
+    // 기존 저장 파일(zoomBase가 없는 파일)은 이전 100% 기준이므로 새 기준에 맞춰 1.5배 변환
+    const zoomFactor = payload.camera.zoomBase === 1.5 ? 1 : 1.5;
+    const nextZoom = Math.max(camera.minZoom, Math.min(camera.maxZoom, savedZoom * zoomFactor));
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const worldCenterX = (centerX - payload.camera.x) / savedZoom;
+    const worldCenterY = (centerY - payload.camera.y) / savedZoom;
+    camera.zoom = nextZoom;
+    camera.x = centerX - worldCenterX * nextZoom;
+    camera.y = centerY - worldCenterY * nextZoom;
+  }
+  camera.isPanning = false;
+  camera.panPending = false;
+  camera.panButton = null;
+  canvas.style.cursor = 'crosshair';
+  updateZoomUI();
+
+  const logBox = document.getElementById('log-box');
+  logBox.replaceChildren();
+  if (Array.isArray(payload.logs)) {
+    payload.logs.slice(0, 30).forEach(entry => {
+      const div = document.createElement('div');
+      div.textContent = typeof entry.text === 'string' ? entry.text : '';
+      if (typeof entry.className === 'string' && ['log-warn','log-good'].includes(entry.className)) div.className = entry.className;
+      logBox.appendChild(div);
+    });
+  }
+  if (state.selectedTool && BUILDINGS[state.selectedTool]) selectTool(state.selectedTool);
+  else deselectTool();
+  updateUI();
+  addLog(`저장 파일(${file.name})을 불러왔습니다.`, 'log-good');
+  event.target.value = '';
+}
+
+function openWarModal() {
+  if (state.estates >= MAX_ESTATES || state.pop < 200 || state.gold < 10000) return;
+  const modal = document.getElementById('war-modal');
+  document.getElementById('war-title').textContent = '⚔️ 영지전';
+  const displayedWinRate = Math.min(100, 50 + state.army * 0.02);
+  document.getElementById('war-message').textContent = `현재 병력 ${state.army}명 · 승리 확률 ${displayedWinRate.toFixed(2)}%\n영지전을 하시겠습니까?`;
+  document.getElementById('war-coin').style.display = 'none';
+  document.getElementById('war-result').textContent = '';
+  document.getElementById('war-actions').innerHTML = '<button onclick="startEstateWar()">예</button><button class="war-cancel" onclick="dismissWarOffer()">아니오</button>';
+  modal.classList.add('show');
+}
+
+function dismissWarOffer() {
+  document.getElementById('war-modal').classList.remove('show');
+  updateUI();
+}
+
+function startEstateWar() {
+  if (state.estates >= MAX_ESTATES || state.pop < 200 || state.gold < 10000) {
+    document.getElementById('war-modal').classList.remove('show');
+    return;
+  }
+  state.warOfferDismissed = true;
+  const battleArmy = state.army;
+  const winChance = Math.min(1, 0.5 + battleArmy * 0.0002);
+  document.getElementById('war-title').textContent = '영지전의 승패를 결정합니다';
+  document.getElementById('war-message').textContent = `병력 ${battleArmy}명 · 승리 확률 ${(winChance * 100).toFixed(2)}%\n운명의 동전을 던집니다…`;
+  const coin = document.getElementById('war-coin');
+  coin.style.display = 'flex';
+  coin.classList.remove('flipping');
+  void coin.offsetWidth;
+  coin.classList.add('flipping');
+  document.getElementById('war-result').textContent = '';
+  document.getElementById('war-actions').innerHTML = '<button disabled>동전 던지는 중…</button>';
+  window.setTimeout(() => resolveEstateWar(winChance), 1400);
+}
+
+function resolveEstateWar(winChance) {
+  const victory = Math.random() < winChance;
+  const coin = document.getElementById('war-coin');
+  coin.textContent = victory ? '앞면' : '뒷면';
+  coin.classList.remove('flipping');
+  if (victory) {
+    const newEstateIndex = state.estates;
+    const estateOrigin = getEstateOrigin(newEstateIndex);
+    const previousArmy = state.army;
+    const fallenSoldiers = Math.floor(previousArmy * 0.25);
+    state.army = Math.max(0, previousArmy - fallenSoldiers);
+    state.pop = Math.max(0, state.pop - fallenSoldiers);
+    state.estates = Math.min(MAX_ESTATES, state.estates + 1);
+    state.wallMaxHp += 1000;
+    state.houseBuildLimitBonus = Math.max(0, Number(state.houseBuildLimitBonus) || 0) + 30;
+    setupInitialFactory(newEstateIndex, false);
+    recalcPopCap();
+    addLog(`영지전 승리! 성벽 최대 HP +1,000, 주택 건설 가능 수량 +30 (현재 ${getHouseBuildLimit()}채). 새 영지를 획득했습니다. 병사 ${fallenSoldiers}명 전사, 영지민 ${fallenSoldiers}명 감소. 영지 ${state.estates}/${MAX_ESTATES}개 보유.`, 'log-good');
+    document.getElementById('war-title').textContent = '🏆 영지전 승리!';
+    document.getElementById('war-message').textContent = `새 영지를 획득했습니다! 성벽 최대 HP +1,000 (${state.wallMaxHp.toLocaleString()}) · 주택 건설 가능 수량 +30 (총 ${getHouseBuildLimit()}채). 인구 한도는 주택을 실제로 건설해야 증가합니다. 성벽은 자동 수리되지 않습니다. 병사 25%인 ${fallenSoldiers}명이 전사했고, 전사자 수만큼 영지민도 감소했습니다. 이제 영지 ${state.estates}/${MAX_ESTATES}개를 보유합니다.`;
+    camera.x = canvas.width / 2 - ((estateOrigin.c + FIELD_COLS / 2) * TILE_SIZE) * camera.zoom;
+    camera.y = canvas.height / 2 - ((estateOrigin.r + 7.5) * TILE_SIZE) * camera.zoom;
+    if (state.estates >= MAX_ESTATES) {
+      state.kingdomEnded = true;
+      state.gameOver = true;
+      state.waveTimer = 0;
+      document.getElementById('kingdom-ending').style.display = 'flex';
+      addLog('아홉 영지를 모두 확보했습니다! 왕국이 건설되어 게임을 마칩니다.', 'log-good');
+    }
+  } else {
+    state.gold = Math.max(0, state.gold - 5000);
+    const previousArmy = state.army;
+    state.army = Math.floor(previousArmy / 2);
+    const fallenSoldiers = previousArmy - state.army;
+    state.pop = Math.max(0, state.pop - fallenSoldiers);
+    addLog(`영지전 패배… 금화 5,000을 잃고 병사 ${fallenSoldiers}명이 전사했습니다. 전사한 병사 수만큼 영지민 인구도 감소했습니다.`, 'log-warn');
+    document.getElementById('war-title').textContent = '💀 영지전 패배';
+    document.getElementById('war-message').textContent = `뒷면이 나왔습니다. 금화 5,000을 잃고 병사가 절반으로 감소했습니다. 전사한 병사 ${fallenSoldiers}명만큼 영지민 인구도 감소했습니다.`;
+  }
+  document.getElementById('war-result').textContent = `승리 확률 ${(winChance * 100).toFixed(2)}% · 동전 결과: ${victory ? '앞면 — 승리' : '뒷면 — 패배'}`;
+  document.getElementById('war-actions').innerHTML = '<button onclick="closeWarResult()">확인</button>';
+  updateUI();
+}
+
+function closeWarResult() {
+  document.getElementById('war-modal').classList.remove('show');
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('res-gold').textContent = state.gold;
+  document.getElementById('res-wheat').textContent = state.wheat;
+  document.getElementById('res-bread').textContent = state.bread;
+  document.getElementById('res-ore').textContent = state.ore;
+  document.getElementById('res-gear').textContent = state.gear;
+  document.getElementById('res-pop').textContent = state.pop;
+  document.getElementById('res-pop-cap').textContent = ` / ${state.popCap} (최대 ${getMaxPopCap()})`;
+  document.getElementById('res-army').textContent = state.army;
+  document.getElementById('res-wall-hp').textContent = `${Math.max(0, state.wallHp).toLocaleString()} / ${state.wallMaxHp.toLocaleString()}`;
+  const repairBtn = document.getElementById('btn-repair-wall');
+  if (repairBtn) {
+    repairBtn.disabled = state.wallHp >= state.wallMaxHp || state.gold < 500 || state.gameOver;
+    repairBtn.title = '금화 500개를 사용해 성벽 HP를 최대 50 회복';
+  }
+  document.getElementById('wave-info').textContent = `다음 습격: ${Math.ceil(state.waveTimer)}초 (Wave ${state.wave})`;
+  const warEligible = state.estates < MAX_ESTATES && state.pop >= 200 && state.gold >= 10000;
+  const warButton = document.getElementById('btn-war');
+  if (warButton) warButton.style.display = warEligible ? 'inline-block' : 'none';
+
+  const marketExists = hasMarket();
+  document.getElementById('btn-sell-wheat').disabled = (!marketExists || state.wheat < 5);
+  document.getElementById('btn-sell-ore').disabled = (!marketExists || state.ore < 5);
+  document.getElementById('btn-sell-bread').disabled = (!marketExists || state.bread < 5);
+  document.getElementById('btn-sell-gear').disabled = (!marketExists || state.gear < 5);
+  document.getElementById('btn-buy-wheat').disabled = (!marketExists || state.gold < 36);
+  document.getElementById('btn-buy-ore').disabled = (!marketExists || state.gold < 60);
+  const houseButton = document.getElementById('tool-house');
+  if (houseButton) houseButton.disabled = (state.popCap >= getMaxPopCap() || state.gold < BUILDINGS.house.cost);
+  document.getElementById('btn-peasant').disabled = (state.pop >= state.popCap || state.pop >= getMaxPopCap() || state.bread < 2 || state.gold < 10);
+  document.getElementById('btn-soldier').disabled = (availableWorkers() < 1 || state.bread < 3 || state.gear < 2);
+  const beltCost = document.querySelector('#tool-belt .btn-cost');
+  if (beltCost) beltCost.textContent = `💰 ${BUILDINGS.belt.cost} | 인구 소모 없음`;
+  const beltButton = document.getElementById('tool-belt');
+  if (beltButton) beltButton.disabled = (state.gold < BUILDINGS.belt.cost);
+  // 영지민을 사용하는 시설은 여유 인력이 1명 이상일 때만 건설 가능
+  WORKER_BUILDING_TYPES.forEach(type => {
+    const button = document.getElementById('tool-' + type);
+    if (button) button.disabled = (unassignedWorkers() < 1);
+  });
+}
+
+const hoverTile = { c: -1, r: -1 };
+
+function updateHoverFromMouse(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const w = screenToWorld(sx, sy);
+  hoverTile.c = Math.floor(w.x / TILE_SIZE);
+  hoverTile.r = Math.floor(w.y / TILE_SIZE);
+}
+
+// 마우스 휠 확대 / 축소
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const zoomFactor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  zoomAtPoint(sx, sy, camera.zoom * zoomFactor);
+  updateHoverFromMouse(e);
+}, { passive: false });
+
+// 마우스 이동: 모든 배율에서 좌클릭 드래그 또는 휠 클릭으로 화면 이동
+window.addEventListener('mousemove', e => {
+  if (camera.panPending) {
+    const dx = e.clientX - camera.panStartX;
+    const dy = e.clientY - camera.panStartY;
+    // 클릭과 드래그를 구분해 짧은 클릭은 기존 건설 기능으로 처리
+    if (!camera.isPanning && Math.hypot(dx, dy) >= 4) {
+      camera.isPanning = true;
+      canvas.style.cursor = 'grabbing';
+    }
+  }
+  if (camera.isPanning) {
+    camera.x = camera.camStartX + (e.clientX - camera.panStartX);
+    camera.y = camera.camStartY + (e.clientY - camera.panStartY);
+  }
+  if (e.target === canvas || canvas.contains(e.target)) updateHoverFromMouse(e);
+});
+
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 1 || e.button === 0) {
+    e.preventDefault();
+    camera.panPending = true;
+    camera.panButton = e.button;
+    camera.isPanning = false;
+    camera.panStartX = e.clientX;
+    camera.panStartY = e.clientY;
+    camera.camStartX = camera.x;
+    camera.camStartY = camera.y;
+    if (e.button === 1) canvas.style.cursor = 'grab';
+    return;
+  }
+});
+
+window.addEventListener('mouseup', e => {
+  if (state.gameOver) return;
+  if (!camera.panPending || e.button !== camera.panButton) return;
+
+  const wasPanning = camera.isPanning;
+  const button = camera.panButton;
+  camera.panPending = false;
+  camera.isPanning = false;
+  camera.panButton = null;
+  canvas.style.cursor = 'crosshair';
+
+  // 모든 배율에서 좌클릭 드래그는 화면 이동, 짧은 클릭은 건설 처리.
+  if (button !== 0) return;
+  camera.suppressNextClick = true;
+
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const w = screenToWorld(sx, sy);
+  const c = Math.floor(w.x / TILE_SIZE);
+  const r = Math.floor(w.y / TILE_SIZE);
+  if (state.selectedTool === 'demolish') {
+    removeBuilding(c, r);
+  } else if (state.selectedTool === 'move-building') {
+    moveSelectedBuilding(c, r);
+  } else {
+    const found = getBuildingAt(c, r);
+    if (found) showBuildingActions(found);
+    else if (state.selectedTool && BUILDINGS[state.selectedTool]) {
+      placeBuilding(c, r, state.selectedTool, state.buildDir, false);
+    } else if (!isUnlockedTile(c, r)) showBuildingActions(null);
+  }
+});
+
+// 100% 이하의 좌클릭은 원래대로 즉시 건설/선택 해제 처리
+canvas.addEventListener('click', e => {
+  if (state.gameOver) return;
+  if (camera.suppressNextClick) { camera.suppressNextClick = false; return; }
+  if (e.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  const c = Math.floor(w.x / TILE_SIZE);
+  const r = Math.floor(w.y / TILE_SIZE);
+  if (state.selectedTool === 'demolish') {
+    removeBuilding(c, r);
+  } else if (state.selectedTool === 'move-building') {
+    moveSelectedBuilding(c, r);
+  } else {
+    const found = getBuildingAt(c, r);
+    if (found) showBuildingActions(found);
+    else if (state.selectedTool && BUILDINGS[state.selectedTool]) {
+      placeBuilding(c, r, state.selectedTool, state.buildDir, false);
+    } else if (!isUnlockedTile(c, r)) showBuildingActions(null);
+  }
+});
+
+// 우클릭은 철거에 사용하지 않습니다. 브라우저 기본 메뉴만 차단합니다.
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// 게임 화면/시설 메뉴 외의 페이지 배경을 클릭하면 건설 선택 해제
+document.addEventListener('click', e => {
+  if (!e.target.closest('#canvas-wrap') && !e.target.closest('#sidebar')) {
+    deselectTool();
+  }
+});
+
+window.addEventListener('keydown', e => {
+  keysPressed[e.key] = true;
+  if (e.key === 'Escape') {
+    deselectTool();
+  } else if (e.key === 'r' || e.key === 'R' || e.key === 'ㄱ') {
+    state.buildDir = (state.buildDir + 1) % 4;
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    skipWave();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  keysPressed[e.key] = false;
+});
+
+let gameStarted = false;
+function startNewGame() {
+  if (gameStarted) return;
+  gameStarted = true;
+  document.getElementById('start-screen').style.display = 'none';
+  lastTime = performance.now();
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.25, (now - lastTime) / 1000);
+  lastTime = now;
+  if (gameStarted) update(dt * gameSpeed);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resizeCanvas();
+resetCamera();
+initBuildMenu();
+setupInitialFactory();
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
