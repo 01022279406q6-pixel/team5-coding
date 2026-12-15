@@ -137,19 +137,44 @@ button{font-family:inherit}
 .jsk{font-size:12px;text-align:left;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;width:100%;line-height:1.6}
 .jst{font-size:11px;color:#9fb0c8}
 .clear h1{color:#b8860b}
-/* 타이틀 */
-#title{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#bfe9ff 0%,#7fc35f 60%,#3f8f4a 100%)}
-.tbox{width:min(420px,90vw);background:rgba(255,252,240,.95);border-radius:24px;padding:28px;text-align:center;color:#3a2a14;border:4px solid #c99a4a;box-shadow:0 14px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
-.logo{font-size:64px;animation:float 3s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-8px) rotate(-4deg)}}
-.tbox h1{font-size:42px;font-weight:900;color:#a0522d;letter-spacing:4px;text-shadow:0 3px 0 #f0d090}
-.subt{font-size:14px;color:#7a5a30;margin-bottom:8px}
-#nameIn{padding:12px;border-radius:12px;border:2px solid #c99a4a;font-size:16px;text-align:center;font-family:inherit;background:#fff}
-#continueBtn small{display:block;font-size:12px;font-weight:600}
-.keys{font-size:12px;color:#7a5a30;margin-top:6px}.note{font-size:11px;color:#a08a60}
+/* 타이틀 — 원화(2000x1125) 위에 실제 입력칸·버튼을 % 좌표로 겹친다 */
+#title{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#0b1520;transition:opacity 1.8s ease}
+#title.fade{opacity:0;pointer-events:none}
+.tstage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:url(media/title_bg.webp) center/100% 100% no-repeat;container-type:inline-size;box-shadow:0 0 80px rgba(0,0,0,.6)}
+.tsub{position:absolute;left:37.5%;width:25%;top:45.8%;height:4%;display:flex;align-items:center;justify-content:center;font-size:1.45cqw;font-weight:800;color:#4a3018;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,240,200,.6);white-space:nowrap}
+.tsub span{margin-left:.4em;color:#7a4a20}
+#nameIn{position:absolute;left:39.6%;width:20.8%;top:60.9%;height:3.6%;background:transparent;border:0;outline:0;color:#f3e6c4;font:inherit;font-size:1.35cqw;font-weight:700;text-align:center;padding:0}
+#nameIn::placeholder{color:#8f8a80}
+#nameIn:focus{text-shadow:0 0 8px rgba(255,210,120,.5)}
+.tbtn{position:absolute;background:transparent;border:0;cursor:pointer;font:inherit;color:#fff7e0;padding:0;transition:filter .15s,transform .15s}
+.tbtn:hover:not(:disabled){filter:brightness(1.15) drop-shadow(0 0 .6cqw rgba(255,220,140,.55))}
+.tbtn:active:not(:disabled){transform:translateY(.1cqw)}
+#newBtn{left:39.5%;width:20.8%;top:67.8%;height:6.9%;font-size:1.75cqw;font-weight:900;text-shadow:0 .15cqw 0 #6b4410,0 0 .4cqw rgba(80,40,0,.8)}
+.tcont{left:39.3%;width:21.1%;top:76.2%;height:7.4%;font-size:1.75cqw;font-weight:900;text-shadow:0 .15cqw 0 #14304a,0 0 .4cqw rgba(0,20,40,.8);line-height:1.15}
+.tcont small{display:block;font-size:.95cqw;font-weight:600;color:#dbe8f5;margin-top:.2cqw}
+.tcont:disabled{cursor:default;color:rgba(230,240,250,.45)}
+.tbtn:disabled.busy{cursor:wait}
+#dlWin{position:absolute;left:40%;width:20%;top:95.3%;height:3%;display:flex;align-items:center;justify-content:center;font-size:1.05cqw;color:#e8d9b0;font-weight:700;text-decoration:none}
+#dlWin:hover{color:#ffe7a0;text-decoration:underline}
+.ttools{position:absolute;right:1.2%;top:2%;display:flex;gap:.6cqw}
+.ttools button{width:3.2cqw;height:3.2cqw;min-width:36px;min-height:36px;border-radius:50%;border:2px solid rgba(220,190,120,.8);background:rgba(20,28,40,.7);font-size:max(1.5cqw,17px);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ttools button:hover{background:rgba(60,70,90,.85)}
+#tHint{position:absolute;left:0;right:0;top:91.4%;text-align:center;font-size:.95cqw;color:#ffe9b0;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 1px 3px #000}
+#tHint.show{opacity:.9;animation:blink 2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+/* 설정창 */
+#settings{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+#settings.show{display:flex}
+.sbox{width:min(400px,90vw);background:rgba(24,30,44,.98);border:2px solid #c99a4a;border-radius:16px;padding:20px 22px;color:#eef;box-shadow:0 14px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px}
+.sbox h2{margin:0;font-size:20px;color:#ffd98a}
+.srow{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:10px;font-size:14px}
+.srow input[type=range]{width:100%;accent-color:#e0b050}
+.srow b{text-align:right;color:#ffd98a}
+.chk2{display:flex;gap:8px}
+.sbtns{display:flex;gap:8px;justify-content:flex-end}.sbtns .btn{white-space:nowrap;padding:10px 16px}
+.snote{font-size:11px;color:#9fb0c8}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
 @media (max-width:900px){#tracker{display:none}.bar{width:140px}.jobs{grid-template-columns:repeat(2,1fr)}}
-#dlWin{font-size:13px;color:#3f6fb0;font-weight:700;text-decoration:none;margin-top:2px}#dlWin:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -185,16 +210,28 @@ button{font-family:inherit}
 <div id="clearModal" class="modal"></div>
 
 <div id="title">
-  <div class="tbox">
-    <div class="logo">⚔️</div>
-    <h1>영웅 연대기</h1>
-    <div class="subt">서막 — 새싹 마을의 견습 모험가 <span id="ver"></span></div>
-    <input id="nameIn" maxlength="10" placeholder="용사의 이름 (최대 10자)">
-    <button id="newBtn" class="btn big">새로운 모험 시작</button>
-    <button id="continueBtn" class="btn big alt">이어하기</button>
-    <div class="keys">WASD 이동 · 마우스 공격 · Q E R F 스킬 · 1 2 물약 · Space 대화</div>
-    <div class="note">PC 키보드 · 마우스 전용 · 저장은 이 브라우저에 자동 보관</div>
-    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>🪟 Windows 버전(exe) 내려받기</a>
+  <div class="tstage">
+    <div class="tsub">서막 — 새싹 마을의 견습 모험가 <span id="ver"></span></div>
+    <input id="nameIn" maxlength="10" placeholder="용사의 이름 (최대 10자)" autocomplete="off">
+    <button id="newBtn" class="tbtn">새로운 모험 시작</button>
+    <button id="continueBtn" class="tbtn tcont">이어하기</button>
+    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>⬇ Windows 버전(exe) 내려받기</a>
+    <div class="ttools">
+      <button id="tMute" title="소리 켜기/끄기">🔊</button>
+      <button id="tSet" title="설정">⚙️</button>
+    </div>
+    <div id="tHint">화면을 클릭하면 음악이 재생됩니다 ♪</div>
+  </div>
+  <audio id="bgm" src="media/title_bgm.mp3" loop preload="auto"></audio>
+</div>
+<div id="settings">
+  <div class="sbox">
+    <h2>⚙️ 설정</h2>
+    <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
+    <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
+    <label class="srow chk2"><input type="checkbox" id="sMute"> <span>전체 음소거</span></label>
+    <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
+    <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>
   </div>
 </div>
 <script>
@@ -203,7 +240,7 @@ const ASSET_SRC = {"town": "data:image/webp;base64,UklGRpRhBQBXRUJQVlA4IIhhBQBQN
 const TOWN_ART = {"S": 0.85, "U0": 992, "V0": -381.176, "iw": 2000, "ih": 1125, "w": 52, "h": 52, "mask": {"w": 500, "h": 281, "cell": 4, "rle": [0, 2648, 73, 13, 49, 25, 67, 272, 76, 13, 44, 24, 71, 272, 78, 12, 39, 25, 74, 271, 80, 13, 34, 24, 78, 271, 82, 13, 28, 24, 82, 270, 85, 13, 22, 25, 85, 270, 87, 12, 18, 24, 89, 270, 89, 12, 12, 24, 93, 269, 91, 13, 7, 24, 96, 269, 93, 13, 1, 24, 100, 268, 16, 1, 79, 33, 103, 268, 15, 4, 79, 27, 107, 267, 16, 5, 80, 21, 111, 267, 15, 8, 79, 17, 116, 264, 15, 10, 80, 11, 122, 262, 15, 12, 80, 6, 127, 260, 17, 12, 213, 257, 19, 12, 214, 253, 23, 12, 214, 249, 27, 11, 139, 14, 62, 245, 30, 12, 135, 18, 62, 240, 35, 12, 131, 22, 62, 236, 38, 12, 128, 26, 62, 232, 42, 12, 125, 28, 63, 228, 45, 12, 123, 30, 64, 224, 49, 12, 120, 32, 28, 2, 35, 220, 53, 11, 118, 34, 25, 6, 35, 215, 57, 12, 115, 36, 22, 10, 35, 211, 61, 12, 113, 36, 20, 14, 34, 208, 64, 12, 112, 36, 18, 18, 34, 204, 17, 2, 49, 12, 109, 38, 15, 22, 34, 200, 17, 6, 49, 11, 108, 38, 14, 25, 33, 197, 17, 10, 48, 12, 106, 38, 12, 28, 34, 193, 17, 13, 49, 11, 105, 38, 10, 32, 33, 190, 17, 17, 48, 10, 105, 38, 8, 36, 33, 187, 16, 21, 48, 8, 106, 36, 7, 40, 32, 184, 16, 25, 47, 6, 107, 36, 5, 44, 32, 180, 16, 29, 47, 4, 107, 36, 3, 48, 31, 178, 15, 33, 47, 1, 109, 34, 2, 52, 31, 174, 15, 36, 157, 32, 1, 56, 30, 172, 15, 39, 156, 90, 30, 168, 15, 43, 155, 91, 30, 164, 15, 47, 154, 92, 29, 162, 14, 51, 154, 91, 30, 158, 14, 54, 37, 7, 111, 91, 29, 155, 14, 58, 32, 13, 110, 91, 29, 152, 13, 62, 28, 16, 120, 82, 28, 149, 13, 66, 25, 18, 117, 86, 28, 146, 12, 70, 23, 19, 114, 90, 27, 143, 12, 73, 21, 20, 112, 94, 27, 139, 12, 77, 19, 20, 110, 98, 26, 137, 11, 81, 17, 20, 109, 101, 26, 133, 11, 85, 16, 19, 72, 9, 26, 105, 26, 130, 10, 89, 14, 18, 71, 13, 22, 109, 25, 128, 9, 93, 13, 16, 71, 15, 19, 112, 26, 124, 9, 96, 14, 13, 71, 17, 16, 116, 25, 122, 9, 99, 15, 7, 74, 17, 14, 120, 23, 121, 8, 103, 94, 17, 12, 124, 22, 118, 8, 107, 92, 17, 10, 128, 21, 116, 7, 111, 90, 17, 8, 132, 19, 115, 6, 114, 90, 15, 7, 136, 18, 112, 6, 118, 89, 13, 7, 139, 17, 110, 5, 122, 89, 9, 7, 143, 15, 109, 4, 126, 26, 1, 77, 144, 14, 107, 3, 130, 22, 5, 77, 144, 13, 104, 3, 133, 20, 7, 78, 143, 12, 103, 2, 137, 18, 7, 79, 143, 12, 101, 1, 141, 15, 9, 80, 140, 14, 98, 1, 145, 14, 7, 83, 136, 16, 246, 12, 7, 84, 134, 18, 95, 1, 149, 13, 5, 87, 130, 21, 92, 5, 145, 17, 1, 91, 126, 23, 91, 7, 142, 112, 124, 25, 89, 10, 138, 116, 120, 28, 87, 13, 135, 119, 116, 30, 85, 16, 132, 122, 114, 32, 83, 19, 128, 126, 110, 35, 81, 21, 125, 129, 108, 36, 78, 26, 122, 113, 6, 13, 104, 39, 75, 29, 119, 113, 9, 14, 100, 42, 72, 33, 115, 114, 11, 14, 98, 43, 70, 37, 111, 116, 12, 15, 94, 46, 67, 40, 109, 116, 13, 17, 90, 49, 63, 45, 105, 118, 14, 17, 88, 50, 61, 48, 102, 120, 14, 19, 84, 53, 58, 52, 98, 122, 14, 21, 81, 55, 55, 56, 95, 123, 14, 22, 78, 57, 53, 59, 92, 125, 13, 25, 74, 60, 49, 64, 88, 128, 12, 27, 71, 62, 46, 67, 85, 130, 11, 29, 68, 64, 44, 71, 82, 132, 9, 32, 64, 67, 40, 75, 79, 136, 6, 35, 61, 69, 36, 80, 75, 180, 58, 71, 33, 85, 71, 184, 54, 79, 27, 86, 69, 187, 51, 85, 22, 88, 65, 190, 48, 93, 16, 89, 62, 194, 45, 92, 18, 91, 58, 198, 41, 91, 21, 93, 55, 200, 38, 89, 25, 94, 52, 204, 35, 87, 28, 96, 48, 208, 31, 85, 32, 30, 8, 59, 45, 211, 28, 84, 24, 1, 10, 27, 14, 58, 42, 126, 21, 67, 25, 81, 24, 5, 10, 25, 18, 57, 39, 128, 21, 69, 21, 79, 25, 8, 14, 19, 21, 58, 35, 130, 21, 70, 19, 77, 24, 12, 20, 12, 23, 59, 31, 132, 21, 72, 15, 71, 29, 15, 28, 4, 24, 59, 29, 133, 21, 74, 11, 64, 34, 19, 56, 61, 25, 135, 21, 75, 9, 56, 39, 23, 56, 62, 22, 137, 21, 77, 5, 58, 36, 26, 56, 64, 18, 139, 21, 79, 1, 18, 27, 16, 31, 30, 10, 1, 46, 65, 15, 140, 21, 98, 27, 16, 28, 33, 10, 7, 46, 60, 12, 142, 21, 98, 27, 16, 20, 41, 10, 15, 45, 55, 8, 143, 23, 97, 27, 16, 11, 50, 10, 24, 44, 48, 5, 145, 23, 97, 27, 16, 2, 59, 10, 25, 51, 42, 2, 146, 23, 97, 27, 77, 10, 28, 53, 185, 23, 97, 27, 77, 10, 44, 36, 186, 23, 201, 10, 50, 30, 186, 23, 201, 10, 57, 23, 186, 23, 201, 10, 65, 15, 186, 23, 201, 10, 73, 7, 186, 23, 201, 10, 234, 18, 14, 23, 201, 10, 230, 26, 10, 23, 201, 10, 227, 32, 6, 25, 200, 10, 224, 38, 3, 25, 200, 10, 223, 40, 2, 25, 200, 10, 221, 69, 200, 10, 220, 70, 200, 10, 219, 71, 200, 10, 218, 72, 200, 10, 217, 52, 221, 10, 216, 54, 220, 10, 216, 54, 220, 10, 215, 56, 219, 10, 215, 56, 219, 10, 215, 56, 219, 10, 215, 56, 219, 10, 215, 56, 219, 10, 215, 56, 219, 10, 215, 56, 219, 10, 216, 54, 220, 10, 217, 52, 221, 10, 217, 52, 221, 10, 218, 50, 222, 10, 219, 48, 223, 10, 220, 46, 172, 2, 50, 10, 222, 42, 174, 8, 44, 10, 224, 38, 176, 14, 38, 10, 226, 34, 179, 19, 32, 10, 54, 3, 171, 30, 181, 24, 27, 10, 51, 6, 174, 24, 184, 30, 21, 10, 49, 9, 70, 10, 99, 12, 191, 35, 15, 10, 46, 12, 67, 16, 299, 41, 9, 10, 44, 15, 65, 18, 235, 4, 59, 46, 4, 10, 42, 16, 64, 22, 231, 8, 58, 59, 39, 17, 65, 24, 229, 11, 56, 59, 37, 16, 67, 26, 226, 15, 54, 59, 34, 17, 69, 26, 224, 19, 53, 58, 32, 17, 65, 4, 1, 28, 221, 22, 52, 58, 31, 15, 66, 35, 220, 25, 50, 58, 29, 15, 66, 37, 218, 29, 49, 57, 28, 13, 66, 40, 216, 33, 47, 57, 26, 13, 66, 42, 215, 36, 45, 57, 24, 12, 67, 43, 214, 40, 44, 56, 23, 12, 66, 45, 212, 44, 42, 56, 21, 12, 66, 46, 212, 47, 40, 56, 20, 11, 66, 47, 211, 51, 39, 65, 8, 12, 64, 48, 211, 55, 37, 66, 5, 12, 64, 49, 211, 58, 37, 65, 3, 12, 63, 51, 209, 62, 38, 75, 5, 10, 48, 55, 205, 66, 38, 71, 5, 14, 44, 59, 201, 70, 39, 67, 4, 18, 39, 64, 198, 73, 39, 63, 5, 20, 36, 68, 194, 77, 40, 59, 5, 22, 33, 73, 189, 80, 41, 55, 7, 22, 31, 77, 186, 83, 42, 53, 6, 22, 29, 81, 182, 87, 42, 52, 5, 22, 27, 85, 178, 91, 43, 50, 4, 22, 24, 90, 175, 94, 43, 49, 3, 22, 22, 94, 171, 98, 44, 47, 3, 20, 21, 98, 167, 102, 44, 46, 3, 18, 20, 102, 163, 106, 45, 44, 4, 14, 20, 106, 160, 109, 45, 43, 5, 10, 19, 111, 156, 113, 46, 40, 32, 115, 152, 117, 46, 39, 29, 119, 149, 120, 47, 37, 26, 123, 145, 124, 45, 38, 23, 127, 141, 128, 43, 39, 20, 132, 137, 131, 41, 40, 16, 137, 133, 134, 40, 41, 13, 141, 129, 138, 38, 42, 10, 145, 126, 140, 37, 43, 7, 149, 122, 141, 38, 43, 8, 150, 118, 141, 40, 44, 9, 147, 117, 141, 39, 48, 10, 143, 118, 141, 36, 53, 10, 141, 117, 141, 34, 58, 11, 137, 117, 141, 32, 63, 12, 133, 121, 138, 29, 67, 13, 131, 124, 134, 27, 72, 14, 127, 128, 130, 25, 77, 14, 124, 132, 127, 22, 82, 15, 121, 135, 123, 20, 87, 16, 117, 139, 119, 21, 88, 17, 114, 143, 116, 22, 89, 18, 110, 147, 112, 24, 90, 19, 107, 49, 1, 100, 108, 25, 92, 19, 104, 51, 1, 102, 105, 26, 93, 20, 100, 53, 1, 104, 101, 27, 95, 20, 98, 53, 3, 105, 97, 29, 95, 22, 94, 55, 3, 107, 94, 29, 97, 23, 90, 57, 3, 109, 90, 31, 98, 23, 88, 57, 4, 111, 86, 29, 1, 2, 100, 24, 84, 59, 4, 113, 83, 27, 4, 2, 101, 25, 80, 61, 4, 115, 79, 25, 8, 2, 101, 26, 78, 61, 5, 117, 75, 23, 12, 1, 103, 27, 74, 63, 5, 119, 72, 21, 120, 27, 71, 65, 5, 2, 4, 115, 68, 19, 125, 28, 67, 66, 13, 116, 64, 17, 130, 29, 64, 67, 14, 117, 61, 14, 135, 29, 61, 69, 14, 119, 57, 13, 139, 30, 57, 70, 15, 121, 53, 12, 143, 31, 54, 71, 15, 123, 50, 13, 144, 31, 51, 73, 14, 126, 46, 15, 145, 32, 47, 74, 9, 1, 4, 129, 42, 18, 145, 32, 45, 75, 9, 135, 40, 19, 146, 33, 41, 77, 9, 137, 36, 21, 147, 34, 37, 78, 10, 139, 32, 23, 148, 34, 34, 79, 12, 140, 29, 25, 148, 35, 31, 78, 14, 142, 25, 27, 149, 35, 28, 79, 15, 144, 21, 29, 150, 36, 24, 79, 17, 146, 18, 30, 151, 37, 21, 79, 18, 148, 14, 33, 151, 37, 18, 79, 20, 150, 10, 35, 152, 38, 14, 79, 22, 152, 7, 36, 153, 39, 11, 79, 23, 154, 3, 38, 154, 39, 8, 79, 25, 195, 155, 40, 4, 80, 27, 195, 17, 3, 135, 40, 2, 79, 29, 195, 14, 6, 136, 119, 30, 195, 11, 8, 138, 116, 32, 195, 8, 11, 139, 113, 34, 196, 3, 15, 140, 111, 35, 93, 1, 119, 142, 108, 37, 93, 4, 116, 143, 106, 38, 92, 8, 112, 145, 103, 40, 92, 10, 110, 145, 101, 42, 92, 13, 106, 147, 97, 46, 90, 17, 103, 148, 94, 48, 91, 18, 100, 150, 91, 50, 94, 18, 97, 151, 88, 52, 97, 18, 93, 152, 85, 55, 99, 18, 90, 154, 82, 57, 102, 18, 87, 155, 79, 59, 105, 18, 83, 157, 76, 61, 107, 18, 81, 158, 73, 63, 110, 18, 77, 159, 70, 67, 112, 18, 73, 161, 67, 69, 80, 3, 31, 18, 71, 162, 64, 71, 78, 7, 32, 19, 66, 164, 61, 73, 76, 11, 33, 20, 62, 165, 57, 76, 75, 13, 34, 21, 58, 166, 55, 78, 75, 13, 37, 22, 53, 168, 52, 80, 74, 15, 39, 23, 49, 169, 49, 82, 74, 15, 41, 24, 45, 171, 46, 84, 74, 15, 44, 25, 41, 172, 42, 87, 74, 15, 48, 24, 37, 173, 40, 90, 73, 15, 52, 21, 35, 175, 37, 92, 73, 15, 55, 18, 35, 176, 34, 94, 74, 13, 60, 14, 34, 178, 31, 96, 74, 13, 64, 9, 34, 180, 29, 97, 75, 11, 68, 6, 34, 180, 27, 99, 77, 7, 74, 2, 33, 2075]}, "bld": [{"key": "b_chief", "u": 211.0, "v": 46.0, "k": 1.0024, "sort": 36.45, "smoke": [[609.9, 86.1]], "sign": null, "signAt": [500, 430]}, {"key": "b_shop", "u": 1215.5, "v": 62.6, "k": 0.9862, "sort": 35.32, "smoke": [], "sign": null, "signAt": [1500, 415]}, {"key": "b_smith", "u": 195.0, "v": 540.8, "k": 0.9623, "sort": 62.88, "smoke": [[399.0, 610.1]], "sign": null, "signAt": [490, 925]}, {"key": "b_hall", "u": 1243.9, "v": 446.8, "k": 0.9501, "sort": 62.62, "smoke": [], "sign": null, "signAt": [1535, 930]}], "npc": {"chief": {"key": "n_chief", "u": 568, "v": 374, "h": 112, "x": 17.944, "y": 28.39}, "merchant": {"key": "n_merchant", "u": 1370, "v": 368, "h": 131, "x": 29.043, "y": 17.929}, "smith": {"key": "n_smith", "u": 668, "v": 788, "h": 134, "x": 30.837, "y": 38.607}, "trainer": {"key": "n_trainer", "u": 1456, "v": 886, "h": 117, "x": 43.418, "y": 30.435}}, "stone": [26.541, 22.822], "mina": [25.903, 28.878], "start": [28.825, 28.878], "east": [37.83, 11.905], "eastIn": [36.794, 13.206], "north": [8.983, 13.286], "northIn": [11.958, 15.73]};
 
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.4';
+const GAME_VERSION = 'v0.5';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [
@@ -1673,8 +1710,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- 소리 (WebAudio 합성) ----------
 let AC = null, muted = false;
+// 사운드 설정 (배경음악·효과음 볼륨, 전체 음소거) — localStorage 에 보관
+const SET_KEY = 'heroChronicle.settings';
+const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+muted = !!SET.mute;
+function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 function sfx(n) {
-  if (muted) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (muted || SET.sfx <= 0) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const t = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); o.connect(g); g.connect(AC.destination);
   const S = {
     hit: ['square', 220, 110, 0.06, 0.05], crit: ['square', 420, 160, 0.1, 0.07], swing: ['triangle', 300, 120, 0.07, 0.04], hurt: ['sawtooth', 160, 70, 0.12, 0.06],
@@ -1685,7 +1727,7 @@ function sfx(n) {
     nope: ['square', 150, 120, 0.1, 0.04], die: ['sawtooth', 300, 60, 0.8, 0.07], enh_ok: ['triangle', 600, 1500, 0.4, 0.08], enh_fail: ['sawtooth', 300, 90, 0.4, 0.07], click: ['sine', 800, 800, 0.03, 0.03],
   }[n]; if (!S) return;
   o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(Math.max(30, S[2]), t + S[3]);
-  g.gain.setValueAtTime(S[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
+  g.gain.setValueAtTime(S[4] * SET.sfx / 80, t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
 }
 
 // ---------- 입력 ----------
@@ -1853,7 +1895,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="muted=!muted;toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리)</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
   },
   // 툴팁
   bindTips() {
@@ -1987,15 +2029,62 @@ function chooseJob(j, free) {
 function exportSave() { saveGame(); const data = localStorage.getItem(SAVE_KEY); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = `영웅연대기_${P.name}_Lv${P.lv}.json`; a.click(); }
 function importSave() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.stats || !o.cls) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); location.reload(); } catch (e) { toast('올바른 저장 파일이 아닙니다', 'warn'); } }); }; i.click(); }
 
-// ---------- 타이틀 · 루프 ----------
+// ---------- 타이틀 · 배경음악 · 설정 ----------
+const BGM = $('#bgm');
+let bgmFade = null, bgmLeaving = false;
+function bgmTarget() { return muted ? 0 : SET.bgm / 100; }
+function bgmApply() { if (!bgmLeaving) BGM.volume = bgmTarget(); $('#tMute').textContent = muted ? '🔇' : '🔊'; }
+function bgmPlay() {
+  if (bgmLeaving || G.running) return;
+  bgmApply(); const pr = BGM.play();
+  if (pr && pr.then) pr.then(() => $('#tHint').classList.remove('show')).catch(() => $('#tHint').classList.add('show'));
+}
+// 브라우저 자동재생 차단 시 첫 클릭·키 입력에 재생
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (BGM.paused && !G.running && !bgmLeaving) bgmPlay(); }, { capture: true }));
+function bgmFadeOut(ms) {
+  bgmLeaving = true; clearInterval(bgmFade);
+  const v0 = BGM.volume, t0 = performance.now();
+  bgmFade = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    BGM.volume = Math.max(0, v0 * (1 - k) * (1 - k));
+    if (k >= 1) { clearInterval(bgmFade); BGM.pause(); }
+  }, 40);
+}
+function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); }
+function syncSettings() {
+  $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
+}
+function openSettings() { syncSettings(); $('#settings').classList.add('show'); }
+function closeSettings() { $('#settings').classList.remove('show'); }
+$('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
+$('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); };
+$('#sSfx').onchange = () => sfx('coin');
+$('#sMute').onchange = e => setMuted(e.target.checked);
+$('#sTest').onclick = () => sfx('levelup');
+$('#sClose').onclick = closeSettings;
+$('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
+$('#tSet').onclick = openSettings;
+$('#tMute').onclick = () => setMuted(!muted);
+
 function showTitle() {
-  const s = loadSave(); const el = $('#title'); el.style.display = 'flex';
-  $('#continueBtn').style.display = s ? 'block' : 'none'; if (s) $('#continueBtn').innerHTML = `이어하기 <small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>`;
+  const s = loadSave(); const el = $('#title'); el.style.display = 'flex'; el.classList.remove('fade');
+  const cb = $('#continueBtn'); cb.disabled = !s;
+  cb.innerHTML = s ? `이어하기<small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>` : `이어하기<small>저장된 모험이 없습니다</small>`;
   $('#ver').textContent = GAME_VERSION;
   if (/app=win/.test(location.search) || location.protocol === 'file:') $('#dlWin').style.display = 'none';
+  bgmApply(); bgmPlay();
 }
-$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; $('#title').style.display = 'none'; startGame(p); };
-$('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; $('#title').style.display = 'none'; startGame(s); };
+// 시작/이어하기: 게임은 바로 시작하고, 타이틀 화면은 1.8초에 걸쳐 사라지며 음악은 2.4초에 걸쳐 줄어든다
+function leaveTitle(p) {
+  $('#newBtn').disabled = $('#continueBtn').disabled = true; $('#newBtn').classList.add('busy');
+  bgmFadeOut(2400);
+  const el = $('#title'); el.classList.add('fade');
+  setTimeout(() => { el.style.display = 'none'; }, 1850);
+  startGame(p);
+}
+$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };
+$('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; leaveTitle(s); };
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
 
 let last = performance.now(), hudT = 0;

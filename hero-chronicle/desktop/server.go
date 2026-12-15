@@ -1,15 +1,21 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
+	"path"
 	"time"
 )
 
-//go:embed web/index.html
-var page []byte
+// web/ = index.html + media/ (타이틀 그림·배경음악)
+//
+//go:embed all:web
+var webFS embed.FS
+
+var mimes = map[string]string{".html": "text/html; charset=utf-8", ".webp": "image/webp", ".mp3": "audio/mpeg", ".png": "image/png", ".ogg": "audio/ogg", ".json": "application/json"}
 
 // 주소(포트)가 바뀌면 저장 위치도 바뀌므로 늘 같은 포트를 먼저 씀
 var ports = []int{47821, 47822, 47823, 47824, 47825}
@@ -42,16 +48,25 @@ func serve() (url string, running bool, err error) {
 	if ln == nil {
 		return "", false, fmt.Errorf("no port")
 	}
+	sub, _ := fs.Sub(webFS, "web")
+	files := http.FileServer(http.FS(sub))
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-HeroChronicle", "1")
-		if r.URL.Path != "/" && r.URL.Path != "/index.html" {
+		p := r.URL.Path
+		if p == "/" || p == "/index.html" {
+			w.Header().Set("Cache-Control", "no-store")
+			r.URL.Path = "/"
+		} else if _, err := fs.Stat(sub, p[1:]); err != nil {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Write(page)
+		if m, ok := mimes[path.Ext(r.URL.Path)]; ok {
+			w.Header().Set("Content-Type", m)
+		} else if r.URL.Path == "/" {
+			w.Header().Set("Content-Type", mimes[".html"])
+		}
+		files.ServeHTTP(w, r)
 	})
 	go http.Serve(ln, mux)
 	return fmt.Sprintf("http://127.0.0.1:%d/?app=win", port), false, nil

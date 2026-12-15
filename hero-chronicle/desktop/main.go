@@ -35,6 +35,8 @@ func main() {
 	}
 	data := filepath.Join(os.Getenv("LOCALAPPDATA"), "HeroChronicle")
 	os.MkdirAll(data, 0o755)
+	// 타이틀 배경음악이 클릭 없이 바로 나오도록 (WebView2 자동재생 허용)
+	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus:     true,
 		DataPath:      data,

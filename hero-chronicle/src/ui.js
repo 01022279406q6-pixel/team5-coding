@@ -4,8 +4,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- 소리 (WebAudio 합성) ----------
 let AC = null, muted = false;
+// 사운드 설정 (배경음악·효과음 볼륨, 전체 음소거) — localStorage 에 보관
+const SET_KEY = 'heroChronicle.settings';
+const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
+muted = !!SET.mute;
+function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 function sfx(n) {
-  if (muted) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (muted || SET.sfx <= 0) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const t = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); o.connect(g); g.connect(AC.destination);
   const S = {
     hit: ['square', 220, 110, 0.06, 0.05], crit: ['square', 420, 160, 0.1, 0.07], swing: ['triangle', 300, 120, 0.07, 0.04], hurt: ['sawtooth', 160, 70, 0.12, 0.06],
@@ -16,7 +21,7 @@ function sfx(n) {
     nope: ['square', 150, 120, 0.1, 0.04], die: ['sawtooth', 300, 60, 0.8, 0.07], enh_ok: ['triangle', 600, 1500, 0.4, 0.08], enh_fail: ['sawtooth', 300, 90, 0.4, 0.07], click: ['sine', 800, 800, 0.03, 0.03],
   }[n]; if (!S) return;
   o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(Math.max(30, S[2]), t + S[3]);
-  g.gain.setValueAtTime(S[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
+  g.gain.setValueAtTime(S[4] * SET.sfx / 80, t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
 }
 
 // ---------- 입력 ----------
@@ -184,7 +189,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="muted=!muted;toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리)</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
   },
   // 툴팁
   bindTips() {
@@ -318,15 +323,62 @@ function chooseJob(j, free) {
 function exportSave() { saveGame(); const data = localStorage.getItem(SAVE_KEY); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = `영웅연대기_${P.name}_Lv${P.lv}.json`; a.click(); }
 function importSave() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.stats || !o.cls) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); location.reload(); } catch (e) { toast('올바른 저장 파일이 아닙니다', 'warn'); } }); }; i.click(); }
 
-// ---------- 타이틀 · 루프 ----------
+// ---------- 타이틀 · 배경음악 · 설정 ----------
+const BGM = $('#bgm');
+let bgmFade = null, bgmLeaving = false;
+function bgmTarget() { return muted ? 0 : SET.bgm / 100; }
+function bgmApply() { if (!bgmLeaving) BGM.volume = bgmTarget(); $('#tMute').textContent = muted ? '🔇' : '🔊'; }
+function bgmPlay() {
+  if (bgmLeaving || G.running) return;
+  bgmApply(); const pr = BGM.play();
+  if (pr && pr.then) pr.then(() => $('#tHint').classList.remove('show')).catch(() => $('#tHint').classList.add('show'));
+}
+// 브라우저 자동재생 차단 시 첫 클릭·키 입력에 재생
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (BGM.paused && !G.running && !bgmLeaving) bgmPlay(); }, { capture: true }));
+function bgmFadeOut(ms) {
+  bgmLeaving = true; clearInterval(bgmFade);
+  const v0 = BGM.volume, t0 = performance.now();
+  bgmFade = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    BGM.volume = Math.max(0, v0 * (1 - k) * (1 - k));
+    if (k >= 1) { clearInterval(bgmFade); BGM.pause(); }
+  }, 40);
+}
+function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); }
+function syncSettings() {
+  $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
+}
+function openSettings() { syncSettings(); $('#settings').classList.add('show'); }
+function closeSettings() { $('#settings').classList.remove('show'); }
+$('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
+$('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); };
+$('#sSfx').onchange = () => sfx('coin');
+$('#sMute').onchange = e => setMuted(e.target.checked);
+$('#sTest').onclick = () => sfx('levelup');
+$('#sClose').onclick = closeSettings;
+$('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
+$('#tSet').onclick = openSettings;
+$('#tMute').onclick = () => setMuted(!muted);
+
 function showTitle() {
-  const s = loadSave(); const el = $('#title'); el.style.display = 'flex';
-  $('#continueBtn').style.display = s ? 'block' : 'none'; if (s) $('#continueBtn').innerHTML = `이어하기 <small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>`;
+  const s = loadSave(); const el = $('#title'); el.style.display = 'flex'; el.classList.remove('fade');
+  const cb = $('#continueBtn'); cb.disabled = !s;
+  cb.innerHTML = s ? `이어하기<small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>` : `이어하기<small>저장된 모험이 없습니다</small>`;
   $('#ver').textContent = GAME_VERSION;
   if (/app=win/.test(location.search) || location.protocol === 'file:') $('#dlWin').style.display = 'none';
+  bgmApply(); bgmPlay();
 }
-$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; $('#title').style.display = 'none'; startGame(p); };
-$('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; $('#title').style.display = 'none'; startGame(s); };
+// 시작/이어하기: 게임은 바로 시작하고, 타이틀 화면은 1.8초에 걸쳐 사라지며 음악은 2.4초에 걸쳐 줄어든다
+function leaveTitle(p) {
+  $('#newBtn').disabled = $('#continueBtn').disabled = true; $('#newBtn').classList.add('busy');
+  bgmFadeOut(2400);
+  const el = $('#title'); el.classList.add('fade');
+  setTimeout(() => { el.style.display = 'none'; }, 1850);
+  startGame(p);
+}
+$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };
+$('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; leaveTitle(s); };
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
 
 let last = performance.now(), hudT = 0;

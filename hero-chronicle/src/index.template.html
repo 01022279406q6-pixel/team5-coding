@@ -40,16 +40,28 @@
 <div id="clearModal" class="modal"></div>
 
 <div id="title">
-  <div class="tbox">
-    <div class="logo">⚔️</div>
-    <h1>영웅 연대기</h1>
-    <div class="subt">서막 — 새싹 마을의 견습 모험가 <span id="ver"></span></div>
-    <input id="nameIn" maxlength="10" placeholder="용사의 이름 (최대 10자)">
-    <button id="newBtn" class="btn big">새로운 모험 시작</button>
-    <button id="continueBtn" class="btn big alt">이어하기</button>
-    <div class="keys">WASD 이동 · 마우스 공격 · Q E R F 스킬 · 1 2 물약 · Space 대화</div>
-    <div class="note">PC 키보드 · 마우스 전용 · 저장은 이 브라우저에 자동 보관</div>
-    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>🪟 Windows 버전(exe) 내려받기</a>
+  <div class="tstage">
+    <div class="tsub">서막 — 새싹 마을의 견습 모험가 <span id="ver"></span></div>
+    <input id="nameIn" maxlength="10" placeholder="용사의 이름 (최대 10자)" autocomplete="off">
+    <button id="newBtn" class="tbtn">새로운 모험 시작</button>
+    <button id="continueBtn" class="tbtn tcont">이어하기</button>
+    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>⬇ Windows 버전(exe) 내려받기</a>
+    <div class="ttools">
+      <button id="tMute" title="소리 켜기/끄기">🔊</button>
+      <button id="tSet" title="설정">⚙️</button>
+    </div>
+    <div id="tHint">화면을 클릭하면 음악이 재생됩니다 ♪</div>
+  </div>
+  <audio id="bgm" src="media/title_bgm.mp3" loop preload="auto"></audio>
+</div>
+<div id="settings">
+  <div class="sbox">
+    <h2>⚙️ 설정</h2>
+    <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
+    <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
+    <label class="srow chk2"><input type="checkbox" id="sMute"> <span>전체 음소거</span></label>
+    <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
+    <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>
   </div>
 </div>
 <script>/*JS*/</script>
