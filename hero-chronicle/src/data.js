@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.2';
+const GAME_VERSION = 'v0.3';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [
@@ -103,6 +103,14 @@ const LOOT = {
   flag: { name: '고블린 깃발', icon: '🚩', price: 0, quest: true, special: true },
   ribbon: { name: '미나의 리본', icon: '🎀', price: 0, quest: true, special: true },
   crown: { name: '오딘의 룬 조각', icon: '🔷', price: 0, quest: true, special: true },
+  // 1막 알프헤임
+  petal: { name: '빛꽃 꽃잎', icon: '🌸', price: 26 },
+  wingdust: { name: '빛나비 인분', icon: '✨', price: 28 },
+  horn: { name: '수정 뿔 조각', icon: '💎', price: 34 },
+  thorn: { name: '단단한 가시', icon: '🌵', price: 36 },
+  shadowdust: { name: '그림자 가루', icon: '🌑', price: 40 },
+  song: { name: '요정의 노래 조각', icon: '🎵', price: 0, quest: true, special: true },
+  rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
 
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
@@ -121,7 +129,18 @@ const MONSTERS = {
   // 네임드·보스
   kingSlime: { name: '왕 말랑이', lv: 9, hp: 3000, atk: 32, def: 10, spd: 1.5, shape: 'slime', color: '#5fd35a', size: 2.4, named: true, crown: true, ai: 'kingSlime', loot: ['jelly'] },
   batChief:  { name: '동굴 박쥐 우두머리', lv: 10, hp: 2600, atk: 36, def: 9, spd: 3.4, shape: 'bat', color: '#6a4fc1', size: 2.0, named: true, ai: 'batChief', loot: ['wing', 'ribbon'] },
-  grom:      { name: '고블린 대장 그롬', lv: 12, hp: 5600, atk: 46, def: 20, spd: 2.3, shape: 'goblin', color: '#3f8f2f', size: 2.3, boss: true, crown: true, weapon: 'axe', ai: 'grom', loot: ['crown'] },
+  grom:      { name: '트롤 대장 그롬', lv: 12, hp: 5600, atk: 46, def: 20, spd: 2.3, shape: 'goblin', color: '#7a8fa6', size: 2.3, boss: true, crown: true, tusks: true, weapon: 'axe', ai: 'grom', loot: ['crown'] },
+  // ── 1막 알프헤임 ──
+  fslime:  { name: '꽃 말랑이', lv: 11, hp: 380, atk: 38, def: 12, spd: 1.4, shape: 'slime', color: '#ffb3d9', flower: true, loot: ['petal'] },
+  lightbat:{ name: '빛나비', lv: 12, hp: 360, atk: 41, def: 10, spd: 3.2, shape: 'bat', color: '#ffe680', glow: '#fff3a0', loot: ['wingdust', 'song'] },
+  deer:    { name: '수정뿔 사슴', lv: 14, hp: 560, atk: 46, def: 16, spd: 2.8, shape: 'dog', color: '#cfe8ff', horn: true, loot: ['horn', 'song'] },
+  vine:    { name: '가시 덩굴', lv: 15, hp: 640, atk: 50, def: 18, spd: 0.9, shape: 'mush', color: '#4f9a5a', ranged: 5, proj: '#8bc34a', loot: ['thorn'] },
+  shade:   { name: '그림자 요정', lv: 16, hp: 520, atk: 54, def: 12, spd: 2.0, shape: 'goblin', color: '#8a7fc0', ranged: 6, proj: '#6b4bd1', magic: true, hat: true, loot: ['shadowdust'] },
+  thornGolem: { name: '가시 골렘', lv: 18, hp: 1100, atk: 60, def: 28, spd: 1.2, shape: 'golem', color: '#6a8f4e', loot: ['thorn'] },
+  elfguard:{ name: '요정 기사', lv: 20, hp: 1300, atk: 66, def: 26, spd: 2.4, shape: 'human', color: '#dfe8ff', hair: '#f5e6a8', weapon: 'sword', hatK: 'helm', loot: ['shadowdust'] },
+  mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, loot: ['wingdust'] },
+  thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, loot: ['thorn'] },
+  elfCaptain: { name: '요정 기사 단장 에이린', lv: 22, hp: 15000, atk: 72, def: 30, spd: 2.6, shape: 'human', color: '#f4f7ff', hair: '#ffe9a8', cape: '#5fd3c4', weapon: 'sword', hatK: 'helm', size: 1.7, boss: true, ai: 'pattern', pats: ['charge', 'multi', 'spin', 'fan', 'charge', 'ring'], cd: [2.8, 3.8], summons: [{ at: 0.5, types: ['elfguard', 'elfguard'], msg: '에이린: "기사단, 진형을 갖춰라!"' }], enrageAt: 0.3, enrageMsg: '에이린: "…이 검술, 나는 분명 본 적이 있어. 어디서였지?"', loot: ['rune'] },
 };
 for (const k in MONSTERS) { const m = MONSTERS[k]; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
 
@@ -133,7 +152,14 @@ const QUESTS = {
   m2: { main: true, name: '[서막] 수상한 발자국', giver: 'chief', desc: '들판 북동쪽에 고블린이 나타났다. 고블린을 물리치고 고블린 깃발 3개를 가져오자.', goal: { item: 'flag', n: 3 }, reward: { gold: 250, xp: 600, items: ['recall', 'stone'] }, next: 'm3' },
   m3: { main: true, name: '[서막] 이끼 동굴의 왕', giver: 'merchant', desc: '고블린들이 이끼 동굴을 지나 들어왔다고 한다. 동굴 깊은 곳의 왕 말랑이를 쓰러뜨리자.', goal: { kill: 'kingSlime', n: 1 }, reward: { gold: 500, xp: 1500, items: ['ap_e', 'sp_e'] }, next: 'm4' },
   m4: { main: true, name: '[서막] 첫 번째 전직', giver: 'trainer', desc: 'Lv 10을 달성하고 전직 교관 레아에게 말을 걸어 1차 전직을 하자.', goal: { job: 1 }, reward: { gold: 300, xp: 0, items: ['hp_m', 'hp_m', 'mp_m'] }, next: 'm5' },
-  m5: { main: true, name: '[서막] 고블린 대장 그롬', giver: 'chief', desc: '들판 북쪽 끝 고블린 진지에서 대장 그롬을 토벌하자. (진지 입구의 붉은 포탈)', goal: { kill: 'grom', n: 1 }, reward: { gold: 1500, xp: 4000, items: ['ap_e', 'sp_e', 'stone', 'stone'] }, next: null },
+  m5: { main: true, name: '[서막] 트롤 대장 그롬', giver: 'chief', desc: '고블린 진지를 이끄는 헬의 선봉장, 트롤 대장 그롬을 토벌하자. (진지 입구의 붉은 포탈)', goal: { kill: 'grom', n: 1 }, reward: { gold: 1500, xp: 4000, items: ['ap_e', 'sp_e', 'stone', 'stone'] }, next: 'a0' },
+  // ── 1막 알프헤임 ──
+  a0: { main: true, name: '[1막] 무지개 다리 너머', giver: 'chief', turnin: 'elara', desc: '마을 북쪽에 열린 비프로스트 조각을 지나 빛의 요정 나라 알프헤임의 「요정 마을 리오스」로 가자.', goal: { visit: 'alfhub' }, reward: { gold: 600, xp: 1500, items: ['hp_m', 'hp_m', 'mp_m'] }, next: 'a1' },
+  a1: { main: true, name: '[1막] 시들지 않는 들판', giver: 'elara', desc: '빛꽃 들판의 꽃 말랑이가 이상하게 사나워졌다. 꽃 말랑이 15마리를 진정시키자(처치).', goal: { kill: 'fslime', n: 15 }, reward: { gold: 700, xp: 2600, items: ['stone', 'hp_m', 'hp_m'] }, next: 'a2', minLv: 12 },
+  a2: { main: true, name: '[1막] 빛을 먹는 나방', giver: 'elara', desc: '들판 북동쪽 빛의 공터에서 빛을 갉아먹는 나방 여왕을 쓰러뜨리자.', goal: { kill: 'mothQueen', n: 1 }, reward: { gold: 1200, xp: 6000, items: ['ap_e', 'stone', 'stone'] }, next: 'a3', minLv: 14 },
+  a3: { main: true, name: '[1막] 가시덩굴 숲의 수호자', giver: 'elara', desc: '들판 남동쪽 가시덩굴 숲 깊은 곳, 길을 막은 가시덩굴 수호자를 물리치자.', goal: { kill: 'thornGuard', n: 1 }, reward: { gold: 1600, xp: 9000, items: ['sp_e', 'stone', 'stone', 'dust'] }, next: 'a4', minLv: 16 },
+  a4: { main: true, name: '[1막] 빛의 전당의 시험', giver: 'elara', desc: '요정 기사 단장 에이린이 "운명의 실이 없는 자"를 시험하겠다고 한다. 들판 북쪽 빛의 전당 수련장에서 에이린을 이기자.', goal: { kill: 'elfCaptain', n: 1 }, reward: { gold: 3000, xp: 16000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust'] }, next: null, minLv: 18 },
+  a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 400, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 1200, items: ['deco_ribbon'] }, minLv: 6 },
 };
@@ -145,6 +171,9 @@ const NPCS = {
   smith: { name: '대장장이 브론', color: '#6b4a3a', hair: '#c0502e', beard: true, title: '강화 · 대장간', smithy: true },
   trainer: { name: '전직 교관 레아', color: '#c94f7c', hair: '#2b2b44', title: '전직 교관', trainer: true },
   mina: { name: '미나', color: '#ffb2d0', hair: '#f2c94c', small: true, title: '상인의 딸' },
+  elara: { name: '요정 수호자 엘라라', color: '#5fd3c4', hair: '#fff2b3', elf: true, title: '리오스의 수호자' },
+  fio: { name: '요정 상인 피오', color: '#ffb3d9', hair: '#a7f0d0', elf: true, small: true, title: '상점 · 강화', shop: true, smithy: true },
+  bard: { name: '음유시인 리엘', color: '#b48cff', hair: '#ffd6a5', elf: true, title: '떠도는 음유시인' },
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
 

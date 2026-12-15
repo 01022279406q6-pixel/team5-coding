@@ -64,21 +64,30 @@ const TALK = {
   smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.'],
   trainer: ['몸과 마음이 준비되면 길이 보이는 법이에요.', '전직은 Lv 10부터! 다섯 갈래의 길이 기다리고 있죠.'],
   mina: ['우리 아빠 가게 물약은 세계 최고야!', '박쥐는 반짝이는 걸 좋아한대…', '있잖아… 나 오늘 아침을 꿈에서 본 것 같아. 아주 여러 번.'],
+  elara: ['리오스에 온 걸 환영해, 미드가르드의 용사. …이상하지, 너를 처음 보는 것 같지가 않아.', '빛의 요정은 꿈을 잘 기억하지 않아. 그런데 요즘은 같은 꿈을 계속 꿔.', '알프헤임의 빛이 조금씩 흐려지고 있어. 누군가 빛의 실을 뽑아 가는 것처럼.'],
+  fio: ['반짝반짝한 물건 있어? 사고 팔고 강화까지! 피오 상점이야!', '미드가르드 금화도 받아. 요정은 동전 소리를 좋아하거든.', '수정 뿔 조각은 비싸게 쳐 줄게!'],
+  bard: ['♪ 아홉 세계를 잇는 물푸레나무, 그 뿌리 아래 세 자매가 실을 잣네…', '노르니르의 노래를 아니? 우르드는 과거를, 베르단디는 현재를, 스쿨드는 미래를 짠대.', '이상해. 이 노래의 마지막 소절만 아무리 불러도 기억이 안 나.'],
   stone: ['오래된 석판에 글씨가 새겨져 있다. "영웅의 연대기는 반복된다—"', '(회차 선택: 하드 · 나이트메어 · 헬은 다음 업데이트에서 열립니다)', '석판 아래쪽 룬이 거꾸로 새겨져 있다. 마치 누군가 시간을 되감은 것처럼…'],
 };
 const QUEST_TEXT = {
   m1: { offer: '오, 자네가 그 견습 모험가로군! 마침 잘 왔네. 들판의 말랑이들이 밭을 엉망으로 만들고 있어. 10마리만 혼내 주게나.', done: '허허, 말랑이들이 조용해졌구먼! 그런데… 들판에서 이상한 발자국이 보였다는 소문이 있다네.' },
-  m2: { offer: '들판 북동쪽에서 고블린을 봤다는 사람이 있네. 고블린이 이 근처에 올 리가 없는데… 고블린 깃발 3개를 가져와 주게. 누가 보냈는지 알아봐야겠어.', done: '이 깃발… 아스가르드 신관들이 말하던 "마왕군"의 문장이야! 예언 속 라그나로크가 정말 오려는 건가… 일단 상인 도리에게 가 보게. 그 친구가 소식통이거든.' },
+  m2: { offer: '들판 북동쪽에서 고블린을 봤다는 사람이 있네. 고블린이 이 근처에 올 리가 없는데… 고블린 깃발 3개를 가져와 주게. 누가 보냈는지 알아봐야겠어.', done: '이 깃발… 반쪽은 산 자, 반쪽은 망자의 얼굴. 아스가르드 신관들이 말하던 <b>헬헤임 망자 군단</b>의 문장이야! 저승의 여왕, 마왕 <b>헬</b>의 군대가 미드가르드까지… 예언 속 라그나로크가 정말 오려는 건가. 일단 상인 도리에게 가 보게. 그 친구가 소식통이거든.' },
   m3: { offer: '고블린들 말이죠? 동쪽 이끼 동굴을 지나서 들어왔다는 얘기를 들었어요. 그런데 동굴 깊은 곳에 거대한 왕 말랑이가 길을 막고 있대요. 그 녀석을 치우면 고블린 길도 끊기겠죠!', done: '왕 말랑이를요?! 대단해요! 이제 정식 모험가가 될 때예요. 전직 교관 레아님을 찾아가 보세요.' },
   m4: { offer: '당신에게서 가능성이 보여요. Lv 10이 되면 다시 오세요. 전사, 마법사, 암살자, 궁수, 투사… 원하는 길을 고를 수 있어요.', done: '훌륭해요! 새로운 힘이 느껴지죠? 촌장님이 급히 찾으세요.' },
-  m5: { offer: '큰일이네! 고블린 대장 그롬이 들판 북쪽 끝에 진지를 차렸다는군. 진지 입구의 붉은 포탈로 들어가 그 녀석을 혼내 주게! 자네라면 할 수 있어.', done: '해냈구먼! 그롬이 지닌 이 조각… 오딘의 룬이 새겨져 있군. 그런데 이상하지, 나는 이 장면을… 전에도 본 것 같다네. 자네의 연대기는 이제부터 시작일세!' },
+  m5: { offer: '큰일이네! 헬의 선봉장, <b>트롤 대장 그롬</b>이 고블린들을 이끌고 들판 북쪽 끝에 진지를 차렸다는군. 진지 입구의 붉은 포탈로 들어가 그 녀석을 혼내 주게! 자네라면 할 수 있어.', done: '해냈구먼! 그롬이 지닌 이 조각… <b>오딘의 룬</b>이 새겨져 있군. 왜 헬의 부하가 이런 걸…? 방금 아스가르드의 전령이 다녀갔네. "용사는 아홉 세계를 돌며 라그나로크를 막으라. 첫 땅은 빛의 요정 나라 <b>알프헤임</b>." 마을 북쪽에 <b>비프로스트 조각</b>이 열렸다네.<br><br>그런데 이상하지, 나는 이 장면을… 전에도 본 것 같다네.' },
+  a0: { offer: '마을 북쪽에 무지개빛 문이 열렸네. 아스가르드에서 내려온 <b>비프로스트 조각</b>이라더군. 그 너머가 빛의 요정 나라 알프헤임이야. 그곳 수호자 <b>엘라라</b>를 찾아가게.', done: '너구나, 미드가르드에서 온 용사. 전령에게 들었어. …잠깐, 너. 머리 위에 <b>운명의 실</b>이 보이지 않아. 모든 존재는 노르니르가 짠 실을 달고 태어나는데… 넌 대체 뭐지?<br><br>아니, 지금은 그게 중요한 게 아니야. 알프헤임이 이상해. 도와줘.' },
+  a1: { offer: '빛꽃 들판의 꽃 말랑이들이 갑자기 사나워졌어. 원래는 꽃가루나 나르던 순한 애들인데. 15마리만 진정시켜 줘. 이유를 알아볼게.', done: '고마워. 말랑이들 안에서 <b>그림자 가루</b>가 나왔어. 누군가 들판의 빛을 빼앗고 그림자를 채워 넣고 있어. 아마도… 북동쪽 공터의 그 녀석이야.' },
+  a2: { offer: '들판 북동쪽 <b>빛의 공터</b>에 거대한 나방이 나타났어. 알프헤임의 빛을 갉아먹으며 자라고 있지. 저대로 두면 요정들이 날지 못하게 돼. 부탁해.', done: '해냈구나! …그런데 나방 여왕이 사라지기 직전에 한 말, 들었어? "실 없는 아이야, 이번에도 여기까지 왔구나." <b>이번에도</b>라니. 넌 여기 온 적이 있어?' },
+  a3: { offer: '들판 남동쪽 <b>가시덩굴 숲</b>이 하룻밤 사이에 자라 길을 막았어. 숲 깊은 곳에 <b>가시덩굴 수호자</b>가 있다는데, 원래 숲을 지키던 존재가 왜 길을 막는지 모르겠어.', done: '수호자가 쓰러지면서 덩굴이 걷혔어. 그 안에 이런 게 있었어. 오래된 <b>베틀 북</b>… 실 잣는 도구야. 왜 이런 게 숲속에? 음유시인 리엘이라면 알지도 몰라.' },
+  a4: { offer: '요정 기사 단장 <b>에이린</b>이 너를 만나고 싶대. 운명의 실이 없는 자는 예언에 없는 자, 믿을 수 없다고. 들판 북쪽 <b>빛의 전당 수련장</b>에서 시험을 받으래. 에이린은… 정말 강해.', done: '에이린이 졌다고? 그녀가 남긴 말을 전해 줄게. "이 검술은 처음 보는데, 몸은 기억하고 있었다. 우리는 이미 몇 번이고 싸웠던 거야." 그리고 이걸 줬어. 또 <b>오딘의 룬</b>이야.<br><br>미드가르드에서도, 알프헤임에서도. 왜 오딘의 흔적이 적들 곁에 있는 걸까. 다음 땅 <b>스바르트알프헤임</b>의 난쟁이들이라면 이 룬을 읽을 수 있을 거야.' },
+  a_s1: { offer: '아, 나그네여. 내 노래가 흩어져 버렸어. 빛나비와 수정뿔 사슴이 그 조각을 삼켜 버렸거든. 조각 여섯 개만 찾아 줄래? 이 노래엔 아주 오래된 이야기가 담겨 있어.', done: '♪ …세 자매의 베틀을 외눈의 왕이 훔쳤네, 늑대의 이빨이 두려워 시간을 감았네… ♪<br><br>마지막 소절이 돌아왔어! 그런데 이 가사, 누가 만든 걸까? 외눈의 왕이라니, 설마… 아니야. 그냥 옛 노래일 뿐이야.' },
   s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
-  for (const id in P.quests) if (questActive(id) && QUESTS[id].giver === npc && questDone(id)) opts.push({ label: `✔ ${QUESTS[id].name} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) opts.push({ label: `✔ ${QUESTS[id].name} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { completeQuest(id); UI.closeModal(); } }]); } });
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${QUESTS[id].name}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
@@ -107,8 +116,8 @@ const UI = {
     else if (n === 'stat') el.innerHTML = head('📊 능력치 <small>(C)</small>') + this.statHtml();
     else if (n === 'skill') el.innerHTML = head('📘 스킬 <small>(K)</small>') + this.skillHtml();
     else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
-    else if (n === 'shop') el.innerHTML = head('🛒 잡화점 — 도리') + this.shopHtml() + `<div class="sub">가방 (클릭하면 판매)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
-    else if (n === 'smith') el.innerHTML = head('🔨 대장간 — 브론') + this.smithHtml();
+    else if (n === 'shop') el.innerHTML = head(G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + this.shopHtml() + `<div class="sub">가방 (클릭하면 판매)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
+    else if (n === 'smith') el.innerHTML = head(G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
     this.bindTips();
   },
@@ -153,7 +162,7 @@ const UI = {
   questHtml() {
     let h = ''; const act = Object.keys(P.quests).filter(questActive), done = Object.keys(P.quests).filter(id => P.quests[id].state === 'done');
     if (!act.length) h += '<div class="sub">진행 중인 퀘스트가 없습니다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 NPC에게 말을 걸어 보세요.</div>';
-    for (const id of act) { const q = QUESTS[id]; const n = q.goal.n || 1; h += `<div class="qrow ${q.main ? 'main' : ''}"><b>${q.name}</b><div class="sd">${q.desc}</div><div class="qp">${questProgress(id)} / ${n} ${questDone(id) ? '— <span style="color:#7dff8a">완료! ' + NPCS[q.giver].name + '에게 보고</span>' : ''}</div></div>`; }
+    for (const id of act) { const q = QUESTS[id]; const n = q.goal.n || 1; h += `<div class="qrow ${q.main ? 'main' : ''}"><b>${q.name}</b><div class="sd">${q.desc}</div><div class="qp">${questProgress(id)} / ${n} ${questDone(id) ? '— <span style="color:#7dff8a">완료! ' + NPCS[qTurnin(id)].name + '에게 보고</span>' : ''}</div></div>`; }
     if (done.length) h += `<div class="sub">완료한 퀘스트</div>` + done.map(id => `<div class="qrow done">✔ ${QUESTS[id].name}</div>`).join('');
     return h;
   },
@@ -210,8 +219,8 @@ const UI = {
   },
   questTracker() {
     if (!P) return; let h = '';
-    for (const id in P.quests) if (questActive(id)) { const q = QUESTS[id]; const n = q.goal.n || 1; const ok = questDone(id); h += `<div class="tq ${q.main ? 'main' : ''}"><b>${q.name}</b><span class="${ok ? 'ok' : ''}">${ok ? `✔ ${NPCS[q.giver].name}에게 보고` : `${goalText(q)} ${questProgress(id)}/${n}`}</span></div>`; }
-    if (!h) { const next = Object.keys(NPCS).find(n => npcMarker(n) === '!'); h = next ? `<div class="tq"><b>다음 할 일</b><span>${NPCS[next].name}에게 말 걸기 (마을)</span></div>` : ''; }
+    for (const id in P.quests) if (questActive(id)) { const q = QUESTS[id]; const n = q.goal.n || 1; const ok = questDone(id); h += `<div class="tq ${q.main ? 'main' : ''}"><b>${q.name}</b><span class="${ok ? 'ok' : ''}">${ok ? `✔ ${NPCS[qTurnin(id)].name}에게 보고` : `${goalText(q)} ${questProgress(id)}/${n}`}</span></div>`; }
+    if (!h) { const next = Object.keys(NPCS).find(n => npcMarker(n) === '!'); h = next ? `<div class="tq"><b>다음 할 일</b><span>${NPCS[next].name}에게 말 걸기</span></div>` : ''; }
     $('#tracker').innerHTML = h;
   },
   // 미니맵
@@ -248,12 +257,13 @@ const UI = {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
     el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
   },
-  showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 새싹 마을 분수대 앞이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
-  showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>고블린 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd">1막 · 2차 전직 · 하드 회차 · 무한 모드는 다음 업데이트에서 이어집니다.<br>그동안 들판·동굴·그롬 진영(재도전 가능)에서 레벨과 장비를 키워 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
+  showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  showActClear(n) { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」 · 2차 전직 · 하드 회차는 다음 업데이트에서 이어집니다.<br>빛꽃 들판 · 가시덩굴 숲 · 빛의 전당(재도전 가능)에서 계속 성장해 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>Space 또는 클릭: NPC 대화 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> W A S D (방향키)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q · E · R · F (커서 방향/위치 기준)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space 또는 NPC 클릭<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
-function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; return ''; }
+function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
 function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? v.toFixed(1) + '%' : Math.round(v); }
 function itemTip(e, equipped) {
