@@ -1,0 +1,12 @@
+# 영웅 연대기 (가칭)
+
+2.5D 아이소메트릭 액션 RPG · 싱글 · 밝은 판타지. 현재 **서막 프로토타입 (v0.1)**.
+
+- 웹: https://hero-chronicle.vercel.app
+- Windows: `downloads/HeroChronicle-windows.zip` (웹 타이틀 화면에서도 내려받기 가능)
+- 기획서: [docs/기획서.md](docs/기획서.md)
+
+## 구조
+- `src/` — 게임 소스 (data · maps · game · render · ui, style, 템플릿)
+- `build.py` — `src/` 를 한 파일 `index.html` 로 합침 (Vercel 이 그대로 서비스)
+- `desktop/build_exe.sh` — `index.html` 을 넣은 Windows exe + zip 생성 (Go + WebView2)

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영웅 연대기 — 서막</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topleft"><div id="who"></div><div id="buffs"></div></div>
+  <div id="mapName"></div>
+  <div id="mmWrap"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
+  <div id="tracker"></div>
+  <div id="bossbar"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
+  <div id="bottom">
+    <div class="bar hp"><div id="hpFill"></div><span id="hpTxt"></span></div>
+    <div id="skills"></div>
+    <div class="bar mp"><div id="mpFill"></div><span id="mpTxt"></span></div>
+  </div>
+  <div id="xpbar"><div id="xpFill"></div><span id="xpTxt"></span></div>
+  <div id="menuBtns">
+    <button onclick="UI.toggle('inv')" title="가방 (I)">🎒<small>I</small></button>
+    <button onclick="UI.toggle('stat')" title="능력치 (C)">📊<small>C</small></button>
+    <button onclick="UI.toggle('skill')" title="스킬 (K)">📘<small>K</small></button>
+    <button onclick="UI.toggle('quest')" title="퀘스트 (J)">📜<small>J</small></button>
+    <button onclick="UI.toggle('menu')" title="메뉴 (Esc)">⚙️<small>Esc</small></button>
+  </div>
+</div>
+<div id="zoneBanner"></div>
+<div id="panel" class="panel"></div>
+<div id="tip"></div>
+<div id="toasts"></div>
+<div id="dialog" class="modal"></div>
+<div id="jobModal" class="modal"></div>
+<div id="deathModal" class="modal"></div>
+<div id="clearModal" class="modal"></div>
+
+<div id="title">
+  <div class="tbox">
+    <div class="logo">⚔️</div>
+    <h1>영웅 연대기</h1>
+    <div class="subt">서막 — 새싹 마을의 견습 모험가 <span id="ver"></span></div>
+    <input id="nameIn" maxlength="10" placeholder="용사의 이름 (최대 10자)">
+    <button id="newBtn" class="btn big">새로운 모험 시작</button>
+    <button id="continueBtn" class="btn big alt">이어하기</button>
+    <div class="keys">WASD 이동 · 마우스 공격 · Q E R F 스킬 · 1 2 물약 · Space 대화</div>
+    <div class="note">PC 키보드 · 마우스 전용 · 저장은 이 브라우저에 자동 보관</div>
+    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>🪟 Windows 버전(exe) 내려받기</a>
+  </div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>

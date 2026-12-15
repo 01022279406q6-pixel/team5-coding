@@ -1,0 +1,326 @@
+// ===== UI · 입력 · 소리 =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- 소리 (WebAudio 합성) ----------
+let AC = null, muted = false;
+function sfx(n) {
+  if (muted) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const t = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); o.connect(g); g.connect(AC.destination);
+  const S = {
+    hit: ['square', 220, 110, 0.06, 0.05], crit: ['square', 420, 160, 0.1, 0.07], swing: ['triangle', 300, 120, 0.07, 0.04], hurt: ['sawtooth', 160, 70, 0.12, 0.06],
+    coin: ['square', 900, 1400, 0.08, 0.04], pick: ['triangle', 600, 900, 0.08, 0.05], potion: ['sine', 400, 800, 0.15, 0.06], levelup: ['triangle', 400, 1200, 0.5, 0.08],
+    quest: ['sine', 660, 990, 0.25, 0.07], victory: ['triangle', 520, 1040, 0.6, 0.08], boom: ['sawtooth', 120, 40, 0.25, 0.08], whoosh: ['triangle', 500, 150, 0.18, 0.05],
+    magic: ['sine', 700, 300, 0.12, 0.05], fire: ['sawtooth', 300, 120, 0.2, 0.05], ice: ['sine', 1200, 600, 0.25, 0.05], zap: ['square', 1000, 300, 0.15, 0.04], bow: ['triangle', 800, 400, 0.07, 0.04],
+    dash: ['triangle', 200, 600, 0.15, 0.06], heal: ['sine', 500, 1000, 0.3, 0.06], buff: ['sine', 300, 900, 0.35, 0.06], equip: ['square', 300, 450, 0.08, 0.04], portal: ['sine', 300, 700, 0.35, 0.05],
+    nope: ['square', 150, 120, 0.1, 0.04], die: ['sawtooth', 300, 60, 0.8, 0.07], enh_ok: ['triangle', 600, 1500, 0.4, 0.08], enh_fail: ['sawtooth', 300, 90, 0.4, 0.07], click: ['sine', 800, 800, 0.03, 0.03],
+  }[n]; if (!S) return;
+  o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(Math.max(30, S[2]), t + S[3]);
+  g.gain.setValueAtTime(S[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
+}
+
+// ---------- 입력 ----------
+const Input = { keys: {}, mx: 0, my: 0, down: false, overNpc: false };
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  Input.keys[e.code] = true;
+  if (!G.running) return;
+  if (UI.modal) { if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') UI.modalKey(e.code); return; }
+  switch (e.code) {
+    case 'KeyQ': castSkill(0); break; case 'KeyE': castSkill(1); break; case 'KeyR': castSkill(2); break; case 'KeyF': castSkill(3); break;
+    case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
+    case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break;
+    case 'KeyM': UI.toggleMinimap(); break;
+    case 'Space': e.preventDefault(); talkNearest(); break;
+    case 'Escape': if (UI.open) UI.close(); else UI.toggle('menu'); break;
+  }
+});
+window.addEventListener('keyup', e => { Input.keys[e.code] = false; });
+window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; });
+cv.addEventListener('mousemove', e => { Input.mx = e.clientX; Input.my = e.clientY; });
+cv.addEventListener('mousedown', e => {
+  if (!G.running || UI.modal) return; Input.mx = e.clientX; Input.my = e.clientY;
+  if (e.button !== 0) return;
+  const n = npcAt(e.clientX, e.clientY);
+  if (n) { Input.overNpc = true; if (Math.hypot(n.x - PS.x, n.y - PS.y) < 3.2) talk(n.id); else toast('조금 더 가까이 가서 말을 걸어 주세요 (Space)', ''); return; }
+  Input.overNpc = false; Input.down = true; if (AC && AC.state === 'suspended') AC.resume();
+});
+window.addEventListener('mouseup', () => { Input.down = false; Input.overNpc = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+function npcAt(sx, sy) { for (const n of G.map.npcs) { const [x, y] = W2S(n.x, n.y); if (Math.abs(sx - x) < 22 && sy < y + 6 && sy > y - 70) return n; } return null; }
+function talkNearest() { let best = null, bd = 2.6; for (const n of G.map.npcs) { const d = Math.hypot(n.x - PS.x, n.y - PS.y); if (d < bd) { bd = d; best = n; } } if (best) talk(best.id); }
+
+// ---------- 토스트 ----------
+function toast(html, kind, ms) {
+  const box = $('#toasts'); const lastT = box.lastElementChild; if (lastT && lastT.dataset.h === html && !lastT.classList.contains('out')) return; const d = document.createElement('div'); d.dataset.h = html; d.className = 'toast ' + (kind || ''); d.innerHTML = html; box.appendChild(d);
+  while (box.children.length > 6) box.removeChild(box.firstChild);
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 2200);
+}
+
+// ---------- 대화 ----------
+const TALK = {
+  chief: ['허허, 오늘도 새싹 마을은 평화… 했으면 좋겠구먼.', '요즘 들판이 시끌시끌해. 몸조심하게, 젊은이.', '이 마을 분수는 내가 젊을 때 직접 쌓았다네. 믿거나 말거나!'],
+  merchant: ['어서 오세요! 물약은 넉넉히 챙기는 게 모험의 기본이죠.', '이끼 동굴엔 반짝 이끼가 많대요. 비싸게 쳐 드릴게요!'],
+  smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.'],
+  trainer: ['몸과 마음이 준비되면 길이 보이는 법이에요.', '전직은 Lv 10부터! 다섯 갈래의 길이 기다리고 있죠.'],
+  mina: ['우리 아빠 가게 물약은 세계 최고야!', '박쥐는 반짝이는 걸 좋아한대…'],
+  stone: ['오래된 석판에 글씨가 새겨져 있다. "영웅의 연대기는 반복된다—"', '(회차 선택: 하드 · 나이트메어 · 헬은 다음 업데이트에서 열립니다)'],
+};
+const QUEST_TEXT = {
+  m1: { offer: '오, 자네가 그 견습 모험가로군! 마침 잘 왔네. 들판의 말랑이들이 밭을 엉망으로 만들고 있어. 10마리만 혼내 주게나.', done: '허허, 말랑이들이 조용해졌구먼! 그런데… 들판에서 이상한 발자국이 보였다는 소문이 있다네.' },
+  m2: { offer: '들판 북동쪽에서 고블린을 봤다는 사람이 있네. 고블린이 이 근처에 올 리가 없는데… 고블린 깃발 3개를 가져와 주게. 누가 보냈는지 알아봐야겠어.', done: '이 깃발… 마왕군 선봉대의 문장이야! 500년 만에… 아니, 일단 상인 도리에게 가 보게. 그 친구가 소식통이거든.' },
+  m3: { offer: '고블린들 말이죠? 동쪽 이끼 동굴을 지나서 들어왔다는 얘기를 들었어요. 그런데 동굴 깊은 곳에 거대한 왕 말랑이가 길을 막고 있대요. 그 녀석을 치우면 고블린 길도 끊기겠죠!', done: '왕 말랑이를요?! 대단해요! 이제 정식 모험가가 될 때예요. 전직 교관 레아님을 찾아가 보세요.' },
+  m4: { offer: '당신에게서 가능성이 보여요. Lv 10이 되면 다시 오세요. 전사, 마법사, 암살자, 궁수, 투사… 원하는 길을 고를 수 있어요.', done: '훌륭해요! 새로운 힘이 느껴지죠? 촌장님이 급히 찾으세요.' },
+  m5: { offer: '큰일이네! 고블린 대장 그롬이 들판 북쪽 끝에 진지를 차렸다는군. 진지 입구의 붉은 포탈로 들어가 그 녀석을 혼내 주게! 자네라면 할 수 있어.', done: '해냈구먼! 그롬이 지닌 왕관 조각… 이건 전설의 "빛의 왕관" 조각이야. 자네의 연대기는 이제부터 시작일세!' },
+  s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
+  s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
+};
+function talk(npc) {
+  const def = NPCS[npc]; const opts = [];
+  // 완료 보고
+  for (const id in P.quests) if (questActive(id) && QUESTS[id].giver === npc && questDone(id)) opts.push({ label: `✔ ${QUESTS[id].name} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id of availableQuests(npc)) opts.push({ label: `❗ ${QUESTS[id].name}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
+  if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
+  if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
+  if (def.trainer) opts.push({ label: '⭐ 1차 전직', fn: () => { if (P.cls !== 'beginner') UI.dialog(def.name, `이미 ${CLASSES[P.cls].name}의 길을 걷고 있군요. 2차 전직(Lv 40)은 다음 업데이트에서 만나요!`, [{ label: '확인', fn: () => UI.closeModal() }]); else if (P.lv < 10) UI.dialog(def.name, `아직 조금 일러요. Lv 10이 되면 다시 와 주세요. (현재 Lv ${P.lv})`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); else { UI.closeModal(); UI.openJob(false); } } });
+  // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
+  const lines = TALK[npc]; const line = lines[Math.floor(Math.random() * lines.length)];
+  opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
+  UI.dialog(def.name, line, opts);
+}
+
+// ---------- UI ----------
+const UI = {
+  open: null, modal: null,
+  blocking() { return !!this.modal; },
+  mapName(n) { $('#mapName').textContent = n; const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
+  toggle(name, force) {
+    if (this.open === name && !force) return this.close();
+    this.close(); this.open = name; const el = $('#panel'); el.className = 'panel show p-' + name; this.renderPanel(); sfx('click');
+  },
+  close() { this.open = null; $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
+  refresh() { this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
+  renderPanel() {
+    const el = $('#panel'); const n = this.open; $('#tip').style.display = 'none';
+    const head = (t) => `<div class="ph"><span>${t}</span><button class="x" onclick="UI.close()">✕</button></div>`;
+    if (n === 'inv') el.innerHTML = head('🎒 장비 · 가방 <small>(I)</small>') + this.equipHtml() + this.bagHtml('use');
+    else if (n === 'stat') el.innerHTML = head('📊 능력치 <small>(C)</small>') + this.statHtml();
+    else if (n === 'skill') el.innerHTML = head('📘 스킬 <small>(K)</small>') + this.skillHtml();
+    else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
+    else if (n === 'shop') el.innerHTML = head('🛒 잡화점 — 도리') + this.shopHtml() + `<div class="sub">가방 (클릭하면 판매)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
+    else if (n === 'smith') el.innerHTML = head('🔨 대장간 — 브론') + this.smithHtml();
+    else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
+    this.bindTips();
+  },
+  equipHtml() {
+    let h = '<div class="equip">';
+    for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? (s === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[s]) : SLOT_ICON[s]}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
+    h += '</div><div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div>';
+    if (Object.keys(P.deco).length) h += `<div class="sub">특수 · 장식: ${P.deco.ribbon ? '🎀 미나의 리본' : ''}</div>`;
+    return h;
+  },
+  bagHtml(mode) {
+    let h = `<div class="bag">`;
+    for (let i = 0; i < BAG_SIZE; i++) {
+      const e = P.bag[i];
+      if (!e) { h += '<div class="cell empty"></div>'; continue; }
+      let ic, cls = '', n = '';
+      if (e.kind === 'equip') { ic = e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
+      else { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; ic = d.icon; n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
+      h += `<div class="cell ${cls}" data-bag="${i}" onclick="${mode === 'sell' ? `sellItem(${i})` : `useItem(${i})`}">${ic}${n}</div>`;
+    }
+    return h + '</div>';
+  },
+  statHtml() {
+    const d = P.d; const c = CLASSES[P.cls];
+    let h = `<div class="sline"><b>${esc(P.name)}</b> · Lv ${P.lv} ${c.name} · EXP ${P.lv >= LEVEL_CAP ? 'MAX' : P.xp + ' / ' + xpToNext(P.lv)}</div>`;
+    h += `<div class="ap">남은 AP <b>${P.ap}</b> <button class="btn sm" onclick="autoDistribute()" ${P.ap ? '' : 'disabled'}>자동 분배</button> <label class="chk"><input type="checkbox" ${P.autoAP ? 'checked' : ''} onchange="P.autoAP=this.checked"> 레벨 업 때 자동</label></div><div class="stats">`;
+    for (const k of STAT_KEYS) { const extra = k === 'hp' || k === 'mp' ? '' : ` <small>(+${d[k.toUpperCase()] - P.stats[k]})</small>`; h += `<div class="st"><span class="sk">${STAT_NAMES[k]}</span><span class="sv">${P.stats[k]}${extra}</span><button class="btn sm plus" onclick="addStat('${k}',event.shiftKey?5:1)" ${P.ap ? '' : 'disabled'}>+</button><div class="sd">${STAT_DESC[k]}</div></div>`; }
+    h += `</div><div class="sub">세부 능력치 <small>(Shift+클릭: 5씩)</small></div><div class="derived">`;
+    const rows = [['최대 HP', d.maxHp], ['최대 MP', d.maxMp], ['물리 공격력', d.atk], ['마법 공격력', d.matk], ['방어력', d.def], ['마법 방어력', d.mdef], ['치명타 확률', (d.crit * 100).toFixed(1) + '%'], ['치명타 피해', (d.critDmg * 100).toFixed(0) + '%'], ['회피', (d.eva * 100).toFixed(1) + '%'], ['방어·마방 무시', (d.pen * 100).toFixed(1) + '%'], ['공격 속도', '+' + (d.aspd * 100).toFixed(0) + '%'], ['이동 속도', '+' + (d.mspd * 100).toFixed(0) + '%']];
+    for (const [a, b] of rows) h += `<div><span>${a}</span><b>${b}</b></div>`;
+    return h + `</div><div class="sub">주 공격: ${c.type === 'mag' ? '마법 (INT)' : '물리 (STR)'} · 플레이 ${Math.floor(P.playTime / 60)}분 · 쓰러짐 ${P.deaths}회</div>`;
+  },
+  skillHtml() {
+    let h = `<div class="ap">남은 SP <b>${P.sp}</b> <small>· 스킬 레벨 상한 10 (1차)</small></div>`;
+    const keys = ['Q', 'E', 'R', 'F'];
+    const ids = CLASSES[P.cls].skills;
+    ids.forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = s.mp + Math.floor((Math.max(1, lv) - 1) * s.mp * 0.08);
+      h += `<div class="skrow"><div class="skic">${s.icon}<b>${keys[i]}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
+    if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어집니다.</div>`;
+    return h;
+  },
+  questHtml() {
+    let h = ''; const act = Object.keys(P.quests).filter(questActive), done = Object.keys(P.quests).filter(id => P.quests[id].state === 'done');
+    if (!act.length) h += '<div class="sub">진행 중인 퀘스트가 없습니다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 NPC에게 말을 걸어 보세요.</div>';
+    for (const id of act) { const q = QUESTS[id]; const n = q.goal.n || 1; h += `<div class="qrow ${q.main ? 'main' : ''}"><b>${q.name}</b><div class="sd">${q.desc}</div><div class="qp">${questProgress(id)} / ${n} ${questDone(id) ? '— <span style="color:#7dff8a">완료! ' + NPCS[q.giver].name + '에게 보고</span>' : ''}</div></div>`; }
+    if (done.length) h += `<div class="sub">완료한 퀘스트</div>` + done.map(id => `<div class="qrow done">✔ ${QUESTS[id].name}</div>`).join('');
+    return h;
+  },
+  shopHtml() {
+    let h = '<div class="shop">';
+    for (const id of SHOP_LIST) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${c.icon}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
+    return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
+  },
+  smithSel: null,
+  smithHtml() {
+    const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
+    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 💰 ${P.gold.toLocaleString()} G</div><div class="smithlist">`;
+    for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span>${it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
+    h += '</div>';
+    const sel = list.find(x => x.it.uid === this.smithSel);
+    if (sel) { const it = sel.it; if (it.enh >= 20) h += `<div class="enhbox">최대 강화(+20)에 도달했습니다!</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
+      const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
+      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${c.gold} G + 💎 ${c.stone}</div>${it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="enhance(${it.uid})">🔨 강화하기</button></div>`; } }
+    return h;
+  },
+  menuHtml() {
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="muted=!muted;toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막 프로토타입</div>`;
+  },
+  // 툴팁
+  bindTips() {
+    const tip = $('#tip');
+    document.querySelectorAll('#panel [data-bag],#panel [data-eq],#panel [data-uid]').forEach(el => {
+      el.onmouseenter = ev => { let e; if (el.dataset.bag != null) e = P.bag[+el.dataset.bag]; else if (el.dataset.eq) e = P.equip[el.dataset.eq]; else { const u = +el.dataset.uid; e = Object.values(P.equip).find(x => x.uid === u) || P.bag.find(x => x.uid === u); } if (!e) return; tip.innerHTML = itemTip(e, el.dataset.eq != null); tip.style.display = 'block'; posTip(ev); };
+      el.onmousemove = posTip; el.onmouseleave = () => tip.style.display = 'none';
+    });
+  },
+  hud() {
+    if (!P) return; const d = P.d; const c = CLASSES[P.cls];
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
+    const xn = xpToNext(P.lv); $('#xpFill').style.width = (P.lv >= LEVEL_CAP ? 100 : 100 * P.xp / xn) + '%'; $('#xpTxt').textContent = P.lv >= LEVEL_CAP ? 'MAX' : `EXP ${(100 * P.xp / xn).toFixed(1)}%`;
+    $('#who').innerHTML = `<b>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${P.ap}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${P.sp}</span>` : ''}`;
+    $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
+    const ids = hotbar(); const keys = ['Q', 'E', 'R', 'F'];
+    let h = ''; for (let i = 0; i < 4; i++) { const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? s.icon : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
+    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">🧃</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">🫐</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
+  },
+  hudTick() {
+    if (!P) return; const d = P.d;
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
+    const ids = hotbar(); for (let i = 0; i < 4; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
+    let b = ''; for (const id in P.buffs) b += `<span class="buff">${SKILLS[id].icon} ${Math.ceil(P.buffs[id].t)}s</span>`; if (PS.nextCrit) b += '<span class="buff">👤 확정 치명타</span>';
+    if ($('#buffs').innerHTML !== b) $('#buffs').innerHTML = b;
+    const bt = G.bossTarget; const bb = $('#bossbar');
+    if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${bt.d.lv} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; $('#bossFill').style.width = (100 * bt.hp / bt.maxHp) + '%'; $('#bossPct').textContent = (100 * bt.hp / bt.maxHp).toFixed(1) + '%'; } else bb.style.display = 'none';
+    $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
+  },
+  questTracker() {
+    if (!P) return; let h = '';
+    for (const id in P.quests) if (questActive(id)) { const q = QUESTS[id]; const n = q.goal.n || 1; const ok = questDone(id); h += `<div class="tq ${q.main ? 'main' : ''}"><b>${q.name}</b><span class="${ok ? 'ok' : ''}">${ok ? `✔ ${NPCS[q.giver].name}에게 보고` : `${goalText(q)} ${questProgress(id)}/${n}`}</span></div>`; }
+    if (!h) { const next = Object.keys(NPCS).find(n => npcMarker(n) === '!'); h = next ? `<div class="tq"><b>다음 할 일</b><span>${NPCS[next].name}에게 말 걸기 (마을)</span></div>` : ''; }
+    $('#tracker').innerHTML = h;
+  },
+  // 미니맵
+  mm: null, mmOn: true,
+  toggleMinimap() { this.mmOn = !this.mmOn; $('#mmWrap').style.display = this.mmOn ? 'block' : 'none'; },
+  drawMinimapBase() {
+    const m = G.map; const c = document.createElement('canvas'); c.width = m.w * 3; c.height = m.h * 3; const g = c.getContext('2d');
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const t = m.get(i, j); g.fillStyle = m.block[j * m.w + i] && t !== T.WALL ? '#3d7a3a' : ({ 0: '#7fc35f', 1: '#e3c58f', 2: '#5ec8f2', 3: '#2a2420', 4: '#8fd16a', 5: '#8d8a88', 6: '#d9b98a', 7: '#d8d0c4', 8: '#b8946a' })[t]; g.fillRect(i * 3, j * 3, 3, 3); }
+    this.mm = c;
+  },
+  drawMinimap() {
+    if (!this.mmOn || !this.mm) return; const c = $('#minimap'); const g = c.getContext('2d'); const S = c.width; const m = G.map;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#18202a'; g.fillRect(0, 0, S, S);
+    // 아이소 미니맵 (45도 회전)
+    const sc = S / (Math.max(m.w, m.h) * 3) * 0.72;
+    g.setTransform(sc, sc * 0.5, -sc, sc * 0.5, S / 2, S / 2 - (m.w + m.h) * 3 * sc * 0.25);
+    g.drawImage(this.mm, 0, 0);
+    const dot = (x, y, col, r) => { g.fillStyle = col; g.beginPath(); g.arc(x * 3, y * 3, r, 0, 7); g.fill(); };
+    for (const p of m.portals) dot(p.x, p.y, p.red ? '#ff5d5d' : '#6fe3ff', 5);
+    for (const mb of G.mobs) dot(mb.x, mb.y, mb.d.boss || mb.d.named ? '#ff3bd5' : '#ff5656', mb.d.boss || mb.d.named ? 6 : 2.5);
+    for (const n of m.npcs) dot(n.x, n.y, npcMarker(n.id) ? '#ffd84d' : '#fff', 4);
+    dot(PS.x, PS.y, '#ffffff', 5); dot(PS.x, PS.y, '#2b8cff', 3.5);
+  },
+  // 모달
+  dialog(name, text, opts) {
+    this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
+    el.innerHTML = `<div class="dbox"><div class="dn">${esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div>`;
+    el.querySelectorAll('button').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });
+    this._opts = opts;
+  },
+  closeModal() { this.modal = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
+  modalKey(code) { if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
+  openJob(free) {
+    this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
+    el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
+  },
+  showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 새싹 마을 분수대 앞이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
+  showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>고블린 대장 그롬을 물리치고 <b>빛의 왕관 첫 번째 조각</b>을 손에 넣었다.<br>마왕군의 그림자가 왕국 곳곳으로 퍼지고 있다…</p><p class="sd">1막 「초록 왕도」 · 2차 전직 · 하드 회차 · 무한 모드는 다음 업데이트에서 이어집니다.<br>그동안 들판·동굴·그롬 진영(재도전 가능)에서 레벨과 장비를 키워 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  intro() { this.dialog('📖 영웅 연대기 — 서막', `평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>Space 또는 클릭: NPC 대화 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
+  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> W A S D (방향키)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q · E · R · F (커서 방향/위치 기준)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space 또는 NPC 클릭<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
+};
+function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; return ''; }
+function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
+function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? v.toFixed(1) + '%' : Math.round(v); }
+function itemTip(e, equipped) {
+  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${d.icon} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div><div class="sd">판매가 ${sellPrice(e)} G</div>`; }
+  const R = RARITY[e.rarity]; const s = itemStats(e);
+  let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · 요구 Lv ${e.lv}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
+  const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
+  if (e.opts.length) h += '<div class="to">' + e.opts.map(o => `◆ ${statName(o.k)} +${fmtStat(o.k, o.v)}`).join('<br>') + '</div>';
+  const why = canEquip(e); if (why) h += `<div class="warn">${why}</div>`;
+  if (!equipped && P.equip[e.slot]) { const cur = itemStats(P.equip[e.slot]); const keys = new Set([...Object.keys(s), ...Object.keys(cur)]); const diffs = []; for (const k of keys) { const dv = (s[k] || 0) - (cur[k] || 0); if (Math.abs(dv) > 0.05) diffs.push(`<span style="color:${dv > 0 ? '#7dff8a' : '#ff7b7b'}">${statName(k)} ${dv > 0 ? '+' : ''}${fmtStat(k, dv)}</span>`); } if (diffs.length) h += `<div class="cmp">착용 중 대비: ${diffs.join(' · ')}</div>`; }
+  h += `<div class="sd">판매가 ${sellPrice(e)} G · 클릭: ${equipped ? '해제' : '장착'}</div>`;
+  return h;
+}
+function posTip(ev) { const t = $('#tip'); const x = Math.min(ev.clientX + 16, window.innerWidth - t.offsetWidth - 8), y = Math.min(ev.clientY + 12, window.innerHeight - t.offsetHeight - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; }
+
+// ---------- 행동 ----------
+function addStat(k, n) { n = Math.min(n, P.ap); if (n <= 0) return; P.stats[k] += n; P.ap -= n; const hpR = P.hp / P.d.maxHp; recalc(); if (k === 'hp') P.hp = Math.min(P.d.maxHp, P.hp + 12 * n); if (k === 'mp') P.mp = Math.min(P.d.maxMp, P.mp + 8 * n); sfx('click'); UI.refresh(); }
+function learnSkill(id) { const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= s.max) return; P.sp--; P.skills[id] = lv + 1; sfx('buff'); UI.refresh(); }
+function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
+function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); toast(`판매: +${p} G`); sfx('coin'); UI.refresh(); }
+function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest) { t += sellPrice(e) * e.n; P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
+function sellCommon() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'equip' && e.rarity <= 1 && !e.enh) { t += sellPrice(e); P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`장비 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
+function enhance(uid) {
+  const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= 20) return;
+  const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
+  P.gold -= c.gold; removeStack('stone', c.stone);
+  if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }
+  else { const dustEl = document.getElementById('useDust'); if (it.enh >= 10) { if (dustEl && dustEl.checked && bagCount('dust')) { removeStack('dust', 1); toast('💨 강화 실패… 축복의 가루가 하락을 막았다', 'warn'); } else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락`, 'warn'); } } else toast('💨 강화 실패… (단계 유지)', 'warn'); sfx('enh_fail'); }
+  recalc(); UI.refresh(); saveGame();
+}
+function chooseJob(j, free) {
+  if (free) { // 전직 스크롤: AP·SP 초기화
+    const tot = (P.stats.str + P.stats.dex + P.stats.int + P.stats.luk - 16) + P.stats.hp + P.stats.mp + P.ap;
+    let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (k === 'b_power' ? 1 : 0);
+    P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; P.ap = tot; P.skills = { b_power: 1 }; P.sp = sp;
+  }
+  P.cls = j; const first = CLASSES[j].skills[0]; if (!P.skills[first]) P.skills[first] = 1;
+  // 무기가 안 맞으면 해제
+  if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
+  // 전직 선물: 직업 무기
+  const gift = makeEquip('weapon', 10, 2, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
+  P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
+  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); sfx('victory');
+  toast(`⭐ ${CLASSES[j].name}(으)로 전직했습니다! 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}]을 장착해 보세요`, 'good', 4500);
+  if (!P.quests.m4 && P.quests.m3 && P.quests.m3.state === 'done') acceptQuest('m4');
+  questCheck(); UI.refresh(); saveGame();
+}
+function exportSave() { saveGame(); const data = localStorage.getItem(SAVE_KEY); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = `영웅연대기_${P.name}_Lv${P.lv}.json`; a.click(); }
+function importSave() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.stats || !o.cls) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); location.reload(); } catch (e) { toast('올바른 저장 파일이 아닙니다', 'warn'); } }); }; i.click(); }
+
+// ---------- 타이틀 · 루프 ----------
+function showTitle() {
+  const s = loadSave(); const el = $('#title'); el.style.display = 'flex';
+  $('#continueBtn').style.display = s ? 'block' : 'none'; if (s) $('#continueBtn').innerHTML = `이어하기 <small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>`;
+  $('#ver').textContent = GAME_VERSION;
+  if (/app=win/.test(location.search) || location.protocol === 'file:') $('#dlWin').style.display = 'none';
+}
+$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; $('#title').style.display = 'none'; startGame(p); };
+$('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; $('#title').style.display = 'none'; startGame(s); };
+$('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
+
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.running) { if (!UI.modal || UI.modal === 'help') update(dt); else G.time += dt; render(); hudT += dt; if (hudT > 0.1) { hudT = 0; UI.hudTick(); UI.drawMinimap(); } }
+  requestAnimationFrame(frame);
+}
+showTitle(); requestAnimationFrame(frame);
+// 디버그 · 테스트용
+window.__HC = { G, PS, get P() { return P; }, loadMap, gainXp, castSkill, spawnMob };

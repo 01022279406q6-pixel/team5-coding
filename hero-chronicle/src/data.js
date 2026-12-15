@@ -1,0 +1,160 @@
+// ===== 영웅 연대기 — 데이터 =====
+const GAME_VERSION = 'v0.1';
+const LEVEL_CAP = 100; // 노말 회차 상한
+
+const RARITY = [
+  { id: 0, name: '일반', color: '#e8e8e8', opts: 0, mult: 1.0 },
+  { id: 1, name: '고급', color: '#5fe06a', opts: 1, mult: 1.12 },
+  { id: 2, name: '희귀', color: '#4fa8ff', opts: 2, mult: 1.25 },
+  { id: 3, name: '영웅', color: '#c27bff', opts: 3, mult: 1.4 },
+  { id: 4, name: '전설', color: '#ff9d2e', opts: 4, mult: 1.6 },
+  { id: 5, name: '신화', color: '#ff4d6a', opts: 4, mult: 1.85 },
+];
+
+// 직업
+const CLASSES = {
+  beginner: { name: '초보자', hp: 100, mp: 30, hpG: 12, mpG: 4, type: 'phys', atk: 'melee', color: '#8fb8ff', auto: [2, 1, 0, 1, 1, 0], skills: ['b_power', 'b_heal'] },
+  warrior:  { name: '전사', hp: 160, mp: 30, hpG: 22, mpG: 4, type: 'phys', atk: 'melee', color: '#e05a4f', auto: [3, 1, 0, 0, 1, 0], skills: ['w_smash', 'w_whirl', 'w_charge', 'w_cry'], desc: '튼튼한 몸과 넓은 베기. 앞에서 버티며 싸운다.' },
+  mage:     { name: '마법사', hp: 80, mp: 90, hpG: 10, mpG: 12, type: 'mag', atk: 'bolt', color: '#7b6cff', auto: [0, 1, 3, 0, 0, 1], skills: ['m_fire', 'm_nova', 'm_chain', 'm_shield'], desc: '원소 마법으로 멀리서 여러 적을 쓸어 버린다.' },
+  assassin: { name: '암살자', hp: 110, mp: 45, hpG: 15, mpG: 6, type: 'phys', atk: 'melee', color: '#4b4f63', auto: [2, 1, 0, 2, 0, 0], skills: ['a_stab', 'a_fan', 'a_blink', 'a_poison'], desc: '빠른 연타와 순간 이동, 치명타의 달인.' },
+  archer:   { name: '궁수', hp: 100, mp: 50, hpG: 14, mpG: 7, type: 'phys', atk: 'arrow', color: '#3fae6a', auto: [2, 2, 0, 1, 0, 0], skills: ['r_pierce', 'r_multi', 'r_rain', 'r_hawk'], desc: '활로 거리를 벌리며 화살비를 쏟아붓는다.' },
+  fighter:  { name: '투사', hp: 140, mp: 40, hpG: 19, mpG: 5, type: 'phys', atk: 'melee', color: '#f0a63a', auto: [2, 1, 0, 1, 1, 0], skills: ['f_combo', 'f_wave', 'f_kick', 'f_qi'], desc: '맨주먹과 기공. 기절시키고 몰아친다.' },
+};
+const JOB_LIST = ['warrior', 'mage', 'assassin', 'archer', 'fighter'];
+const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
+const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
+const STAT_DESC = {
+  str: '물리 공격력 +2, 방어력 +1', dex: '치명타 확률 +0.15%, 회피 +0.1%', int: '마법 공격력 +2, 마법 방어력 +1',
+  luk: '치명타 피해 +0.6%, 방어·마방 무시 +0.1%', hp: '최대 HP +12', mp: '최대 MP +8',
+};
+
+// 스킬: mult 는 레벨 1 배율, per 는 레벨당 증가
+const SKILLS = {
+  b_power: { name: '힘껏 치기', cls: 'beginner', max: 10, mp: 4, cd: 1.5, kind: 'cone', r: 1.9, arc: 100, mult: 1.8, per: 0.2, icon: '💥', desc: '앞을 힘껏 내려친다.' },
+  b_heal:  { name: '응급 처치', cls: 'beginner', max: 10, mp: 8, cd: 10, kind: 'heal', mult: 0.15, per: 0.03, icon: '🩹', desc: '최대 HP의 일부를 회복한다.' },
+  w_smash: { name: '강타', cls: 'warrior', max: 10, mp: 6, cd: 1.2, kind: 'cone', r: 2.3, arc: 120, mult: 2.2, per: 0.25, icon: '🗡️', desc: '넓은 부채꼴로 강하게 벤다.' },
+  w_whirl: { name: '회전 베기', cls: 'warrior', max: 10, mp: 12, cd: 3, kind: 'around', r: 2.7, mult: 1.6, per: 0.18, hits: 2, icon: '🌀', desc: '제자리에서 회전하며 주변을 2번 벤다.' },
+  w_charge:{ name: '돌진', cls: 'warrior', max: 10, mp: 10, cd: 6, kind: 'dash', dist: 5, mult: 2.0, per: 0.2, stun: 0.8, icon: '🐗', desc: '커서 방향으로 돌진해 부딪힌 적을 기절시킨다.' },
+  w_cry:   { name: '함성', cls: 'warrior', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 20, buff: { atkP: 0.2, atkPer: 0.03, defP: 0.2 }, icon: '📣', desc: '20초간 공격력·방어력 증가.' },
+  m_fire:  { name: '파이어 볼트', cls: 'mage', max: 10, mp: 6, cd: 0.6, kind: 'proj', speed: 11, mult: 2.4, per: 0.3, boom: 1.2, color: '#ff7a2e', icon: '🔥', desc: '폭발하는 불덩이를 날린다.' },
+  m_nova:  { name: '아이스 노바', cls: 'mage', max: 10, mp: 14, cd: 4, kind: 'around', r: 3.3, mult: 1.8, per: 0.2, slow: 2, icon: '❄️', desc: '주변을 얼려 피해를 주고 느리게 만든다.' },
+  m_chain: { name: '체인 라이트닝', cls: 'mage', max: 10, mp: 12, cd: 2, kind: 'chain', r: 7, mult: 2.0, per: 0.22, jumps: 3, icon: '⚡', desc: '가까운 적부터 번개가 튕겨 다닌다.' },
+  m_shield:{ name: '마나 실드', cls: 'mage', max: 10, mp: 15, cd: 40, kind: 'buff', dur: 30, buff: { manaShield: 0.5 }, icon: '🔮', desc: '30초간 받는 피해 50%를 MP가 대신 받는다.' },
+  a_stab:  { name: '연속 찌르기', cls: 'assassin', max: 10, mp: 5, cd: 0.8, kind: 'cone', r: 1.8, arc: 70, mult: 0.9, per: 0.1, hits: 3, icon: '🔪', desc: '앞을 빠르게 3번 찌른다.' },
+  a_fan:   { name: '표창 부채', cls: 'assassin', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 13, mult: 1.3, per: 0.14, count: 5, spread: 50, color: '#cfd8e8', icon: '✴️', desc: '표창 5개를 부채꼴로 던진다.' },
+  a_blink: { name: '그림자 이동', cls: 'assassin', max: 10, mp: 10, cd: 5, kind: 'blink', dist: 6, r: 1.6, mult: 1.5, per: 0.15, icon: '👤', desc: '커서 위치로 순간 이동해 주변을 벤다. 다음 공격 치명타.' },
+  a_poison:{ name: '독칼날', cls: 'assassin', max: 10, mp: 18, cd: 30, kind: 'buff', dur: 20, buff: { poison: 0.4, critAdd: 0.1 }, icon: '🧪', desc: '20초간 공격에 독을 묻히고 치명타 확률 증가.' },
+  r_pierce:{ name: '관통 사격', cls: 'archer', max: 10, mp: 6, cd: 1.0, kind: 'proj', speed: 16, mult: 2.6, per: 0.28, pierce: 99, color: '#ffe066', icon: '➶', desc: '적을 모두 꿰뚫는 화살.' },
+  r_multi: { name: '멀티샷', cls: 'archer', max: 10, mp: 10, cd: 2, kind: 'proj', speed: 14, mult: 1.2, per: 0.12, count: 7, spread: 60, color: '#d9f2a6', icon: '🎯', desc: '화살 7발을 부채꼴로 쏜다.' },
+  r_rain:  { name: '화살비', cls: 'archer', max: 10, mp: 16, cd: 6, kind: 'rain', r: 2.6, range: 9, ticks: 5, mult: 0.8, per: 0.08, icon: '🌧️', desc: '커서 위치에 화살비를 5번 쏟아낸다.' },
+  r_hawk:  { name: '매의 눈', cls: 'archer', max: 10, mp: 18, cd: 30, kind: 'buff', dur: 20, buff: { aspd: 0.3, critAdd: 0.15 }, icon: '🦅', desc: '20초간 공격 속도·치명타 확률 증가.' },
+  f_combo: { name: '정권 연타', cls: 'fighter', max: 10, mp: 5, cd: 0.9, kind: 'cone', r: 1.7, arc: 80, mult: 0.7, per: 0.08, hits: 4, icon: '👊', desc: '앞을 4번 빠르게 친다.' },
+  f_wave:  { name: '충격파', cls: 'fighter', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 10, mult: 2.2, per: 0.24, pierce: 99, size: 0.7, color: '#ffd27a', icon: '〰️', desc: '땅을 따라 나아가는 관통 충격파.' },
+  f_kick:  { name: '올려차기', cls: 'fighter', max: 10, mp: 12, cd: 5, kind: 'around', r: 2.1, mult: 2.5, per: 0.25, stun: 1.5, icon: '🦵', desc: '주변 적을 차올려 기절시킨다.' },
+  f_qi:    { name: '기공 순환', cls: 'fighter', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 15, buff: { regen: 0.02, defP: 0.3 }, icon: '☯️', desc: '15초간 HP 재생, 방어력 증가.' },
+};
+
+// 장비 부위
+const SLOTS = ['weapon', 'helm', 'shoulder', 'top', 'bottom', 'glove', 'neck', 'ring', 'earring', 'bracelet', 'emblem'];
+const SLOT_NAMES = { weapon: '무기', helm: '투구', shoulder: '견갑', top: '상의', bottom: '하의', glove: '장갑', neck: '목걸이', ring: '반지', earring: '귀걸이', bracelet: '팔찌', emblem: '엠블럼' };
+const SLOT_ICON = { weapon: '⚔️', helm: '⛑️', shoulder: '🛡️', top: '👕', bottom: '👖', glove: '🧤', neck: '📿', ring: '💍', earring: '✨', bracelet: '⭕', emblem: '🏅' };
+const WEAPON_TYPES = {
+  sword: { name: '검', cls: ['beginner', 'warrior'], icon: '🗡️' },
+  staff: { name: '지팡이', cls: ['beginner', 'mage'], icon: '🪄' },
+  dagger: { name: '단검', cls: ['beginner', 'assassin'], icon: '🔪' },
+  bow: { name: '활', cls: ['beginner', 'archer'], icon: '🏹' },
+  knuckle: { name: '너클', cls: ['beginner', 'fighter'], icon: '🥊' },
+};
+const CLASS_WEAPON = { beginner: 'sword', warrior: 'sword', mage: 'staff', assassin: 'dagger', archer: 'bow', fighter: 'knuckle' };
+const TIERS = [[1, '나무'], [5, '청동'], [10, '철'], [20, '강철'], [35, '은빛'], [50, '미스릴'], [70, '룬'], [90, '용린']];
+const OPT_POOL = [
+  { k: 'str', name: 'STR', base: 1, per: 0.25 }, { k: 'dex', name: 'DEX', base: 1, per: 0.25 },
+  { k: 'int', name: 'INT', base: 1, per: 0.25 }, { k: 'luk', name: 'LUK', base: 1, per: 0.25 },
+  { k: 'hpMax', name: '최대 HP', base: 10, per: 3 }, { k: 'mpMax', name: '최대 MP', base: 5, per: 1.5 },
+  { k: 'atkP', name: '공격력 %', base: 2, per: 0.06, pct: true }, { k: 'crit', name: '치명타 확률 %', base: 1, per: 0.04, pct: true },
+  { k: 'critDmg', name: '치명타 피해 %', base: 4, per: 0.15, pct: true }, { k: 'aspd', name: '공격 속도 %', base: 2, per: 0.05, pct: true },
+  { k: 'mspd', name: '이동 속도 %', base: 2, per: 0.04, pct: true }, { k: 'xpP', name: '경험치 %', base: 2, per: 0.05, pct: true },
+  { k: 'goldP', name: '골드 획득 %', base: 3, per: 0.08, pct: true }, { k: 'pen', name: '방어 무시 %', base: 1, per: 0.04, pct: true },
+];
+
+// 소비/기타 아이템
+const CONSUMABLES = {
+  hp_s: { name: '작은 HP 물약', icon: '🧃', color: '#ff6b6b', price: 20, use: { hp: 150 }, desc: 'HP 150 회복' },
+  hp_m: { name: '중간 HP 물약', icon: '🍷', color: '#ff3b5c', price: 70, use: { hp: 450 }, desc: 'HP 450 회복' },
+  mp_s: { name: '작은 MP 물약', icon: '🫐', color: '#5c9dff', price: 25, use: { mp: 80 }, desc: 'MP 80 회복' },
+  mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 80, use: { mp: 240 }, desc: 'MP 240 회복' },
+  ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
+  sp_e: { name: '기술의 비약', icon: '💠', color: '#6df0ff', price: 0, use: { sp: 1 }, desc: 'SP(스킬 포인트) +1' },
+  recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '새싹 마을로 돌아간다' },
+  jobscroll: { name: '전직 스크롤', icon: '📘', color: '#9ad0ff', price: 0, use: { job: 1 }, desc: '1차 직업을 자유롭게 다시 고른다. AP·SP 초기화 (Lv10 이상)' },
+  stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
+  dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
+};
+const LOOT = {
+  jelly: { name: '말랑이 젤리', icon: '🟢', price: 3 },
+  pjelly: { name: '분홍 젤리', icon: '🩷', price: 5 },
+  fang: { name: '들개 이빨', icon: '🦷', price: 8 },
+  spore: { name: '버섯 포자', icon: '🍄', price: 9 },
+  earring: { name: '고블린 귀고리', icon: '🔸', price: 14 },
+  gear: { name: '녹슨 톱니', icon: '⚙️', price: 6, quest: true },
+  wing: { name: '박쥐 날개', icon: '🦇', price: 16 },
+  moss: { name: '반짝 이끼', icon: '🌿', price: 18 },
+  pebble: { name: '골렘 조약돌', icon: '🪨', price: 20 },
+  flag: { name: '고블린 깃발', icon: '🚩', price: 0, quest: true, special: true },
+  ribbon: { name: '미나의 리본', icon: '🎀', price: 0, quest: true, special: true },
+  crown: { name: '찌그러진 왕관 조각', icon: '👑', price: 0, quest: true, special: true },
+};
+
+// 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
+const MONSTERS = {
+  slime:   { name: '말랑이', lv: 1, hp: 32, atk: 7, def: 0, spd: 1.3, shape: 'slime', color: '#7ad66a', loot: ['jelly'] },
+  pslime:  { name: '분홍 말랑이', lv: 2, hp: 48, atk: 9, def: 1, spd: 1.4, shape: 'slime', color: '#ff8fc4', loot: ['pjelly'] },
+  dog:     { name: '들개', lv: 3, hp: 72, atk: 13, def: 3, spd: 2.7, shape: 'dog', color: '#b98a5a', loot: ['fang'] },
+  mush:    { name: '뽀글 버섯', lv: 4, hp: 110, atk: 15, def: 5, spd: 1.1, shape: 'mush', color: '#ff6f61', loot: ['spore'] },
+  gob:     { name: '고블린 정찰병', lv: 5, hp: 150, atk: 19, def: 6, spd: 2.1, shape: 'goblin', color: '#6fbf4a', loot: ['earring', 'gear', 'flag'] },
+  gobA:    { name: '고블린 투창병', lv: 6, hp: 130, atk: 21, def: 5, spd: 2.0, shape: 'goblin', color: '#8bc34a', ranged: 5, proj: '#c9a26b', loot: ['earring', 'gear', 'flag'] },
+  bat:     { name: '동굴 박쥐', lv: 7, hp: 160, atk: 23, def: 5, spd: 3.1, shape: 'bat', color: '#8a6fd1', loot: ['wing'] },
+  mslime:  { name: '이끼 말랑이', lv: 7, hp: 230, atk: 24, def: 9, spd: 1.4, shape: 'slime', color: '#4caf7a', loot: ['moss'] },
+  golem:   { name: '조약돌 골렘', lv: 8, hp: 360, atk: 30, def: 16, spd: 1.2, shape: 'golem', color: '#9ea7b3', loot: ['pebble'] },
+  gobW:    { name: '고블린 전사', lv: 9, hp: 340, atk: 34, def: 13, spd: 2.2, shape: 'goblin', color: '#4e9a3a', weapon: 'axe', loot: ['earring', 'gear'] },
+  gobS:    { name: '고블린 주술사', lv: 10, hp: 260, atk: 36, def: 9, spd: 1.8, shape: 'goblin', color: '#5aa58c', ranged: 6, proj: '#b86bff', magic: true, hat: true, loot: ['earring'] },
+  // 네임드·보스
+  kingSlime: { name: '왕 말랑이', lv: 9, hp: 3000, atk: 32, def: 10, spd: 1.5, shape: 'slime', color: '#5fd35a', size: 2.4, named: true, crown: true, ai: 'kingSlime', loot: ['jelly'] },
+  batChief:  { name: '동굴 박쥐 우두머리', lv: 10, hp: 2600, atk: 36, def: 9, spd: 3.4, shape: 'bat', color: '#6a4fc1', size: 2.0, named: true, ai: 'batChief', loot: ['wing', 'ribbon'] },
+  grom:      { name: '고블린 대장 그롬', lv: 12, hp: 5600, atk: 46, def: 20, spd: 2.3, shape: 'goblin', color: '#3f8f2f', size: 2.3, boss: true, crown: true, weapon: 'axe', ai: 'grom', loot: ['crown'] },
+};
+for (const k in MONSTERS) { const m = MONSTERS[k]; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
+
+function xpToNext(lv) { return Math.floor(40 * Math.pow(lv, 1.7)); }
+
+// 퀘스트
+const QUESTS = {
+  m1: { main: true, name: '[서막] 말랑말랑한 소동', giver: 'chief', desc: '들판의 말랑이들이 밭을 망치고 있다. 말랑이 10마리를 처치하자.', goal: { kill: 'slime', n: 10 }, reward: { gold: 100, xp: 120, items: ['hp_s', 'hp_s', 'hp_s'] }, next: 'm2' },
+  m2: { main: true, name: '[서막] 수상한 발자국', giver: 'chief', desc: '들판 북동쪽에 고블린이 나타났다. 고블린을 물리치고 고블린 깃발 3개를 가져오자.', goal: { item: 'flag', n: 3 }, reward: { gold: 250, xp: 600, items: ['recall', 'stone'] }, next: 'm3' },
+  m3: { main: true, name: '[서막] 이끼 동굴의 왕', giver: 'merchant', desc: '고블린들이 이끼 동굴을 지나 들어왔다고 한다. 동굴 깊은 곳의 왕 말랑이를 쓰러뜨리자.', goal: { kill: 'kingSlime', n: 1 }, reward: { gold: 500, xp: 1500, items: ['ap_e', 'sp_e'] }, next: 'm4' },
+  m4: { main: true, name: '[서막] 첫 번째 전직', giver: 'trainer', desc: 'Lv 10을 달성하고 전직 교관 레아에게 말을 걸어 1차 전직을 하자.', goal: { job: 1 }, reward: { gold: 300, xp: 0, items: ['hp_m', 'hp_m', 'mp_m'] }, next: 'm5' },
+  m5: { main: true, name: '[서막] 고블린 대장 그롬', giver: 'chief', desc: '들판 북쪽 끝 고블린 진지에서 대장 그롬을 토벌하자. (진지 입구의 붉은 포탈)', goal: { kill: 'grom', n: 1 }, reward: { gold: 1500, xp: 4000, items: ['ap_e', 'sp_e', 'stone', 'stone'] }, next: null },
+  s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 400, items: ['stone', 'stone'] }, minLv: 4 },
+  s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 1200, items: ['deco_ribbon'] }, minLv: 6 },
+};
+
+// NPC
+const NPCS = {
+  chief: { name: '촌장 호빈', color: '#8b6b4a', hair: '#e8e8e8', beard: true, title: '새싹 마을 촌장' },
+  merchant: { name: '상인 도리', color: '#3f7fbf', hair: '#5b3a1e', title: '잡화 상점', shop: true },
+  smith: { name: '대장장이 브론', color: '#6b4a3a', hair: '#c0502e', beard: true, title: '강화 · 대장간', smithy: true },
+  trainer: { name: '전직 교관 레아', color: '#c94f7c', hair: '#2b2b44', title: '전직 교관', trainer: true },
+  mina: { name: '미나', color: '#ffb2d0', hair: '#f2c94c', small: true, title: '상인의 딸' },
+  stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
+};
+
+const SHOP_LIST = ['hp_s', 'hp_m', 'mp_s', 'mp_m', 'recall', 'stone'];
+
+// 강화 성공률
+function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
+  if (lv < 5) return 1 - lv * 0.05;
+  if (lv < 10) return 0.7 - (lv - 5) * 0.075;
+  if (lv < 15) return 0.35 - (lv - 10) * 0.05;
+  return Math.max(0.03, 0.1 - (lv - 15) * 0.0175);
+}
+function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item.enh * 0.35)), stone: 1 + Math.floor(item.enh / 5) }; }
