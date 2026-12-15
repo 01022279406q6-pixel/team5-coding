@@ -25,14 +25,16 @@ function sfx(n) {
 }
 
 // ---------- 입력 ----------
-const Input = { keys: {}, mx: 0, my: 0, down: false, overNpc: false };
+const Input = { keys: {}, mx: 0, my: 0, down: false, overNpc: false, rdown: false };
+const HOT_KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
+const HOT_CODES = HOT_KEYS.map(k => 'Key' + k);
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   Input.keys[e.code] = true;
   if (!G.running) return;
   if (UI.modal) { if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') UI.modalKey(e.code); return; }
+  const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { castSkill(hk); return; }
   switch (e.code) {
-    case 'KeyQ': castSkill(0); break; case 'KeyE': castSkill(1); break; case 'KeyR': castSkill(2); break; case 'KeyF': castSkill(3); break;
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
     case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break;
     case 'KeyM': UI.toggleMinimap(); break;
@@ -41,16 +43,24 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => { Input.keys[e.code] = false; });
-window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; });
-cv.addEventListener('mousemove', e => { Input.mx = e.clientX; Input.my = e.clientY; });
+window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; Input.rdown = false; });
+cv.addEventListener('mousemove', e => { Input.mx = e.clientX; Input.my = e.clientY; if (Input.rdown && G.running && !UI.modal) setMoveTarget(e.clientX, e.clientY, false); });
 cv.addEventListener('mousedown', e => {
   if (!G.running || UI.modal) return; Input.mx = e.clientX; Input.my = e.clientY;
+  if (e.button === 2) { Input.rdown = true; setMoveTarget(e.clientX, e.clientY, true); return; }
   if (e.button !== 0) return;
   const n = npcAt(e.clientX, e.clientY);
-  if (n) { Input.overNpc = true; if (Math.hypot(n.x - PS.x, n.y - PS.y) < 3.2) talk(n.id); else toast('조금 더 가까이 가서 말을 걸어 주세요 (Space)', ''); return; }
+  if (n) { Input.overNpc = true; if (Math.hypot(n.x - PS.x, n.y - PS.y) < 3.2) talk(n.id); else { PS.target = { x: n.x, y: n.y, npc: n.id }; PS.stuckT = 0; } return; }
   Input.overNpc = false; Input.down = true; if (AC && AC.state === 'suspended') AC.resume();
 });
-window.addEventListener('mouseup', () => { Input.down = false; Input.overNpc = false; });
+window.addEventListener('mouseup', e => { if (e.button === 2) { Input.rdown = false; return; } Input.down = false; Input.overNpc = false; });
+// 우클릭 이동: 누른 곳으로 걸어가고, 누르고 끌면 커서를 따라간다. NPC를 우클릭하면 다가가서 말을 건다
+function setMoveTarget(sx, sy, click) {
+  const n = click ? npcAt(sx, sy) : null;
+  if (n) { PS.target = { x: n.x, y: n.y, npc: n.id }; PS.stuckT = 0; return; }
+  const w = screenToWorld(sx, sy); PS.target = { x: w.x, y: w.y }; PS.stuckT = 0;
+  if (click) addFx({ k: 'ring', x: w.x, y: w.y, r: 0.45, col: '#bff3ff', max: 0.35 });
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 function npcAt(sx, sy) { const cs = G.map.charScale || 1; for (const n of G.map.npcs) { const [x, y] = W2S(n.x, n.y); const h = n.art ? n.art.h * G.map.art.S : 70 * cs; if (Math.abs(sx - x) < 22 * cs && sy < y + 6 && sy > y - h) return n; } return null; }
 function talkNearest() { let best = null, bd = 2.6; for (const n of G.map.npcs) { const d = Math.hypot(n.x - PS.x, n.y - PS.y); if (d < bd) { bd = d; best = n; } } if (best) talk(best.id); }
@@ -157,10 +167,11 @@ const UI = {
   },
   skillHtml() {
     let h = `<div class="ap">남은 SP <b>${P.sp}</b> <small>· 스킬 레벨 상한 10 (1차)</small></div>`;
-    const keys = ['Q', 'E', 'R', 'F'];
+    const hot = hotbar();
     const ids = CLASSES[P.cls].skills;
+    h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
     ids.forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = s.mp + Math.floor((Math.max(1, lv) - 1) * s.mp * 0.08);
-      h += `<div class="skrow"><div class="skic">${s.icon}<b>${keys[i]}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
+      h += `<div class="skrow"><div class="skic">${s.icon}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><div class="hkset">${HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
     if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어집니다.</div>`;
     return h;
   },
@@ -206,8 +217,8 @@ const UI = {
     const xn = xpToNext(P.lv); $('#xpFill').style.width = (P.lv >= LEVEL_CAP ? 100 : 100 * P.xp / xn) + '%'; $('#xpTxt').textContent = P.lv >= LEVEL_CAP ? 'MAX' : `EXP ${(100 * P.xp / xn).toFixed(1)}%`;
     $('#who').innerHTML = `<b>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${P.ap}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${P.sp}</span>` : ''}`;
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
-    const ids = hotbar(); const keys = ['Q', 'E', 'R', 'F'];
-    let h = ''; for (let i = 0; i < 4; i++) { const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? s.icon : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
+    const ids = hotbar(); const keys = HOT_KEYS;
+    let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? s.icon : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
     h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">🧃</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">🫐</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
   },
@@ -215,7 +226,7 @@ const UI = {
     if (!P) return; const d = P.d;
     $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
-    const ids = hotbar(); for (let i = 0; i < 4; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
+    const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
     let b = ''; for (const id in P.buffs) b += `<span class="buff">${SKILLS[id].icon} ${Math.ceil(P.buffs[id].t)}s</span>`; if (PS.nextCrit) b += '<span class="buff">👤 확정 치명타</span>';
     if ($('#buffs').innerHTML !== b) $('#buffs').innerHTML = b;
     const bt = G.bossTarget; const bb = $('#bossbar');
@@ -270,7 +281,7 @@ const UI = {
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   showActClear(n) { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」 · 2차 전직 · 하드 회차는 다음 업데이트에서 이어집니다.<br>빛꽃 들판 · 가시덩굴 숲 · 빛의 전당(재도전 가능)에서 계속 성장해 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>Space 또는 클릭: NPC 대화 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
-  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> W A S D (방향키)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q · E · R · F (커서 방향/위치 기준)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space 또는 NPC 클릭<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
+  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
 function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
@@ -310,6 +321,7 @@ function chooseJob(j, free) {
     P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; P.ap = tot; P.skills = { b_power: 1 }; P.sp = sp;
   }
   P.cls = j; const first = CLASSES[j].skills[0]; if (!P.skills[first]) P.skills[first] = 1;
+  P.hot = null; ensureHot();
   // 무기가 안 맞으면 해제
   if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
   // 전직 선물: 직업 무기

@@ -49,4 +49,4 @@ for sheet in ['f_idle', 'm_idle', 'f_atk', 'm_atk']:
         Image.fromarray(dbg).resize((W // 2, H // 2)).save(os.path.join(DBG, name + '.png'))
         print(name, meta[name])
 with open(os.path.join(ROOT, 'src', 'hero_art.js'), 'w') as f:
-    f.write('// 자동 생성: art/cut_hero.py\nconst HERO_ART = ' + json.dumps(meta) + ';\n')
+    f.write('// 자동 생성: art/cut_hero.py + art/cut_hero_move.py\nconst HERO_ART = ' + json.dumps(meta) + ';\n')

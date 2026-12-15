@@ -31,7 +31,14 @@ button{font-family:inherit}
 .bar.hp>div{background:linear-gradient(#ff7a7a,#e0303a)}
 .bar.mp>div{background:linear-gradient(#7ab4ff,#2f62e0)}
 .bar span{position:absolute;inset:0;text-align:center;font-size:12px;font-weight:700;line-height:18px;text-shadow:0 1px 2px #000}
-#skills{display:flex;gap:6px}
+#skills{display:flex;gap:5px;align-items:flex-start}
+#skills .slot:not(.pot){width:48px;height:48px}
+#skills .sgap{width:6px}
+.hkset{display:flex;flex-wrap:wrap;gap:3px;width:118px;margin-right:6px}
+.hk{width:26px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#c8d0e0;font:inherit;font-size:11px;font-weight:800;cursor:pointer;padding:0}
+.hk.used{color:#7f8aa0}
+.hk.on{background:#ffd84d;color:#3a2a00;border-color:#ffe9a0}
+.hk:hover{border-color:#ffd84d}
 .slot{width:52px;height:52px;background:rgba(20,28,40,.85);border:2px solid rgba(255,255,255,.3);border-radius:12px;position:relative;overflow:hidden;cursor:pointer}
 .slot .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
 .slot .k{position:absolute;left:4px;top:1px;font-size:11px;font-weight:800;color:#ffe27a;text-shadow:0 1px 2px #000}
@@ -155,7 +162,9 @@ button{font-family:inherit}
 .ttools{position:absolute;right:1.2%;top:2%;display:flex;gap:.6cqw}
 .ttools button{width:3.2cqw;height:3.2cqw;min-width:36px;min-height:36px;border-radius:50%;border:2px solid rgba(220,190,120,.8);background:rgba(20,28,40,.7);font-size:max(1.5cqw,17px);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .ttools button:hover{background:rgba(60,70,90,.85)}
-#tHint{position:absolute;left:0;right:0;top:91.4%;text-align:center;font-size:.95cqw;color:#ffe9b0;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 1px 3px #000}
+#tKeys{position:absolute;left:30%;width:40%;top:89.4%;display:flex;flex-direction:column;align-items:center;gap:.25cqw;font-size:.98cqw;color:#e9dcc0;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
+#tKeys b{color:#ffd77a;font-weight:800}
+#tHint{position:absolute;left:0;right:0;top:3%;text-align:center;font-size:.95cqw;color:#ffe9b0;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 1px 3px #000}
 #tHint.show{opacity:.9;animation:blink 2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.45}}
 /* 설정창 */

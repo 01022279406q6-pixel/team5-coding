@@ -15,7 +15,7 @@ let UID = 1;
 // ---------- 상태 ----------
 const G = { map: null, mobs: [], projs: [], fx: [], tele: [], drops: [], delayed: [], time: 0, cam: { x: 0, y: 0 }, running: false, shake: 0, bossTarget: null, portalLock: true };
 let P = null; // 플레이어(저장 대상)
-const PS = { x: 0, y: 0, face: 0, atkT: 0, swing: 0, walk: 0, moving: false, cds: {}, potCd: 0, hurtT: 0, nextCrit: false, dead: false, regenT: 0 };
+const PS = { x: 0, y: 0, face: 0, atkT: 0, swing: 0, walk: 0, moving: false, running: false, target: null, stuckT: 0, cds: {}, potCd: 0, hurtT: 0, nextCrit: false, dead: false, regenT: 0 };
 
 function newPlayer(name) {
   return {
@@ -206,7 +206,7 @@ function loadMap(id, x, y) {
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
-  PS.x = x; PS.y = y; P.mapId = id; G.portalLock = true;
+  PS.x = x; PS.y = y; PS.target = null; P.mapId = id; G.portalLock = true;
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal');
@@ -356,7 +356,15 @@ function shoot(ang, speed, mult, o) {
   G.projs.push(Object.assign({ x: PS.x + Math.cos(ang) * 0.4, y: PS.y + Math.sin(ang) * 0.4, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, mult, from: 'p', ttl: 0.9, hit: new Set(), pierce: 0, size: 0.2 }, o));
 }
 function skillMult(s, lv) { return s.mult + s.per * (lv - 1); }
-function hotbar() { return CLASSES[P.cls].skills; }
+// 스킬 단축키 8칸 (Q W E R / A S D F). 직업 스킬 중 원하는 것을 등록
+function ensureHot() {
+  const own = CLASSES[P.cls].skills;
+  if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
+  for (let i = 0; i < 8; i++) if (P.hot[i] && !own.includes(P.hot[i])) P.hot[i] = null;
+  return P.hot;
+}
+function hotbar() { return P.hot || ensureHot(); }
+function assignHot(slot, id) { ensureHot(); if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot) {
   if (PS.dead) return;
   const id = hotbar()[slot]; if (!id) return;
@@ -563,11 +571,24 @@ function update(dt) {
   // 이동
   if (!UI.blocking()) {
     let ix = 0, iy = 0; const K = Input.keys;
-    if (K.KeyW || K.ArrowUp) iy -= 1; if (K.KeyS || K.ArrowDown) iy += 1; if (K.KeyA || K.ArrowLeft) ix -= 1; if (K.KeyD || K.ArrowRight) ix += 1;
-    PS.moving = !!(ix || iy);
+    if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
+    let wx = 0, wy = 0;
+    if (ix || iy) { PS.target = null; wx = ix + iy; wy = -ix + iy; const l = Math.hypot(wx, wy); wx /= l; wy /= l; }
+    else if (PS.target) { // 우클릭 이동
+      const t = PS.target, dx = t.x - PS.x, dy = t.y - PS.y, d = Math.hypot(dx, dy);
+      if (t.npc && d < 2.2) { PS.target = null; talk(t.npc); }
+      else if (d < 0.12) PS.target = null;
+      else { wx = dx / d; wy = dy / d; }
+    }
+    PS.moving = !!(wx || wy);
+    PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
     if (PS.moving) {
-      let wx = ix + iy, wy = -ix + iy; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
-      const sp = 4.2 * (1 + P.d.mspd) * (PS.swing > 0 ? 0.6 : 1) * dt; tryMove(PS, wx * sp, wy * sp); PS.walk += dt * 10;
+      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * dt;
+      if (PS.target) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
+      const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp);
+      const moved = Math.hypot(PS.x - ox, PS.y - oy);
+      if (PS.target) { if (moved < sp * 0.25) { PS.stuckT += dt; if (PS.stuckT > 0.35) PS.target = null; } else PS.stuckT = 0; } // 벽에 막히면 멈춤
+      PS.walk += moved * (PS.running ? 2.2 : 2.6);
       if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
     }
     if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
@@ -675,7 +696,7 @@ function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Ob
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
 const MAP_VER = 2;
 function startGame(p) {
-  P = p; for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  P = p; PS.target = null; ensureHot(); for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');

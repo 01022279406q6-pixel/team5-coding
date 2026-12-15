@@ -82,12 +82,18 @@ function heroImg(name) { return artImg('media/hero/' + name + '.webp'); }
 for (const k in HERO_ART) heroImg(k);
 function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   const g = (P.gender === 'f') ? 'f' : 'm';
-  const name = g + (o.swing > 0 ? '_atk_' : '_idle_') + heroDir(PS.face);
-  const meta = HERO_ART[name], im = heroImg(name);
+  // 동작: 공격 > 뛰기(왼발·오른발) > 걷기(왼발·모음·오른발·모음) > 대기
+  let pose = 'idle', ph = 0;
+  if (o.swing > 0) pose = 'atk';
+  else if (o.moving && PS.running) { ph = Math.floor((o.walk || 0) / 2.4) % 2; pose = ph ? 'run2' : 'run1'; }
+  else if (o.moving) { ph = Math.floor((o.walk || 0) / 1.5) % 4; pose = ['walk1', 'idle', 'walk2', 'idle'][ph]; }
+  let name = g + '_' + pose + '_' + heroDir(PS.face);
+  let meta = HERO_ART[name], im = heroImg(name);
+  if (!meta || !im.complete || !im.naturalWidth) { name = g + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
   if (!meta || !im.complete || !im.naturalWidth) return false;
   const k = 0.33 * (o.size || 1);
-  const bob = o.moving ? Math.abs(Math.sin(o.walk || 0)) * 3 : Math.sin(G.time * 2.2) * 0.6;
-  const sway = o.moving ? Math.sin(o.walk || 0) * 0.035 : 0;
+  const bob = o.moving ? (PS.running ? 2.5 : 1.2) * Math.abs(Math.sin((o.walk || 0) * (PS.running ? 1.3 : 2.1))) : Math.sin(G.time * 2.2) * 0.6;
+  const sway = 0;
   shadow(sx, sy, 20 * (o.size || 1));
   ctx.save(); ctx.translate(sx, sy - bob); ctx.rotate(sway);
   ctx.drawImage(im, -meta.ax * k, -meta.ay * k, meta.w * k, meta.h * k);
