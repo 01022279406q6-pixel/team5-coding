@@ -136,7 +136,10 @@ button{font-family:inherit}
 .tstage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:url(media/title_bg.webp) center/100% 100% no-repeat;container-type:inline-size;box-shadow:0 0 80px rgba(0,0,0,.6)}
 .tsub{position:absolute;left:37.5%;width:25%;top:45.8%;height:4%;display:flex;align-items:center;justify-content:center;font-size:1.45cqw;font-weight:800;color:#4a3018;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,240,200,.6);white-space:nowrap}
 .tsub span{margin-left:.4em;color:#7a4a20}
-#nameIn{position:absolute;left:39.6%;width:20.8%;top:60.9%;height:3.6%;background:transparent;border:0;outline:0;color:#f3e6c4;font:inherit;font-size:1.35cqw;font-weight:700;text-align:center;padding:0}
+#nameIn{position:absolute;left:39.6%;width:15.4%;top:60.9%;height:3.6%;background:transparent;border:0;outline:0;color:#f3e6c4;font:inherit;font-size:1.35cqw;font-weight:700;text-align:center;padding:0}
+#genderSel{position:absolute;left:55.2%;top:61.05%;height:3.3%;display:flex;gap:.25cqw}
+#genderSel button{width:2.4cqw;min-width:26px;height:100%;border-radius:.6cqw;border:.12cqw solid rgba(220,190,120,.75);background:rgba(20,28,40,.72);color:#cbbf9f;font:inherit;font-size:1.15cqw;font-weight:800;cursor:pointer}
+#genderSel button.on{background:linear-gradient(#c9953f,#8a5a1c);color:#fff7e0;border-color:#ffe0a0;box-shadow:0 0 .6cqw rgba(255,200,110,.6)}
 #nameIn::placeholder{color:#8f8a80}
 #nameIn:focus{text-shadow:0 0 8px rgba(255,210,120,.5)}
 .tbtn{position:absolute;background:transparent;border:0;cursor:pointer;font:inherit;color:#fff7e0;padding:0;transition:filter .15s,transform .15s}

@@ -71,6 +71,30 @@ function playerLook() {
   o.ribbon = P.deco.ribbon && c !== 'mage' && c !== 'assassin';
   return o;
 }
+// --- 용사 스프라이트 (초보자·전사: 원화 / 그 외 직업: 기존 도형 캐릭터) ---
+const HERO_SPR_CLS = { beginner: 1, warrior: 1 };
+function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
+  const dx = (Math.cos(a) - Math.sin(a)) * HW, dy = (Math.cos(a) + Math.sin(a)) * HH;
+  if (Math.abs(dx) > Math.abs(dy) * 1.1) return dx < 0 ? 'left' : 'right';
+  return dy > 0 ? 'front' : 'back';
+}
+function heroImg(name) { return artImg('media/hero/' + name + '.webp'); }
+for (const k in HERO_ART) heroImg(k);
+function drawHeroSprite(sx, sy, o) { // 그렸으면 true
+  const g = (P.gender === 'f') ? 'f' : 'm';
+  const name = g + (o.swing > 0 ? '_atk_' : '_idle_') + heroDir(PS.face);
+  const meta = HERO_ART[name], im = heroImg(name);
+  if (!meta || !im.complete || !im.naturalWidth) return false;
+  const k = 0.33 * (o.size || 1);
+  const bob = o.moving ? Math.abs(Math.sin(o.walk || 0)) * 3 : Math.sin(G.time * 2.2) * 0.6;
+  const sway = o.moving ? Math.sin(o.walk || 0) * 0.035 : 0;
+  shadow(sx, sy, 20 * (o.size || 1));
+  ctx.save(); ctx.translate(sx, sy - bob); ctx.rotate(sway);
+  ctx.drawImage(im, -meta.ax * k, -meta.ay * k, meta.w * k, meta.h * k);
+  ctx.restore();
+  if (o.hurt > 0) { ctx.globalAlpha = Math.min(0.5, o.hurt * 2); ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.ellipse(sx, sy - meta.ay * k * 0.5, meta.w * k * 0.45, meta.ay * k * 0.5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  return true;
+}
 function faceFlip(a) { return ((Math.cos(a) - Math.sin(a)) < 0); }
 
 // --- 몬스터 ---
@@ -336,7 +360,7 @@ function render() {
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
-  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = playerLook(); drawHumanoid(sx, sy, Object.assign(look, { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT })); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
+  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[P.cls] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
   for (const f of G.fx) drawAirFx(f);

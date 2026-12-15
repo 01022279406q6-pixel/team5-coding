@@ -19,7 +19,7 @@ const PS = { x: 0, y: 0, face: 0, atkT: 0, swing: 0, walk: 0, moving: false, cds
 
 function newPlayer(name) {
   return {
-    v: 1, name: name || '용사', lv: 1, xp: 0, cls: 'beginner', ap: 0, sp: 1,
+    v: 1, name: name || '용사', gender: 'm', lv: 1, xp: 0, cls: 'beginner', ap: 0, sp: 1,
     stats: { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 },
     skills: { b_power: 1 }, equip: {}, bag: [], gold: 100,
     quests: {}, kills: {}, deco: {}, flags: {}, mapId: 'town', x: null, y: null, hp: 1, mp: 1, buffs: {}, deaths: 0, playTime: 0, autoAP: false,

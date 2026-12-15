@@ -377,8 +377,9 @@ function leaveTitle(p) {
   setTimeout(() => { el.style.display = 'none'; }, 1850);
   startGame(p);
 }
-$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };
+$('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.gender = UI.gender || 'm'; p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };
 $('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; leaveTitle(s); };
+document.querySelectorAll('#genderSel button').forEach(b => b.onclick = () => { UI.gender = b.dataset.g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x === b)); });
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
 
 let last = performance.now(), hudT = 0;
