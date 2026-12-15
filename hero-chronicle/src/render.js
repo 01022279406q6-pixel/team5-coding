@@ -154,7 +154,15 @@ function drawMobUI(m, sx, sy, s) {
 function strokeText(t, x, y, c, w) { ctx.lineWidth = w || 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(t, x, y); ctx.fillStyle = c; ctx.fillText(t, x, y); }
 
 // --- 오브젝트 ---
+function artOrigin(A) { return [-A.U0 * A.S - G.cam.x + CW / 2, -A.V0 * A.S - G.cam.y + CH / 2]; }
+function drawSprite(o) {
+  const A = G.map.art, b = o.b; const im = artImg(b.key); if (!im.complete) return; const [gx, gy] = artOrigin(A);
+  ctx.drawImage(im, gx + b.u * A.S, gy + b.v * A.S, im.width * b.k * A.S, im.height * b.k * A.S);
+  for (const [u, v] of b.smoke) { const sx = gx + u * A.S, sy = gy + v * A.S; for (let i = 0; i < 6; i++) { const k = (G.time * 0.35 + i / 6) % 1; ctx.fillStyle = `rgba(215,215,220,${0.42 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx + Math.sin(k * 5 + i) * 6 + k * 18, sy - k * 70, 5 + k * 13, 0, 7); ctx.fill(); } }
+  if (b.sign) { const sx = gx + b.signAt[0] * A.S, sy = gy + b.signAt[1] * A.S; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(b.sign).width + 14; ctx.fillStyle = 'rgba(40,28,16,.78)'; rrect(sx - w / 2, sy - 11, w, 18, 5); ctx.fill(); ctx.fillStyle = '#ffe9b8'; ctx.fillText(b.sign, sx, sy + 3); }
+}
 function drawObj(o) {
+  if (o.t === 'sprite') return drawSprite(o);
   if (o.t === 'tree') {
     const [sx, sy] = W2S(o.x, o.y); const s = o.s; shadow(sx, sy, 18 * s);
     ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx - 4 * s, sy - 22 * s, 8 * s, 22 * s);
@@ -238,15 +246,17 @@ function drawPortal(p) {
   ctx.globalAlpha = 1; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText((ok ? '▶ ' : '🔒 ') + p.label, sx, sy - 30, ok ? '#fff' : '#ccc');
 }
 function drawNpc(n) {
-  const def = NPCS[n.id]; const [sx, sy] = W2S(n.x, n.y);
-  if (def.statue) {
+  const def = NPCS[n.id]; const [sx, sy] = W2S(n.x, n.y); const cs = G.map.charScale || 1; let topY = null;
+  if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
+  else if (n.painted) { topY = sy - 78; }
+  else if (def.statue) {
     shadow(sx, sy, 22); ctx.fillStyle = '#9aa6b5'; rrect(sx - 18, sy - 50, 36, 50, 6); ctx.fill(); ctx.fillStyle = '#c3ccd8'; rrect(sx - 14, sy - 46, 28, 40, 4); ctx.fill(); ctx.fillStyle = '#6fe3ff'; ctx.globalAlpha = 0.6 + Math.sin(G.time * 2) * 0.3; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📖', sx, sy - 18); ctx.globalAlpha = 1;
   } else {
     const flip = faceFlip(Math.atan2(PS.y - n.y, PS.x - n.x));
-    drawHumanoid(sx, sy, { body: def.color, hair: def.hair, beard: def.beard, elf: def.elf, cape: n.id === 'elara' ? '#ffffff' : null, size: def.small ? 0.8 : 1, flip, seed: n.x, weapon: n.id === 'smith' ? 'axe' : n.id === 'trainer' ? 'sword' : n.id === 'elara' ? 'bow' : n.id === 'bard' ? 'staff' : null });
+    drawHumanoid(sx, sy, { body: def.color, hair: def.hair, beard: def.beard, elf: def.elf, cape: n.id === 'elara' ? '#ffffff' : null, size: (def.small ? 0.8 : 1) * cs, flip, seed: n.x, weapon: n.id === 'smith' ? 'axe' : n.id === 'trainer' ? 'sword' : n.id === 'elara' ? 'bow' : n.id === 'bard' ? 'staff' : null });
   }
   ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  const top = sy - (def.small ? 60 : 72);
+  const top = topY != null ? topY - 30 : sy - (def.small ? 60 : 72) * cs;
   strokeText(def.name, sx, top + 14, '#ffe9a8'); ctx.font = '11px Pretendard, sans-serif'; strokeText(`<${def.title}>`, sx, top + 27, '#e0e0e0', 2.5);
   const mk = npcMarker(n.id);
   if (mk) { ctx.font = '900 26px Pretendard, sans-serif'; strokeText(mk, sx, top - 6 + Math.sin(G.time * 4) * 3, mk === '?' ? '#7dff8a' : '#ffd84d', 4); }
@@ -302,9 +312,11 @@ function drawProj(p) {
 function render() {
   screenTransform(); const m = G.map; if (!m) return;
   ctx.fillStyle = m.bg || (m.dark ? '#1e1a22' : '#2f6b3a'); ctx.fillRect(0, 0, CW, CH);
-  const tc = iso(PS.x, PS.y); G.cam.x += (tc[0] - G.cam.x) * 0.15; G.cam.y += (tc[1] - G.cam.y) * 0.15;
+  const tc = iso(PS.x, PS.y);
+  if (m.art) { const A = m.art; const l = -A.U0 * A.S, r = (A.iw - A.U0) * A.S, t = -A.V0 * A.S, b = (A.ih - A.V0) * A.S; tc[0] = r - l > CW ? clamp(tc[0], l + CW / 2, r - CW / 2) : (l + r) / 2; tc[1] = b - t > CH ? clamp(tc[1], t + CH / 2, b - CH / 2) : (t + b) / 2; } G.cam.x += (tc[0] - G.cam.x) * 0.15; G.cam.y += (tc[1] - G.cam.y) * 0.15;
   const shx = G.shake ? rand(-G.shake, G.shake) : 0, shy = G.shake ? rand(-G.shake, G.shake) : 0; G.cam.x += shx; G.cam.y += shy;
-  const gr = GROUND[m.id]; ctx.drawImage(gr.c, Math.round(-G.cam.x + CW / 2 - gr.ox), Math.round(-G.cam.y + CH / 2 - gr.oy));
+  if (m.art) { const im = artImg('town'); const [gx, gy] = artOrigin(m.art); if (im.complete) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
+  else { const gr = GROUND[m.id]; ctx.drawImage(gr.c, Math.round(-G.cam.x + CW / 2 - gr.ox), Math.round(-G.cam.y + CH / 2 - gr.oy)); }
   // 물 반짝임
   if (!m.dark) { ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 40; i++) { const x = (i * 37.7) % m.w, y = (i * 53.3 + G.time * 0.3) % m.h; if (m.get(Math.floor(x), Math.floor(y)) === T.WATER) { const [sx, sy] = W2S(x, y); ctx.fillRect(sx, sy, 6 + Math.sin(G.time * 3 + i) * 3, 1.5); } } }
   for (const p of m.portals) drawPortal(p);
@@ -319,12 +331,12 @@ function render() {
   for (let j = minY; j <= maxY; j++) for (let i = minX; i <= maxX; i++) if (m.tiles[j * m.w + i] === T.WALL) {
     if (WALKABLE[m.get(i - 1, j)] || WALKABLE[m.get(i + 1, j)] || WALKABLE[m.get(i, j - 1)] || WALKABLE[m.get(i, j + 1)] || WALKABLE[m.get(i + 1, j + 1)] || WALKABLE[m.get(i - 1, j - 1)] || WALKABLE[m.get(i + 1, j - 1)] || WALKABLE[m.get(i - 1, j + 1)]) list.push({ s: i + j + 1, f: () => drawWallBlock(i, j) });
   }
-  for (const o of m.objs) { const ox = o.w ? o.x + o.w / 2 : o.x, oy = o.h ? o.y + o.h / 2 : o.y; if (inView(ox, oy)) list.push({ s: o.t === 'house' ? o.x + o.y + (o.w + o.h) / 2 : o.sort, f: () => drawObj(o) }); }
+  for (const o of m.objs) { const ox = o.w ? o.x + o.w / 2 : o.x, oy = o.h ? o.y + o.h / 2 : o.y; if (o.t === 'sprite' || inView(ox, oy)) list.push({ s: o.t === 'house' ? o.x + o.y + (o.w + o.h) / 2 : o.sort, f: () => drawObj(o) }); }
   for (const n of m.npcs) list.push({ s: n.x + n.y, f: () => drawNpc(n) });
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
-  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = playerLook(); drawHumanoid(sx, sy, Object.assign(look, { moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT })); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
+  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = playerLook(); drawHumanoid(sx, sy, Object.assign(look, { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT })); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
   for (const f of G.fx) drawAirFx(f);

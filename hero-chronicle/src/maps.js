@@ -36,31 +36,28 @@ function wigglePath(m, pts, wdt, t, rnd) {
 }
 function nearPath(m, x, y, d) { for (let j = y - d; j <= y + d; j++) for (let i = x - d; i <= x + d; i++) { const t = m.get(i, j); if (t === T.PATH || t === T.STONE || t === T.DIRT) return true; } return false; }
 
+// ===== 이미지 아트 맵 =====
+const ART_IMG = {};
+function artImg(key) { if (!ART_IMG[key]) { const im = new Image(); im.src = ASSET_SRC[key]; ART_IMG[key] = im; } return ART_IMG[key]; }
+for (const k in ASSET_SRC) artImg(k);
+function decodeMask(mk) { const a = new Uint8Array(mk.w * mk.h); let p = 0, v = 0; for (const n of mk.rle) { if (v) a.fill(1, p, p + n); p += n; v ^= 1; } return a; }
+function artToImg(A, x, y) { return [A.U0 + (x - y) * 32 / A.S, A.V0 + (x + y) * 16 / A.S]; }
+
 function buildTown() {
-  const m = newMap('town', '새싹 마을', 30, 30, T.GRASS); const r = mulberry32(11);
-  m.ambient = '#bfe9ff';
-  for (let i = 0; i < m.tiles.length; i++) if (r() < 0.12) m.tiles[i] = T.FLOWER;
-  wigglePath(m, [[2, 14], [28, 14]], 2, T.PATH, () => 0.99);
-  wigglePath(m, [[14, 3], [14, 26]], 2, T.PATH, () => 0.0);
-  for (let j = 10; j <= 19; j++) for (let i = 10; i <= 19; i++) m.set(i, j, T.STONE);
-  carveEllipse(m, 24.5, 24.5, 2.6, 2, T.WATER);
-  m.objs.push({ t: 'fountain', x: 15, y: 15, sort: 30 }); m.blockRect(14, 14, 2, 2);
-  house(m, 4, 5, 5, 4, '#d9534f', '촌장의 집');
-  house(m, 19, 4, 5, 4, '#3f87d6', '잡화점');
-  house(m, 4, 19, 5, 4, '#7a5c3e', '대장간');
-  house(m, 21, 18, 4, 4, '#b65bd6', '전직의 전당');
-  for (let i = 0; i < 30; i++) { tree(m, i, 0, 1.1); tree(m, i, 29, 1.1); if (i < 12 || i > 17) { tree(m, 0, i, 1.1); } if (i < 13 || i > 16) tree(m, 29, i, 1.1); }
-  for (let k = 0; k < 26; k++) { const x = 1 + Math.floor(r() * 28), y = 1 + Math.floor(r() * 28); if (m.get(x, y) === T.GRASS || m.get(x, y) === T.FLOWER) if (!nearPath(m, x, y, 1) && !m.block[y * 30 + x]) tree(m, x, y, 0.8 + r() * 0.4); }
+  const A = TOWN_ART; const m = newMap('town', '새싹 마을', A.w, A.h, T.GRASS);
+  m.ambient = '#bfe9ff'; m.art = A; m.bg = '#2c3a22'; m.charScale = 1.4;
+  const mask = decodeMask(A.mask), mk = A.mask;
+  m.isBlocked = (x, y) => { const [u, v] = artToImg(A, x, y); if (u < 0 || v < 0 || u >= A.iw || v >= A.ih) return true; return mask[Math.floor(v / mk.cell) * mk.w + Math.floor(u / mk.cell)] === 1; };
+  for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.isBlocked(i + 0.5, j + 0.5)) m.block[j * m.w + i] = 1;
+  for (const b of A.bld) m.objs.push({ t: 'sprite', b, sort: b.sort });
   m.npcs = [
-    { id: 'chief', x: 7.5, y: 10.5 }, { id: 'merchant', x: 21.5, y: 9.2 }, { id: 'smith', x: 9.6, y: 20.5 },
-    { id: 'trainer', x: 20.2, y: 19.8 }, { id: 'mina', x: 17.5, y: 11.2 }, { id: 'stone', x: 11.5, y: 17.5 },
+    { id: 'chief', x: A.npc.chief.x, y: A.npc.chief.y, art: A.npc.chief }, { id: 'merchant', x: A.npc.merchant.x, y: A.npc.merchant.y, art: A.npc.merchant },
+    { id: 'smith', x: A.npc.smith.x, y: A.npc.smith.y, art: A.npc.smith }, { id: 'trainer', x: A.npc.trainer.x, y: A.npc.trainer.y, art: A.npc.trainer },
+    { id: 'mina', x: A.mina[0], y: A.mina[1] }, { id: 'stone', x: A.stone[0], y: A.stone[1], painted: true },
   ];
-  for (const n of m.npcs) m.block[Math.floor(n.y) * m.w + Math.floor(n.x)] = 0;
-  m.portals.push({ x: 28.5, y: 15, to: 'field', tx: 3, ty: 33, label: '햇살 들판' });
-  for (let i = 13; i <= 16; i++) { m.block[0 * 30 + i] = 0; m.block[1 * 30 + i] = 0; m.block[2 * 30 + i] = 0; }
-  m.objs = m.objs.filter(o => !(o.t === 'tree' && o.y < 3 && o.x > 12 && o.x < 17));
-  m.portals.push({ x: 14.5, y: 2.2, to: 'alfhub', tx: 13, ty: 22, label: '알프헤임 (비프로스트 조각)', rainbow: true, reqDone: 'm5', lockMsg: '🔒 무지개 빛이 희미하다… (서막 「트롤 대장 그롬」 완료 후 열림)' });
-  m.start = { x: 15, y: 17.5 };
+  m.portals.push({ x: A.east[0], y: A.east[1], to: 'field', tx: 3, ty: 33, label: '햇살 들판' });
+  m.portals.push({ x: A.north[0], y: A.north[1], to: 'alfhub', tx: 13, ty: 22, label: '알프헤임 (비프로스트 조각)', rainbow: true, reqDone: 'm5', lockMsg: '🔒 무지개 빛이 희미하다… (서막 「트롤 대장 그롬」 완료 후 열림)' });
+  m.start = { x: A.start[0], y: A.start[1] };
   m.safe = true; m.home = 'town';
   return m;
 }
@@ -96,7 +93,7 @@ function buildField() {
   m.objs.push({ t: 'sign', x: 33.5, y: 19.5, text: '↑ 고블린 진지', sort: 53 });
   m.objs.push({ t: 'sign', x: 52.5, y: 50.5, text: '↘ 이끼 동굴', sort: 103 });
   m.objs.push({ t: 'cave', x: 58, y: 58, sort: 118 });
-  m.portals.push({ x: 1.2, y: 34, to: 'town', tx: 27, ty: 15, label: '새싹 마을' });
+  m.portals.push({ x: 1.2, y: 34, to: 'town', tx: TOWN_ART.eastIn[0], ty: TOWN_ART.eastIn[1], label: '새싹 마을' });
   m.portals.push({ x: 58.5, y: 58.5, to: 'cave', tx: 6, ty: 6, label: '이끼 동굴' });
   m.portals.push({ x: 34, y: 2.6, to: 'arena', tx: 12, ty: 19.5, label: '그롬의 진영', red: true, req: 'm5' });
   m.spawns = [
@@ -161,7 +158,7 @@ function buildAlfHub() {
   for (let k = 0; k < 24; k++) { const x = 1 + Math.floor(r() * (W - 2)), y = 1 + Math.floor(r() * (H - 2)); const t = m.get(x, y); if ((t === T.GRASS || t === T.FLOWER) && !nearPath(m, x, y, 1) && !m.block[y * W + x]) blossom(m, x, y, 0.8 + r() * 0.4); }
   m.npcs = [{ id: 'elara', x: 8.2, y: 9.4 }, { id: 'fio', x: 19.5, y: 9.2 }, { id: 'bard', x: 16.4, y: 16.2 }];
   for (const n of m.npcs) m.block[Math.floor(n.y) * W + Math.floor(n.x)] = 0;
-  m.portals.push({ x: 12.5, y: 24.3, to: 'town', tx: 14.5, ty: 4.2, label: '새싹 마을 (비프로스트)', rainbow: true });
+  m.portals.push({ x: 12.5, y: 24.3, to: 'town', tx: TOWN_ART.northIn[0], ty: TOWN_ART.northIn[1], label: '새싹 마을 (비프로스트)', rainbow: true });
   m.portals.push({ x: 24.4, y: 13, to: 'alffield', tx: 3, ty: 30, label: '빛꽃 들판' });
   m.start = { x: 13, y: 20 };
   return m;

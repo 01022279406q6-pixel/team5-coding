@@ -201,11 +201,11 @@ function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Ma
 
 function loadMap(id, x, y) {
   const m = getMap(id); G.map = m;
-  if (!GROUND[id]) renderGround(m);
+  if (!GROUND[id] && !m.art) renderGround(m);
   G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
-  if (x == null) { x = m.start.x; y = m.start.y; }
+  if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; P.mapId = id; G.portalLock = true;
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;

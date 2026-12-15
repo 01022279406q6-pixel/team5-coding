@@ -1,6 +1,6 @@
 # 영웅 연대기 (가칭)
 
-2.5D 아이소메트릭 액션 RPG · 싱글 · 밝은 판타지. 현재 **서막 + 1막 「알프헤임」 프로토타입 (v0.3)** · 스토리: 북유럽 신화 타임루프 「노른의 실타래」.
+2.5D 아이소메트릭 액션 RPG · 싱글 · 밝은 판타지. 현재 **서막 + 1막 「알프헤임」 프로토타입 (v0.4, 새싹 마을 아트 적용)** · 스토리: 북유럽 신화 타임루프 「노른의 실타래」.
 
 - 웹: https://hero-chronicle.vercel.app
 - Windows: `downloads/HeroChronicle-windows.zip` (웹 타이틀 화면에서도 내려받기 가능)
@@ -8,5 +8,6 @@
 
 ## 구조
 - `src/` — 게임 소스 (data · maps · game · render · ui, style, 템플릿)
+- `art/` — 원본 아트 · 잘라낸 스프라이트 · `make_assets.py` (아트 → `src/assets.js`)
 - `build.py` — `src/` 를 한 파일 `index.html` 로 합침 (Vercel 이 그대로 서비스)
 - `desktop/build_exe.sh` — `index.html` 을 넣은 Windows exe + zip 생성 (Go + WebView2)
