@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.1';
+const GAME_VERSION = 'v0.2';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [
@@ -102,7 +102,7 @@ const LOOT = {
   pebble: { name: '골렘 조약돌', icon: '🪨', price: 20 },
   flag: { name: '고블린 깃발', icon: '🚩', price: 0, quest: true, special: true },
   ribbon: { name: '미나의 리본', icon: '🎀', price: 0, quest: true, special: true },
-  crown: { name: '찌그러진 왕관 조각', icon: '👑', price: 0, quest: true, special: true },
+  crown: { name: '오딘의 룬 조각', icon: '🔷', price: 0, quest: true, special: true },
 };
 
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
