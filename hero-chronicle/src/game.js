@@ -38,6 +38,15 @@ function itemStats(it) {
   for (const o of it.opts) s[o.k] = (s[o.k] || 0) + o.v;
   return s;
 }
+// 제작자 실험용 치트: 이름이 '9406M' 이면 소지금 무한 · 모든 스탯 99999 · 레벨 300 고정
+const CHEAT_NAME = '9406M', CHEAT_STAT = 99999, CHEAT_LV = 300, CHEAT_GOLD = 999999999;
+function cheatFix() { // 바뀐 게 있으면 true
+  if (!P || !P.cheat) return false; let ch = false;
+  if (P.gold !== CHEAT_GOLD) P.gold = CHEAT_GOLD;
+  if (P.lv !== CHEAT_LV) { P.lv = CHEAT_LV; P.xp = 0; ch = true; }
+  for (const k of ['str', 'dex', 'int', 'luk', 'hp', 'mp']) if (P.stats[k] !== CHEAT_STAT) { P.stats[k] = CHEAT_STAT; ch = true; }
+  return ch;
+}
 function recalc() {
   const c = CLASSES[P.cls]; const st = P.stats;
   const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, xpP: 0, goldP: 0, pen: 0 };
@@ -560,6 +569,7 @@ function screenToWorld(sx, sy) {
 }
 function update(dt) {
   G.time += dt; P.playTime += dt;
+  if (P.cheat && cheatFix()) { recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   if (PS.dead) return;
   // 버프
   let bchg = false; for (const id in P.buffs) { P.buffs[id].t -= dt; if (P.buffs[id].t <= 0) { delete P.buffs[id]; bchg = true; } }
@@ -696,7 +706,8 @@ function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Ob
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
 const MAP_VER = 2;
 function startGame(p) {
-  P = p; PS.target = null; ensureHot(); for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  P = p; PS.target = null; ensureHot();
+  if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 모든 스탯 99999 · Lv 300 고정', 'good', 5000), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');
