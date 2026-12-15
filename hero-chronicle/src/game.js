@@ -673,12 +673,15 @@ function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTur
 const SAVE_KEY = 'heroChronicle.save.v1';
 function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) { } }
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
+const MAP_VER = 2;
 function startGame(p) {
   P = p; for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');
-  if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, sm.id === P.mapId ? P.x : null, sm.id === P.mapId ? P.y : null);
+  // v0.6: 들판·동굴·1막 맵이 그림 맵으로 바뀌어 예전 좌표는 쓰지 않음 (그 맵의 시작점으로)
+  const keepPos = sm.id === P.mapId && (P.mapVer === MAP_VER || sm.id === 'town'); P.mapVer = MAP_VER;
+  if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, keepPos ? P.x : null, keepPos ? P.y : null);
   G.running = true; UI.refresh(); UI.questTracker();
   if (!P.flags.intro) { P.flags.intro = true; UI.intro(); }
 }

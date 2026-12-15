@@ -75,7 +75,7 @@ function faceFlip(a) { return ((Math.cos(a) - Math.sin(a)) < 0); }
 
 // --- 몬스터 ---
 function drawMob(m) {
-  const [sx, sy0] = W2S(m.x, m.y); const s = m.size; const d = m.d;
+  const [sx, sy0] = W2S(m.x, m.y); const s = m.size * (G.map.mobScale || 1); const d = m.d;
   let sy = sy0; if (m.jump) { const k = 1 - m.wind / 1.1; const jx = m.jump.sx + (m.jump.tx - m.jump.sx) * k, jy = m.jump.sy + (m.jump.ty - m.jump.sy) * k; const [a, b] = W2S(jx, jy); shadow(a, b, 20 * s); ctx.save(); ctx.translate(a - sx, b - sy - Math.sin(k * Math.PI) * 90); drawMobBody(m, sx, sy, s, d); ctx.restore(); return drawMobUI(m, sx, sy, s); }
   shadow(sx, sy, (d.shape === 'bat' ? 9 : 14) * s);
   drawMobBody(m, sx, sy, s, d); drawMobUI(m, sx, sy, s);
@@ -315,7 +315,7 @@ function render() {
   const tc = iso(PS.x, PS.y);
   if (m.art) { const A = m.art; const l = -A.U0 * A.S, r = (A.iw - A.U0) * A.S, t = -A.V0 * A.S, b = (A.ih - A.V0) * A.S; tc[0] = r - l > CW ? clamp(tc[0], l + CW / 2, r - CW / 2) : (l + r) / 2; tc[1] = b - t > CH ? clamp(tc[1], t + CH / 2, b - CH / 2) : (t + b) / 2; } G.cam.x += (tc[0] - G.cam.x) * 0.15; G.cam.y += (tc[1] - G.cam.y) * 0.15;
   const shx = G.shake ? rand(-G.shake, G.shake) : 0, shy = G.shake ? rand(-G.shake, G.shake) : 0; G.cam.x += shx; G.cam.y += shy;
-  if (m.art) { const im = artImg('town'); const [gx, gy] = artOrigin(m.art); if (im.complete) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
+  if (m.art) { const im = artImg(m.art.img || 'town'); const [gx, gy] = artOrigin(m.art); if (im.complete) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
   else { const gr = GROUND[m.id]; ctx.drawImage(gr.c, Math.round(-G.cam.x + CW / 2 - gr.ox), Math.round(-G.cam.y + CH / 2 - gr.oy)); }
   // 물 반짝임
   if (!m.dark) { ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 40; i++) { const x = (i * 37.7) % m.w, y = (i * 53.3 + G.time * 0.3) % m.h; if (m.get(Math.floor(x), Math.floor(y)) === T.WATER) { const [sx, sy] = W2S(x, y); ctx.fillRect(sx, sy, 6 + Math.sin(G.time * 3 + i) * 3, 1.5); } } }
