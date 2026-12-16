@@ -17,6 +17,7 @@
 - `build.py` — `src/` 를 한 파일 `index.html` 로 합침 (Vercel 이 그대로 서비스)
 - `desktop/build_exe.sh` — `index.html` 을 넣은 Windows exe + zip 생성 (Go + WebView2)
 - `art/fx/make_fx.py` — pixelfx 이펙트(MIT, github.com/patch-gg/pixelfx)를 `media/fx/` 시트 + `src/fx_art.js` 로 굽기 (`python3 art/fx/make_fx.py <pixelfx 체크아웃>`)
+- `art/cut_mobs.py` — 받은 몬스터·보스·NPC 그림(`art/mobs/src`, `art/npc/src`)을 배경 지우고 방향별로 잘라 `media/mobs/` + `src/mob_art.js` 로 만들기 (`python3 art/cut_mobs.py [종류...]`)
 
 ## 사용한 외부 자료
 - 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) © 2026 Patch, Hugo Duprez — MIT. 고지: `media/fx/LICENSE-pixelfx.txt`

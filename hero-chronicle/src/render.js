@@ -110,7 +110,46 @@ function drawMob(m) {
   shadow(sx, sy, (d.shape === 'bat' ? 9 : 14) * s);
   drawMobBody(m, sx, sy, s, d); drawMobUI(m, sx, sy, s);
 }
+// --- v0.10: 원화 스프라이트 (art/cut_mobs.py → MOB_ART). 없으면 아래 도형 그리기로 대체 ---
+// 종류별 키(도형 단위, ×크기·맵 배율). 박쥐류는 날개 포함 높이, hover 는 땅에서 뜬 높이
+const MOB_SPR = {
+  slime: { h: 30 }, pslime: { h: 30 }, mslime: { h: 32 }, kingSlime: { h: 30 },
+  dog: { h: 36 }, mush: { h: 38 },
+  gob: { h: 56 }, gobA: { h: 56 }, gobW: { h: 60 }, gobS: { h: 62 }, grom: { h: 62 },
+  bat: { h: 34, hover: 16 }, batChief: { h: 34, hover: 18 }, golem: { h: 60 },
+};
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64 }; // 화면 px (캐릭터 배율 1.4 기준)
+function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
+if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
+function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
+  for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm], im = mobImg(nm); if (M && im.complete && im.naturalWidth) return [M, im]; }
+  return null;
+}
+function mobPose(m) {
+  const d = m.d;
+  if (m.wind > 0) return d.ai && (m.windMax || 0) >= 0.6 && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
+  if (m.atkT > 0) return 'atk';
+  return 'idle';
+}
+function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
+  const cfg = MOB_SPR[m.type]; if (!cfg || typeof MOB_ART === 'undefined' || !MOB_ART[m.type + '_base']) return false;
+  const pk = sprPick(m.type, mobPose(m), heroDir(m.face)); if (!pk) return false;
+  const [M, im] = pk; const k = cfg.h * s / MOB_ART[m.type + '_base'];
+  const t = m.anim; let bob = 0, sqx = 1, sqy = 1;
+  if (cfg.hover) bob = cfg.hover * s + Math.sin(t * 3) * 3 * s;
+  else if (d.shape === 'slime') { const q = Math.sin(t * 5) * 0.05; sqx = 1 - q; sqy = 1 + q; }
+  else bob = Math.abs(Math.sin(t * (m.aggro ? 7 : 2.2))) * (m.aggro ? 2 : 0.8) * s;
+  ctx.save(); ctx.translate(sx, sy - bob); ctx.scale(sqx, sqy);
+  if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
+  if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
+  if (m.flash > 0) ctx.filter = 'brightness(2.2) saturate(0.4)';
+  ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
+  ctx.restore();
+  m._sprH = M.ay * k + bob;
+  return true;
+}
 function drawMobBody(m, sx, sy, s, d) {
+  if (drawMobSprite(m, sx, sy, s, d)) { drawMobStatus(m, sx, sy, s); return; }
   const col = m.flash > 0 ? '#ffffff' : (m.elite ? shade(d.color, -0.1) : d.color); const flip = faceFlip(m.face) ? -1 : 1; const t = m.anim;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(flip * s, s);
   if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
@@ -166,6 +205,9 @@ function drawMobBody(m, sx, sy, s, d) {
   }
   if (d.crown && d.shape === 'slime') { ctx.shadowBlur = 0; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-7, -21); ctx.lineTo(-7, -29); ctx.lineTo(-3, -25); ctx.lineTo(0, -31); ctx.lineTo(3, -25); ctx.lineTo(7, -29); ctx.lineTo(7, -21); ctx.closePath(); ctx.fill(); }
   ctx.restore();
+  drawMobStatus(m, sx, sy, s);
+}
+function drawMobStatus(m, sx, sy, s) {
   if (m.stun > 0) { ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = G.time * 5 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 10 * s, sy - 44 * s + Math.sin(a) * 3, 2.5, 0, 7); ctx.fill(); } }
   if (m.slow > 0) { ctx.fillStyle = 'rgba(150,220,255,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy - 4, 16 * s, 7 * s, 0, 0, 7); ctx.fill(); }
   if (m.poison) { ctx.fillStyle = 'rgba(130,220,90,.7)'; ctx.beginPath(); ctx.arc(sx + Math.sin(G.time * 7) * 6, sy - 30 * s - (G.time * 20 % 12), 2.5, 0, 7); ctx.fill(); }
@@ -173,7 +215,7 @@ function drawMobBody(m, sx, sy, s, d) {
 function drawMobUI(m, sx, sy, s) {
   if (m.d.boss || m.d.named) return;
   if (m.hp < m.maxHp || m.elite || Math.hypot(m.x - PS.x, m.y - PS.y) < 3) {
-    const w = 34, y = sy - (m.d.shape === 'golem' ? 52 : m.d.shape === 'goblin' ? 50 : 40) * s;
+    const w = 34, y = m._sprH ? sy - m._sprH - 10 : sy - (m.d.shape === 'golem' ? 52 : m.d.shape === 'goblin' ? 50 : 40) * s;
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(sx - w / 2 - 1, y - 1, w + 2, 6);
     ctx.fillStyle = m.elite ? '#ffb02e' : '#ff5656'; ctx.fillRect(sx - w / 2, y, w * m.hp / m.maxHp, 4);
     ctx.font = '600 11px Pretendard, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
@@ -277,7 +319,16 @@ function drawPortal(p) {
 }
 function drawNpc(n) {
   const def = NPCS[n.id]; const [sx, sy] = W2S(n.x, n.y); const cs = G.map.charScale || 1; let topY = null;
-  if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
+  const nk = 'npc_' + n.id;
+  if (typeof MOB_ART !== 'undefined' && MOB_ART[nk + '_base'] && NPC_SPR[n.id] && sprPick(nk, 'idle', 'front')) { // v0.10: 4방향 원화, 플레이어 쪽을 봄
+    const near = Math.hypot(PS.x - n.x, PS.y - n.y) < 7;
+    const [M, im] = sprPick(nk, 'idle', near ? heroDir(Math.atan2(PS.y - n.y, PS.x - n.x)) : 'front');
+    const k = NPC_SPR[n.id] * cs / 1.4 / MOB_ART[nk + '_base'];
+    shadow(sx, sy, (n.id === 'mina' ? 12 : 18) * cs / 1.4);
+    ctx.drawImage(im, sx - M.ax * k, sy - M.ay * k + Math.sin(G.time * 2 + n.x) * 0.6, M.w * k, M.h * k);
+    topY = sy - M.ay * k - 4;
+  }
+  else if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
   else if (n.painted) { topY = sy - 78; }
   else if (def.statue) {
     shadow(sx, sy, 22); ctx.fillStyle = '#9aa6b5'; rrect(sx - 18, sy - 50, 36, 50, 6); ctx.fill(); ctx.fillStyle = '#c3ccd8'; rrect(sx - 14, sy - 46, 28, 40, 4); ctx.fill(); ctx.fillStyle = '#6fe3ff'; ctx.globalAlpha = 0.6 + Math.sin(G.time * 2) * 0.3; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📖', sx, sy - 18); ctx.globalAlpha = 1;

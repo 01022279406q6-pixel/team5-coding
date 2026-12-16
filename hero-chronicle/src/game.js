@@ -541,7 +541,8 @@ function mobAttackMelee(m, mult) {
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
 function updateMob(m, dt) {
-  m.anim += dt; if (m.flash > 0) m.flash -= dt;
+  m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
+  if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
   if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); m.hp -= d; addText(m.x, m.y, '' + d, '#9be36b'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.poison && m.poison.t <= 0) m.poison = null; }
   if (m.dead) return;
   if (m.stun > 0) { m.stun -= dt; return; }
@@ -551,7 +552,7 @@ function updateMob(m, dt) {
   if (PS.dead || G.map.safe) { m.aggro = false; }
   if (!m.aggro && !PS.dead && d < (m.d.boss ? 9 : m.d.named ? 7 : 6)) m.aggro = true;
   if (m.aggro && m.sp && Math.hypot(m.x - m.sp.x, m.y - m.sp.y) > m.sp.r + 13) { m.aggro = false; m.hp = m.maxHp; m.returning = true; }
-  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) m.onWind && m.onWind(); return; }
+  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { m.onWind && m.onWind(); m.atkT = 0.3; } return; }
   m.atkCd -= dt;
   if (m.aggro) {
     if (m.d.ai) { bossAI(m, dt, d, ang, spd); return; }
