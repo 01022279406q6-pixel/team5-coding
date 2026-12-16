@@ -26,9 +26,10 @@ def split_cols(im):
     return list(zip(cuts[:-1], cuts[1:]))
 
 THRESH = {('vine', 'idle', 'front')}   # rembg 가 몸통 일부를 놓치는 칸: 새까만 배경이라 밝기로 오림
-MAIN_ONLY = {('batChief', 'sp')}   # 검은 배경 위 반투명 음파 고리가 검게 남는 그림: 본체만 남김
+MAIN_ONLY = {('batChief', 'sp')}
+GLOW = {'lightbat'}   # 검은 배경 위 빛 가루: 밝기를 투명도로 쓰고 색을 되살림(검게 번지지 않게)   # 검은 배경 위 반투명 음파 고리가 검게 남는 그림: 본체만 남김
 
-def cut_cell(c, main_only=False, thresh=False):
+def cut_cell(c, main_only=False, thresh=False, glow=False):
     if thresh: al = np.clip((cv2.GaussianBlur(c.max(axis=2), (3, 3), 0).astype(np.int32) - 18) * 8, 0, 255).astype(np.uint8)
     else: al = np.array(remove(Image.fromarray(c), session=SESSION))[..., 3]
     fg = (al > 100).astype(np.uint8)
@@ -61,6 +62,15 @@ def cut_cell(c, main_only=False, thresh=False):
     alpha[hole > 0] = 0
     ys, xs = np.where(alpha > 40)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    if glow:   # 몸통(rembg 불투명)은 그대로, 가장자리·빛 가루는 밝기 = 투명도, 색 = 원래 색/투명도
+        mxf = c.max(axis=2).astype(np.float32)
+        ga = np.clip(mxf * 1.6, 0, 255)
+        near = cv2.GaussianBlur(cv2.dilate((al > 30).astype(np.uint8) * 255, np.ones((61, 61), np.uint8)), (61, 61), 0).astype(np.float32) / 255
+        body = (alpha >= 230) & (mxf > 70)
+        a2 = np.where(body, 255, ga * near); a2[a2 < 20] = 0
+        k2 = 255.0 / np.maximum(a2, 1)
+        c = np.where((a2 < 255)[..., None], np.clip(c.astype(np.float32) * k2[..., None], 0, 255), c).astype(np.uint8)
+        alpha = a2.astype(np.uint8)
     rgba = np.dstack([c, alpha])[y0:y1, x0:x1]
     # 발 위치: 아래 12% 줄에서 보이는 부분의 가운데
     hh = y1 - y0; low = alpha[y0 + int(hh * 0.88):y1, x0:x1] > 40
@@ -88,9 +98,11 @@ for (kind, name), poses in groups.items():
     poses.sort(key=lambda p: ['idle', 'atk', 'sp'].index(p[0]))
     cells = {}
     for pose, f in poses:
-        im = np.array(Image.open(f).convert('RGB'))
+        src = Image.open(f).convert('RGB')
+        if src.width != 2720: src = src.resize((2720, round(src.height * 2720 / src.width)), Image.LANCZOS)   # 2000×1125 등도 같은 배율로
+        im = np.array(src)
         for (x0, x1), d in zip(split_cols(im), DIRS):
-            r = cut_cell(np.ascontiguousarray(im[:, x0:x1]), (name, pose) in MAIN_ONLY, (name, pose, d) in THRESH)
+            r = cut_cell(np.ascontiguousarray(im[:, x0:x1]), (name, pose) in MAIN_ONLY, (name, pose, d) in THRESH, name in GLOW)
             if r: cells[(pose, d)] = r
     base = cells[('idle', 'front')][2]
     k = min(1.0, TH[kind] / base)
