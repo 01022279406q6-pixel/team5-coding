@@ -259,8 +259,11 @@ const MAP_ART = {"field": {"img": "media/maps/field.webp", "S": 1.0, "U0": 1360.
 // 자동 생성: art/cut_hero.py + art/cut_hero_move.py
 const HERO_ART = {"f_idle_front": {"w": 107, "h": 245, "ax": 46.1, "ay": 231.5}, "f_idle_back": {"w": 109, "h": 242, "ax": 60.5, "ay": 230.8}, "f_idle_left": {"w": 93, "h": 247, "ax": 39.5, "ay": 230.8}, "f_idle_right": {"w": 94, "h": 247, "ax": 38.7, "ay": 230.8}, "m_idle_front": {"w": 109, "h": 232, "ax": 46.1, "ay": 221.3}, "m_idle_back": {"w": 107, "h": 230, "ax": 60.7, "ay": 220.5}, "m_idle_left": {"w": 99, "h": 235, "ax": 41.8, "ay": 220.6}, "m_idle_right": {"w": 97, "h": 235, "ax": 41.0, "ay": 220.0}, "f_atk_front": {"w": 125, "h": 178, "ax": 67.6, "ay": 172.5}, "f_atk_back": {"w": 115, "h": 191, "ax": 57.7, "ay": 180.5}, "f_atk_left": {"w": 128, "h": 176, "ax": 76.0, "ay": 172.1}, "f_atk_right": {"w": 111, "h": 177, "ax": 53.8, "ay": 172.1}, "m_atk_front": {"w": 125, "h": 171, "ax": 68.6, "ay": 166.0}, "m_atk_back": {"w": 128, "h": 179, "ax": 58.2, "ay": 167.5}, "m_atk_left": {"w": 120, "h": 170, "ax": 67.1, "ay": 164.6}, "m_atk_right": {"w": 112, "h": 169, "ax": 53.6, "ay": 164.6}, "m_walk1_front": {"w": 120, "h": 239, "ax": 51.9, "ay": 215.8}, "m_walk1_back": {"w": 130, "h": 234, "ax": 70.5, "ay": 212.3}, "m_walk1_left": {"w": 126, "h": 229, "ax": 55.3, "ay": 214.9}, "m_walk1_right": {"w": 124, "h": 234, "ax": 51.9, "ay": 214.9}, "m_walk2_front": {"w": 120, "h": 239, "ax": 51.9, "ay": 215.6}, "m_walk2_back": {"w": 158, "h": 234, "ax": 94.3, "ay": 214.5}, "m_walk2_left": {"w": 126, "h": 230, "ax": 55.3, "ay": 214.7}, "m_walk2_right": {"w": 124, "h": 231, "ax": 51.9, "ay": 215.1}, "m_run1_front": {"w": 148, "h": 225, "ax": 64.9, "ay": 205.8}, "m_run1_back": {"w": 150, "h": 231, "ax": 74.4, "ay": 215.0}, "m_run1_left": {"w": 166, "h": 218, "ax": 83.9, "ay": 209.3}, "m_run1_right": {"w": 174, "h": 218, "ax": 78.7, "ay": 208.9}, "m_run2_front": {"w": 149, "h": 224, "ax": 64.9, "ay": 204.7}, "m_run2_back": {"w": 151, "h": 231, "ax": 77.0, "ay": 214.3}, "m_run2_left": {"w": 180, "h": 214, "ax": 83.9, "ay": 208.0}, "m_run2_right": {"w": 164, "h": 217, "ax": 83.5, "ay": 227.0}, "f_walk1_front": {"w": 118, "h": 254, "ax": 51.4, "ay": 229.4}, "f_walk1_back": {"w": 130, "h": 246, "ax": 70.5, "ay": 228.5}, "f_walk1_left": {"w": 130, "h": 246, "ax": 55.9, "ay": 228.7}, "f_walk1_right": {"w": 120, "h": 244, "ax": 51.4, "ay": 228.7}, "f_walk2_front": {"w": 121, "h": 253, "ax": 54.1, "ay": 227.5}, "f_walk2_back": {"w": 129, "h": 247, "ax": 71.4, "ay": 226.4}, "f_walk2_left": {"w": 158, "h": 244, "ax": 56.8, "ay": 227.4}, "f_walk2_right": {"w": 120, "h": 244, "ax": 51.4, "ay": 227.1}, "f_run1_front": {"w": 126, "h": 242, "ax": 55.0, "ay": 219.9}, "f_run1_back": {"w": 172, "h": 288, "ax": 96.9, "ay": 225.1}, "f_run1_left": {"w": 164, "h": 232, "ax": 80.9, "ay": 222.4}, "f_run1_right": {"w": 161, "h": 232, "ax": 72.8, "ay": 222.4}, "f_run2_front": {"w": 126, "h": 239, "ax": 55.0, "ay": 216.7}, "f_run2_back": {"w": 150, "h": 242, "ax": 76.8, "ay": 224.2}, "f_run2_left": {"w": 164, "h": 232, "ax": 80.5, "ay": 223.0}, "f_run2_right": {"w": 160, "h": 232, "ax": 73.7, "ay": 239.4}};
 
+// art/fx/make_fx.py 가 만듦 — pixelfx (MIT, github.com/patch-gg/pixelfx) 이펙트를 구운 시트
+const FX_ART = {"slash": {"w": 124, "h": 93, "n": 17, "cols": 16, "fps": 30, "px": 41, "py": 90}, "slash_gold": {"w": 124, "h": 93, "n": 17, "cols": 16, "fps": 30, "px": 41, "py": 90}, "slash_mob": {"w": 116, "h": 88, "n": 14, "cols": 14, "fps": 30, "px": 40, "py": 85}, "spin": {"w": 182, "h": 80, "n": 20, "cols": 11, "fps": 30, "px": 78, "py": 65}, "hit": {"w": 106, "h": 63, "n": 14, "cols": 14, "fps": 30, "px": 19, "py": 55}, "crit": {"w": 156, "h": 102, "n": 22, "cols": 13, "fps": 30, "px": 60, "py": 77}, "zap": {"w": 106, "h": 63, "n": 14, "cols": 14, "fps": 30, "px": 19, "py": 55}, "poof": {"w": 81, "h": 71, "n": 25, "cols": 25, "fps": 20, "px": 37, "py": 62}, "poof_dark": {"w": 81, "h": 71, "n": 21, "cols": 21, "fps": 20, "px": 37, "py": 62}, "boom": {"w": 213, "h": 207, "n": 37, "cols": 9, "fps": 20, "px": 103, "py": 164}, "quake": {"w": 233, "h": 153, "n": 35, "cols": 8, "fps": 20, "px": 117, "py": 114}, "heal": {"w": 218, "h": 107, "n": 45, "cols": 9, "fps": 20, "px": 108, "py": 80}, "buff": {"w": 164, "h": 138, "n": 29, "cols": 12, "fps": 20, "px": 86, "py": 116}, "levelup": {"w": 154, "h": 130, "n": 53, "cols": 13, "fps": 20, "px": 77, "py": 109}};
+
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.8.2';
+const GAME_VERSION = 'v0.9';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [
@@ -817,6 +820,8 @@ function loadMap(id, x, y) {
 // ---------- 전투 ----------
 function addText(x, y, txt, col, big) { G.fx.push({ k: 'text', x, y, z: 0, txt, col, big, t: 0, max: 0.9 }); }
 function addFx(o) { o.t = 0; G.fx.push(o); }
+// v0.9: pixelfx 이펙트 (art/fx/make_fx.py 로 구운 시트). key 는 FX_ART 의 이름, h 는 땅에서 띄울 높이(화면 px), a 는 방향
+function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]) return; const M = FX_ART[key]; addFx(Object.assign({ k: 'px', key, x, y, max: M.n / M.fps }, o || {})); }
 function mobRadius(m) { return 0.35 * m.size; }
 
 function damageMob(mob, mult, opts) {
@@ -834,6 +839,7 @@ function damageMob(mob, mult, opts) {
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
   if (P.buffs.a_poison && !opts.dot) mob.poison = { dps: P.d.atk * 0.4, t: 3 };
+  if (!opts.dot) addPx(crit ? 'crit' : (opts.zap ? 'zap' : 'hit'), mob.x, mob.y, { h: 34 * mob.size, a: Math.atan2(mob.y - PS.y, mob.x - PS.x) });
   addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, crit ? '#ffcf3f' : (opts.dot ? '#9be36b' : '#fff'), crit);
   if (mob.d.boss || mob.d.named) G.bossTarget = mob;
   if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); if (!opts.noKnock && !mob.d.boss && !mob.d.named) { const a = Math.atan2(mob.y - PS.y, mob.x - PS.x); tryMove(mob, Math.cos(a) * 0.12, Math.sin(a) * 0.12, mobRadius(mob)); } }
@@ -842,7 +848,7 @@ function damageMob(mob, mult, opts) {
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
-  addFx({ k: 'poof', x: mob.x, y: mob.y, col: d.color, s: mob.size, max: 0.5 });
+  addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
   gainXp(Math.round(xp * (1 + P.d.xpP)));
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
@@ -896,7 +902,7 @@ function gainXp(n) {
   if (up) {
     if (P.autoAP) autoDistribute(true);
     recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
-    addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); sfx('levelup');
+    addPx('levelup', PS.x, PS.y, { follow: true }); sfx('levelup');
     toast(`🎉 레벨 업! Lv ${P.lv}` + (P.ap > 0 ? '  (C: 능력치 분배)' : ''), 'good', 2600);
     if (P.lv >= 10 && P.cls === 'beginner') toast('✨ 전직 교관 레아에게 1차 전직을 받을 수 있습니다!', 'good', 4000);
     questCheck(); UI.refresh();
@@ -1037,7 +1043,7 @@ function basicAttack() {
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
-    addFx({ k: 'slash', x: PS.x, y: PS.y, a: ang, r: 1.6, arc: 110, col: P.cls === 'fighter' ? '#ffd27a' : '#ffffff', max: 0.18 });
+    addPx(P.cls === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
     sfx('swing');
   } else if (c.atk === 'bolt') { shoot(ang, 12, 1, { color: '#b49bff', type: 'mag', size: 0.25 }); sfx('magic'); }
   else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true }); sfx('bow'); }
@@ -1070,12 +1076,12 @@ function castSkill(slot) {
   switch (s.kind) {
     case 'cone': {
       const hits = s.hits || 1;
-      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.11, fn: () => { const a = PS.face; for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, noKnock: h < hits - 1 }); addFx({ k: 'slash', x: PS.x, y: PS.y, a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), r: s.r, arc: s.arc, col: '#fff6a8', max: 0.2, wide: true }); sfx('swing'); } });
+      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.11, fn: () => { const a = PS.face; for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, noKnock: h < hits - 1 }); addPx('slash_gold', PS.x, PS.y, { a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), h: 2, sc: Math.min(1.3, 0.7 + s.r * 0.15) }); addFx({ k: 'slash', x: PS.x, y: PS.y, a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), r: s.r, arc: s.arc, col: '#fff6a8', max: 0.2, wide: true }); sfx('swing'); } });
       break;
     }
     case 'around': {
       const hits = s.hits || 1;
-      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.2, fn: () => { for (const m of mobsAround(PS.x, PS.y, s.r)) damageMob(m, mult, { type, stun: s.stun, slow: s.slow }); addFx({ k: 'ring', x: PS.x, y: PS.y, r: s.r, col: s.slow ? '#9fe8ff' : '#ffe9a8', max: 0.35 }); } });
+      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.2, fn: () => { for (const m of mobsAround(PS.x, PS.y, s.r)) damageMob(m, mult, { type, stun: s.stun, slow: s.slow }); addFx({ k: 'ring', x: PS.x, y: PS.y, r: s.r, col: s.slow ? '#9fe8ff' : '#ffe9a8', max: 0.35 }); if (!s.slow) addPx('spin', PS.x, PS.y, { h: 4, sc: Math.min(1.8, 0.7 + s.r * 0.25) }); } });
       sfx(s.slow ? 'ice' : 'whoosh'); break;
     }
     case 'proj': {
@@ -1090,7 +1096,7 @@ function castSkill(slot) {
       if (!tgt) { const w = screenToWorld(Input.mx, Input.my); addFx({ k: 'bolt', x1: PS.x, y1: PS.y, x2: PS.x + Math.cos(ang) * 4, y2: PS.y + Math.sin(ang) * 4, max: 0.25 }); }
       for (let j = 0; j <= jumps && tgt; j++) {
         hit.add(tgt); const t = tgt, f = from;
-        G.delayed.push({ t: j * 0.07, fn: () => { addFx({ k: 'bolt', x1: f.x, y1: f.y, x2: t.x, y2: t.y, max: 0.25 }); damageMob(t, mult, { type }); } });
+        G.delayed.push({ t: j * 0.07, fn: () => { addFx({ k: 'bolt', x1: f.x, y1: f.y, x2: t.x, y2: t.y, max: 0.25 }); damageMob(t, mult, { type, zap: true }); } });
         from = { x: tgt.x, y: tgt.y };
         tgt = G.mobs.filter(m => !m.dead && !hit.has(m) && Math.hypot(m.x - from.x, m.y - from.y) < 4.5).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
       }
@@ -1105,7 +1111,7 @@ function castSkill(slot) {
       const w = screenToWorld(Input.mx, Input.my); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > s.dist) { dx *= s.dist / d; dy *= s.dist / d; }
       let tx = PS.x + dx, ty = PS.y + dy; let k = 1;
       while (k > 0 && G.map.isBlocked(tx, ty)) { k -= 0.1; tx = PS.x + dx * k; ty = PS.y + dy * k; }
-      addFx({ k: 'poof', x: PS.x, y: PS.y, col: '#333a55', s: 1, max: 0.4 }); PS.x = tx; PS.y = ty; addFx({ k: 'poof', x: PS.x, y: PS.y, col: '#333a55', s: 1.2, max: 0.4 });
+      addPx('poof_dark', PS.x, PS.y); PS.x = tx; PS.y = ty; addPx('poof_dark', PS.x, PS.y, { sc: 1.2 });
       for (const m of mobsAround(PS.x, PS.y, s.r)) damageMob(m, mult, { type });
       PS.nextCrit = true; sfx('dash'); break;
     }
@@ -1116,8 +1122,8 @@ function castSkill(slot) {
       for (let i = 0; i < s.ticks; i++) G.delayed.push({ t: 0.15 + i * 0.3, fn: () => { for (let q = 0; q < 6; q++) addFx({ k: 'arrowfall', x: tx + rand(-s.r, s.r) * 0.7, y: ty + rand(-s.r, s.r) * 0.7, max: 0.3 }); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, noKnock: true }); sfx('bow'); } });
       break;
     }
-    case 'heal': { const v = Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.2, col: '#7dff8a', max: 0.5 }); sfx('heal'); break; }
-    case 'buff': { P.buffs[id] = { t: s.dur }; recalc(); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.5, col: col, max: 0.6 }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
+    case 'heal': { const v = Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); sfx('heal'); break; }
+    case 'buff': { P.buffs[id] = { t: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
   }
 }
 
@@ -1125,7 +1131,7 @@ function castSkill(slot) {
 function mobAttackMelee(m, mult) {
   const reach = 0.8 + mobRadius(m) + 0.3;
   if (Math.hypot(PS.x - m.x, PS.y - m.y) <= reach + 0.2) hurtPlayer(m.atk * (mult || 1), m.d.magic, m);
-  addFx({ k: 'slash', x: m.x, y: m.y, a: m.face, r: reach, arc: 90, col: '#ff8a7a', max: 0.15 });
+  addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
@@ -1175,7 +1181,7 @@ function bossAI(m, dt, d, ang, spd) {
       const pats = ['slam', 'charge', 'spin', 'slam']; const p = pats[m.pat++ % pats.length]; m.patCd = rand(3.2, 4.4);
       if (p === 'slam') {
         const n = m.enraged ? 3 : 1;
-        for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: m.atk * 1.7, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); G.shake = 7; sfx('boom'); } }); }
+        for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: m.atk * 1.7, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 7; sfx('boom'); } }); }
         m.wind = 1.0; m.onWind = () => {};
       } else if (p === 'charge') {
         const a = ang; const len = 9; tele({ shape: 'line', x: m.x, y: m.y, a, len, w: 1.6, delay: 0.95, dmg: m.atk * 1.9 });
@@ -1190,7 +1196,7 @@ function bossAI(m, dt, d, ang, spd) {
     const thr = [0.75, 0.5, 0.25]; if (m.phase < 3 && hpR < thr[m.phase]) { m.phase++; summon(m, ['mslime', 'slime', 'mslime']); m.size *= 0.9; toast('왕 말랑이가 분열했다!', 'boss'); }
     if (m.patCd <= 0) {
       m.patCd = rand(3.5, 4.5); const tx = PS.x, ty = PS.y;
-      tele({ shape: 'circle', x: tx, y: ty, r: 2.4, delay: 1.1, dmg: m.atk * 1.6, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); G.shake = 6; sfx('boom'); } });
+      tele({ shape: 'circle', x: tx, y: ty, r: 2.4, delay: 1.1, dmg: m.atk * 1.6, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); } });
       m.wind = 1.1; m.jump = { sx: m.x, sy: m.y, tx, ty, t: 0 };
       m.onWind = () => { if (!G.map.isBlocked(tx, ty)) { m.x = tx; m.y = ty; } m.jump = null; };
       return;
@@ -1215,7 +1221,7 @@ function bossAI(m, dt, d, ang, spd) {
 }
 function orbShot(m, a, spd, col, mult) { mobShoot(m, a, spd, col, mult); const pr = G.projs[G.projs.length - 1]; pr.spear = false; pr.magic = true; }
 function doPattern(m, p, ang) {
-  const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); G.shake = 6; sfx('boom'); };
+  const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
     const n = m.enraged ? 3 : 1;
     for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: A * 1.7, onHit: boomFx }); }
@@ -1344,7 +1350,7 @@ function update(dt) {
   if (!G.bossTarget) for (const m of G.mobs) if ((m.d.boss || m.d.named) && m.aggro && Math.hypot(m.x - PS.x, m.y - PS.y) < 10) G.bossTarget = m;
 }
 function p_req(p) { if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
-function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.3, fill: true }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
+function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
 
 // ---------- 퀘스트 ----------
 function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }
@@ -1725,6 +1731,26 @@ function drawGroundFx(f) {
   else if (f.k === 'trail') { ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 0.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
   ctx.globalAlpha = 1; screenTransform();
 }
+// v0.9: pixelfx 시트 이펙트 — 픽셀이 뭉개지지 않게 최근접 확대, 방향(a)이 있으면 화면 방향으로 돌림
+const FX_IMG = {};
+function fxImg(key) { return FX_IMG[key] || (FX_IMG[key] = artImg('media/fx/' + key + '.webp')); }
+if (typeof FX_ART !== 'undefined') for (const k in FX_ART) fxImg(k);
+function drawPx(f) {
+  const M = FX_ART[f.key], im = fxImg(f.key); if (!M || !im.complete || !im.naturalWidth) return;
+  const fr = Math.min(M.n - 1, Math.floor(f.t * M.fps));
+  const x = f.follow ? PS.x : f.x, y = f.follow ? PS.y : f.y;
+  const cs = (G.map && G.map.charScale) || 1, S = 1.45 * cs * (f.sc || 1);
+  const [sx, sy] = W2S(x, y);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.translate(sx, sy - (f.h || 0) * cs);
+  if (f.a != null) {
+    const [ax, ay] = W2S(x + Math.cos(f.a), y + Math.sin(f.a)); const ang = Math.atan2(ay - sy, ax - sx);
+    let th; if (ax - sx < 0) { ctx.scale(-1, 1); th = Math.PI - ang; } else th = ang;
+    th = Math.atan2(Math.sin(th), Math.cos(th)); ctx.rotate(Math.max(-0.9, Math.min(0.9, th)));
+  }
+  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S);
+  ctx.restore();
+}
 function drawAirFx(f) {
   const k = f.t / f.max;
   if (f.k === 'text') { const [sx, sy] = W2S(f.x, f.y); ctx.font = `800 ${f.big ? 20 : 14}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - k * k; strokeText(f.txt, sx + (f.ox || 0), sy - 46 - k * 34, f.col, 3.5); ctx.globalAlpha = 1; }
@@ -1775,7 +1801,8 @@ function render() {
   list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[P.cls] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
-  for (const f of G.fx) drawAirFx(f);
+  for (const f of G.fx) if (f.k === 'px') drawPx(f);
+  for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   // 조준점

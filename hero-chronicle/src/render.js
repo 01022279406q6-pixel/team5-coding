@@ -319,6 +319,26 @@ function drawGroundFx(f) {
   else if (f.k === 'trail') { ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 0.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
   ctx.globalAlpha = 1; screenTransform();
 }
+// v0.9: pixelfx 시트 이펙트 — 픽셀이 뭉개지지 않게 최근접 확대, 방향(a)이 있으면 화면 방향으로 돌림
+const FX_IMG = {};
+function fxImg(key) { return FX_IMG[key] || (FX_IMG[key] = artImg('media/fx/' + key + '.webp')); }
+if (typeof FX_ART !== 'undefined') for (const k in FX_ART) fxImg(k);
+function drawPx(f) {
+  const M = FX_ART[f.key], im = fxImg(f.key); if (!M || !im.complete || !im.naturalWidth) return;
+  const fr = Math.min(M.n - 1, Math.floor(f.t * M.fps));
+  const x = f.follow ? PS.x : f.x, y = f.follow ? PS.y : f.y;
+  const cs = (G.map && G.map.charScale) || 1, S = 1.45 * cs * (f.sc || 1);
+  const [sx, sy] = W2S(x, y);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.translate(sx, sy - (f.h || 0) * cs);
+  if (f.a != null) {
+    const [ax, ay] = W2S(x + Math.cos(f.a), y + Math.sin(f.a)); const ang = Math.atan2(ay - sy, ax - sx);
+    let th; if (ax - sx < 0) { ctx.scale(-1, 1); th = Math.PI - ang; } else th = ang;
+    th = Math.atan2(Math.sin(th), Math.cos(th)); ctx.rotate(Math.max(-0.9, Math.min(0.9, th)));
+  }
+  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S);
+  ctx.restore();
+}
 function drawAirFx(f) {
   const k = f.t / f.max;
   if (f.k === 'text') { const [sx, sy] = W2S(f.x, f.y); ctx.font = `800 ${f.big ? 20 : 14}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - k * k; strokeText(f.txt, sx + (f.ox || 0), sy - 46 - k * 34, f.col, 3.5); ctx.globalAlpha = 1; }
@@ -369,7 +389,8 @@ function render() {
   list.push({ s: PS.x + PS.y, f: () => { const [sx, sy] = W2S(PS.x, PS.y); const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[P.cls] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
-  for (const f of G.fx) drawAirFx(f);
+  for (const f of G.fx) if (f.k === 'px') drawPx(f);
+  for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   // 조준점

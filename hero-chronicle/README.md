@@ -16,3 +16,7 @@
 - `art/` — 원본 아트 · 잘라낸 스프라이트 · `make_assets.py` (아트 → `src/assets.js`)
 - `build.py` — `src/` 를 한 파일 `index.html` 로 합침 (Vercel 이 그대로 서비스)
 - `desktop/build_exe.sh` — `index.html` 을 넣은 Windows exe + zip 생성 (Go + WebView2)
+- `art/fx/make_fx.py` — pixelfx 이펙트(MIT, github.com/patch-gg/pixelfx)를 `media/fx/` 시트 + `src/fx_art.js` 로 굽기 (`python3 art/fx/make_fx.py <pixelfx 체크아웃>`)
+
+## 사용한 외부 자료
+- 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) © 2026 Patch, Hugo Duprez — MIT. 고지: `media/fx/LICENSE-pixelfx.txt`
