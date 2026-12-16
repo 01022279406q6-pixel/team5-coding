@@ -131,7 +131,7 @@ function buildAlfArena() {
   const m = artMap('alfarena', '빛의 전당 수련장', { theme: 'alf', bg: '#3a4656', home: 'alfhub', bossRoom: true });
   portalTo(m, 'alffield', 'alffield', 'in_arena', '빛꽃 들판');
   m.exit = ['alffield', ...AP('alffield', 'in_arena')];
-  m.bossMsg = '⚔️ 에이린: "운명의 실이 없는 자여. 그 검이 진짜인지 확인하겠다!"';
+  m.bossMsg = '⚔️ 에이린: "운명의 실이 없는 자여. 그 검이 진짜인지 확인하겠다!"'; m.bossFace = 'elfCaptain_1';
   return m;
 }
 

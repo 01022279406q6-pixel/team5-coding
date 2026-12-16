@@ -219,7 +219,7 @@ function loadMap(id, x, y) {
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal');
-  if (m.bossMsg) setTimeout(() => toast(m.bossMsg, 'boss', 3500), 400);
+  if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
 }
 
 // ---------- 전투 ----------
@@ -609,8 +609,8 @@ function bossAI(m, dt, d, ang, spd) {
     }
   } else if (id === 'pattern') {
     const D = m.d;
-    if (D.summons && m.phase < D.summons.length && hpR < D.summons[m.phase].at) { const sm = D.summons[m.phase++]; summon(m, sm.types); toast(sm.msg, 'boss'); }
-    if (D.enrageAt && hpR < D.enrageAt && !m.enraged) { m.enraged = true; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ff4d4d', max: 0.8 }); toast(D.enrageMsg || `⚠ ${D.name}이(가) 분노했다! 패턴이 빨라진다`, 'boss'); }
+    if (D.summons && m.phase < D.summons.length && hpR < D.summons[m.phase].at) { const sm = D.summons[m.phase++]; summon(m, sm.types); toast(faceTag(D.face) + sm.msg, 'boss'); }
+    if (D.enrageAt && hpR < D.enrageAt && !m.enraged) { m.enraged = true; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ff4d4d', max: 0.8 }); toast(faceTag(D.enrageFace || D.face) + (D.enrageMsg || `⚠ ${D.name}이(가) 분노했다! 패턴이 빨라진다`), 'boss', D.enrageFace ? 4000 : undefined); }
     if (m.patCd <= 0) { const p = D.pats[m.pat++ % D.pats.length]; m.patCd = rand(D.cd[0], D.cd[1]); doPattern(m, p, ang); return; }
   } else if (id === 'batChief') {
     if (m.patCd <= 0) {
