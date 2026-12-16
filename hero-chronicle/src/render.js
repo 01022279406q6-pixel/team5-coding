@@ -117,12 +117,14 @@ const MOB_SPR = {
   dog: { h: 36 }, mush: { h: 38 },
   gob: { h: 56 }, gobA: { h: 56 }, gobW: { h: 60 }, gobS: { h: 62 }, grom: { h: 62 },
   bat: { h: 34, hover: 16 }, batChief: { h: 34, hover: 18 }, golem: { h: 60 },
+  // 1막 보스 (대기 그림만 — 공격·특수기는 그림이 오면 자동으로 씀)
+  mothQueen: { h: 40, hover: 20 }, thornGuard: { h: 64 }, elfCaptain: { h: 64 },
 };
 const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
-  for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm], im = mobImg(nm); if (M && im.complete && im.naturalWidth) return [M, im]; }
+  for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm]; if (!M) continue; const im = mobImg(nm); if (im.complete && im.naturalWidth) return [M, im]; }
   return null;
 }
 function mobPose(m) {
