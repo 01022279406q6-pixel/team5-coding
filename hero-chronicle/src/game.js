@@ -113,11 +113,22 @@ function addStack(kind, id, n) {
 }
 function removeStack(id, n) { for (let i = P.bag.length - 1; i >= 0 && n > 0; i--) { const e = P.bag[i]; if (e.id !== id) continue; const k = Math.min(n, e.n); e.n -= k; n -= k; if (e.n <= 0) P.bag.splice(i, 1); } }
 function addEquip(it) { if (P.bag.length >= BAG_SIZE) { toast('가방이 가득 찼습니다!', 'warn'); return false; } P.bag.push(it); return true; }
+// 특전 이벤트 장비: 영웅 등급 · 요구 Lv 1 · 강화 불가
+const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모자', 5], ['shoulder', '시작의 견갑', 5], ['top', '시작의 상의', 5], ['bottom', '시작의 하의', 5], ['glove', '시작의 장갑', 5], ['ring', '시작의 반지', 5], ['earring', '시작의 귀걸이', 5], ['bracelet', '시작의 팔찌', 5], ['emblem', '준비를 함께하는 자', 15]];
+function makeStartGear(slot, name, enh) {
+  const it = makeEquip(slot, 1, 3, slot === 'weapon' ? 'sword' : undefined);
+  it.name = name; it.enh = enh; it.noEnh = true;
+  if (slot === 'weapon') { it.allCls = true; it.base.matk = it.base.atk; }   // 모든 직업이 쓸 수 있는 검(마법 공격력도 같이)
+  return it;
+}
+function rewardSlots(q) { let n = 0; for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'ev_start_gear') n += EV_START_GEAR.length; else if (!P.bag.some(e => e.id === id)) n++; } return n; }
 function giveReward(id) {
+  const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
+  if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast('🎁 <span style="color:#c27bff">시작의 장비 10종</span>을 받았다!', 'good', 3200); return; }
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
   if (CONSUMABLES[id]) addStack('cons', id, 1); else if (LOOT[id]) addStack('loot', id, 1);
 }
-function canEquip(it) { if (it.lv > P.lv) return `레벨 ${it.lv} 이상 필요`; if (it.slot === 'weapon' && !WEAPON_TYPES[it.wtype].cls.includes(P.cls)) return `${WEAPON_TYPES[it.wtype].cls.filter(c => c !== 'beginner').map(c => CLASSES[c].name).join('·')} 전용`; return null; }
+function canEquip(it) { if (it.lv > P.lv) return `레벨 ${it.lv} 이상 필요`; if (it.slot === 'weapon' && !it.allCls && !WEAPON_TYPES[it.wtype].cls.includes(P.cls)) return `${WEAPON_TYPES[it.wtype].cls.filter(c => c !== 'beginner').map(c => CLASSES[c].name).join('·')} 전용`; return null; }
 function equipItem(idx) {
   const it = P.bag[idx]; const why = canEquip(it); if (why) { toast(why, 'warn'); return; }
   P.bag.splice(idx, 1); const old = P.equip[it.slot]; P.equip[it.slot] = it; if (old) P.bag.splice(idx, 0, old);
@@ -132,6 +143,7 @@ function useItem(idx) {
   const u = c.use;
   if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } P.hp = Math.min(P.d.maxHp, P.hp + u.hp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.hp, '#7dff8a'); }
   if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } P.mp = Math.min(P.d.maxMp, P.mp + u.mp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.mp, '#7db7ff'); }
+  if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP), m = Math.round(P.d.maxMp * u.mpP); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
@@ -139,10 +151,10 @@ function useItem(idx) {
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
 }
 function quickPotion(type) {
-  const order = type === 'hp' ? ['hp_m', 'hp_s'] : ['mp_m', 'mp_s'];
+  const order = type === 'hp' ? ['hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
   const missing = type === 'hp' ? P.d.maxHp - P.hp : P.d.maxMp - P.mp;
   // 부족한 양에 맞춰 작은 물약부터 고려
-  let pick = null; for (const id of order) if (bagCount(id) > 0) { pick = id; if (CONSUMABLES[id].use[type] <= missing) break; }
+  let pick = null; for (const id of order) if (bagCount(id) > 0) { pick = id; if ((CONSUMABLES[id].use[type] || 0) <= missing) break; }
   if (!pick) { toast(type === 'hp' ? 'HP 물약이 없습니다' : 'MP 물약이 없습니다', 'warn'); return; }
   useItem(P.bag.findIndex(e => e.id === pick));
 }
@@ -767,6 +779,7 @@ function questProgress(id) {
   if (g.item) return Math.min(g.n, bagCount(g.item));
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
   if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
+  if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
   return 0;
 }
 function questDone(id) { const q = QUESTS[id]; const n = q.goal.n || 1; return questProgress(id) >= n; }
@@ -788,6 +801,7 @@ function availableQuests(npc) {
   const out = [];
   for (const id in QUESTS) {
     const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
+    if (q.devEvent && !DEV_EVENT) continue;
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < q.minLv) continue;
     out.push(id);

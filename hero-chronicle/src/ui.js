@@ -96,6 +96,7 @@ const QUEST_TEXT = {
   a3: { offer: '들판 남동쪽 <b>가시덩굴 숲</b>이 하룻밤 사이에 자라 길을 막았어. 숲 깊은 곳에 <b>가시덩굴 수호자</b>가 있다는데, 원래 숲을 지키던 존재가 왜 길을 막는지 모르겠어.', done: '수호자가 쓰러지면서 덩굴이 걷혔어. 그 안에 이런 게 있었어. 오래된 <b>베틀 북</b>… 실 잣는 도구야. 왜 이런 게 숲속에? 음유시인 리엘이라면 알지도 몰라.' },
   a4: { offer: '요정 기사 단장 <b>에이린</b>이 너를 만나고 싶대. 운명의 실이 없는 자는 예언에 없는 자, 믿을 수 없다고. 들판 북쪽 <b>빛의 전당 수련장</b>에서 시험을 받으래. 에이린은… 정말 강해.', done: '에이린이 졌다고? 그녀가 남긴 말을 전해 줄게. "이 검술은 처음 보는데, 몸은 기억하고 있었다. 우리는 이미 몇 번이고 싸웠던 거야." 그리고 이걸 줬어. 또 <b>오딘의 룬</b>이야.<br><br>미드가르드에서도, 알프헤임에서도. 왜 오딘의 흔적이 적들 곁에 있는 걸까. 다음 땅 <b>스바르트알프헤임</b>의 난쟁이들이라면 이 룬을 읽을 수 있을 거야.' },
   a_s1: { offer: '아, 나그네여. 내 노래가 흩어져 버렸어. 빛나비와 수정뿔 사슴이 그 조각을 삼켜 버렸거든. 조각 여섯 개만 찾아 줄래? 이 노래엔 아주 오래된 이야기가 담겨 있어.', done: '♪ …세 자매의 베틀을 외눈의 왕이 훔쳤네, 늑대의 이빨이 두려워 시간을 감았네… ♪<br><br>마지막 소절이 돌아왔어! 그런데 이 가사, 누가 만든 걸까? 외눈의 왕이라니, 설마… 아니야. 그냥 옛 노래일 뿐이야.' },
+  ev_start: { offer: '허허, 이건 <b>개발 중에만</b> 주는 특별한 선물이라네! 모험을 서두르는 자네를 위해 장비를 좀 챙겨 뒀지. 받기만 하면 되니 부담 갖지 말게.', done: '자, 약속한 선물일세. 가방에 넣어 두었으니 바로 착용해 보게나! (시작의 장비는 강화할 수 없다네)', rewardText: '<span style="color:#c27bff">영웅</span> 시작의 장비 10종(+5 검·모자·견갑·상의·하의·장갑·반지·귀걸이·팔찌, +15 엠블럼 「준비를 함께하는 자」) · 엘릭서 ×300 · 30,000 G<br><small>요구 Lv 1 · 강화 불가 · 가방 빈칸 11칸 필요</small>' },
   s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
@@ -115,8 +116,8 @@ function sortBag() {
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
-  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) opts.push({ label: `✔ ${QUESTS[id].name} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { completeQuest(id); UI.closeModal(); } }]); } });
-  for (const id of availableQuests(npc)) opts.push({ label: `❗ ${QUESTS[id].name}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
+  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !DEV_EVENT)) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const need = rewardSlots(QUESTS[id]); if (P.bag.length + need > BAG_SIZE) { toast(`가방 빈칸이 ${need}칸 필요합니다 (지금 ${BAG_SIZE - P.bag.length}칸)`, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
   if (def.trainer) opts.push({ label: '⭐ 1차 전직', fn: () => { if (P.cls !== 'beginner') UI.dialog(def.name, `이미 ${CLASSES[P.cls].name}의 길을 걷고 있군요. 2차 전직(Lv 40)은 다음 업데이트에서 만나요!`, [{ label: '확인', fn: () => UI.closeModal() }]); else if (P.lv < 10) UI.dialog(def.name, `아직 조금 일러요. Lv 10이 되면 다시 와 주세요. (현재 Lv ${P.lv})`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); else { UI.closeModal(); UI.openJob(false); } } });
@@ -211,7 +212,7 @@ const UI = {
     for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span>${it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
-    if (sel) { const it = sel.it; if (it.enh >= 20) h += `<div class="enhbox">최대 강화(+20)에 도달했습니다!</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
+    if (sel) { const it = sel.it; if (it.noEnh) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= 20) h += `<div class="enhbox">최대 강화(+20)에 도달했습니다!</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
       h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${c.gold} G + 💎 ${c.stone}</div>${it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="enhance(${it.uid})">🔨 강화하기</button></div>`; } }
     return h;
@@ -301,7 +302,7 @@ const UI = {
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>Space 또는 클릭: NPC 대화 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
-function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; return ''; }
+function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
 function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? v.toFixed(1) + '%' : Math.round(v); }
 function itemTip(e, equipped) {
@@ -310,6 +311,7 @@ function itemTip(e, equipped) {
   let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · 요구 Lv ${e.lv}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => `◆ ${statName(o.k)} +${fmtStat(o.k, o.v)}`).join('<br>') + '</div>';
+  if (e.allCls) h += '<div class="sd">모든 직업 사용 가능</div>'; if (e.noEnh) h += '<div class="sd" style="color:#ffb3b3">강화할 수 없는 장비</div>';
   const why = canEquip(e); if (why) h += `<div class="warn">${why}</div>`;
   if (!equipped && P.equip[e.slot]) { const cur = itemStats(P.equip[e.slot]); const keys = new Set([...Object.keys(s), ...Object.keys(cur)]); const diffs = []; for (const k of keys) { const dv = (s[k] || 0) - (cur[k] || 0); if (Math.abs(dv) > 0.05) diffs.push(`<span style="color:${dv > 0 ? '#7dff8a' : '#ff7b7b'}">${statName(k)} ${dv > 0 ? '+' : ''}${fmtStat(k, dv)}</span>`); } if (diffs.length) h += `<div class="cmp">착용 중 대비: ${diffs.join(' · ')}</div>`; }
   h += `<div class="sd">판매가 ${sellPrice(e)} G · 클릭: ${equipped ? '해제' : '장착'}</div>`;
@@ -325,7 +327,7 @@ function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot'
 function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest) { t += sellPrice(e) * e.n; P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
 function sellCommon() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'equip' && e.rarity <= 1 && !e.enh) { t += sellPrice(e); P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`장비 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
 function enhance(uid) {
-  const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= 20) return;
+  const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= 20) return; if (it.noEnh) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
   P.gold -= c.gold; removeStack('stone', c.stone);
   if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }

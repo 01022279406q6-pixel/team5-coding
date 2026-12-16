@@ -1,6 +1,9 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.17';
+const GAME_VERSION = 'v0.18';
 const LEVEL_CAP = 100; // 노말 회차 상한
+// 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
+const DEV_LAST_ACT = 1;
+const DEV_EVENT = DEV_LAST_ACT < 5;
 
 const RARITY = [
   { id: 0, name: '일반', color: '#e8e8e8', opts: 0, mult: 1.0 },
@@ -88,6 +91,7 @@ const CONSUMABLES = {
   recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '새싹 마을로 돌아간다' },
   jobscroll: { name: '전직 스크롤', icon: '📘', color: '#9ad0ff', price: 0, use: { job: 1 }, desc: '1차 직업을 자유롭게 다시 고른다. AP·SP 초기화 (Lv10 이상)' },
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
+  elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.8, mpP: 0.8 }, desc: 'HP · MP 를 각각 최대치의 80% 만큼 동시에 회복' },
   dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
 };
 const LOOT = {
@@ -160,6 +164,7 @@ const QUESTS = {
   a3: { main: true, name: '[1막] 가시덩굴 숲의 수호자', giver: 'elara', desc: '들판 남동쪽 가시덩굴 숲 깊은 곳, 길을 막은 가시덩굴 수호자를 물리치자.', goal: { kill: 'thornGuard', n: 1 }, reward: { gold: 1600, xp: 9000, items: ['sp_e', 'stone', 'stone', 'dust'] }, next: 'a4', minLv: 16 },
   a4: { main: true, name: '[1막] 빛의 전당의 시험', giver: 'elara', desc: '요정 기사 단장 에이린이 "운명의 실이 없는 자"를 시험하겠다고 한다. 들판 북쪽 빛의 전당 수련장에서 에이린을 이기자.', goal: { kill: 'elfCaptain', n: 1 }, reward: { gold: 3000, xp: 16000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust'] }, next: null, minLv: 18 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
+  ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '개발중 한정 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 400, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 1200, items: ['deco_ribbon'] }, minLv: 6 },
 };
