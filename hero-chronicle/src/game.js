@@ -552,7 +552,7 @@ function updateMob(m, dt) {
   if (PS.dead || G.map.safe) { m.aggro = false; }
   if (!m.aggro && !PS.dead && d < (m.d.boss ? 9 : m.d.named ? 7 : 6)) m.aggro = true;
   if (m.aggro && m.sp && Math.hypot(m.x - m.sp.x, m.y - m.sp.y) > m.sp.r + 13) { m.aggro = false; m.hp = m.maxHp; m.returning = true; }
-  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { m.onWind && m.onWind(); m.atkT = 0.3; } return; }
+  if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { m.onWind && m.onWind(); m.atkT = 0.3; m.curPat = null; } return; }
   m.atkCd -= dt;
   if (m.aggro) {
     if (m.d.ai) { bossAI(m, dt, d, ang, spd); return; }
@@ -627,6 +627,7 @@ function bossAI(m, dt, d, ang, spd) {
 }
 function orbShot(m, a, spd, col, mult) { mobShoot(m, a, spd, col, mult); const pr = G.projs[G.projs.length - 1]; pr.spear = false; pr.magic = true; }
 function doPattern(m, p, ang) {
+  m.curPat = p;
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
     const n = m.enraged ? 3 : 1;

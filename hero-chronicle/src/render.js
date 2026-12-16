@@ -113,7 +113,7 @@ function drawMob(m) {
 // --- v0.10: 원화 스프라이트 (art/cut_mobs.py → MOB_ART). 없으면 아래 도형 그리기로 대체 ---
 // 종류별 키(도형 단위, ×크기·맵 배율). 박쥐류는 날개 포함 높이, hover 는 땅에서 뜬 높이
 const MOB_SPR = {
-  slime: { h: 30 }, pslime: { h: 30 }, mslime: { h: 32 }, kingSlime: { h: 30 },
+  slime: { h: 30 }, fslime: { h: 30 }, pslime: { h: 30 }, mslime: { h: 32 }, kingSlime: { h: 30 },
   dog: { h: 36 }, mush: { h: 38 },
   gob: { h: 56 }, gobA: { h: 56 }, gobW: { h: 60 }, gobS: { h: 62 }, grom: { h: 62 },
   bat: { h: 34, hover: 16 }, batChief: { h: 34, hover: 18 }, golem: { h: 60 },
@@ -129,6 +129,7 @@ function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
 }
 function mobPose(m) {
   const d = m.d;
+  if (m.wind > 0 && m.curPat) return (d.spPats || ['ring', 'roots']).includes(m.curPat) && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
   if (m.wind > 0) return d.ai && (m.windMax || 0) >= 0.6 && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
   if (m.atkT > 0) return 'atk';
   return 'idle';
