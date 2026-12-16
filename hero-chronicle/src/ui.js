@@ -50,7 +50,7 @@ cv.addEventListener('mousedown', e => {
   if (e.button === 2) { Input.rdown = true; setMoveTarget(e.clientX, e.clientY, true); return; }
   if (e.button !== 0) return;
   const n = npcAt(e.clientX, e.clientY);
-  if (n) { Input.overNpc = true; if (Math.hypot(n.x - PS.x, n.y - PS.y) < 3.2) talk(n.id); else { PS.target = { x: n.x, y: n.y, npc: n.id }; PS.stuckT = 0; } return; }
+  if (n) { Input.overNpc = true; if (Math.hypot(n.x - PS.x, n.y - PS.y) < TALK_R) talk(n.id); else { PS.target = { x: n.x, y: n.y, npc: n.id }; PS.stuckT = 0; } return; }
   Input.overNpc = false; Input.down = true; if (AC && AC.state === 'suspended') AC.resume();
 });
 window.addEventListener('mouseup', e => { if (e.button === 2) { Input.rdown = false; return; } Input.down = false; Input.overNpc = false; });
@@ -62,8 +62,8 @@ function setMoveTarget(sx, sy, click) {
   if (click) addFx({ k: 'ring', x: w.x, y: w.y, r: 0.45, col: '#bff3ff', max: 0.35 });
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
-function npcAt(sx, sy) { const cs = G.map.charScale || 1; for (const n of G.map.npcs) { const [x, y] = W2S(n.x, n.y); const h = n.art ? n.art.h * G.map.art.S : 70 * cs; if (Math.abs(sx - x) < 22 * cs && sy < y + 6 && sy > y - h) return n; } return null; }
-function talkNearest() { let best = null, bd = 2.6; for (const n of G.map.npcs) { const d = Math.hypot(n.x - PS.x, n.y - PS.y); if (d < bd) { bd = d; best = n; } } if (best) talk(best.id); }
+function npcAt(sx, sy) { const cs = G.map.charScale || 1; for (const n of G.map.npcs) { const [x, y] = W2S(n.x, n.y); const h = n.art ? n.art.h * G.map.art.S : 70 * cs; if (Math.abs(sx - x) < 30 * cs && sy < y + 6 && sy > y - h) return n; } return null; }
+function talkNearest() { let best = null, bd = TALK_R; for (const n of G.map.npcs) { const d = Math.hypot(n.x - PS.x, n.y - PS.y); if (d < bd) { bd = d; best = n; } } if (best) talk(best.id); }
 
 // ---------- 토스트 ----------
 function toast(html, kind, ms) {

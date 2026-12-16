@@ -41,12 +41,21 @@ const ART_IMG = {};
 function artImg(key) { if (!ART_IMG[key]) { const im = new Image(); im.src = ASSET_SRC[key] || key; ART_IMG[key] = im; } return ART_IMG[key]; }
 for (const k in ASSET_SRC) artImg(k);
 function decodeMask(mk) { const a = new Uint8Array(mk.w * mk.h); let p = 0, v = 0; for (const n of mk.rle) { if (v) a.fill(1, p, p + n); p += n; v ^= 1; } return a; }
+// 막힌 칸 중 열린 칸과 맞닿은 테두리를 n번 깎음 (그림 밖 경계는 그대로)
+function erodeMask(a, w, h, n) {
+  for (let it = 0; it < n; it++) {
+    const open = [];
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; if (a[k] && (!a[k - 1] || !a[k + 1] || !a[k - w] || !a[k + w])) open.push(k); }
+    for (const k of open) a[k] = 0;
+  }
+}
 function artToImg(A, x, y) { return [A.U0 + (x - y) * 32 / A.S, A.V0 + (x + y) * 16 / A.S]; }
 
 // 그림 맵 공통: 충돌 마스크 · 건물 스프라이트 · 캐릭터 크기
 function artSetup(m, A) {
   m.art = A; m.charScale = 1.4; m.mobScale = 1.25;
   const mask = decodeMask(A.mask), mk = A.mask;
+  erodeMask(mask, mk.w, mk.h, 2); // v0.8.2: 벽·건물 가장자리를 2칸(그림 16px) 깎아 다닐 수 있는 곳을 넓힘
   m.isBlocked = (x, y) => { const [u, v] = artToImg(A, x, y); if (u < 0 || v < 0 || u >= A.iw || v >= A.ih) return true; return mask[Math.floor(v / mk.cell) * mk.w + Math.floor(u / mk.cell)] === 1; };
   for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.isBlocked(i + 0.5, j + 0.5)) m.block[j * m.w + i] = 1;
   for (const b of A.bld || []) m.objs.push({ t: 'sprite', b, sort: b.sort });

@@ -339,11 +339,100 @@ function die() {
 }
 function respawn() { PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc(); loadMap((G.map && G.map.home) || 'town'); }
 
-function tryMove(e, dx, dy, r) {
+const PLAYER_R = 0.18;  // v0.8.2: 0.28 → 0.18 (좁은 길·건물 옆에서 덜 끼게)
+const TALK_R = 4.5;     // v0.8.2: NPC 대화 거리 (이전 2.2~3.2)
+// ---------- 길찾기 (v0.8.2) : 칸 단위 A* + 직선으로 갈 수 있는 점은 건너뜀 ----------
+const PATH_RES = 2; // 길찾기 격자: 한 칸을 2×2 로 나눔
+function walkGrid(m) {
+  if (m._walk) return m._walk;
+  const W = m.w * PATH_RES, H = m.h * PATH_RES, g = new Uint8Array(W * H), r = PLAYER_R + 0.06;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / PATH_RES, y = (j + 0.5) / PATH_RES;
+    g[j * W + i] = (m.isBlocked(x, y) || m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r)) ? 0 : 1; }
+  return (m._walk = { g, W, H });
+}
+function clearLine(x0, y0, x1, y1, r) {
+  const m = G.map, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.15);
+  for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
+    if (m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r)) return false; }
+  return true;
+}
+function findPath(sx, sy, tx, ty) {
+  const m = G.map, { g, W, H } = walkGrid(m), R = PATH_RES;
+  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return null;
+  const S = Math.floor(sy * R) * W + Math.floor(sx * R);
+  let E = Math.floor(ty * R) * W + Math.floor(tx * R);
+  if (!g[E]) { // 목표가 막혀 있으면 가장 가까운 빈 점으로
+    let best = -1, bd = 1e9; const ex = Math.floor(tx * R), ey = Math.floor(ty * R);
+    for (let j = ey - 8; j <= ey + 8; j++) for (let i = ex - 8; i <= ex + 8; i++) if (i >= 0 && j >= 0 && i < W && j < H && g[j * W + i]) { const dd = (i - ex) ** 2 + (j - ey) ** 2; if (dd < bd) { bd = dd; best = j * W + i; } }
+    if (best < 0) return null; E = best; tx = (E % W + 0.5) / R; ty = (((E / W) | 0) + 0.5) / R;
+  }
+  if (S === E) return [{ x: tx, y: ty }];
+  const N = W * H, gs = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const ex = E % W, ey = (E / W) | 0;
+  const hf = k => { const dx = Math.abs(k % W - ex), dy = Math.abs(((k / W) | 0) - ey); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+  // 이진 힙
+  const hk = [], hv = [];
+  const push = (k, f) => { let i = hk.length; hk.push(k); hv.push(f); while (i > 0) { const pi = (i - 1) >> 1; if (hv[pi] <= hv[i]) break; [hk[pi], hk[i]] = [hk[i], hk[pi]]; [hv[pi], hv[i]] = [hv[i], hv[pi]]; i = pi; } };
+  const pop = () => { const k = hk[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = i * 2 + 1, rr = l + 1; let s = i; if (l < hk.length && hv[l] < hv[s]) s = l; if (rr < hk.length && hv[rr] < hv[s]) s = rr; if (s === i) break; [hk[s], hk[i]] = [hk[i], hk[s]]; [hv[s], hv[i]] = [hv[i], hv[s]]; i = s; } } return k; };
+  gs[S] = 0; push(S, hf(S)); let iter = 0;
+  while (hk.length && iter++ < 40000) {
+    const c = pop(); if (c === E) break; if (closed[c]) continue; closed[c] = 1;
+    const cx = c % W, cy = (c / W) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const k = ny * W + nx; if (!g[k] || closed[k]) continue;
+      if (dx && dy && (!g[cy * W + nx] || !g[ny * W + cx])) continue; // 모서리 자르기 금지
+      const ng = gs[c] + (dx && dy ? 1.414 : 1); if (ng >= gs[k]) continue;
+      { // 얇은 울타리를 건너뛰지 않도록 두 점 사이 선을 확인
+        const x0 = (cx + 0.5) / R, y0 = (cy + 0.5) / R; let thin = false;
+        for (let q = 1; q <= 5 && !thin; q++) if (m.isBlocked(x0 + dx * q / (6 * R), y0 + dy * q / (6 * R))) thin = true;
+        if (thin) continue; }
+      gs[k] = ng; from[k] = c; push(k, ng + hf(k));
+    }
+  }
+  if (from[E] < 0) return null;
+  const pts = []; for (let k = E; k !== S && k >= 0; k = from[k]) pts.push({ x: (k % W + 0.5) / R, y: (((k / W) | 0) + 0.5) / R });
+  pts.reverse(); pts[pts.length - 1] = { x: tx, y: ty };
+  return pts;
+}
+function nextWaypoint(t) {
+  if (!t.path) {
+    const prev = PS._lastPathT; // 드래그 중 같은 칸이면 이전 길을 다시 씀
+    if (prev && prev !== t && prev.path && prev.path.length && Math.floor(prev.x) === Math.floor(t.x) && Math.floor(prev.y) === Math.floor(t.y)) t.path = prev.path.slice();
+    else t.path = findPath(PS.x, PS.y, t.x, t.y) || [{ x: t.x, y: t.y }];
+    PS._lastPathT = t;
+  }
+  const path = t.path;
+  // 직선으로 보이는 가장 먼 점까지 건너뜀
+  for (let q = Math.min(path.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, path[q].x, path[q].y, PLAYER_R)) { path.splice(0, q); break; }
+  while (path.length > 1 && Math.hypot(path[0].x - PS.x, path[0].y - PS.y) < 0.25) path.shift();
+  return path[0] || t;
+}
+function tryMove(e, dx, dy, r, slide) {
   const m = G.map; r = r || 0.28;
   const ok = (x, y) => !m.isBlocked(x - r, y - r) && !m.isBlocked(x + r, y - r) && !m.isBlocked(x - r, y + r) && !m.isBlocked(x + r, y + r);
+  // 이미 벽에 걸쳐 있으면(끼임): 가장 가까운 빈 자리로 밀어냄 (가는 방향 쪽을 조금 더 선호)
+  if (!ok(e.x, e.y)) {
+    const l = Math.hypot(dx, dy) || 0.05, a0 = Math.atan2(dy, dx);
+    let best = null, bs = 1e9;
+    for (let rr = 0.04; rr <= 0.6 && !best; rr += 0.04) for (let k = 0; k < 16; k++) {
+      const an = k * Math.PI / 8, nx = e.x + Math.cos(an) * rr, ny = e.y + Math.sin(an) * rr;
+      if (!ok(nx, ny)) continue; const sc = rr * (1.3 - 0.3 * Math.cos(an - a0)); if (sc < bs) { bs = sc; best = [nx, ny]; }
+    }
+    if (best) { const bx = best[0] - e.x, by = best[1] - e.y, bl = Math.hypot(bx, by), k = Math.min(1, Math.max(l, 0.08) / bl); e.x += bx * k; e.y += by * k; }
+    else if (!m.isBlocked(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; }
+    return;
+  }
+  const ox = e.x, oy = e.y;
   if (ok(e.x + dx, e.y)) e.x += dx;
   if (ok(e.x, e.y + dy)) e.y += dy;
+  if (!slide || e.x !== ox || e.y !== oy) return;
+  // 정면이 막히면 비스듬히 미끄러져 모서리를 돌아감
+  const a = Math.atan2(dy, dx), l = Math.hypot(dx, dy);
+  for (const da of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+    const k = l * Math.cos(da) * 0.9, nx = Math.cos(a + da) * k, ny = Math.sin(a + da) * k;
+    if (ok(e.x + nx, e.y + ny)) { e.x += nx; e.y += ny; return; }
+  }
 }
 
 // ---------- 플레이어 공격 / 스킬 ----------
@@ -417,7 +506,7 @@ function castSkill(slot) {
     }
     case 'dash': {
       const hitSet = new Set(); const steps = Math.round(s.dist / 0.15); const sx = PS.x, sy = PS.y;
-      for (let i = 0; i < steps; i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15); if (ox === PS.x && oy === PS.y) break; for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, stun: s.stun }); } }
+      for (let i = 0; i < steps; i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, stun: s.stun }); } }
       addFx({ k: 'trail', x1: sx, y1: sy, x2: PS.x, y2: PS.y, col: col, max: 0.35 }); sfx('dash'); break;
     }
     case 'blink': {
@@ -584,20 +673,23 @@ function update(dt) {
     if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
     let wx = 0, wy = 0;
     if (ix || iy) { PS.target = null; wx = ix + iy; wy = -ix + iy; const l = Math.hypot(wx, wy); wx /= l; wy /= l; }
-    else if (PS.target) { // 우클릭 이동
-      const t = PS.target, dx = t.x - PS.x, dy = t.y - PS.y, d = Math.hypot(dx, dy);
-      if (t.npc && d < 2.2) { PS.target = null; talk(t.npc); }
+    else if (PS.target) { // 우클릭 이동 (v0.8.2: 길찾기로 장애물을 돌아감)
+      const t = PS.target, d = Math.hypot(t.x - PS.x, t.y - PS.y);
+      if (t.npc && d < TALK_R - 0.3) { PS.target = null; talk(t.npc); }
       else if (d < 0.12) PS.target = null;
-      else { wx = dx / d; wy = dy / d; }
+      else {
+        const wp = nextWaypoint(t); const dx = wp.x - PS.x, dy = wp.y - PS.y, l = Math.hypot(dx, dy) || 1;
+        wx = dx / l; wy = dy / l;
+      }
     }
     PS.moving = !!(wx || wy);
     PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
     if (PS.moving) {
       let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * dt;
-      if (PS.target) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
-      const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp);
+      if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
+      const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
       const moved = Math.hypot(PS.x - ox, PS.y - oy);
-      if (PS.target) { if (moved < sp * 0.25) { PS.stuckT += dt; if (PS.stuckT > 0.35) PS.target = null; } else PS.stuckT = 0; } // 벽에 막히면 멈춤
+      if (PS.target) { if (moved < sp * 0.15) { PS.stuckT += dt; if (PS.stuckT > 0.5) { PS.target.retry = (PS.target.retry || 0) + 1; if (PS.target.retry <= 2) { PS.target.path = null; PS._lastPathT = null; PS.stuckT = 0; } else PS.target = null; } } else PS.stuckT = 0; } // 벽에 막히면 멈춤
       PS.walk += moved * (PS.running ? 2.2 : 2.6);
       if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
     }
