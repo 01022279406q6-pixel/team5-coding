@@ -96,7 +96,7 @@ const QUEST_TEXT = {
   a3: { offer: '들판 남동쪽 <b>가시덩굴 숲</b>이 하룻밤 사이에 자라 길을 막았어. 숲 깊은 곳에 <b>가시덩굴 수호자</b>가 있다는데, 원래 숲을 지키던 존재가 왜 길을 막는지 모르겠어.', done: '수호자가 쓰러지면서 덩굴이 걷혔어. 그 안에 이런 게 있었어. 오래된 <b>베틀 북</b>… 실 잣는 도구야. 왜 이런 게 숲속에? 음유시인 리엘이라면 알지도 몰라.' },
   a4: { offer: '요정 기사 단장 <b>에이린</b>이 너를 만나고 싶대. 운명의 실이 없는 자는 예언에 없는 자, 믿을 수 없다고. 들판 북쪽 <b>빛의 전당 수련장</b>에서 시험을 받으래. 에이린은… 정말 강해.', done: '에이린이 졌다고? 그녀가 남긴 말을 전해 줄게. "이 검술은 처음 보는데, 몸은 기억하고 있었다. 우리는 이미 몇 번이고 싸웠던 거야." 그리고 이걸 줬어. 또 <b>오딘의 룬</b>이야.<br><br>미드가르드에서도, 알프헤임에서도. 왜 오딘의 흔적이 적들 곁에 있는 걸까. 다음 땅 <b>스바르트알프헤임</b>의 난쟁이들이라면 이 룬을 읽을 수 있을 거야.' },
   a_s1: { offer: '아, 나그네여. 내 노래가 흩어져 버렸어. 빛나비와 수정뿔 사슴이 그 조각을 삼켜 버렸거든. 조각 여섯 개만 찾아 줄래? 이 노래엔 아주 오래된 이야기가 담겨 있어.', done: '♪ …세 자매의 베틀을 외눈의 왕이 훔쳤네, 늑대의 이빨이 두려워 시간을 감았네… ♪<br><br>마지막 소절이 돌아왔어! 그런데 이 가사, 누가 만든 걸까? 외눈의 왕이라니, 설마… 아니야. 그냥 옛 노래일 뿐이야.' },
-  ev_start: { offer: '허허, 이건 <b>개발 중에만</b> 주는 특별한 선물이라네! 모험을 서두르는 자네를 위해 장비를 좀 챙겨 뒀지. 받기만 하면 되니 부담 갖지 말게.', done: '자, 약속한 선물일세. 가방에 넣어 두었으니 바로 착용해 보게나! (시작의 장비는 강화할 수 없다네)', rewardText: '<span style="color:#c27bff">영웅</span> 시작의 장비 10종(+5 검·모자·견갑·상의·하의·장갑·반지·귀걸이·팔찌, +15 엠블럼 「준비를 함께하는 자」) · 엘릭서 ×300 · 30,000 G<br><small>요구 Lv 1 · 강화 불가 · 가방 빈칸 11칸 필요</small>' },
+  ev_start: { offer: '허허, 이건 <b>개발 중에만</b> 주는 특별한 선물이라네! 모험을 서두르는 자네를 위해 장비를 좀 챙겨 뒀지. 받기만 하면 되니 부담 갖지 말게.', done: '자, 약속한 선물일세. 가방에 넣어 두었으니 바로 착용해 보게나! (시작의 장비는 강화할 수 없다네)', rewardText: '<span style="color:#c27bff">영웅</span> 시작의 장비 10종(+5 검·모자·견갑·상의·하의·장갑·반지·귀걸이·팔찌, +15 엠블럼 「준비를 함께하는 자」) · 엘릭서 ×300 · 30,000 G<br><b>추가</b> 서막 메인 퀘스트를 모두 끝내면 <span style="color:#ff9d2e">전설</span> +10 걸음마를 뗀 자의 팬던트(목걸이)<br><small>요구 Lv 1 · 강화 불가 · 가방 빈칸 11칸 필요</small>' },
   s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
@@ -137,7 +137,7 @@ const UI = {
     this.close(); this.open = name; const el = $('#panel'); el.className = 'panel show p-' + name; this.renderPanel(); sfx('click');
   },
   close() { this.open = null; $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
-  refresh() { this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
+  refresh() { if (P && P.flags.ev_pendant_warn && !P.flags.ev_pendant && P.bag.length < BAG_SIZE) tryGivePendant(); this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
   renderPanel() {
     const el = $('#panel'); const n = this.open; $('#tip').style.display = 'none';
     const head = (t) => `<div class="ph"><span>${t}</span><button class="x" onclick="UI.close()">✕</button></div>`;

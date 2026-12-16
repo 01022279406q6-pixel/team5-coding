@@ -121,6 +121,16 @@ function makeStartGear(slot, name, enh) {
   if (slot === 'weapon') { it.allCls = true; it.base.matk = it.base.atk; }   // 모든 직업이 쓸 수 있는 검(마법 공격력도 같이)
   return it;
 }
+// 특전 이벤트 추가 지급: 서막 메인 퀘스트(m1~m5)를 모두 끝내면 +10 걸음마를 뗀 자의 팬던트(전설 목걸이, 강화 불가)
+const PROLOGUE_MAIN = ['m1', 'm2', 'm3', 'm4', 'm5'];
+function tryGivePendant() {
+  if (!DEV_EVENT || !P || P.flags.ev_pendant) return;
+  if (!PROLOGUE_MAIN.every(id => P.quests[id] && P.quests[id].state === 'done')) return;
+  if (P.bag.length >= BAG_SIZE) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
+  const it = makeEquip('neck', 1, 4); it.name = '걸음마를 뗀 자의 팬던트'; it.enh = 10; it.noEnh = true;
+  addEquip(it); P.flags.ev_pendant = true;
+  toast('🎁 <특전 이벤트> 서막 완료 보상: <span style="color:#ff9d2e">+10 걸음마를 뗀 자의 팬던트</span>를 받았다!', 'good', 4500); sfx('quest'); UI.refresh(); saveGame();
+}
 function rewardSlots(q) { let n = 0; for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'ev_start_gear') n += EV_START_GEAR.length; else if (!P.bag.some(e => e.id === id)) n++; } return n; }
 function giveReward(id) {
   const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
@@ -794,6 +804,7 @@ function completeQuest(id) {
   if (q.reward.xp) gainXp(q.reward.xp);
   if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
   if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
+  tryGivePendant();
   if (id === 'a4') setTimeout(() => UI.showActClear(1), 800);
   UI.refresh(); saveGame();
 }
@@ -827,6 +838,7 @@ function startGame(p) {
   if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, keepPos ? P.x : null, keepPos ? P.y : null);
   G.running = true; UI.refresh(); UI.questTracker();
   if (!P.flags.intro) { P.flags.intro = true; UI.intro(); }
+  setTimeout(tryGivePendant, 1500);   // 이미 서막을 끝낸 저장 파일도 받음
 }
 setInterval(() => { if (G.running) saveGame(); }, 20000);
 window.addEventListener('beforeunload', saveGame);
