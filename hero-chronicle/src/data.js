@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.14';
+const GAME_VERSION = 'v0.15';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [

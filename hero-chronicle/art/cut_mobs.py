@@ -25,10 +25,12 @@ def split_cols(im):
     cuts.append(W)
     return list(zip(cuts[:-1], cuts[1:]))
 
+THRESH = {('vine', 'idle', 'front')}   # rembg 가 몸통 일부를 놓치는 칸: 새까만 배경이라 밝기로 오림
 MAIN_ONLY = {('batChief', 'sp')}   # 검은 배경 위 반투명 음파 고리가 검게 남는 그림: 본체만 남김
 
-def cut_cell(c, main_only=False):
-    al = np.array(remove(Image.fromarray(c), session=SESSION))[..., 3]
+def cut_cell(c, main_only=False, thresh=False):
+    if thresh: al = np.clip((cv2.GaussianBlur(c.max(axis=2), (3, 3), 0).astype(np.int32) - 18) * 8, 0, 255).astype(np.uint8)
+    else: al = np.array(remove(Image.fromarray(c), session=SESSION))[..., 3]
     fg = (al > 100).astype(np.uint8)
     n, lab, st, cen = cv2.connectedComponentsWithStats(fg, 8)
     if n <= 1: return None
@@ -88,7 +90,7 @@ for (kind, name), poses in groups.items():
     for pose, f in poses:
         im = np.array(Image.open(f).convert('RGB'))
         for (x0, x1), d in zip(split_cols(im), DIRS):
-            r = cut_cell(np.ascontiguousarray(im[:, x0:x1]), (name, pose) in MAIN_ONLY)
+            r = cut_cell(np.ascontiguousarray(im[:, x0:x1]), (name, pose) in MAIN_ONLY, (name, pose, d) in THRESH)
             if r: cells[(pose, d)] = r
     base = cells[('idle', 'front')][2]
     k = min(1.0, TH[kind] / base)

@@ -5,7 +5,7 @@
 - 웹: https://hero-chronicle.vercel.app
 - Windows: `downloads/HeroChronicle-windows.zip` (웹 타이틀 화면에서도 내려받기 가능)
 - 기획서: [docs/기획서.md](docs/기획서.md)
-- 아트 요청서: [맵](docs/아트요청서.md) · [캐릭터·몬스터·보스·NPC·아이콘 3.2](docs/아트요청서_3.2.md)
+- 아트 요청서: [맵](docs/아트요청서.md) · [캐릭터·몬스터·보스·NPC·아이콘 3.3](docs/아트요청서_3.3.md)
 
 ## 구조
 - `src/` — 게임 소스 (data · maps · game · render · ui, style, 템플릿)

@@ -117,7 +117,9 @@ const MOB_SPR = {
   dog: { h: 36 }, mush: { h: 38 },
   gob: { h: 56 }, gobA: { h: 56 }, gobW: { h: 60 }, gobS: { h: 62 }, grom: { h: 62 },
   bat: { h: 34, hover: 16 }, batChief: { h: 34, hover: 18 }, golem: { h: 60 },
-  // 1막 보스 (대기 그림만 — 공격·특수기는 그림이 오면 자동으로 씀)
+  // 1막 몬스터 (빛나비는 그림이 오면 자동으로 씀)
+  deer: { h: 62 }, vine: { h: 54 }, shade: { h: 52, hover: 10 }, thornGolem: { h: 74 }, elfguard: { h: 76 }, lightbat: { h: 34, hover: 16 },
+  // 1막 보스
   mothQueen: { h: 40, hover: 20 }, thornGuard: { h: 64 }, elfCaptain: { h: 64 },
 };
 const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64 }; // 화면 px (캐릭터 배율 1.4 기준)
