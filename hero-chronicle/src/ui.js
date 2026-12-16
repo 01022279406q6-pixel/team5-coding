@@ -101,6 +101,15 @@ const QUEST_TEXT = {
 };
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
 const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina'];
+// 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
+const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
+function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
+function sortBag() {
+  const ck = Object.keys(CONSUMABLES), lk = Object.keys(LOOT), tabs = BAG_TABS.map(t => t[0]);
+  const key = e => e.kind === 'equip' ? [SLOTS.indexOf(e.slot), -e.rarity, -(e.lv || 0), -(e.enh || 0)] : e.kind === 'cons' ? [ck.indexOf(e.id), 0, 0, 0] : [LOOT[e.id].quest ? 0 : 1, lk.indexOf(e.id), 0, 0];
+  P.bag.sort((a, b) => { const d = tabs.indexOf(bagTabOf(a)) - tabs.indexOf(bagTabOf(b)); if (d) return d; const ka = key(a), kb = key(b); for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; });
+  sfx('click'); UI.refresh();
+}
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
@@ -141,21 +150,25 @@ const UI = {
   equipHtml() {
     let h = '<div class="equip">';
     for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? (s === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[s]) : SLOT_ICON[s]}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
-    h += '</div><div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div>';
+    h += '<div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div></div>';
     if (Object.keys(P.deco).length) h += `<div class="sub">특수 · 장식: ${P.deco.ribbon ? '🎀 미나의 리본' : ''}</div>`;
     return h;
   },
   bagHtml(mode) {
-    let h = `<div class="bag">`;
-    for (let i = 0; i < BAG_SIZE; i++) {
-      const e = P.bag[i];
+    const tab = this.bagTab || 'equip'; const cnt = { equip: 0, cons: 0, etc: 0 };
+    for (const e of P.bag) cnt[bagTabOf(e)]++;
+    let h = `<div class="btabs">${BAG_TABS.map(([k, nm]) => `<button class="${k === tab ? 'on' : ''}" onclick="UI.bagTab='${k}';UI.renderPanel()">${nm}<small>${cnt[k]}</small></button>`).join('')}<button class="sortb" title="가방 정렬" onclick="sortBag()">⇅ 정렬</button></div><div class="bag">`;
+    const idx = []; P.bag.forEach((e, i) => { if (bagTabOf(e) === tab) idx.push(i); });
+    const cells = Math.max(40, Math.ceil(idx.length / 8) * 8);
+    for (let k = 0; k < cells; k++) {
+      const i = idx[k], e = P.bag[i];
       if (!e) { h += '<div class="cell empty"></div>'; continue; }
       let ic, cls = '', n = '';
       if (e.kind === 'equip') { ic = e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
       else { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; ic = d.icon; n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
       h += `<div class="cell ${cls}" data-bag="${i}" onclick="${mode === 'sell' ? `sellItem(${i})` : `useItem(${i})`}">${ic}${n}</div>`;
     }
-    return h + '</div>';
+    return h + `</div><div class="bcap">가방 ${P.bag.length} / ${BAG_SIZE}칸</div>`;
   },
   statHtml() {
     const d = P.d; const c = CLASSES[P.cls];
@@ -202,7 +215,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리)</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
   },
   // 툴팁
   bindTips() {
@@ -275,7 +288,7 @@ const UI = {
     this._opts = opts;
   },
   closeModal() { this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
-  modalKey(code) { if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
+  modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
     el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
@@ -363,7 +376,7 @@ function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); }
 function syncSettings() {
   $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
 }
-function openSettings() { syncSettings(); $('#settings').classList.add('show'); }
+function openSettings() { syncSettings(); setTab('snd'); $('#settings').classList.add('show'); }
 function closeSettings() { $('#settings').classList.remove('show'); }
 $('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
 $('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); };
@@ -374,6 +387,56 @@ $('#sClose').onclick = closeSettings;
 $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
 $('#tSet').onclick = openSettings;
+// 설정창 탭 (소리 / UI 배치)
+function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); }
+document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
+
+// ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
+SET.ui = SET.ui || {}; SET.uiScale = SET.uiScale || 100;
+function uiEls() { return [...document.querySelectorAll('#hud [data-ui]')]; }
+function placeUi(el, x, y) { // 상자의 보이는 왼쪽 위를 (x, y)로, 화면 밖으로 나가지 않게
+  el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
+  const r = el.getBoundingClientRect(); if (!r.width) return;
+  const tx = Math.max(0, Math.min(innerWidth - r.width, x)), ty = Math.max(0, Math.min(innerHeight - r.height, y));
+  el.style.left = (tx - (r.left - x)) + 'px'; el.style.top = (ty - (r.top - y)) + 'px';
+}
+function applyUiLayout() {
+  const s = SET.uiScale / 100;
+  document.documentElement.style.setProperty('--uis', s);
+  for (const el of uiEls()) {
+    el.style.scale = s === 1 ? '' : s; el.style.transformOrigin = el.id === 'bottom' || el.id === 'vitals' ? 'center bottom' : '';
+    const p = SET.ui[el.id];
+    if (!p) { el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.transform = ''; continue; }
+    const hid = getComputedStyle(el).display === 'none'; if (hid) el.style.display = 'block';
+    const r = el.getBoundingClientRect(); placeUi(el, p.cx * innerWidth - r.width / 2, p.cy * innerHeight - r.height / 2);
+    if (hid) el.style.display = '';
+  }
+}
+function saveUiPos(el) { const r = el.getBoundingClientRect(); SET.ui[el.id] = { cx: (r.left + r.width / 2) / innerWidth, cy: (r.top + r.height / 2) / innerHeight }; saveSettings(); }
+function uiEditStart() {
+  if (!G.running) { toast('게임 안에서 UI를 옮길 수 있어요'); return; }
+  closeSettings(); UI.close(); UI.closeModal(); UI.modal = 'uiedit'; document.body.classList.add('uiedit'); Input.down = Input.rdown = false; PS.target = null;
+  sfx('click'); toast('상자를 끌어서 원하는 곳에 놓으세요. 다 되면 「완료」 또는 Esc', 'good', 3500);
+}
+function uiEditEnd() { document.body.classList.remove('uiedit'); UI.modal = null; applyUiLayout(); sfx('click'); toast('UI 배치를 저장했습니다', 'good'); }
+function uiReset() { SET.ui = {}; saveSettings(); applyUiLayout(); toast('UI를 기본 배치로 되돌렸습니다'); syncUiSettings(); }
+function syncUiSettings() {
+  $('#sUiScale').value = SET.uiScale; $('#sUiScaleV').textContent = SET.uiScale + '%';
+  const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
+  $('#sUiEdit').disabled = !G.running;
+}
+$('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };
+$('#sUiEdit').onclick = uiEditStart; $('#sUiReset').onclick = uiReset;
+$('#uiEditDone').onclick = uiEditEnd; $('#uiEditReset').onclick = () => { uiReset(); };
+let uiDrag = null;
+document.addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('uiedit')) return; const el = e.target.closest && e.target.closest('#hud [data-ui]'); if (!el) return;
+  e.preventDefault(); const r = el.getBoundingClientRect(); uiDrag = { el, ox: e.clientX - r.left, oy: e.clientY - r.top }; el.classList.add('drag');
+});
+document.addEventListener('pointermove', e => { if (uiDrag) placeUi(uiDrag.el, e.clientX - uiDrag.ox, e.clientY - uiDrag.oy); });
+document.addEventListener('pointerup', () => { if (!uiDrag) return; uiDrag.el.classList.remove('drag'); saveUiPos(uiDrag.el); uiDrag = null; });
+window.addEventListener('resize', applyUiLayout);
+applyUiLayout();
 $('#tMute').onclick = () => setMuted(!muted);
 
 function showTitle() {

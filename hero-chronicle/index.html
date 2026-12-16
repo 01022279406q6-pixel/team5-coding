@@ -33,6 +33,9 @@ button{font-family:inherit}
 #bossFill{height:100%;background:linear-gradient(90deg,#ff3b3b,#ff8a3b);transition:width .15s}
 #bossPct{position:absolute;inset:0;font-size:11px;line-height:12px;font-weight:700}
 #bottom{left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+#vitals{left:50%;bottom:calc(22px + 58px * var(--uis,1));transform:translateX(-50%);display:flex;gap:8px}
+#vitals .bar{width:246px;height:16px;border-width:1.5px}
+#vitals .bar span{font-size:11px;line-height:13px}
 .bar{width:210px;height:22px;background:rgba(0,0,0,.55);border-radius:11px;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.25)}
 .bar>div{height:100%;transition:width .12s}
 .bar.hp>div{background:linear-gradient(#ff7a7a,#e0303a)}
@@ -64,7 +67,7 @@ button{font-family:inherit}
 #zoneBanner{position:fixed;left:50%;top:26%;transform:translateX(-50%);font-size:40px;font-weight:900;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.6),0 0 2px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:4px}
 #zoneBanner.show{animation:zb 2.6s}
 @keyframes zb{0%{opacity:0;transform:translate(-50%,10px)}15%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
-#toasts{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;pointer-events:none}
+#toasts{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:20;pointer-events:none}
 .toast{background:rgba(20,28,40,.88);padding:7px 16px;border-radius:10px;font-size:14px;font-weight:600;transition:opacity .4s,transform .4s;border:1px solid rgba(255,255,255,.15);max-width:80vw;text-align:center}
 .toast.good{border-color:#7dff8a}.toast.warn{border-color:#ff9a6b;color:#ffd6c4}.toast.boss{border-color:#ff5d5d;background:rgba(80,10,10,.9);font-size:16px}.toast.item{font-size:13px}
 .toast.out{opacity:0;transform:translateY(-10px)}
@@ -87,7 +90,14 @@ button{font-family:inherit}
 .eslot{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer;border:1px solid transparent;min-height:32px}
 .eslot .ic{font-size:17px}.eslot i{color:#777}
 .gold{margin-top:8px;font-weight:800;color:#ffe27a}
-.bag{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+.bag{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px}
+.equip .gold{margin:0;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:15px}
+.btabs{display:flex;gap:4px;align-items:center;margin-top:10px}
+.btabs button{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);color:#c8d0e0;border-radius:8px 8px 0 0;padding:6px 0;font-weight:800;font-size:13px;cursor:pointer}
+.btabs button.on{background:rgba(255,217,106,.22);border-color:#e0b050;color:#ffe27a}
+.btabs button small{font-weight:600;opacity:.75;margin-left:2px}
+.btabs .sortb{flex:none;border-radius:8px;padding:6px 10px;background:rgba(159,210,255,.16);border-color:rgba(159,210,255,.5);color:#cfe6ff}
+.bcap{font-size:11px;color:#9fb0c8;text-align:right;margin-top:4px}
 .cell{aspect-ratio:1;background:rgba(255,255,255,.06);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:21px;position:relative;cursor:pointer;border:2px solid transparent}
 .cell.empty{cursor:default}
 .cell b{position:absolute;right:3px;bottom:0;font-size:10px;text-shadow:0 1px 2px #000}
@@ -188,7 +198,19 @@ button{font-family:inherit}
 .srow b{text-align:right;color:#ffd98a}
 .chk2{display:flex;gap:8px}
 .sbtns{display:flex;gap:8px;justify-content:flex-end}.sbtns .btn{white-space:nowrap;padding:10px 16px}
-.snote{font-size:11px;color:#9fb0c8}
+.snote{font-size:11px;color:#9fb0c8}.snote.big{font-size:12.5px;line-height:1.5;color:#c8d4e8}
+.stabs{display:flex;gap:6px}.stabs button{flex:1;padding:8px 0;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#c8d0e0;font-weight:800;cursor:pointer}
+.stabs button.on{background:rgba(224,176,80,.25);border-color:#e0b050;color:#ffd98a}
+.spage{display:flex;flex-direction:column;gap:12px}
+/* UI 배치 모드 */
+#uiEditBar{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;display:none;gap:10px;align-items:center;background:rgba(20,28,40,.95);border:2px solid #e0b050;border-radius:12px;padding:8px 12px;font-size:13px}
+body.uiedit #uiEditBar{display:flex}
+body.uiedit [data-ui]{outline:2px dashed #ffd96a;outline-offset:3px;cursor:move;min-width:40px;min-height:24px}
+body.uiedit [data-ui]{pointer-events:auto}body.uiedit [data-ui] *{pointer-events:none}
+body.uiedit [data-ui]::before{content:attr(data-ui);position:absolute;left:2px;top:2px;z-index:3;opacity:.92;font-size:11px;font-weight:800;background:#ffd96a;color:#3a2a00;padding:1px 6px;border-radius:6px;white-space:nowrap}
+body.uiedit [data-ui].drag{outline-color:#7ad6ff}
+body.uiedit #bossbar{display:block!important}
+body.uiedit canvas#game{cursor:default}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
 @media (max-width:900px){#tracker{display:none}.bar{width:140px}.jobs{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -197,18 +219,18 @@ button{font-family:inherit}
 <canvas id="game"></canvas>
 
 <div id="hud">
-  <div id="topleft"><div id="who"></div><div id="buffs"></div></div>
+  <div id="topleft" data-ui="캐릭터 정보"><div id="who"></div><div id="buffs"></div></div>
   <div id="mapName"></div>
-  <div id="mmWrap"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
-  <div id="tracker"></div>
-  <div id="bossbar"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
-  <div id="bottom">
+  <div id="mmWrap" data-ui="미니맵"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
+  <div id="tracker" data-ui="퀘스트 알림"></div>
+  <div id="bossbar" data-ui="보스 체력"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
+  <div id="vitals" data-ui="HP · MP">
     <div class="bar hp"><div id="hpFill"></div><span id="hpTxt"></span></div>
-    <div id="skills"></div>
     <div class="bar mp"><div id="mpFill"></div><span id="mpTxt"></span></div>
   </div>
+  <div id="bottom" data-ui="스킬 · 물약"><div id="skills"></div></div>
   <div id="xpbar"><div id="xpFill"></div><span id="xpTxt"></span></div>
-  <div id="menuBtns">
+  <div id="menuBtns" data-ui="메뉴 버튼">
     <button onclick="UI.toggle('inv')" title="가방 (I)">🎒<small>I</small></button>
     <button onclick="UI.toggle('stat')" title="능력치 (C)">📊<small>C</small></button>
     <button onclick="UI.toggle('skill')" title="스킬 (K)">📘<small>K</small></button>
@@ -217,6 +239,7 @@ button{font-family:inherit}
   </div>
 </div>
 <div id="zoneBanner"></div>
+<div id="uiEditBar"><b>✋ UI 배치 모드</b><span>상자를 끌어서 옮기세요</span><button class="btn sm alt" id="uiEditReset">기본 배치</button><button class="btn sm" id="uiEditDone">완료 (Esc)</button></div>
 <div id="panel" class="panel"></div>
 <div id="tip"></div>
 <div id="toasts"></div>
@@ -245,9 +268,19 @@ button{font-family:inherit}
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
+    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button></div>
+    <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
     <label class="srow chk2"><input type="checkbox" id="sMute"> <span>전체 음소거</span></label>
+    </div>
+    <div class="spage" data-sp="ui" style="display:none">
+      <div class="snote big">HP·MP 바, 스킬창, 미니맵, 퀘스트 알림, 캐릭터 정보, 메뉴 버튼, 보스 체력바를 원하는 곳으로 끌어다 놓을 수 있습니다.</div>
+      <label class="srow"><span>🔎 UI 크기</span><input type="range" id="sUiScale" min="70" max="130" step="5"><b id="sUiScaleV"></b></label>
+      <button class="btn big" id="sUiEdit">✋ UI 위치 옮기기</button>
+      <button class="btn big alt" id="sUiReset">↺ 기본 배치로 되돌리기</button>
+      <div class="snote" id="sUiNote"></div>
+    </div>
     <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
     <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>
   </div>
@@ -270,7 +303,7 @@ const FX_ART = {"slash": {"w": 124, "h": 93, "n": 17, "cols": 16, "fps": 30, "px
 const MOB_ART = {"batChief_atk_back": {"ax": 136.7, "ay": 431, "h": 431, "w": 478}, "batChief_atk_front": {"ax": 231.3, "ay": 390, "h": 390, "w": 459}, "batChief_atk_left": {"ax": 106.3, "ay": 450, "h": 450, "w": 438}, "batChief_atk_right": {"ax": 309.1, "ay": 452, "h": 452, "w": 436}, "batChief_base": 360.0, "batChief_idle_back": {"ax": 275.7, "ay": 374, "h": 374, "w": 461}, "batChief_idle_front": {"ax": 257.1, "ay": 360, "h": 360, "w": 483}, "batChief_idle_left": {"ax": 210.4, "ay": 428, "h": 428, "w": 400}, "batChief_idle_right": {"ax": 189.5, "ay": 428, "h": 428, "w": 401}, "batChief_sp_back": {"ax": 241.5, "ay": 302, "h": 302, "w": 485}, "batChief_sp_front": {"ax": 235.4, "ay": 317, "h": 317, "w": 473}, "batChief_sp_left": {"ax": 155.3, "ay": 286, "h": 286, "w": 457}, "batChief_sp_right": {"ax": 301.9, "ay": 287, "h": 287, "w": 460}, "bat_atk_back": {"ax": 135.8, "ay": 329, "h": 329, "w": 464}, "bat_atk_front": {"ax": 245.0, "ay": 297, "h": 297, "w": 439}, "bat_atk_left": {"ax": 197.2, "ay": 338, "h": 338, "w": 371}, "bat_atk_right": {"ax": 169.8, "ay": 339, "h": 339, "w": 371}, "bat_base": 260.0, "bat_idle_back": {"ax": 242.5, "ay": 275, "h": 275, "w": 486}, "bat_idle_front": {"ax": 244.3, "ay": 260, "h": 260, "w": 489}, "bat_idle_left": {"ax": 168.0, "ay": 326, "h": 326, "w": 334}, "bat_idle_right": {"ax": 166.2, "ay": 326, "h": 326, "w": 335}, "dog_atk_back": {"ax": 52.0, "ay": 228, "h": 228, "w": 257}, "dog_atk_front": {"ax": 36.0, "ay": 239, "h": 239, "w": 118}, "dog_atk_left": {"ax": 39.7, "ay": 189, "h": 189, "w": 267}, "dog_atk_right": {"ax": 226.3, "ay": 188, "h": 188, "w": 266}, "dog_base": 260.0, "dog_idle_back": {"ax": 49.0, "ay": 283, "h": 283, "w": 98}, "dog_idle_front": {"ax": 49.2, "ay": 260, "h": 260, "w": 141}, "dog_idle_left": {"ax": 81.3, "ay": 237, "h": 237, "w": 269}, "dog_idle_right": {"ax": 187.3, "ay": 237, "h": 237, "w": 268}, "gobA_atk_back": {"ax": 92.9, "ay": 233, "h": 233, "w": 209}, "gobA_atk_front": {"ax": 134.6, "ay": 254, "h": 254, "w": 188}, "gobA_atk_left": {"ax": 67.8, "ay": 245, "h": 245, "w": 180}, "gobA_atk_right": {"ax": 118.6, "ay": 202, "h": 202, "w": 213}, "gobA_base": 260.0, "gobA_idle_back": {"ax": 64.6, "ay": 240, "h": 240, "w": 169}, "gobA_idle_front": {"ax": 107.4, "ay": 260, "h": 260, "w": 174}, "gobA_idle_left": {"ax": 111.9, "ay": 265, "h": 265, "w": 176}, "gobA_idle_right": {"ax": 96.3, "ay": 252, "h": 252, "w": 150}, "gobS_atk_back": {"ax": 90.4, "ay": 207, "h": 207, "w": 222}, "gobS_atk_front": {"ax": 125.8, "ay": 207, "h": 207, "w": 216}, "gobS_atk_left": {"ax": 141.9, "ay": 207, "h": 207, "w": 235}, "gobS_atk_right": {"ax": 89.6, "ay": 207, "h": 207, "w": 223}, "gobS_base": 260.0, "gobS_idle_back": {"ax": 78.9, "ay": 260, "h": 260, "w": 191}, "gobS_idle_front": {"ax": 109.2, "ay": 260, "h": 260, "w": 195}, "gobS_idle_left": {"ax": 112.8, "ay": 268, "h": 268, "w": 186}, "gobS_idle_right": {"ax": 73.6, "ay": 267, "h": 267, "w": 187}, "gobW_atk_back": {"ax": 105.9, "ay": 314, "h": 314, "w": 208}, "gobW_atk_front": {"ax": 105.1, "ay": 319, "h": 319, "w": 214}, "gobW_atk_left": {"ax": 111.2, "ay": 317, "h": 317, "w": 183}, "gobW_atk_right": {"ax": 76.2, "ay": 314, "h": 314, "w": 195}, "gobW_base": 260.0, "gobW_idle_back": {"ax": 115.2, "ay": 259, "h": 259, "w": 241}, "gobW_idle_front": {"ax": 128.9, "ay": 260, "h": 260, "w": 249}, "gobW_idle_left": {"ax": 118.8, "ay": 231, "h": 231, "w": 180}, "gobW_idle_right": {"ax": 34.4, "ay": 273, "h": 273, "w": 167}, "gob_atk_back": {"ax": 50.3, "ay": 195, "h": 195, "w": 197}, "gob_atk_front": {"ax": 78.7, "ay": 182, "h": 182, "w": 143}, "gob_atk_left": {"ax": 125.7, "ay": 179, "h": 179, "w": 222}, "gob_atk_right": {"ax": 63.3, "ay": 173, "h": 173, "w": 213}, "gob_base": 260.0, "gob_idle_back": {"ax": 77.8, "ay": 260, "h": 260, "w": 181}, "gob_idle_front": {"ax": 110.5, "ay": 260, "h": 260, "w": 191}, "gob_idle_left": {"ax": 148.6, "ay": 270, "h": 270, "w": 178}, "gob_idle_right": {"ax": 26.4, "ay": 267, "h": 267, "w": 141}, "golem_atk_back": {"ax": 68.0, "ay": 229, "h": 229, "w": 224}, "golem_atk_front": {"ax": 117.8, "ay": 230, "h": 230, "w": 218}, "golem_atk_left": {"ax": 125.7, "ay": 223, "h": 223, "w": 234}, "golem_atk_right": {"ax": 108.1, "ay": 223, "h": 223, "w": 234}, "golem_base": 260.0, "golem_idle_back": {"ax": 134.1, "ay": 259, "h": 259, "w": 269}, "golem_idle_front": {"ax": 136.0, "ay": 260, "h": 260, "w": 272}, "golem_idle_left": {"ax": 76.5, "ay": 260, "h": 260, "w": 151}, "golem_idle_right": {"ax": 73.8, "ay": 260, "h": 260, "w": 151}, "grom_atk_back": {"ax": 95.6, "ay": 303, "h": 303, "w": 341}, "grom_atk_front": {"ax": 180.4, "ay": 267, "h": 267, "w": 252}, "grom_atk_left": {"ax": 124.8, "ay": 261, "h": 261, "w": 201}, "grom_atk_right": {"ax": 75.9, "ay": 260, "h": 260, "w": 251}, "grom_base": 360.0, "grom_idle_back": {"ax": 108.5, "ay": 344, "h": 344, "w": 266}, "grom_idle_front": {"ax": 135.8, "ay": 360, "h": 360, "w": 249}, "grom_idle_left": {"ax": 155.9, "ay": 355, "h": 355, "w": 221}, "grom_idle_right": {"ax": 133.8, "ay": 355, "h": 355, "w": 229}, "grom_sp_back": {"ax": 136.0, "ay": 472, "h": 472, "w": 255}, "grom_sp_front": {"ax": 117.0, "ay": 502, "h": 502, "w": 226}, "grom_sp_left": {"ax": 98.0, "ay": 421, "h": 421, "w": 185}, "grom_sp_right": {"ax": 138.5, "ay": 502, "h": 502, "w": 239}, "kingSlime_atk_back": {"ax": 161.2, "ay": 369, "h": 369, "w": 404}, "kingSlime_atk_front": {"ax": 182.0, "ay": 318, "h": 318, "w": 365}, "kingSlime_atk_left": {"ax": 223.7, "ay": 280, "h": 280, "w": 425}, "kingSlime_atk_right": {"ax": 201.5, "ay": 280, "h": 280, "w": 424}, "kingSlime_base": 360.0, "kingSlime_idle_back": {"ax": 187.2, "ay": 360, "h": 360, "w": 376}, "kingSlime_idle_front": {"ax": 187.2, "ay": 360, "h": 360, "w": 375}, "kingSlime_idle_left": {"ax": 187.2, "ay": 351, "h": 351, "w": 375}, "kingSlime_idle_right": {"ax": 187.2, "ay": 350, "h": 350, "w": 375}, "kingSlime_sp_back": {"ax": 146.9, "ay": 659, "h": 659, "w": 294}, "kingSlime_sp_front": {"ax": 146.9, "ay": 659, "h": 659, "w": 294}, "kingSlime_sp_left": {"ax": 144.8, "ay": 631, "h": 631, "w": 289}, "kingSlime_sp_right": {"ax": 143.1, "ay": 631, "h": 631, "w": 290}, "mslime_atk_back": {"ax": 82.4, "ay": 257, "h": 257, "w": 281}, "mslime_atk_front": {"ax": 144.1, "ay": 218, "h": 218, "w": 282}, "mslime_atk_left": {"ax": 164.0, "ay": 208, "h": 208, "w": 308}, "mslime_atk_right": {"ax": 144.7, "ay": 203, "h": 203, "w": 308}, "mslime_base": 260.0, "mslime_idle_back": {"ax": 146.7, "ay": 259, "h": 259, "w": 295}, "mslime_idle_front": {"ax": 147.0, "ay": 260, "h": 260, "w": 295}, "mslime_idle_left": {"ax": 148.7, "ay": 259, "h": 259, "w": 295}, "mslime_idle_right": {"ax": 145.6, "ay": 259, "h": 259, "w": 295}, "mush_atk_back": {"ax": 91.5, "ay": 236, "h": 236, "w": 191}, "mush_atk_front": {"ax": 98.1, "ay": 222, "h": 222, "w": 190}, "mush_atk_left": {"ax": 125.1, "ay": 218, "h": 218, "w": 199}, "mush_atk_right": {"ax": 73.8, "ay": 219, "h": 219, "w": 200}, "mush_base": 260.0, "mush_idle_back": {"ax": 101.7, "ay": 260, "h": 260, "w": 204}, "mush_idle_front": {"ax": 101.9, "ay": 260, "h": 260, "w": 204}, "mush_idle_left": {"ax": 92.8, "ay": 263, "h": 263, "w": 199}, "mush_idle_right": {"ax": 105.7, "ay": 263, "h": 263, "w": 199}, "npc_chief_base": 300.0, "npc_chief_idle_back": {"ax": 73.2, "ay": 298, "h": 298, "w": 144}, "npc_chief_idle_front": {"ax": 73.7, "ay": 300, "h": 300, "w": 147}, "npc_chief_idle_left": {"ax": 62.5, "ay": 299, "h": 299, "w": 125}, "npc_chief_idle_right": {"ax": 63.1, "ay": 299, "h": 299, "w": 126}, "npc_merchant_base": 300.0, "npc_merchant_idle_back": {"ax": 62.9, "ay": 298, "h": 298, "w": 155}, "npc_merchant_idle_front": {"ax": 90.6, "ay": 300, "h": 300, "w": 167}, "npc_merchant_idle_left": {"ax": 31.2, "ay": 299, "h": 299, "w": 71}, "npc_merchant_idle_right": {"ax": 39.3, "ay": 299, "h": 299, "w": 68}, "npc_mina_base": 300.0, "npc_mina_idle_back": {"ax": 57.1, "ay": 296, "h": 296, "w": 114}, "npc_mina_idle_front": {"ax": 56.3, "ay": 300, "h": 300, "w": 114}, "npc_mina_idle_left": {"ax": 41.8, "ay": 298, "h": 298, "w": 98}, "npc_mina_idle_right": {"ax": 58.1, "ay": 298, "h": 298, "w": 100}, "npc_smith_base": 300.0, "npc_smith_idle_back": {"ax": 75.9, "ay": 293, "h": 293, "w": 173}, "npc_smith_idle_front": {"ax": 97.6, "ay": 300, "h": 300, "w": 176}, "npc_smith_idle_left": {"ax": 71.4, "ay": 302, "h": 302, "w": 120}, "npc_smith_idle_right": {"ax": 57.2, "ay": 302, "h": 302, "w": 100}, "npc_trainer_base": 300.0, "npc_trainer_idle_back": {"ax": 55.3, "ay": 286, "h": 286, "w": 101}, "npc_trainer_idle_front": {"ax": 46.1, "ay": 300, "h": 300, "w": 113}, "npc_trainer_idle_left": {"ax": 38.3, "ay": 295, "h": 295, "w": 105}, "npc_trainer_idle_right": {"ax": 56.5, "ay": 294, "h": 294, "w": 102}, "pslime_atk_back": {"ax": 126.8, "ay": 276, "h": 276, "w": 326}, "pslime_atk_front": {"ax": 143.4, "ay": 271, "h": 271, "w": 322}, "pslime_atk_left": {"ax": 132.2, "ay": 235, "h": 235, "w": 355}, "pslime_atk_right": {"ax": 223.0, "ay": 235, "h": 235, "w": 356}, "pslime_base": 260.0, "pslime_idle_back": {"ax": 152.9, "ay": 260, "h": 260, "w": 307}, "pslime_idle_front": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "pslime_idle_left": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "pslime_idle_right": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "slime_atk_back": {"ax": 76.7, "ay": 289, "h": 289, "w": 272}, "slime_atk_front": {"ax": 100.8, "ay": 266, "h": 266, "w": 212}, "slime_atk_left": {"ax": 182.3, "ay": 212, "h": 212, "w": 367}, "slime_atk_right": {"ax": 183.9, "ay": 211, "h": 211, "w": 367}, "slime_base": 260.0, "slime_idle_back": {"ax": 154.1, "ay": 260, "h": 260, "w": 309}, "slime_idle_front": {"ax": 154.4, "ay": 260, "h": 260, "w": 309}, "slime_idle_left": {"ax": 154.1, "ay": 260, "h": 260, "w": 309}, "slime_idle_right": {"ax": 153.8, "ay": 259, "h": 259, "w": 309}};
 
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.11';
+const GAME_VERSION = 'v0.12';
 const LEVEL_CAP = 100; // 노말 회차 상한
 
 const RARITY = [
@@ -1971,6 +2004,15 @@ const QUEST_TEXT = {
 };
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
 const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina'];
+// 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
+const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
+function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
+function sortBag() {
+  const ck = Object.keys(CONSUMABLES), lk = Object.keys(LOOT), tabs = BAG_TABS.map(t => t[0]);
+  const key = e => e.kind === 'equip' ? [SLOTS.indexOf(e.slot), -e.rarity, -(e.lv || 0), -(e.enh || 0)] : e.kind === 'cons' ? [ck.indexOf(e.id), 0, 0, 0] : [LOOT[e.id].quest ? 0 : 1, lk.indexOf(e.id), 0, 0];
+  P.bag.sort((a, b) => { const d = tabs.indexOf(bagTabOf(a)) - tabs.indexOf(bagTabOf(b)); if (d) return d; const ka = key(a), kb = key(b); for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; });
+  sfx('click'); UI.refresh();
+}
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
@@ -2011,21 +2053,25 @@ const UI = {
   equipHtml() {
     let h = '<div class="equip">';
     for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? (s === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[s]) : SLOT_ICON[s]}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
-    h += '</div><div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div>';
+    h += '<div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div></div>';
     if (Object.keys(P.deco).length) h += `<div class="sub">특수 · 장식: ${P.deco.ribbon ? '🎀 미나의 리본' : ''}</div>`;
     return h;
   },
   bagHtml(mode) {
-    let h = `<div class="bag">`;
-    for (let i = 0; i < BAG_SIZE; i++) {
-      const e = P.bag[i];
+    const tab = this.bagTab || 'equip'; const cnt = { equip: 0, cons: 0, etc: 0 };
+    for (const e of P.bag) cnt[bagTabOf(e)]++;
+    let h = `<div class="btabs">${BAG_TABS.map(([k, nm]) => `<button class="${k === tab ? 'on' : ''}" onclick="UI.bagTab='${k}';UI.renderPanel()">${nm}<small>${cnt[k]}</small></button>`).join('')}<button class="sortb" title="가방 정렬" onclick="sortBag()">⇅ 정렬</button></div><div class="bag">`;
+    const idx = []; P.bag.forEach((e, i) => { if (bagTabOf(e) === tab) idx.push(i); });
+    const cells = Math.max(40, Math.ceil(idx.length / 8) * 8);
+    for (let k = 0; k < cells; k++) {
+      const i = idx[k], e = P.bag[i];
       if (!e) { h += '<div class="cell empty"></div>'; continue; }
       let ic, cls = '', n = '';
       if (e.kind === 'equip') { ic = e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
       else { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; ic = d.icon; n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
       h += `<div class="cell ${cls}" data-bag="${i}" onclick="${mode === 'sell' ? `sellItem(${i})` : `useItem(${i})`}">${ic}${n}</div>`;
     }
-    return h + '</div>';
+    return h + `</div><div class="bcap">가방 ${P.bag.length} / ${BAG_SIZE}칸</div>`;
   },
   statHtml() {
     const d = P.d; const c = CLASSES[P.cls];
@@ -2072,7 +2118,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리)</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
   },
   // 툴팁
   bindTips() {
@@ -2145,7 +2191,7 @@ const UI = {
     this._opts = opts;
   },
   closeModal() { this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
-  modalKey(code) { if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
+  modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
     el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
@@ -2233,7 +2279,7 @@ function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); }
 function syncSettings() {
   $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
 }
-function openSettings() { syncSettings(); $('#settings').classList.add('show'); }
+function openSettings() { syncSettings(); setTab('snd'); $('#settings').classList.add('show'); }
 function closeSettings() { $('#settings').classList.remove('show'); }
 $('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
 $('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); };
@@ -2244,6 +2290,56 @@ $('#sClose').onclick = closeSettings;
 $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
 $('#tSet').onclick = openSettings;
+// 설정창 탭 (소리 / UI 배치)
+function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); }
+document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
+
+// ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
+SET.ui = SET.ui || {}; SET.uiScale = SET.uiScale || 100;
+function uiEls() { return [...document.querySelectorAll('#hud [data-ui]')]; }
+function placeUi(el, x, y) { // 상자의 보이는 왼쪽 위를 (x, y)로, 화면 밖으로 나가지 않게
+  el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
+  const r = el.getBoundingClientRect(); if (!r.width) return;
+  const tx = Math.max(0, Math.min(innerWidth - r.width, x)), ty = Math.max(0, Math.min(innerHeight - r.height, y));
+  el.style.left = (tx - (r.left - x)) + 'px'; el.style.top = (ty - (r.top - y)) + 'px';
+}
+function applyUiLayout() {
+  const s = SET.uiScale / 100;
+  document.documentElement.style.setProperty('--uis', s);
+  for (const el of uiEls()) {
+    el.style.scale = s === 1 ? '' : s; el.style.transformOrigin = el.id === 'bottom' || el.id === 'vitals' ? 'center bottom' : '';
+    const p = SET.ui[el.id];
+    if (!p) { el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.transform = ''; continue; }
+    const hid = getComputedStyle(el).display === 'none'; if (hid) el.style.display = 'block';
+    const r = el.getBoundingClientRect(); placeUi(el, p.cx * innerWidth - r.width / 2, p.cy * innerHeight - r.height / 2);
+    if (hid) el.style.display = '';
+  }
+}
+function saveUiPos(el) { const r = el.getBoundingClientRect(); SET.ui[el.id] = { cx: (r.left + r.width / 2) / innerWidth, cy: (r.top + r.height / 2) / innerHeight }; saveSettings(); }
+function uiEditStart() {
+  if (!G.running) { toast('게임 안에서 UI를 옮길 수 있어요'); return; }
+  closeSettings(); UI.close(); UI.closeModal(); UI.modal = 'uiedit'; document.body.classList.add('uiedit'); Input.down = Input.rdown = false; PS.target = null;
+  sfx('click'); toast('상자를 끌어서 원하는 곳에 놓으세요. 다 되면 「완료」 또는 Esc', 'good', 3500);
+}
+function uiEditEnd() { document.body.classList.remove('uiedit'); UI.modal = null; applyUiLayout(); sfx('click'); toast('UI 배치를 저장했습니다', 'good'); }
+function uiReset() { SET.ui = {}; saveSettings(); applyUiLayout(); toast('UI를 기본 배치로 되돌렸습니다'); syncUiSettings(); }
+function syncUiSettings() {
+  $('#sUiScale').value = SET.uiScale; $('#sUiScaleV').textContent = SET.uiScale + '%';
+  const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
+  $('#sUiEdit').disabled = !G.running;
+}
+$('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };
+$('#sUiEdit').onclick = uiEditStart; $('#sUiReset').onclick = uiReset;
+$('#uiEditDone').onclick = uiEditEnd; $('#uiEditReset').onclick = () => { uiReset(); };
+let uiDrag = null;
+document.addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('uiedit')) return; const el = e.target.closest && e.target.closest('#hud [data-ui]'); if (!el) return;
+  e.preventDefault(); const r = el.getBoundingClientRect(); uiDrag = { el, ox: e.clientX - r.left, oy: e.clientY - r.top }; el.classList.add('drag');
+});
+document.addEventListener('pointermove', e => { if (uiDrag) placeUi(uiDrag.el, e.clientX - uiDrag.ox, e.clientY - uiDrag.oy); });
+document.addEventListener('pointerup', () => { if (!uiDrag) return; uiDrag.el.classList.remove('drag'); saveUiPos(uiDrag.el); uiDrag = null; });
+window.addEventListener('resize', applyUiLayout);
+applyUiLayout();
 $('#tMute').onclick = () => setMuted(!muted);
 
 function showTitle() {

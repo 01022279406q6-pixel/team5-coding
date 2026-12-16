@@ -11,18 +11,18 @@
 <canvas id="game"></canvas>
 
 <div id="hud">
-  <div id="topleft"><div id="who"></div><div id="buffs"></div></div>
+  <div id="topleft" data-ui="캐릭터 정보"><div id="who"></div><div id="buffs"></div></div>
   <div id="mapName"></div>
-  <div id="mmWrap"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
-  <div id="tracker"></div>
-  <div id="bossbar"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
-  <div id="bottom">
+  <div id="mmWrap" data-ui="미니맵"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
+  <div id="tracker" data-ui="퀘스트 알림"></div>
+  <div id="bossbar" data-ui="보스 체력"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
+  <div id="vitals" data-ui="HP · MP">
     <div class="bar hp"><div id="hpFill"></div><span id="hpTxt"></span></div>
-    <div id="skills"></div>
     <div class="bar mp"><div id="mpFill"></div><span id="mpTxt"></span></div>
   </div>
+  <div id="bottom" data-ui="스킬 · 물약"><div id="skills"></div></div>
   <div id="xpbar"><div id="xpFill"></div><span id="xpTxt"></span></div>
-  <div id="menuBtns">
+  <div id="menuBtns" data-ui="메뉴 버튼">
     <button onclick="UI.toggle('inv')" title="가방 (I)">🎒<small>I</small></button>
     <button onclick="UI.toggle('stat')" title="능력치 (C)">📊<small>C</small></button>
     <button onclick="UI.toggle('skill')" title="스킬 (K)">📘<small>K</small></button>
@@ -31,6 +31,7 @@
   </div>
 </div>
 <div id="zoneBanner"></div>
+<div id="uiEditBar"><b>✋ UI 배치 모드</b><span>상자를 끌어서 옮기세요</span><button class="btn sm alt" id="uiEditReset">기본 배치</button><button class="btn sm" id="uiEditDone">완료 (Esc)</button></div>
 <div id="panel" class="panel"></div>
 <div id="tip"></div>
 <div id="toasts"></div>
@@ -59,9 +60,19 @@
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
+    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button></div>
+    <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
     <label class="srow chk2"><input type="checkbox" id="sMute"> <span>전체 음소거</span></label>
+    </div>
+    <div class="spage" data-sp="ui" style="display:none">
+      <div class="snote big">HP·MP 바, 스킬창, 미니맵, 퀘스트 알림, 캐릭터 정보, 메뉴 버튼, 보스 체력바를 원하는 곳으로 끌어다 놓을 수 있습니다.</div>
+      <label class="srow"><span>🔎 UI 크기</span><input type="range" id="sUiScale" min="70" max="130" step="5"><b id="sUiScaleV"></b></label>
+      <button class="btn big" id="sUiEdit">✋ UI 위치 옮기기</button>
+      <button class="btn big alt" id="sUiReset">↺ 기본 배치로 되돌리기</button>
+      <div class="snote" id="sUiNote"></div>
+    </div>
     <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
     <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>
   </div>
