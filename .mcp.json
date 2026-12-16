@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sfx-engine": {
+      "type": "http",
+      "url": "https://api.sfxengine.com/mcp"
+    }
+  }
+}
