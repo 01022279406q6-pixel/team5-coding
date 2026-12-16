@@ -99,6 +99,8 @@ const QUEST_TEXT = {
   s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
+// 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
+const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina'];
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
@@ -110,7 +112,7 @@ function talk(npc) {
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
   const lines = TALK[npc]; const line = lines[Math.floor(Math.random() * lines.length)];
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
-  UI.dialog(def.name, line, opts);
+  UI.face = npc; UI.dialog(def.name, line, opts);
 }
 
 // ---------- UI ----------
@@ -267,11 +269,12 @@ const UI = {
   // 모달
   dialog(name, text, opts) {
     this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
-    el.innerHTML = `<div class="dbox"><div class="dn">${esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div>`;
+    const face = this.face && NPC_FACES.includes(this.face) ? `<img class="dface" src="media/faces/${this.face}.webp" alt="">` : '';
+    el.innerHTML = `<div class="dbox${face ? ' hasface' : ''}">${face}<div class="dmain"><div class="dn">${esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div></div>`;
     el.querySelectorAll('button').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });
     this._opts = opts;
   },
-  closeModal() { this.modal = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
+  closeModal() { this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
   modalKey(code) { if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';

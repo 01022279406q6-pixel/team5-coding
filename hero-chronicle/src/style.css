@@ -120,6 +120,10 @@ button{font-family:inherit}
 .modal{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;z-index:40;background:rgba(0,0,0,.25);padding-bottom:110px}
 #jobModal,#deathModal,#clearModal{align-items:center;padding:0;background:rgba(0,0,0,.55)}
 .dbox{width:min(680px,92vw);background:rgba(250,244,228,.98);color:#3a2a14;border-radius:18px;padding:18px 22px;border:4px solid #c99a4a;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.dbox.hasface{display:flex;gap:16px;align-items:flex-end;width:min(820px,94vw);padding-left:10px;position:relative}
+.dbox .dface{width:190px;height:auto;max-height:240px;object-fit:contain;object-position:bottom;flex:none;margin:-70px 0 -18px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.dbox .dmain{flex:1;min-width:0}
+@media (max-width:640px){.dbox .dface{width:110px;margin-top:-40px}}
 .dbox.center{text-align:center}.dbox h1{font-size:32px;margin-bottom:10px}.dbox h2{font-size:24px;margin-bottom:10px}.dbox p{margin-bottom:12px;line-height:1.6}
 .dbox .sd{color:#6a5a40}
 .dn{font-weight:900;font-size:17px;color:#a0522d;margin-bottom:6px}
