@@ -28,6 +28,7 @@ function newPlayer(name) {
 
 // ---------- 능력치 계산 ----------
 function itemStats(it) {
+  if (it.kind === 'equip') syncGrow(it);
   const s = Object.assign({}, it.base);
   const m = 1 + it.enh * 0.06;
   for (const k in s) s[k] = Math.round(s[k] * m * 10) / 10;
@@ -74,11 +75,9 @@ function recalc() {
 
 // ---------- 아이템 생성 ----------
 function tierName(lv) { let n = TIERS[0][1]; for (const [l, t] of TIERS) if (lv >= l) n = t; return n; }
-function makeEquip(slot, ilv, rarity, wtype) {
-  const R = RARITY[rarity]; const L = Math.max(1, ilv); const base = {};
-  const mul = R.mult;
+function equipBase(slot, L, mul, wtype, ringKey) {
+  const base = {};
   if (slot === 'weapon') {
-    wtype = wtype || Object.keys(WEAPON_TYPES)[Math.floor(Math.random() * 5)];
     if (wtype === 'staff') { base.matk = Math.round((7 + L * 2.3) * mul); base.atk = Math.round((2 + L * 0.5) * mul); }
     else base.atk = Math.round((6 + L * 2.2) * mul * (wtype === 'dagger' ? 0.92 : wtype === 'knuckle' ? 0.96 : 1));
   }
@@ -88,14 +87,33 @@ function makeEquip(slot, ilv, rarity, wtype) {
   else if (slot === 'bottom') base.def = Math.round((2 + L * 0.9) * mul);
   else if (slot === 'glove') { base.def = Math.round((1 + L * 0.4) * mul); base.atk = Math.round((1 + L * 0.3) * mul); }
   else if (slot === 'neck') { base.hpMax = Math.round((10 + L * 4) * mul); base.mpMax = Math.round((5 + L * 2) * mul); }
-  else if (slot === 'ring') { const k = ['str', 'dex', 'int', 'luk'][Math.floor(Math.random() * 4)]; base[k] = Math.round((1 + L * 0.3) * mul); }
+  else if (slot === 'ring') { const k = ringKey || ['str', 'dex', 'int', 'luk'][Math.floor(Math.random() * 4)]; base[k] = Math.round((1 + L * 0.3) * mul); }
   else if (slot === 'earring') { base.matk = Math.round((2 + L * 0.6) * mul); base.mpMax = Math.round((4 + L * 1.5) * mul); }
   else if (slot === 'bracelet') { base.crit = Math.round((1 + L * 0.05) * mul * 10) / 10; base.atk = Math.round((1 + L * 0.25) * mul); }
   else if (slot === 'emblem') { const v = Math.round((1 + L * 0.2) * mul); base.str = v; base.dex = v; base.int = v; base.luk = v; }
+  return base;
+}
+function optValue(o, L, rarity, r) { const v = o.base + o.per * L * r * (1 + rarity * 0.12); return o.pct ? Math.round(v * 10) / 10 : Math.round(v); }
+function makeEquip(slot, ilv, rarity, wtype) {
+  const R = RARITY[rarity]; const L = Math.max(1, ilv);
+  if (slot === 'weapon') wtype = wtype || Object.keys(WEAPON_TYPES)[Math.floor(Math.random() * 5)];
+  const base = equipBase(slot, L, R.mult, wtype);
   const opts = []; const pool = OPT_POOL.slice();
-  for (let i = 0; i < R.opts; i++) { const o = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; let v = o.base + o.per * L * rand(0.7, 1.15) * (1 + rarity * 0.12); v = o.pct ? Math.round(v * 10) / 10 : Math.round(v); opts.push({ k: o.k, v }); }
+  for (let i = 0; i < R.opts; i++) { const o = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; const r = rand(0.7, 1.15); opts.push({ k: o.k, v: optValue(o, L, rarity, r), r }); }
   let name = slot === 'weapon' ? `${tierName(L)} ${WEAPON_TYPES[wtype].name}` : `${tierName(L)} ${SLOT_NAMES[slot]}`;
   return { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name };
+}
+// 성장형 장비(특전 시작의 장비): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
+const GROW_MIN = 20, GROW_MAX = 35;
+function growLv() { return Math.min(GROW_MAX, GROW_MIN + Math.floor(((P ? P.lv : 1) - 1) * 0.75)); }
+function syncGrow(it) {
+  if (!it.grow) { if (it.noEnh && it.rarity === 3 && EV_START_GEAR.some(g => g[1] === it.name)) it.grow = true; else return; }   // 예전 저장의 Lv1 시작의 장비도 성장형으로 전환
+  const L = growLv(); if (it.lv === L && it.growSynced) return;
+  it.lv = L; it.growSynced = true;
+  const ringKey = it.slot === 'ring' ? Object.keys(it.base)[0] : null;
+  it.base = equipBase(it.slot, L, RARITY[it.rarity].mult, it.wtype || 'sword', ringKey);
+  if (it.allCls && it.base.atk) it.base.matk = it.base.atk;
+  for (const o of it.opts) { const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optValue(d, L, it.rarity, o.r); }
 }
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = boss ? SLOTS : SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }
@@ -117,8 +135,9 @@ function addEquip(it) { if (P.bag.length >= BAG_SIZE) { toast('가방이 가득 
 const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모자', 5], ['shoulder', '시작의 견갑', 5], ['top', '시작의 상의', 5], ['bottom', '시작의 하의', 5], ['glove', '시작의 장갑', 5], ['ring', '시작의 반지', 5], ['earring', '시작의 귀걸이', 5], ['bracelet', '시작의 팔찌', 5], ['emblem', '준비를 함께하는 자', 15]];
 function makeStartGear(slot, name, enh) {
   const it = makeEquip(slot, 1, 3, slot === 'weapon' ? 'sword' : undefined);
-  it.name = name; it.enh = enh; it.noEnh = true;
-  if (slot === 'weapon') { it.allCls = true; it.base.matk = it.base.atk; }   // 모든 직업이 쓸 수 있는 검(마법 공격력도 같이)
+  it.name = name; it.enh = enh; it.noEnh = true; it.grow = true;
+  if (slot === 'weapon') it.allCls = true;   // 모든 직업이 쓸 수 있는 검(마법 공격력도 같이)
+  syncGrow(it);
   return it;
 }
 // 특전 이벤트 추가 지급: 서막 메인 퀘스트(m1~m5)를 모두 끝내면 +10 걸음마를 뗀 자의 팬던트(전설 목걸이, 강화 불가)
@@ -138,7 +157,7 @@ function giveReward(id) {
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
   if (CONSUMABLES[id]) addStack('cons', id, 1); else if (LOOT[id]) addStack('loot', id, 1);
 }
-function canEquip(it) { if (it.lv > P.lv) return `레벨 ${it.lv} 이상 필요`; if (it.slot === 'weapon' && !it.allCls && !WEAPON_TYPES[it.wtype].cls.includes(P.cls)) return `${WEAPON_TYPES[it.wtype].cls.filter(c => c !== 'beginner').map(c => CLASSES[c].name).join('·')} 전용`; return null; }
+function canEquip(it) { if (it.kind === 'equip') syncGrow(it); if (!it.grow && it.lv > P.lv) return `레벨 ${it.lv} 이상 필요`; if (it.slot === 'weapon' && !it.allCls && !WEAPON_TYPES[it.wtype].cls.includes(P.cls)) return `${WEAPON_TYPES[it.wtype].cls.filter(c => c !== 'beginner').map(c => CLASSES[c].name).join('·')} 전용`; return null; }
 function equipItem(idx) {
   const it = P.bag[idx]; const why = canEquip(it); if (why) { toast(why, 'warn'); return; }
   P.bag.splice(idx, 1); const old = P.equip[it.slot]; P.equip[it.slot] = it; if (old) P.bag.splice(idx, 0, old);
