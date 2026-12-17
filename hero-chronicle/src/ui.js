@@ -38,7 +38,8 @@ window.addEventListener('keydown', e => {
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
     case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break;
     case 'KeyM': UI.toggleMinimap(); break;
-    case 'Space': e.preventDefault(); talkNearest(); break;
+    case 'Space': e.preventDefault(); playerDash(); break;
+    case 'KeyG': talkNearest(); break;
     case 'Escape': if (UI.open) UI.close(); else UI.toggle('menu'); break;
   }
 });
@@ -238,6 +239,7 @@ const UI = {
     const ids = hotbar(); const keys = HOT_KEYS;
     let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? s.icon : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
     h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">🧃</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">🫐</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">💨</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
   },
   hudTick() {
@@ -245,6 +247,7 @@ const UI = {
     $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
     const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
+    { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     let b = ''; for (const id in P.buffs) b += `<span class="buff">${SKILLS[id].icon} ${Math.ceil(P.buffs[id].t)}s</span>`; if (PS.nextCrit) b += '<span class="buff">👤 확정 치명타</span>';
     if ($('#buffs').innerHTML !== b) $('#buffs').innerHTML = b;
     const bt = G.bossTarget; const bb = $('#bossbar');
@@ -299,8 +302,8 @@ const UI = {
   showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   showActClear(n) { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」 · 2차 전직 · 하드 회차는 다음 업데이트에서 이어집니다.<br>빛꽃 들판 · 가시덩굴 숲 · 빛의 전당(재도전 가능)에서 계속 성장해 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
-  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>Space 또는 클릭: NPC 대화 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
-  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 Space, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
+  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
+  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
 function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }

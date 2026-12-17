@@ -15,7 +15,7 @@ let UID = 1;
 // ---------- 상태 ----------
 const G = { map: null, mobs: [], projs: [], fx: [], tele: [], drops: [], delayed: [], time: 0, cam: { x: 0, y: 0 }, running: false, shake: 0, bossTarget: null, portalLock: true };
 let P = null; // 플레이어(저장 대상)
-const PS = { x: 0, y: 0, face: 0, atkT: 0, swing: 0, walk: 0, moving: false, running: false, target: null, stuckT: 0, cds: {}, potCd: 0, hurtT: 0, nextCrit: false, dead: false, regenT: 0 };
+const PS = { x: 0, y: 0, face: 0, atkT: 0, swing: 0, walk: 0, moving: false, running: false, target: null, stuckT: 0, cds: {}, potCd: 0, dashCd: 0, dashT: 0, dashVx: 0, dashVy: 0, dashFrom: null, hurtT: 0, nextCrit: false, dead: false, regenT: 0 };
 
 function newPlayer(name) {
   return {
@@ -368,6 +368,7 @@ function autoDistribute(silent) {
 
 function hurtPlayer(raw, magic, src) {
   if (PS.dead || P.hp <= 0) return;
+  if (PS.dashT > 0) return;   // 대쉬 중 무적
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
   let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
   dmg = Math.max(1, Math.round(dmg));
@@ -384,6 +385,21 @@ function die() {
 }
 function respawn() { PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc(); loadMap((G.map && G.map.home) || 'town'); }
 
+// 대쉬 (Space): 모든 직업 공통, MP 소모 없음, 쿨타임 동일. 커서 방향(방향키를 누르고 있으면 그 방향)으로 짧게 돌진, 도중 무적
+const DASH_CD = 3, DASH_DIST = 4, DASH_TIME = 0.2;
+function playerDash() {
+  if (PS.dead || !G.running || UI.blocking()) return;
+  if (PS.dashCd > 0) { toast(`💨 대쉬 재사용 대기 ${PS.dashCd.toFixed(1)}초`, 'warn', 900); return; }
+  const K = Input.keys; let ix = 0, iy = 0;
+  if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
+  let a;
+  if (ix || iy) a = Math.atan2(-ix + iy, ix + iy);
+  else { const w = screenToWorld(Input.mx, Input.my); const dx = w.x - PS.x, dy = w.y - PS.y; a = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : PS.face; }
+  PS.dashVx = Math.cos(a) * DASH_DIST / DASH_TIME; PS.dashVy = Math.sin(a) * DASH_DIST / DASH_TIME;
+  PS.dashT = DASH_TIME; PS.dashCd = DASH_CD; PS.dashFrom = { x: PS.x, y: PS.y };
+  PS.target = null; PS.face = a; PS.walk += 1;
+  addPx('poof', PS.x, PS.y, { sc: 0.6 }); sfx('dash');
+}
 const PLAYER_R = 0.18;  // v0.8.2: 0.28 → 0.18 (좁은 길·건물 옆에서 덜 끼게)
 const TALK_R = 4.5;     // v0.8.2: NPC 대화 거리 (이전 2.2~3.2)
 // ---------- 길찾기 (v0.8.2) : 칸 단위 A* + 직선으로 갈 수 있는 점은 건너뜀 ----------
@@ -711,11 +727,17 @@ function update(dt) {
   let bchg = false; for (const id in P.buffs) { P.buffs[id].t -= dt; if (P.buffs[id].t <= 0) { delete P.buffs[id]; bchg = true; } }
   if (bchg) recalc();
   for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
+  if (PS.dashCd > 0) PS.dashCd -= dt;
+  if (PS.dashT > 0) { // 대쉬 이동
+    const step = Math.min(dt, PS.dashT); PS.dashT -= dt; const n = Math.max(1, Math.ceil(Math.hypot(PS.dashVx, PS.dashVy) * step / 0.15));
+    for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
+    if (PS.dashT <= 0) { PS.dashT = 0; if (PS.dashFrom) addFx({ k: 'trail', x1: PS.dashFrom.x, y1: PS.dashFrom.y, x2: PS.x, y2: PS.y, col: '#bff3ff', max: 0.3 }); PS.dashFrom = null; }
+  }
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
   PS.regenT += dt; if (PS.regenT >= 1) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + (P.buffs.f_qi ? P.d.maxHp * 0.02 : 0)); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.012) + 0.5); }
   // 이동
-  if (!UI.blocking()) {
+  if (!UI.blocking() && PS.dashT <= 0) {
     let ix = 0, iy = 0; const K = Input.keys;
     if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
     let wx = 0, wy = 0;

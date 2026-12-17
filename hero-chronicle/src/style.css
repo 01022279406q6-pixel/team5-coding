@@ -50,6 +50,9 @@ button{font-family:inherit}
 .slot.off{opacity:.38}
 .slot.pot{width:44px;height:44px;margin-top:8px}
 .slot.pot .ic{font-size:20px}
+.slot.dash{width:48px;height:48px;margin-top:4px;margin-left:8px}
+.slot.dash .ic{font-size:22px}
+.slot.dash .k{font-size:9px;top:3px;left:3px}
 #xpbar{left:0;right:0;bottom:0;height:12px;background:rgba(0,0,0,.6)}
 #xpFill{height:100%;background:linear-gradient(90deg,#7ee6ff,#b98bff);transition:width .3s}
 #xpTxt{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px;font-weight:700}
