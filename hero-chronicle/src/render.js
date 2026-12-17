@@ -72,9 +72,9 @@ function playerLook() {
   return o;
 }
 // --- 용사 스프라이트 (초보자·전사: 원화 / 그 외 직업: 기존 도형 캐릭터) ---
-const HERO_SPR_CLS = { beginner: 1, warrior: 1, mage: 1, archer: 1 };
+const HERO_SPR_CLS = { beginner: 1, warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
 // v0.25: 1차 직업 외형 원화(art/cut_jobs.py) — 있으면 <직업>_<성별>_<동작>_<방향>, 걷기·뛰기는 대기 그림 + 흔들림
-const HERO_JOB_ART = { warrior: 1, mage: 1, archer: 1 };
+const HERO_JOB_ART = { warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
 function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
   const dx = (Math.cos(a) - Math.sin(a)) * HW, dy = (Math.cos(a) + Math.sin(a)) * HH;
   if (Math.abs(dx) > Math.abs(dy) * 1.1) return dx < 0 ? 'left' : 'right';
@@ -338,6 +338,11 @@ function drawNpc(n) {
     topY = sy - M.ay * k - 4;
   }
   else if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
+  else if (n.id === 'stone' && artImg('media/maps/obj_stone.webp').naturalWidth) { // v0.26: 연대기 석판 원화 (art/cut_stone.py) — 배경에 그려진 석판 위에 덮어 그림
+    const im = artImg('media/maps/obj_stone.webp'), h = 118 * cs / 1.4, w = h * im.naturalWidth / im.naturalHeight;
+    shadow(sx, sy, 26 * cs / 1.4); ctx.drawImage(im, sx - w / 2, sy - h + 6, w, h);
+    topY = sy - h;
+  }
   else if (n.painted) { topY = sy - 78; }
   else if (def.statue) {
     shadow(sx, sy, 22); ctx.fillStyle = '#9aa6b5'; rrect(sx - 18, sy - 50, 36, 50, 6); ctx.fill(); ctx.fillStyle = '#c3ccd8'; rrect(sx - 14, sy - 46, 28, 40, 4); ctx.fill(); ctx.fillStyle = '#6fe3ff'; ctx.globalAlpha = 0.6 + Math.sin(G.time * 2) * 0.3; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📖', sx, sy - 18); ctx.globalAlpha = 1;
