@@ -499,7 +499,7 @@ $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'setti
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
 $('#tSet').onclick = openSettings;
 // 설정창 탭 (소리 / UI 배치)
-function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); }
+function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); }
 document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
 
 // ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
@@ -536,6 +536,26 @@ function syncUiSettings() {
   const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
   $('#sUiEdit').disabled = !G.running;
 }
+// ── v0.24 마우스 커서 선택 (설정 → 🖱 커서). 0 = 기본(게임 화면 조준 원 + 시스템 화살표) ──
+const CURSOR_N = 20, CURSOR_SIZES = [[32, '작게'], [40, '보통'], [48, '크게']];
+const CURSOR_HOT = {1:[.044,.044],2:[.023,.045],3:[.023,.023],4:[.023,.023],5:[.023,.045],6:[.023,.045],7:[.044,.022],8:[.022,.043],9:[.044,.044],10:[.045,.045],11:[.022,.022],12:[.044,.022],13:[.023,.023],14:[.07,.093],15:[.023,.023],16:[.023,.023],17:[.023,0],18:[.023,.023],19:[.044,.022],20:[.023,.023]};
+function cursorFile(k, z) { return `media/cursors/c${String(k).padStart(2, '0')}_${z}.png`; }
+function applyCursor() {
+  let st = document.getElementById('curStyle'); if (!st) { st = document.createElement('style'); st.id = 'curStyle'; document.head.appendChild(st); }
+  const k = SET.cursor | 0; if (!k || !CURSOR_HOT[k]) { st.textContent = ''; return; }
+  const z = SET.cursorSize || 40; const [fx, fy] = CURSOR_HOT[k]; const hx = Math.round(fx * z), hy = Math.round(fy * z);
+  st.textContent = `html,body,body *,canvas#game{cursor:url(${cursorFile(k, z)}) ${hx} ${hy},auto!important}`;
+}
+function setCursor(k) { SET.cursor = k; saveSettings(); applyCursor(); sfx('click'); syncCursorSettings(); }
+function setCursorSize(z) { SET.cursorSize = z; saveSettings(); applyCursor(); sfx('click'); syncCursorSettings(); }
+function syncCursorSettings() {
+  const cur = SET.cursor | 0, z = SET.cursorSize || 40;
+  $('#sCurSize').innerHTML = CURSOR_SIZES.map(([v, n]) => `<button class="${v === z ? 'on' : ''}" onclick="setCursorSize(${v})">${n}</button>`).join('');
+  let h = `<button class="curopt ${cur ? '' : 'on'}" onclick="setCursor(0)" title="기본 커서"><span class="cdef">◯</span><small>기본</small></button>`;
+  for (let k = 1; k <= CURSOR_N; k++) h += `<button class="curopt ${cur === k ? 'on' : ''}" onclick="setCursor(${k})" title="커서 ${k}"><img src="${cursorFile(k, 48)}" alt=""></button>`;
+  $('#sCurGrid').innerHTML = h;
+}
+applyCursor();
 $('#sBuffScale').oninput = e => { SET.buffScale = +e.target.value; saveSettings(); syncBuffSettings(); if (P) renderBuffs(); };
 $('#sBuffReset').onclick = () => { SET.buffPri = {}; saveSettings(); syncBuffSettings(); sfx('click'); };
 $('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };

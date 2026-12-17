@@ -450,5 +450,5 @@ function render() {
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   // 조준점
-  if (!UI.blocking()) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Input.mx, Input.my, 7, 0, 7); ctx.stroke(); }
+  if (!UI.blocking() && !SET.cursor) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Input.mx, Input.my, 7, 0, 7); ctx.stroke(); }
 }

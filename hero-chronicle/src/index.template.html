@@ -61,7 +61,7 @@
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
-    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button></div>
+    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button><button data-st="cur">🖱 커서</button></div>
     <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
@@ -80,6 +80,11 @@
       <div class="snote">중요도 — <b>높음</b>: 맨 앞에 크게 강조 · <b>보통</b> · <b>낮음</b>: 뒤쪽에 작게 · <b>숨김</b>: 표시하지 않음</div>
       <div id="sBuffList" class="bpri"></div>
       <button class="btn alt" id="sBuffReset">↺ 중요도 기본값</button>
+    </div>
+    <div class="spage" data-sp="cur" style="display:none">
+      <div class="snote big">마우스 커서 모양을 고르세요. 「기본」은 게임 화면에서 작은 조준 원, 메뉴에서 일반 화살표를 씁니다.</div>
+      <div class="srow"><span>📏 커서 크기</span><div class="bpb" id="sCurSize"></div></div>
+      <div id="sCurGrid" class="curgrid"></div>
     </div>
     <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
     <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>

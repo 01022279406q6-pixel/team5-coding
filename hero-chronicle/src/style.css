@@ -250,3 +250,9 @@ body.uiedit canvas#game{cursor:default}
 .discfg .dcr{display:flex;gap:12px;flex-wrap:wrap}
 .rebuy .shopi small{display:block}
 .shop.rebuy{max-height:280px;overflow:auto}
+.curgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.curopt{aspect-ratio:1;border-radius:10px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;cursor:pointer}
+.curopt img{width:34px;height:34px;object-fit:contain}
+.curopt:hover{background:rgba(255,255,255,.14)}
+.curopt.on{border-color:#e0b050;background:rgba(224,176,80,.25);box-shadow:0 0 8px rgba(224,176,80,.6)}
+.curopt .cdef{font-size:18px;color:#e8eef8;line-height:1}.curopt small{font-size:10px;color:#c8d0e0}
