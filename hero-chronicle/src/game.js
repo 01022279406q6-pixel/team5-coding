@@ -103,11 +103,11 @@ function makeEquip(slot, ilv, rarity, wtype) {
   let name = slot === 'weapon' ? `${tierName(L)} ${WEAPON_TYPES[wtype].name}` : `${tierName(L)} ${SLOT_NAMES[slot]}`;
   return { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name };
 }
-// 성장형 장비(특전 시작의 장비): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
+// 성장형 장비(특전 시작의 장비 · 걸음마를 뗀 자의 팬던트): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
 const GROW_MIN = 20, GROW_MAX = 35;
 function growLv() { return Math.min(GROW_MAX, GROW_MIN + Math.floor(((P ? P.lv : 1) - 1) * 0.75)); }
 function syncGrow(it) {
-  if (!it.grow) { if (it.noEnh && it.rarity === 3 && EV_START_GEAR.some(g => g[1] === it.name)) it.grow = true; else return; }   // 예전 저장의 Lv1 시작의 장비도 성장형으로 전환
+  if (!it.grow) { if (it.noEnh && ((it.rarity === 3 && EV_START_GEAR.some(g => g[1] === it.name)) || (it.rarity === 4 && it.name === PENDANT_NAME))) it.grow = true; else return; }   // 예전 저장의 Lv1 시작의 장비도 성장형으로 전환
   const L = growLv(); if (it.lv === L && it.growSynced) return;
   it.lv = L; it.growSynced = true;
   const ringKey = it.slot === 'ring' ? Object.keys(it.base)[0] : null;
@@ -141,12 +141,13 @@ function makeStartGear(slot, name, enh) {
   return it;
 }
 // 특전 이벤트 추가 지급: 서막 메인 퀘스트(m1~m5)를 모두 끝내면 +10 걸음마를 뗀 자의 팬던트(전설 목걸이, 강화 불가)
+const PENDANT_NAME = '걸음마를 뗀 자의 팬던트';
 const PROLOGUE_MAIN = ['m1', 'm2', 'm3', 'm4', 'm5'];
 function tryGivePendant() {
   if (!DEV_EVENT || !P || P.flags.ev_pendant) return;
   if (!PROLOGUE_MAIN.every(id => P.quests[id] && P.quests[id].state === 'done')) return;
   if (P.bag.length >= BAG_SIZE) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
-  const it = makeEquip('neck', 1, 4); it.name = '걸음마를 뗀 자의 팬던트'; it.enh = 10; it.noEnh = true;
+  const it = makeEquip('neck', 1, 4); it.name = PENDANT_NAME; it.enh = 10; it.noEnh = true; it.grow = true; syncGrow(it);
   addEquip(it); P.flags.ev_pendant = true;
   toast('🎁 <특전 이벤트> 서막 완료 보상: <span style="color:#ff9d2e">+10 걸음마를 뗀 자의 팬던트</span>를 받았다!', 'good', 4500); sfx('quest'); UI.refresh(); saveGame();
 }
