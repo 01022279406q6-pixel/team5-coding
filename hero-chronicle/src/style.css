@@ -11,6 +11,21 @@ button{font-family:inherit}
 @keyframes pulse{50%{transform:scale(1.12)}}
 #buffs{margin-top:6px;display:flex;gap:4px;flex-wrap:wrap}
 .buff{background:rgba(20,28,40,.72);padding:3px 8px;border-radius:8px;font-size:12px}
+/* v0.23 버프 아이콘 (HP 바 위) */
+#buffs{position:absolute;left:0;bottom:calc(100% + 5px);display:flex;gap:3px;flex-wrap:wrap-reverse;max-width:500px;pointer-events:auto;margin:0;--bfs:1}
+.bf{position:relative;width:calc(24px * var(--bfs));height:calc(24px * var(--bfs));border-radius:6px;background:rgba(18,24,36,.85);border:1.5px solid rgba(160,200,255,.55);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:help}
+.bf .bi{font-size:calc(14px * var(--bfs));line-height:1}
+.bf i{position:absolute;left:0;top:0;right:0;height:0;background:rgba(0,0,0,.55);pointer-events:none}
+.bf .bt{position:absolute;right:1px;bottom:0;font-size:calc(9px * var(--bfs));font-weight:800;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;line-height:1.1}
+.bf.p3{width:calc(30px * var(--bfs));height:calc(30px * var(--bfs));border-color:#ffd24a;box-shadow:0 0 6px rgba(255,210,74,.7)}
+.bf.p3 .bi{font-size:calc(18px * var(--bfs))}
+.bf.p1{width:calc(18px * var(--bfs));height:calc(18px * var(--bfs));opacity:.7;border-color:rgba(255,255,255,.25)}
+.bf.p1 .bi{font-size:calc(10px * var(--bfs))}.bf.p1 .bt{font-size:calc(7px * var(--bfs))}
+.bf.blink{animation:bfblink .5s infinite alternate}@keyframes bfblink{to{opacity:.45}}
+.bpri{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto}
+.bprow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.bpb{display:flex;gap:3px}.bpb button{padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#c8d0e0;cursor:pointer;font-size:12px}
+.bpb button.on{background:rgba(224,176,80,.3);border-color:#e0b050;color:#ffd98a;font-weight:800}
 #mapName{left:50%;top:10px;transform:translateX(-50%);background:rgba(20,28,40,.6);padding:4px 14px;border-radius:10px;font-size:13px;font-weight:700}
 #mmWrap{right:12px;top:12px;background:rgba(20,28,40,.72);border-radius:14px;padding:6px;border:1px solid rgba(255,255,255,.15)}
 #minimap{display:block;border-radius:10px}
@@ -21,10 +36,13 @@ button{font-family:inherit}
 .tq b{display:block;font-size:12.5px;margin-bottom:2px}
 .tq .ok{color:#7dff8a;font-weight:700}
 #bossbar{left:50%;top:40px;transform:translateX(-50%);width:min(560px,70vw);display:none;text-align:center}
-#bossName{font-weight:800;font-size:15px;text-shadow:0 2px 4px #000;margin-bottom:4px;color:#ffd0d0}
+#bossName{font-weight:800;font-size:15px;text-shadow:0 2px 4px #000;color:#ffd0d0}
+.bhead{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin-bottom:4px;position:relative}
+#bossLines{position:absolute;right:2px;bottom:0;font-size:17px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000,0 0 6px rgba(255,80,80,.7);font-style:italic}
 .bbar{height:16px;background:rgba(0,0,0,.6);border-radius:8px;overflow:hidden;position:relative;border:2px solid #5a1a1a}
-#bossFill{height:100%;background:linear-gradient(90deg,#ff3b3b,#ff8a3b);transition:width .15s}
-#bossPct{position:absolute;inset:0;font-size:11px;line-height:12px;font-weight:700}
+#bossBack{position:absolute;inset:0}
+#bossFill{position:absolute;left:0;top:0;height:100%;transition:width .12s;box-shadow:inset 0 -5px 8px rgba(0,0,0,.25)}
+#bossPct{position:absolute;inset:0;font-size:11px;line-height:12px;font-weight:800;text-shadow:0 1px 2px #000}
 #bottom{left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
 #vitals{left:50%;bottom:calc(22px + 58px * var(--uis,1));transform:translateX(-50%);display:flex;gap:8px}
 #vitals .bar{width:246px;height:16px;border-width:1.5px}
@@ -211,3 +229,24 @@ body.uiedit #bossbar{display:block!important}
 body.uiedit canvas#game{cursor:default}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
 @media (max-width:900px){#tracker{display:none}.bar{width:140px}.jobs{grid-template-columns:repeat(2,1fr)}}
+/* v0.23 분해 · 잠금 · 재구매 */
+.invtools{display:flex;gap:6px;align-items:center;margin-top:8px}
+.invtools .btn.on{outline:2px solid #ffd24a;box-shadow:0 0 8px rgba(255,210,74,.6)}
+.gearb{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 7px;font-size:15px;cursor:pointer;margin-right:6px}
+.gearb:hover{background:rgba(255,255,255,.18)}
+.modebar{margin-top:6px;padding:8px 10px;border-radius:10px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.modebar.dis{background:rgba(255,110,60,.13);border:1px solid rgba(255,140,80,.5)}
+.modebar.lock{background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.5)}
+.modebar .row{margin:0;flex-wrap:wrap;gap:5px}
+.btn.red{background:linear-gradient(#ff9a7a,#e0503a);color:#2a0800}
+.bag.mode-dis .cell:not(.empty){cursor:crosshair}
+.bag.mode-lock .cell:not(.empty){cursor:alias}
+.cell.dsel{border-color:#ff6a3a!important;box-shadow:inset 0 0 0 2px rgba(255,106,58,.55),0 0 8px rgba(255,106,58,.7);background:rgba(255,106,58,.22)}
+.cell.dsel::after{content:'🔧';position:absolute;left:2px;top:0;font-size:11px}
+.cell .lk{position:absolute;right:1px;top:-1px;font-size:11px;filter:drop-shadow(0 0 2px #000)}
+.cell.locked{box-shadow:inset 0 0 0 1px rgba(255,210,74,.7)}
+.stab{margin-top:4px}
+.discfg{display:flex;flex-direction:column;gap:8px;text-align:left}
+.discfg .dcr{display:flex;gap:12px;flex-wrap:wrap}
+.rebuy .shopi small{display:block}
+.shop.rebuy{max-height:280px;overflow:auto}

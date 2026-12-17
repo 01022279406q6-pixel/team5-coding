@@ -251,7 +251,7 @@ function spawnMob(type, x, y, spawn, elite) {
 function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, rr = Math.random() * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (!m.isBlocked(x, y)) return [x, y]; } return [cx, cy]; }
 
 function loadMap(id, x, y) {
-  const m = getMap(id); G.map = m;
+  const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
   G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
@@ -400,6 +400,8 @@ function playerDash() {
   PS.target = null; PS.face = a; PS.walk += 1;
   addPx('poof', PS.x, PS.y, { sc: 0.6 }); sfx('dash');
 }
+// v0.23 보스 체력 줄: 보스마다 bars 줄로 나눔(기본 100 HP당 1줄). 남은 줄 수 = 앞으로 패턴 기믹의 기준
+function bossLines(m) { const bars = m.d.bars || Math.max(1, Math.round(m.maxHp / 100)); const lineHp = m.maxHp / bars; const left = Math.max(0, Math.ceil(m.hp / lineHp - 1e-9)); return { bars, lineHp, left, frac: left ? (m.hp - (left - 1) * lineHp) / lineHp : 0 }; }
 const PLAYER_R = 0.18;  // v0.8.2: 0.28 → 0.18 (좁은 길·건물 옆에서 덜 끼게)
 const TALK_R = 4.5;     // v0.8.2: NPC 대화 거리 (이전 2.2~3.2)
 // ---------- 길찾기 (v0.8.2) : 칸 단위 A* + 직선으로 갈 수 있는 점은 건너뜀 ----------
@@ -586,7 +588,7 @@ function castSkill(slot) {
       break;
     }
     case 'heal': { const v = Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); sfx('heal'); break; }
-    case 'buff': { P.buffs[id] = { t: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
+    case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
   }
 }
 

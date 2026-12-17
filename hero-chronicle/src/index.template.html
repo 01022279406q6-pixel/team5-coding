@@ -11,12 +11,13 @@
 <canvas id="game"></canvas>
 
 <div id="hud">
-  <div id="topleft" data-ui="캐릭터 정보"><div id="who"></div><div id="buffs"></div></div>
+  <div id="topleft" data-ui="캐릭터 정보"><div id="who"></div></div>
   <div id="mapName"></div>
   <div id="mmWrap" data-ui="미니맵"><canvas id="minimap" width="180" height="180"></canvas><div id="goldHud"></div></div>
   <div id="tracker" data-ui="퀘스트 알림"></div>
-  <div id="bossbar" data-ui="보스 체력"><div id="bossName"></div><div class="bbar"><div id="bossFill"></div><span id="bossPct"></span></div></div>
+  <div id="bossbar" data-ui="보스 체력"><div class="bhead"><span id="bossName"></span><b id="bossLines"></b></div><div class="bbar"><div id="bossBack"></div><div id="bossFill"></div><span id="bossPct"></span></div></div>
   <div id="vitals" data-ui="HP · MP">
+    <div id="buffs"></div>
     <div class="bar hp"><div id="hpFill"></div><span id="hpTxt"></span></div>
     <div class="bar mp"><div id="mpFill"></div><span id="mpTxt"></span></div>
   </div>
@@ -60,7 +61,7 @@
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
-    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button></div>
+    <div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button></div>
     <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
@@ -72,6 +73,13 @@
       <button class="btn big" id="sUiEdit">✋ UI 위치 옮기기</button>
       <button class="btn big alt" id="sUiReset">↺ 기본 배치로 되돌리기</button>
       <div class="snote" id="sUiNote"></div>
+    </div>
+    <div class="spage" data-sp="buff" style="display:none">
+      <div class="snote big">HP 바 위에 걸려 있는 버프가 작은 아이콘으로 나옵니다. 아이콘 위에 마우스를 올리면 효과와 남은 시간을 볼 수 있습니다.</div>
+      <label class="srow"><span>🔎 아이콘 크기</span><input type="range" id="sBuffScale" min="60" max="180" step="10"><b id="sBuffScaleV"></b></label>
+      <div class="snote">중요도 — <b>높음</b>: 맨 앞에 크게 강조 · <b>보통</b> · <b>낮음</b>: 뒤쪽에 작게 · <b>숨김</b>: 표시하지 않음</div>
+      <div id="sBuffList" class="bpri"></div>
+      <button class="btn alt" id="sBuffReset">↺ 중요도 기본값</button>
     </div>
     <div class="sbtns"><button class="btn" id="sTest">효과음 들어보기</button><button class="btn big" id="sClose">닫기</button></div>
     <div class="snote">설정은 이 브라우저(또는 exe)에 자동 저장됩니다.</div>

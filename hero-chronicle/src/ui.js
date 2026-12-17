@@ -106,6 +106,33 @@ const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fi
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
+// 보스 체력 줄 색 (줄이 넘어갈 때마다 바뀜)
+const BOSS_LINE_COLORS = ['#d8323c', '#ff7a2e', '#e6b928', '#4fbf5a', '#2fa8c8', '#4a6dff', '#9b5cff', '#d64fb0'];
+// ── v0.23 버프 표시: HP 바 위 작은 아이콘 (크기 · 중요도는 설정 → 버프 표시) ──
+// 앞으로 추가될 버프 아이템은 BUFF_DEFS 에 { icon, name, desc } 를 등록하고 P.buffs[id] = { t, max } 로 걸면 그대로 표시됨
+const BUFF_DEFS = { nextCrit: { icon: '👤', name: '확정 치명타', desc: '다음 공격이 반드시 치명타로 들어갑니다' } };
+const BUFF_PRI = [['3', '높음'], ['2', '보통'], ['1', '낮음'], ['0', '숨김']];
+function buffDef(id) { if (BUFF_DEFS[id]) return BUFF_DEFS[id]; const s = SKILLS[id]; return s ? { icon: s.icon, name: s.name, desc: s.desc } : { icon: '✨', name: id, desc: '' }; }
+function buffPri(id) { const v = SET.buffPri && SET.buffPri[id]; return v == null ? 2 : +v; }
+function buffList() {
+  const out = []; for (const id in P.buffs) { const b = P.buffs[id]; out.push(Object.assign({ id, t: b.t, max: b.max || (SKILLS[id] && SKILLS[id].dur) || b.t }, buffDef(id))); }
+  if (PS.nextCrit) out.push(Object.assign({ id: 'nextCrit', t: null, max: null }, buffDef('nextCrit')));
+  return out.map(b => Object.assign(b, { pri: buffPri(b.id) })).filter(b => b.pri > 0).sort((a, b) => b.pri - a.pri || (a.t == null) - (b.t == null) || a.t - b.t);
+}
+function buffTip(b) { return `${b.icon} ${b.name}${b.desc ? ' — ' + b.desc : ''}${b.t != null ? ` (남은 시간 ${Math.ceil(b.t)}초 / ${Math.round(b.max)}초)` : ''}`; }
+function renderBuffs() {
+  const el = $('#buffs'); if (!el) return; const L = buffList();
+  el.style.setProperty('--bfs', (SET.buffScale || 100) / 100);
+  const sig = L.map(b => b.id + b.pri).join(',');
+  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${b.icon}</span><i></i><span class="bt"></span></div>`).join(''); }
+  L.forEach((b, i) => { const c = el.children[i]; if (!c) return; const sec = b.t == null ? '' : b.t >= 60 ? Math.ceil(b.t / 60) + 'm' : Math.ceil(b.t) + ''; const bt = c.querySelector('.bt'); if (bt.textContent !== sec) bt.textContent = sec; c.querySelector('i').style.height = b.t == null ? '0' : Math.round(100 * (1 - b.t / b.max)) + '%'; c.title = buffTip(b); c.classList.toggle('blink', b.t != null && b.t < 3); });
+}
+function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
+function syncBuffSettings() {
+  $('#sBuffScale').value = SET.buffScale || 100; $('#sBuffScaleV').textContent = (SET.buffScale || 100) + '%';
+  $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${d.icon} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
+}
+function setBuffPri(id, v) { SET.buffPri = SET.buffPri || {}; SET.buffPri[id] = v; saveSettings(); sfx('click'); syncBuffSettings(); }
 const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
 function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
 function sortBag() {
@@ -137,7 +164,9 @@ const UI = {
     if (this.open === name && !force) return this.close();
     this.close(); this.open = name; const el = $('#panel'); el.className = 'panel show p-' + name; this.renderPanel(); sfx('click');
   },
-  close() { this.open = null; $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
+  close() { this.open = null; this.invMode = null; this.disSel.clear(); $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
+  invMode: null, disSel: new Set(), shopTab: 'buy',
+  setInvMode(m) { this.invMode = this.invMode === m ? null : m; this.disSel.clear(); if (m === 'dis' && this.invMode) this.bagTab = 'equip'; sfx('click'); this.renderPanel(); },
   refresh() { if (P && P.flags.ev_pendant_warn && !P.flags.ev_pendant && P.bag.length < BAG_SIZE) tryGivePendant(); this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
   renderPanel() {
     const el = $('#panel'); const n = this.open; $('#tip').style.display = 'none';
@@ -146,7 +175,7 @@ const UI = {
     else if (n === 'stat') el.innerHTML = head('📊 능력치 <small>(C)</small>') + this.statHtml();
     else if (n === 'skill') el.innerHTML = head('📘 스킬 <small>(K)</small>') + this.skillHtml();
     else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
-    else if (n === 'shop') el.innerHTML = head(G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + this.shopHtml() + `<div class="sub">가방 (클릭하면 판매)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
+    else if (n === 'shop') el.innerHTML = head(G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
     else if (n === 'smith') el.innerHTML = head(G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
     this.bindTips();
@@ -161,7 +190,9 @@ const UI = {
   bagHtml(mode) {
     const tab = this.bagTab || 'equip'; const cnt = { equip: 0, cons: 0, etc: 0 };
     for (const e of P.bag) cnt[bagTabOf(e)]++;
-    let h = `<div class="btabs">${BAG_TABS.map(([k, nm]) => `<button class="${k === tab ? 'on' : ''}" onclick="UI.bagTab='${k}';UI.renderPanel()">${nm}<small>${cnt[k]}</small></button>`).join('')}<button class="sortb" title="가방 정렬" onclick="sortBag()">⇅ 정렬</button></div><div class="bag">`;
+    let h = `<div class="btabs">${BAG_TABS.map(([k, nm]) => `<button class="${k === tab ? 'on' : ''}" onclick="UI.bagTab='${k}';UI.renderPanel()">${nm}<small>${cnt[k]}</small></button>`).join('')}<button class="sortb" title="가방 정렬" onclick="sortBag()">⇅ 정렬</button></div>`;
+    if (mode === 'use') h += this.invToolsHtml();
+    h += `<div class="bag ${this.invMode && mode === 'use' ? 'mode-' + this.invMode : ''}">`;
     const idx = []; P.bag.forEach((e, i) => { if (bagTabOf(e) === tab) idx.push(i); });
     const cells = Math.max(40, Math.ceil(idx.length / 8) * 8);
     for (let k = 0; k < cells; k++) {
@@ -170,7 +201,11 @@ const UI = {
       let ic, cls = '', n = '';
       if (e.kind === 'equip') { ic = e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
       else { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; ic = d.icon; n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
-      h += `<div class="cell ${cls}" data-bag="${i}" onclick="${mode === 'sell' ? `sellItem(${i})` : `useItem(${i})`}">${ic}${n}</div>`;
+      if (e.locked) cls += ' locked'; if (this.disSel.has(e.uid)) cls += ' dsel';
+      const im = mode === 'use' ? this.invMode : null;
+      const click = mode === 'sell' ? `sellItem(${i})` : im === 'dis' ? `toggleDis(${i})` : im === 'lock' ? `toggleLock(${i})` : `useItem(${i})`;
+      const rc = im === 'dis' ? ` oncontextmenu="toggleDis(${i});return false"` : im === 'lock' ? ` oncontextmenu="toggleLock(${i});return false"` : ' oncontextmenu="return false"';
+      h += `<div class="cell ${cls}" data-bag="${i}" onclick="${click}"${rc}>${ic}${n}${e.locked ? '<span class="lk">🔒</span>' : ''}</div>`;
     }
     return h + `</div><div class="bcap">가방 ${P.bag.length} / ${BAG_SIZE}칸</div>`;
   },
@@ -178,9 +213,9 @@ const UI = {
     const d = P.d; const c = CLASSES[P.cls];
     let h = `<div class="sline"><b>${esc(P.name)}</b> · Lv ${P.lv} ${c.name} · EXP ${P.lv >= LEVEL_CAP ? 'MAX' : P.xp + ' / ' + xpToNext(P.lv)}</div>`;
     h += `<div class="ap">남은 AP <b>${P.ap}</b> <button class="btn sm" onclick="autoDistribute()" ${P.ap ? '' : 'disabled'}>자동 분배</button> <label class="chk"><input type="checkbox" ${P.autoAP ? 'checked' : ''} onchange="P.autoAP=this.checked"> 레벨 업 때 자동</label></div><div class="stats">`;
-    for (const k of STAT_KEYS) { const extra = k === 'hp' || k === 'mp' ? '' : ` <small>(+${d[k.toUpperCase()] - P.stats[k]})</small>`; h += `<div class="st"><span class="sk">${STAT_NAMES[k]}</span><span class="sv">${P.stats[k]}${extra}</span><button class="btn sm plus" onclick="addStat('${k}',event.shiftKey?5:1)" ${P.ap ? '' : 'disabled'}>+</button><div class="sd">${STAT_DESC[k]}</div></div>`; }
+    for (const k of STAT_KEYS) { const extra = k === 'hp' || k === 'mp' ? '' : ` <small>(+${ceilV(d[k.toUpperCase()] - P.stats[k])})</small>`; h += `<div class="st"><span class="sk">${STAT_NAMES[k]}</span><span class="sv">${P.stats[k]}${extra}</span><button class="btn sm plus" onclick="addStat('${k}',event.shiftKey?5:1)" ${P.ap ? '' : 'disabled'}>+</button><div class="sd">${STAT_DESC[k]}</div></div>`; }
     h += `</div><div class="sub">세부 능력치 <small>(Shift+클릭: 5씩)</small></div><div class="derived">`;
-    const rows = [['최대 HP', d.maxHp], ['최대 MP', d.maxMp], ['물리 공격력', d.atk], ['마법 공격력', d.matk], ['방어력', d.def], ['마법 방어력', d.mdef], ['치명타 확률', (d.crit * 100).toFixed(1) + '%'], ['치명타 피해', (d.critDmg * 100).toFixed(0) + '%'], ['회피', (d.eva * 100).toFixed(1) + '%'], ['방어·마방 무시', (d.pen * 100).toFixed(1) + '%'], ['공격 속도', '+' + (d.aspd * 100).toFixed(0) + '%'], ['이동 속도', '+' + (d.mspd * 100).toFixed(0) + '%']];
+    const rows = [['최대 HP', ceilV(d.maxHp)], ['최대 MP', ceilV(d.maxMp)], ['물리 공격력', ceilV(d.atk)], ['마법 공격력', ceilV(d.matk)], ['방어력', ceilV(d.def)], ['마법 방어력', ceilV(d.mdef)], ['치명타 확률', ceilV(d.crit * 100) + '%'], ['치명타 피해', ceilV(d.critDmg * 100) + '%'], ['회피', ceilV(d.eva * 100) + '%'], ['방어·마방 무시', ceilV(d.pen * 100) + '%'], ['공격 속도', '+' + ceilV(d.aspd * 100) + '%'], ['이동 속도', '+' + ceilV(d.mspd * 100) + '%']];
     for (const [a, b] of rows) h += `<div><span>${a}</span><b>${b}</b></div>`;
     return h + `</div><div class="sub">주 공격: ${c.type === 'mag' ? '마법 (INT)' : '물리 (STR)'} · 플레이 ${Math.floor(P.playTime / 60)}분 · 쓰러짐 ${P.deaths}회</div>`;
   },
@@ -206,10 +241,25 @@ const UI = {
     for (const id of SHOP_LIST) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${c.icon}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
+  invToolsHtml() {
+    const m = this.invMode;
+    let h = `<div class="invtools"><button class="btn sm ${m === 'dis' ? 'on' : ''}" onclick="UI.setInvMode('dis')" title="장비를 분해해서 강화석·장비 파편을 얻습니다">🔧 분해</button><button class="gearb" onclick="openDisCfg()" title="분해 범위 설정">⚙️</button><button class="btn sm ${m === 'lock' ? 'on' : ''}" onclick="UI.setInvMode('lock')" title="아이템을 잠가 판매·분해를 막습니다">🔒 잠금</button></div>`;
+    if (m === 'dis') { const list = disSelected(); const y = disYield(list); h += `<div class="modebar dis"><div><b>🔧 분해 모드</b> — 장비를 <b>우클릭</b>(또는 클릭)해서 여러 개 고르세요. <b>${list.length}개</b> 선택${list.length ? ` · 예상: 💎 약 ${Math.round(y.st * 10) / 10} · 🔩 ${y.sh}${y.du ? ` · ✨ 약 ${Math.round(y.du * 10) / 10}` : ''}` : ''}</div><div class="row"><button class="btn sm" onclick="disSelectRange()">⚙️ 범위 선택</button><button class="btn sm alt" onclick="UI.disSel.clear();UI.renderPanel()">선택 해제</button><button class="btn sm red" onclick="dismantleSel()" ${list.length ? '' : 'disabled'}>🔧 분해하기 (${list.length})</button><button class="btn sm alt" onclick="UI.setInvMode('dis')">닫기</button></div></div>`; }
+    if (m === 'lock') h += `<div class="modebar lock"><div><b>🔒 잠금 모드</b> — 아이템을 클릭(또는 우클릭)하면 잠급니다. 잠근 아이템은 팔거나 분해할 수 없고, <b>이 맵을 벗어나기 전까지 잠금을 풀 수 없습니다.</b></div><div class="row"><button class="btn sm alt" onclick="UI.setInvMode('lock')">닫기</button></div></div>`;
+    return h;
+  },
+  rebuyHtml() {
+    const L = P.buyback || [];
+    let h = `<div class="sub">판매한 아이템은 판 금액 그대로, 분해한 장비는 이번 접속 중이면 100% · 게임을 껐다 켜면 120% 가격으로 되살 수 있습니다. (최대 ${BUYBACK_MAX}개, 넘치면 오래된 것부터 사라짐)</div><div class="shop rebuy">`;
+    if (!L.length) h += '<div class="sub">되살 수 있는 아이템이 없습니다.</div>';
+    for (let i = L.length - 1; i >= 0; i--) { const b = L[i], it = b.item; const eq = it.kind === 'equip'; const d = eq ? null : it.kind === 'cons' ? CONSUMABLES[it.id] : LOOT[it.id]; const ic = eq ? (it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]) : d.icon; const pr = buybackPrice(b); const up = pr > b.price;
+      h += `<div class="shopi" data-bb="${i}"><span class="ic">${ic}</span><span class="nm" ${eq ? `style="color:${RARITY[it.rarity].color}"` : ''}>${eq ? esc(itemLabel(it)) : d.name + ' x' + it.n}<small>${b.how === 'sell' ? '판매함' : '분해함'}${up ? ' · 지난 접속에서 분해 (+20%)' : ''}</small></span><span class="pr">${pr.toLocaleString()} G</span><button class="btn sm" onclick="rebuy(${i})">재구매</button></div>`; }
+    return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
+  },
   smithSel: null,
   smithHtml() {
     const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
-    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 💰 ${P.gold.toLocaleString()} G</div><div class="smithlist">`;
+    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>🔩 파편 ${SHARD_PER_STONE}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div><div class="smithlist">`;
     for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span>${it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
@@ -224,15 +274,15 @@ const UI = {
   // 툴팁
   bindTips() {
     const tip = $('#tip');
-    document.querySelectorAll('#panel [data-bag],#panel [data-eq],#panel [data-uid]').forEach(el => {
-      el.onmouseenter = ev => { let e; if (el.dataset.bag != null) e = P.bag[+el.dataset.bag]; else if (el.dataset.eq) e = P.equip[el.dataset.eq]; else { const u = +el.dataset.uid; e = Object.values(P.equip).find(x => x.uid === u) || P.bag.find(x => x.uid === u); } if (!e) return; tip.innerHTML = itemTip(e, el.dataset.eq != null); tip.style.display = 'block'; posTip(ev); };
+    document.querySelectorAll('#panel [data-bag],#panel [data-eq],#panel [data-uid],#panel [data-bb]').forEach(el => {
+      el.onmouseenter = ev => { let e; if (el.dataset.bb != null) { const b = (P.buyback || [])[+el.dataset.bb]; e = b && b.item; } else if (el.dataset.bag != null) e = P.bag[+el.dataset.bag]; else if (el.dataset.eq) e = P.equip[el.dataset.eq]; else { const u = +el.dataset.uid; e = Object.values(P.equip).find(x => x.uid === u) || P.bag.find(x => x.uid === u); } if (!e) return; tip.innerHTML = itemTip(e, el.dataset.eq != null); tip.style.display = 'block'; posTip(ev); };
       el.onmousemove = posTip; el.onmouseleave = () => tip.style.display = 'none';
     });
   },
   hud() {
     if (!P) return; const d = P.d; const c = CLASSES[P.cls];
-    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
-    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
     const xn = xpToNext(P.lv); $('#xpFill').style.width = (P.lv >= LEVEL_CAP ? 100 : 100 * P.xp / xn) + '%'; $('#xpTxt').textContent = P.lv >= LEVEL_CAP ? 'MAX' : `EXP ${(100 * P.xp / xn).toFixed(1)}%`;
     $('#who').innerHTML = `<b>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${P.ap}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${P.sp}</span>` : ''}`;
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
@@ -244,14 +294,13 @@ const UI = {
   },
   hudTick() {
     if (!P) return; const d = P.d;
-    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${d.maxHp}`;
-    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${d.maxMp}`;
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
     const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
-    let b = ''; for (const id in P.buffs) b += `<span class="buff">${SKILLS[id].icon} ${Math.ceil(P.buffs[id].t)}s</span>`; if (PS.nextCrit) b += '<span class="buff">👤 확정 치명타</span>';
-    if ($('#buffs').innerHTML !== b) $('#buffs').innerHTML = b;
+    renderBuffs();
     const bt = G.bossTarget; const bb = $('#bossbar');
-    if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${bt.d.lv} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; $('#bossFill').style.width = (100 * bt.hp / bt.maxHp) + '%'; $('#bossPct').textContent = (100 * bt.hp / bt.maxHp).toFixed(1) + '%'; } else bb.style.display = 'none';
+    if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${bt.d.lv} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; } else bb.style.display = 'none';
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
   },
   questTracker() {
@@ -307,14 +356,18 @@ const UI = {
 };
 function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
-function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? v.toFixed(1) + '%' : Math.round(v); }
+// v0.23: 화면에 보이는 능력치는 소수점 아래를 올림 (내부 계산값은 그대로)
+function ceilV(v) { return v < 0 ? -Math.ceil(-v - 1e-6) : Math.ceil(v - 1e-6); }
+function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? ceilV(v) + '%' : ceilV(v); }
 function itemTip(e, equipped) {
-  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${d.icon} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div><div class="sd">판매가 ${sellPrice(e)} G</div>`; }
+  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${d.icon} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
   const R = RARITY[e.rarity]; const s = itemStats(e);
   let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => `◆ ${statName(o.k)} +${fmtStat(o.k, o.v)}`).join('<br>') + '</div>';
   if (e.grow) h += `<div class="sd" style="color:#9be36b">🌱 성장형 장비 — 현재 Lv${e.lv} 성능 (캐릭터 레벨업마다 성장, 최대 Lv${GROW_MAX})</div>`; if (e.allCls) h += '<div class="sd">모든 직업 사용 가능</div>'; if (e.noEnh) h += '<div class="sd" style="color:#ffb3b3">강화할 수 없는 장비</div>';
+  if (e.noDis) h += '<div class="sd" style="color:#ffb3b3">재구매한 장비 — 분해할 수 없음</div>'; if (e.grow) h += '<div class="sd" style="color:#ffb3b3">특전 장비 — 분해할 수 없음</div>';
+  if (e.locked) h += `<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매·분해 불가${P.mapSeq === e.lockSeq ? ' (이 맵을 벗어나야 잠금 해제 가능)' : ' (잠금 모드에서 해제 가능)'}</div>`;
   const why = canEquip(e); if (why) h += `<div class="warn">${why}</div>`;
   if (!equipped && P.equip[e.slot]) { const cur = itemStats(P.equip[e.slot]); const keys = new Set([...Object.keys(s), ...Object.keys(cur)]); const diffs = []; for (const k of keys) { const dv = (s[k] || 0) - (cur[k] || 0); if (Math.abs(dv) > 0.05) diffs.push(`<span style="color:${dv > 0 ? '#7dff8a' : '#ff7b7b'}">${statName(k)} ${dv > 0 ? '+' : ''}${fmtStat(k, dv)}</span>`); } if (diffs.length) h += `<div class="cmp">착용 중 대비: ${diffs.join(' · ')}</div>`; }
   h += `<div class="sd">판매가 ${sellPrice(e)} G · 클릭: ${equipped ? '해제' : '장착'}</div>`;
@@ -326,9 +379,60 @@ function posTip(ev) { const t = $('#tip'); const x = Math.min(ev.clientX + 16, w
 function addStat(k, n) { n = Math.min(n, P.ap); if (n <= 0) return; P.stats[k] += n; P.ap -= n; const hpR = P.hp / P.d.maxHp; recalc(); if (k === 'hp') P.hp = Math.min(P.d.maxHp, P.hp + 12 * n); if (k === 'mp') P.mp = Math.min(P.d.maxMp, P.mp + 8 * n); sfx('click'); UI.refresh(); }
 function learnSkill(id) { const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= s.max) return; P.sp--; P.skills[id] = lv + 1; sfx('buff'); UI.refresh(); }
 function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
-function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); toast(`판매: +${p} G`); sfx('coin'); UI.refresh(); }
-function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest) { t += sellPrice(e) * e.n; P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
-function sellCommon() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'equip' && e.rarity <= 1 && !e.enh) { t += sellPrice(e); P.bag.splice(i, 1); } } if (t) { P.gold += t; toast(`장비 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
+function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } if (e.locked) { toast('🔒 잠근 아이템은 팔 수 없습니다', 'warn'); sfx('nope'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); toast(`판매: +${p} G (상점 「재구매」 탭에서 되살 수 있음)`); sfx('coin'); UI.refresh(); }
+function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest && !LOOT[e.id].mat && !e.locked) { const p = sellPrice(e) * e.n; t += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
+function sellCommon() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'equip' && e.rarity <= 1 && !e.enh && !e.locked && !e.grow) { const p = sellPrice(e); t += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); } } if (t) { P.gold += t; toast(`장비 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
+// ── v0.23 재구매: 판매 = 판 금액 그대로, 분해(파괴) = 같은 세션 100% · 게임을 껐다 켜면 120%. 가득 차면 가장 오래된 것부터 삭제 ──
+const SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const BUYBACK_MAX = 24;
+function addBuyback(e, price, how) { P.buyback = P.buyback || []; const it = JSON.parse(JSON.stringify(e)); delete it.locked; delete it.lockSeq; P.buyback.push({ item: it, price, how, sess: SESSION_ID }); while (P.buyback.length > BUYBACK_MAX) P.buyback.shift(); }
+function buybackPrice(b) { return b.how === 'sell' || b.sess === SESSION_ID ? b.price : Math.ceil(b.price * 1.2); }
+function rebuy(i) {
+  const b = (P.buyback || [])[i]; if (!b) return; const cost = buybackPrice(b);
+  if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; }
+  const it = b.item; let ok;
+  if (it.kind === 'equip') { const e = JSON.parse(JSON.stringify(it)); e.uid = UID++; if (b.how === 'destroy') e.noDis = true; ok = addEquip(e); }
+  else ok = addStack(it.kind, it.id, it.n);
+  if (!ok) return;
+  P.gold -= cost; P.buyback.splice(i, 1); toast(`↩ 재구매: ${it.kind === 'equip' ? esc(itemLabel(it)) : (it.kind === 'cons' ? CONSUMABLES[it.id] : LOOT[it.id]).name + ' x' + it.n} (-${cost} G)`, 'good'); sfx('coin'); UI.refresh(); saveGame();
+}
+// ── v0.23 잠금: 잠근 아이템은 판매·분해 불가. 한번 잠그면 그 맵을 벗어나기 전까지 풀 수 없음 ──
+function toggleLock(i) {
+  const e = P.bag[i]; if (!e) return;
+  if (e.locked) { if (P.mapSeq === e.lockSeq) { toast('🔒 맵을 벗어나기 전까지는 잠금을 풀 수 없습니다', 'warn'); sfx('nope'); return; } delete e.locked; delete e.lockSeq; toast('🔓 잠금 해제'); }
+  else { e.locked = true; e.lockSeq = P.mapSeq; UI.disSel.delete(e.uid); toast('🔒 잠금 — 이 맵을 벗어나기 전까지 풀 수 없습니다', 'good'); }
+  sfx('click'); UI.refresh(); saveGame();
+}
+// ── v0.23 분해: 장비 → 강화석 · 장비 파편 · (영웅 이상) 축복의 가루 ──
+const SHARD_PER_STONE = 10;
+const DIS_W = { stone: [0.25, 0.5, 1, 2, 3, 4], dust: [0, 0, 0, 0.2, 0.5, 1] };
+const DIS_DEF = { r: [true, true, false, false, false, false], enh: false, maxLv: 0 };
+function disCfg() { return Object.assign({}, DIS_DEF, SET.disCfg || {}); }
+function canDis(e) { return e && e.kind === 'equip' && !e.locked && !e.noDis && !e.grow; }
+function disWhyNot(e) { return e.locked ? '🔒 잠근 장비는 분해할 수 없습니다' : e.grow ? '특전 장비는 분해할 수 없습니다' : e.noDis ? '재구매한 장비는 다시 분해할 수 없습니다' : '장비만 분해할 수 있습니다'; }
+function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] + (e.enh || 0) / 3; du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 10) + e.rarity; } return { st, du, sh }; }
+function rollN(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
+function toggleDis(i) { const e = P.bag[i]; if (!e) return; if (!canDis(e)) { toast(disWhyNot(e), 'warn'); sfx('nope'); return; } if (UI.disSel.has(e.uid)) UI.disSel.delete(e.uid); else UI.disSel.add(e.uid); sfx('click'); UI.renderPanel(); }
+function disSelectRange() { const c = disCfg(); let n = 0; for (const e of P.bag) if (canDis(e) && c.r[e.rarity] && (c.enh || !e.enh) && (!c.maxLv || e.lv <= c.maxLv)) { UI.disSel.add(e.uid); n++; } toast(n ? `설정한 범위의 장비 ${n}개를 골랐습니다` : '설정한 범위에 맞는 장비가 없습니다 (⚙️ 에서 범위 설정)'); sfx('click'); UI.renderPanel(); }
+function disSelected() { return P.bag.filter(e => UI.disSel.has(e.uid) && canDis(e)); }
+function dismantleSel() {
+  const list = disSelected(); if (!list.length) { toast('분해할 장비를 우클릭으로 골라 주세요', 'warn'); return; }
+  const rare = list.filter(e => e.rarity >= 2 || e.enh > 0).length;
+  if (rare) UI.dialog('🔧 분해 확인', `고른 장비 <b>${list.length}개</b> 중 <b style="color:#4fa8ff">희귀 이상이거나 강화된 장비 ${rare}개</b>가 있습니다.<br>정말 분해할까요? (상점 「재구매」 탭에서 되살 수 있습니다)`, [{ label: '🔧 분해하기', fn: () => { UI.closeModal(); doDismantle(list); } }, { label: '취소', fn: () => UI.closeModal() }]);
+  else doDismantle(list);
+}
+function doDismantle(list) {
+  const y = disYield(list); const st = rollN(y.st), du = rollN(y.du), sh = y.sh;
+  for (const e of list) { const i = P.bag.indexOf(e); if (i >= 0) P.bag.splice(i, 1); addBuyback(e, sellPrice(e), 'destroy'); }
+  if (st) addStack('cons', 'stone', st); if (du) addStack('cons', 'dust', du); if (sh) addStack('loot', 'shard', sh);
+  UI.disSel.clear(); toast(`🔧 장비 ${list.length}개 분해: 💎 강화석 ${st} · 🔩 장비 파편 ${sh}${du ? ` · ✨ 축복의 가루 ${du}` : ''}`, 'good', 3500); sfx('enh_ok'); UI.refresh(); saveGame();
+}
+function openDisCfg() {
+  const c = disCfg();
+  const html = `<div class="qbox discfg"><b>「범위 선택」 버튼으로 한 번에 고를 장비</b><div class="dcr">${RARITY.slice(0, 5).map((r, i) => `<label class="chk"><input type="checkbox" id="dcR${i}" ${c.r[i] ? 'checked' : ''}> <span style="color:${r.color}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="dcEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="dcLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">🔒 잠근 장비 · 특전 장비 · 재구매한 장비는 언제나 빠집니다.</div><div class="sd">분해 결과(1개당): 강화석 일반 0.25 · 고급 0.5 · 희귀 1 · 영웅 2 · 전설 3개 (+강화 3단계마다 1개, 소수점은 확률), 장비 파편 1 + 레벨/10 + 등급, 영웅 이상은 축복의 가루 확률</div></div>`;
+  UI.dialog('⚙️ 분해 범위 설정', html, [{ label: '저장', fn: () => { SET.disCfg = { r: RARITY.map((r, i) => { const el = document.getElementById('dcR' + i); return el ? el.checked : false; }), enh: $('#dcEnh').checked, maxLv: Math.max(0, +$('#dcLv').value || 0) }; saveSettings(); UI.closeModal(); toast('분해 범위를 저장했습니다', 'good'); UI.renderPanel(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+}
+function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / SHARD_PER_STONE)); if (n <= 0) { toast(`장비 파편이 ${SHARD_PER_STONE}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * SHARD_PER_STONE); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
 function enhance(uid) {
   const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= 20) return; if (it.noEnh) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
@@ -395,7 +499,7 @@ $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'setti
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
 $('#tSet').onclick = openSettings;
 // 설정창 탭 (소리 / UI 배치)
-function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); }
+function setTab(t) { document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); }
 document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
 
 // ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
@@ -432,6 +536,8 @@ function syncUiSettings() {
   const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
   $('#sUiEdit').disabled = !G.running;
 }
+$('#sBuffScale').oninput = e => { SET.buffScale = +e.target.value; saveSettings(); syncBuffSettings(); if (P) renderBuffs(); };
+$('#sBuffReset').onclick = () => { SET.buffPri = {}; saveSettings(); syncBuffSettings(); sfx('click'); };
 $('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };
 $('#sUiEdit').onclick = uiEditStart; $('#sUiReset').onclick = uiReset;
 $('#uiEditDone').onclick = uiEditEnd; $('#uiEditReset').onclick = () => { uiReset(); };

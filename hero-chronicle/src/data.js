@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.22';
+const GAME_VERSION = 'v0.23';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -114,6 +114,8 @@ const LOOT = {
   thorn: { name: '단단한 가시', icon: '🌵', price: 36 },
   shadowdust: { name: '그림자 가루', icon: '🌑', price: 40 },
   song: { name: '요정의 노래 조각', icon: '🎵', price: 0, quest: true, special: true },
+  // v0.23 분해 재료
+  shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 10개를 강화석 1개로 바꿀 수 있다' },
   rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
 
@@ -131,9 +133,9 @@ const MONSTERS = {
   gobW:    { name: '고블린 전사', lv: 9, hp: 340, atk: 34, def: 13, spd: 2.2, shape: 'goblin', color: '#4e9a3a', weapon: 'axe', loot: ['earring', 'gear'] },
   gobS:    { name: '고블린 주술사', lv: 10, hp: 260, atk: 36, def: 9, spd: 1.8, shape: 'goblin', color: '#5aa58c', ranged: 6, proj: '#b86bff', magic: true, hat: true, loot: ['earring'] },
   // 네임드·보스
-  kingSlime: { name: '왕 말랑이', lv: 9, hp: 3000, atk: 32, def: 10, spd: 1.5, shape: 'slime', color: '#5fd35a', size: 2.4, named: true, crown: true, ai: 'kingSlime', loot: ['jelly'] },
-  batChief:  { name: '동굴 박쥐 우두머리', lv: 10, hp: 2600, atk: 36, def: 9, spd: 3.4, shape: 'bat', color: '#6a4fc1', size: 2.0, named: true, ai: 'batChief', loot: ['wing', 'ribbon'] },
-  grom:      { name: '트롤 대장 그롬', lv: 12, hp: 5600, atk: 46, def: 20, spd: 2.3, shape: 'goblin', color: '#7a8fa6', size: 2.3, boss: true, crown: true, tusks: true, weapon: 'axe', ai: 'grom', loot: ['crown'] },
+  kingSlime: { name: '왕 말랑이', lv: 9, hp: 3000, bars: 30, atk: 32, def: 10, spd: 1.5, shape: 'slime', color: '#5fd35a', size: 2.4, named: true, crown: true, ai: 'kingSlime', loot: ['jelly'] },
+  batChief:  { name: '동굴 박쥐 우두머리', lv: 10, hp: 2600, bars: 26, atk: 36, def: 9, spd: 3.4, shape: 'bat', color: '#6a4fc1', size: 2.0, named: true, ai: 'batChief', loot: ['wing', 'ribbon'] },
+  grom:      { name: '트롤 대장 그롬', lv: 12, hp: 5600, bars: 56, atk: 46, def: 20, spd: 2.3, shape: 'goblin', color: '#7a8fa6', size: 2.3, boss: true, crown: true, tusks: true, weapon: 'axe', ai: 'grom', loot: ['crown'] },
   // ── 1막 알프헤임 ──
   fslime:  { name: '꽃 말랑이', lv: 11, hp: 380, atk: 38, def: 12, spd: 1.4, shape: 'slime', color: '#ffb3d9', flower: true, loot: ['petal'] },
   lightbat:{ name: '빛나비', lv: 12, hp: 360, atk: 41, def: 10, spd: 3.2, shape: 'bat', color: '#ffe680', glow: '#fff3a0', loot: ['wingdust', 'song'] },
@@ -142,9 +144,9 @@ const MONSTERS = {
   shade:   { name: '그림자 요정', lv: 16, hp: 520, atk: 54, def: 12, spd: 2.0, shape: 'goblin', color: '#8a7fc0', ranged: 6, proj: '#6b4bd1', magic: true, hat: true, loot: ['shadowdust'] },
   thornGolem: { name: '가시 골렘', lv: 18, hp: 1100, atk: 60, def: 28, spd: 1.2, shape: 'golem', color: '#6a8f4e', loot: ['thorn'] },
   elfguard:{ name: '요정 기사', lv: 20, hp: 1300, atk: 66, def: 26, spd: 2.4, shape: 'human', color: '#dfe8ff', hair: '#f5e6a8', weapon: 'sword', hatK: 'helm', loot: ['shadowdust'] },
-  mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, loot: ['wingdust'] },
-  thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, loot: ['thorn'] },
-  elfCaptain: { name: '요정 기사 단장 에이린', lv: 22, hp: 15000, atk: 72, def: 30, spd: 2.6, shape: 'human', color: '#f4f7ff', hair: '#ffe9a8', cape: '#5fd3c4', weapon: 'sword', hatK: 'helm', size: 1.7, boss: true, ai: 'pattern', pats: ['charge', 'multi', 'spin', 'fan', 'charge', 'ring'], spPats: ['charge', 'ring'], face: 'elfCaptain_1', enrageFace: 'elfCaptain_2', cd: [2.8, 3.8], summons: [{ at: 0.5, types: ['elfguard', 'elfguard'], msg: '에이린: "기사단, 진형을 갖춰라!"' }], enrageAt: 0.3, enrageMsg: '에이린: "…이 검술, 나는 분명 본 적이 있어. 어디서였지?"', loot: ['rune'] },
+  mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, bars: 90, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, loot: ['wingdust'] },
+  thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, bars: 120, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, loot: ['thorn'] },
+  elfCaptain: { name: '요정 기사 단장 에이린', lv: 22, hp: 15000, bars: 150, atk: 72, def: 30, spd: 2.6, shape: 'human', color: '#f4f7ff', hair: '#ffe9a8', cape: '#5fd3c4', weapon: 'sword', hatK: 'helm', size: 1.7, boss: true, ai: 'pattern', pats: ['charge', 'multi', 'spin', 'fan', 'charge', 'ring'], spPats: ['charge', 'ring'], face: 'elfCaptain_1', enrageFace: 'elfCaptain_2', cd: [2.8, 3.8], summons: [{ at: 0.5, types: ['elfguard', 'elfguard'], msg: '에이린: "기사단, 진형을 갖춰라!"' }], enrageAt: 0.3, enrageMsg: '에이린: "…이 검술, 나는 분명 본 적이 있어. 어디서였지?"', loot: ['rune'] },
 };
 for (const k in MONSTERS) { const m = MONSTERS[k]; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
 
