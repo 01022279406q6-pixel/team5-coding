@@ -1,5 +1,5 @@
 """NPC 대화 초상화(art/npc/src/face_<id>.webp) → 배경·워터마크 제거 → media/faces/<id>.webp"""
-import glob, os
+import glob, os, sys
 import numpy as np, cv2
 from PIL import Image
 from rembg import remove, new_session
@@ -8,6 +8,7 @@ OUT = os.path.join(ROOT, 'media', 'faces'); os.makedirs(OUT, exist_ok=True)
 S = new_session('isnet-general-use')
 for f in sorted(glob.glob(os.path.join(HERE, 'npc', 'src', 'face_*.webp'))):
     key = os.path.basename(f)[5:-5]
+    if sys.argv[1:] and key not in sys.argv[1:]: continue   # 이름을 주면 그것만
     im = Image.open(f).convert('RGB'); c = np.array(im)
     # 오른쪽 아래 ✦ 워터마크: 그 구석의 하얗고 채도 낮은 점을 주변 색으로 메움
     H, W = c.shape[:2]; y0w, x0w = int(H * 0.88), int(W * 0.88)

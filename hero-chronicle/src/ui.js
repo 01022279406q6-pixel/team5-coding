@@ -102,7 +102,7 @@ const QUEST_TEXT = {
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio'];
+const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard'];
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -124,7 +124,7 @@ function renderBuffs() {
   const el = $('#buffs'); if (!el) return; const L = buffList();
   el.style.setProperty('--bfs', (SET.buffScale || 100) / 100);
   const sig = L.map(b => b.id + b.pri).join(',');
-  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${b.icon}</span><i></i><span class="bt"></span></div>`).join(''); }
+  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${SKILLS[b.id] ? skillIco(b.id) : b.icon}</span><i></i><span class="bt"></span></div>`).join(''); }
   L.forEach((b, i) => { const c = el.children[i]; if (!c) return; const sec = b.t == null ? '' : b.t >= 60 ? Math.ceil(b.t / 60) + 'm' : Math.ceil(b.t) + ''; const bt = c.querySelector('.bt'); if (bt.textContent !== sec) bt.textContent = sec; c.querySelector('i').style.height = b.t == null ? '0' : Math.round(100 * (1 - b.t / b.max)) + '%'; c.title = buffTip(b); c.classList.toggle('blink', b.t != null && b.t < 3); });
 }
 function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
@@ -182,7 +182,7 @@ const UI = {
   },
   equipHtml() {
     let h = '<div class="equip">';
-    for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? (s === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[s]) : SLOT_ICON[s]}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
+    for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? itemIco(it) : icoImg(s === 'weapon' ? 'w_sword' : 's_' + s, SLOT_ICON[s], 'dim')}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
     h += '<div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div></div>';
     if (Object.keys(P.deco).length) h += `<div class="sub">특수 · 장식: ${P.deco.ribbon ? '🎀 미나의 리본' : ''}</div>`;
     return h;
@@ -199,8 +199,8 @@ const UI = {
       const i = idx[k], e = P.bag[i];
       if (!e) { h += '<div class="cell empty"></div>'; continue; }
       let ic, cls = '', n = '';
-      if (e.kind === 'equip') { ic = e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
-      else { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; ic = d.icon; n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
+      if (e.kind === 'equip') { ic = itemIco(e); cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
+      else { ic = itemIco(e); n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
       if (e.locked) cls += ' locked'; if (this.disSel.has(e.uid)) cls += ' dsel';
       const im = mode === 'use' ? this.invMode : null;
       const click = mode === 'sell' ? `sellItem(${i})` : im === 'dis' ? `toggleDis(${i})` : im === 'lock' ? `toggleLock(${i})` : `useItem(${i})`;
@@ -225,7 +225,7 @@ const UI = {
     const ids = CLASSES[P.cls].skills;
     h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
     ids.forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = s.mp + Math.floor((Math.max(1, lv) - 1) * s.mp * 0.08);
-      h += `<div class="skrow"><div class="skic">${s.icon}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><div class="hkset">${HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
+      h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><div class="hkset">${HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
     if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어집니다.</div>`;
     return h;
   },
@@ -238,7 +238,7 @@ const UI = {
   },
   shopHtml() {
     let h = '<div class="shop">';
-    for (const id of SHOP_LIST) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${c.icon}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
+    for (const id of SHOP_LIST) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${icoImg(id, c.icon)}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
   invToolsHtml() {
@@ -252,7 +252,7 @@ const UI = {
     const L = P.buyback || [];
     let h = `<div class="sub">판매한 아이템은 판 금액 그대로, 분해한 장비는 이번 접속 중이면 100% · 게임을 껐다 켜면 120% 가격으로 되살 수 있습니다. (최대 ${BUYBACK_MAX}개, 넘치면 오래된 것부터 사라짐)</div><div class="shop rebuy">`;
     if (!L.length) h += '<div class="sub">되살 수 있는 아이템이 없습니다.</div>';
-    for (let i = L.length - 1; i >= 0; i--) { const b = L[i], it = b.item; const eq = it.kind === 'equip'; const d = eq ? null : it.kind === 'cons' ? CONSUMABLES[it.id] : LOOT[it.id]; const ic = eq ? (it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]) : d.icon; const pr = buybackPrice(b); const up = pr > b.price;
+    for (let i = L.length - 1; i >= 0; i--) { const b = L[i], it = b.item; const eq = it.kind === 'equip'; const d = eq ? null : it.kind === 'cons' ? CONSUMABLES[it.id] : LOOT[it.id]; const ic = itemIco(it); const pr = buybackPrice(b); const up = pr > b.price;
       h += `<div class="shopi" data-bb="${i}"><span class="ic">${ic}</span><span class="nm" ${eq ? `style="color:${RARITY[it.rarity].color}"` : ''}>${eq ? esc(itemLabel(it)) : d.name + ' x' + it.n}<small>${b.how === 'sell' ? '판매함' : '분해함'}${up ? ' · 지난 접속에서 분해 (+20%)' : ''}</small></span><span class="pr">${pr.toLocaleString()} G</span><button class="btn sm" onclick="rebuy(${i})">재구매</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
@@ -260,7 +260,7 @@ const UI = {
   smithHtml() {
     const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
     let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>🔩 파편 ${SHARD_PER_STONE}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div><div class="smithlist">`;
-    for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span>${it.slot === 'weapon' ? WEAPON_TYPES[it.wtype].icon : SLOT_ICON[it.slot]}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
+    for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span class="ic">${itemIco(it)}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
     if (sel) { const it = sel.it; if (it.noEnh) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= 20) h += `<div class="enhbox">최대 강화(+20)에 도달했습니다!</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
@@ -287,9 +287,9 @@ const UI = {
     $('#who').innerHTML = `<b>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${P.ap}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${P.sp}</span>` : ''}`;
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
     const ids = hotbar(); const keys = HOT_KEYS;
-    let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? s.icon : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
-    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">🧃</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">🫐</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
-    h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">💨</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
+    let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
+    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
   },
   hudTick() {
@@ -360,7 +360,7 @@ function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def
 function ceilV(v) { return v < 0 ? -Math.ceil(-v - 1e-6) : Math.ceil(v - 1e-6); }
 function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen'].includes(k); return pct ? ceilV(v) + '%' : ceilV(v); }
 function itemTip(e, equipped) {
-  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${d.icon} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
+  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${itemIco(e)} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
   const R = RARITY[e.rarity]; const s = itemStats(e);
   let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';

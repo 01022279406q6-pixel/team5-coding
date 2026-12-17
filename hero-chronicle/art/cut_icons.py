@@ -1,0 +1,69 @@
+"""아이콘 시트(art/icons/src/icons_<n>.webp, 2720×1360, 4×2칸) → media/icons/<키>.webp (128×128)
+배경 제거는 rembg(isnet). 빛 가루처럼 반짝이는 아이콘(GLOW)은 밝기도 투명도로 섞어 반짝임을 살림.
+실행: python3 art/cut_icons.py"""
+import os
+import numpy as np, cv2
+from PIL import Image
+from rembg import remove, new_session
+S = new_session('isnet-general-use')
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, 'media', 'icons'); os.makedirs(OUT, exist_ok=True)
+DBG = os.path.join(HERE, 'icons', '_debug'); os.makedirs(DBG, exist_ok=True)
+SHEETS = {
+    1: ['hp_s', 'hp_m', 'mp_s', 'mp_m', 'ap_e', 'sp_e', 'recall', 'jobscroll'],
+    2: ['jelly', 'pjelly', 'fang', 'spore', 'earring', 'gear', 'wing', 'moss'],
+    3: ['pebble', 'flag', 'ribbon', 'crown', 'petal', 'wingdust', 'horn', 'thorn'],
+    4: ['shadowdust', 'song', 'rune', 'stone', 'dust', 'gold', 'elixir', 'shard'],
+    5: ['w_sword', 'w_staff', 'w_dagger', 'w_bow', 'w_knuckle', 's_helm', 's_top', 's_bottom'],
+    6: ['s_shoulder', 's_glove', 's_neck', 's_ring', 's_earring', 's_bracelet', 's_emblem', 'pendant'],
+}
+GLOW = {'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+LUMA = {'wingdust'}
+SIZE = 128
+for n, keys in SHEETS.items():
+    src = Image.open(os.path.join(HERE, 'icons', 'src', f'icons_{n}.webp')).convert('RGB')
+    src = src.resize((2720, 1360), Image.LANCZOS)
+    im = np.array(src)
+    # 오른쪽 아래 ✦ 워터마크 지우기
+    im[1250:, 2600:] = 0
+    dbg = Image.new('RGBA', (8 * 140, 150), (60, 60, 70, 255))
+    for i, key in enumerate(keys):
+        r, c = divmod(i, 4)
+        cell = np.ascontiguousarray(im[r * 680:(r + 1) * 680, c * 680:(c + 1) * 680])
+        al = np.array(remove(Image.fromarray(cell), session=S))[..., 3].astype(np.float32)
+        mx = cell.max(axis=2).astype(np.float32)
+        if key in GLOW:   # 밝기 = 투명도(검은 배경 위 빛), 색은 투명도로 나눠 되살림
+            near = cv2.GaussianBlur(cv2.dilate((al > 30).astype(np.uint8) * 255, np.ones((81, 81), np.uint8)), (81, 81), 0).astype(np.float32) / 255
+            la = np.clip((mx - 12) * 2.2, 0, 255) * np.maximum(near, 0.35)
+            a = np.maximum(al, la)
+        else:
+            a = al.copy()
+            # 반지·팔찌 안쪽처럼 갇힌 새까만 배경을 투명하게
+            dark = cv2.morphologyEx((mx < 20).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+            n2, lab2, st2, _ = cv2.connectedComponentsWithStats(dark, 8)
+            for j in range(1, n2):
+                if st2[j, cv2.CC_STAT_AREA] > 300: a[(cv2.dilate((lab2 == j).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (mx < 35)] = 0
+        if key in LUMA:   # rembg 가 가루를 덩어리로 잡는 것: 밝기만으로
+            a = np.clip((mx - 10) * 2.0, 0, 255)
+        a[a < 18] = 0
+        fg = (a > 60).astype(np.uint8)
+        nn, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+        if nn > 1:
+            big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])); keep = np.zeros_like(fg)
+            for j in range(1, nn):
+                if j == big or st[j, cv2.CC_STAT_AREA] > max(120, st[big, cv2.CC_STAT_AREA] * 0.02): keep[lab == j] = 1
+            keep = cv2.dilate(keep, np.ones((25, 25), np.uint8))
+            a = np.where(keep > 0, a, 0)
+        col = cell.astype(np.float32)
+        if key in GLOW:
+            k = 255.0 / np.maximum(a, 1)
+            col = np.where((a < 250)[..., None], np.clip(col * np.minimum(k, 4)[..., None], 0, 255), col)
+        ys, xs = np.where(a > 30)
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        rgba = np.dstack([col.astype(np.uint8), a.astype(np.uint8)])[y0:y1, x0:x1]
+        spr = Image.fromarray(rgba, 'RGBA'); spr.thumbnail((SIZE - 8, SIZE - 8), Image.LANCZOS)
+        out = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0)); out.alpha_composite(spr, ((SIZE - spr.width) // 2, (SIZE - spr.height) // 2))
+        out.save(os.path.join(OUT, key + '.webp'), quality=90, method=6)
+        dbg.alpha_composite(out, (i * 140 + 6, 11))
+    dbg.convert('RGB').save(os.path.join(DBG, f'icons_{n}.png'))
+    print('icons', n, 'ok', flush=True)

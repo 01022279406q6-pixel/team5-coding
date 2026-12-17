@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.24';
+const GAME_VERSION = 'v0.25';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -118,6 +118,13 @@ const LOOT = {
   shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 10개를 강화석 1개로 바꿀 수 있다' },
   rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
+// v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
+const ICON_ART = new Set(["ap_e","crown","dust","earring","elixir","fang","flag","gear","gold","horn","hp_m","hp_s","jelly","jobscroll","moss","mp_m","mp_s","pebble","pendant","petal","pjelly","recall","ribbon","rune","s_bottom","s_bracelet","s_earring","s_emblem","s_glove","s_helm","s_neck","s_ring","s_shoulder","s_top","shadowdust","shard","sk_a_blink","sk_a_fan","sk_a_poison","sk_a_stab","sk_b_heal","sk_b_power","sk_dash","sk_f_combo","sk_f_kick","sk_f_qi","sk_f_wave","sk_m_chain","sk_m_fire","sk_m_nova","sk_m_shield","sk_r_hawk","sk_r_multi","sk_r_pierce","sk_r_rain","sk_w_charge","sk_w_cry","sk_w_smash","sk_w_whirl","song","sp_e","spore","stone","thorn","w_bow","w_dagger","w_knuckle","w_staff","w_sword","wing","wingdust"]);
+function itemIconKey(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
+function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
+function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }
+function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
+function skillIco(id) { const s = SKILLS[id]; return s ? icoImg('sk_' + id, s.icon, 'sk') : ''; }
 
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
 const MONSTERS = {

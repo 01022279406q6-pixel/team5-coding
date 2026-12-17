@@ -256,3 +256,14 @@ body.uiedit canvas#game{cursor:default}
 .curopt:hover{background:rgba(255,255,255,.14)}
 .curopt.on{border-color:#e0b050;background:rgba(224,176,80,.25);box-shadow:0 0 8px rgba(224,176,80,.6)}
 .curopt .cdef{font-size:18px;color:#e8eef8;line-height:1}.curopt small{font-size:10px;color:#c8d0e0}
+
+/* v0.25 원화 아이콘 */
+.ico{width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle;pointer-events:none;-webkit-user-drag:none}
+.ico.dim{opacity:.28;filter:grayscale(1)}
+.cell .ico{width:82%;height:82%}
+.slot .ic .ico{width:40px;height:40px}
+.slot .ic .ico.sk{width:48px;height:48px;border-radius:9px}
+.slot.pot .ic .ico{width:36px;height:36px}
+.skic .ico.sk{width:46px;height:46px;border-radius:10px}
+.tn .ico{width:1.5em;height:1.5em}
+.bf .bi .ico.sk{width:100%;height:100%;border-radius:6px}

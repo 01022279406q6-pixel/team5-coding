@@ -72,7 +72,9 @@ function playerLook() {
   return o;
 }
 // --- 용사 스프라이트 (초보자·전사: 원화 / 그 외 직업: 기존 도형 캐릭터) ---
-const HERO_SPR_CLS = { beginner: 1, warrior: 1 };
+const HERO_SPR_CLS = { beginner: 1, warrior: 1, mage: 1, archer: 1 };
+// v0.25: 1차 직업 외형 원화(art/cut_jobs.py) — 있으면 <직업>_<성별>_<동작>_<방향>, 걷기·뛰기는 대기 그림 + 흔들림
+const HERO_JOB_ART = { warrior: 1, mage: 1, archer: 1 };
 function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
   const dx = (Math.cos(a) - Math.sin(a)) * HW, dy = (Math.cos(a) + Math.sin(a)) * HH;
   if (Math.abs(dx) > Math.abs(dy) * 1.1) return dx < 0 ? 'left' : 'right';
@@ -87,8 +89,10 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   if (o.swing > 0) pose = 'atk';
   else if (o.moving && PS.running) { ph = Math.floor((o.walk || 0) / 2.4) % 2; pose = ph ? 'run2' : 'run1'; }
   else if (o.moving) { ph = Math.floor((o.walk || 0) / 1.5) % 4; pose = ['walk1', 'idle', 'walk2', 'idle'][ph]; }
-  let name = g + '_' + pose + '_' + heroDir(PS.face);
+  const base = HERO_JOB_ART[P.cls] && HERO_ART[P.cls + '_' + g + '_idle_front'] ? P.cls + '_' + g : g;
+  let name = base + '_' + pose + '_' + heroDir(PS.face);
   let meta = HERO_ART[name], im = heroImg(name);
+  if (!meta || !im.complete || !im.naturalWidth) { name = base + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
   if (!meta || !im.complete || !im.naturalWidth) { name = g + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
   if (!meta || !im.complete || !im.naturalWidth) return false;
   const k = 0.33 * (o.size || 1);
@@ -355,8 +359,11 @@ function drawDrop(o) {
   if (o.kind === 'item') { icon = o.item.slot === 'weapon' ? WEAPON_TYPES[o.item.wtype].icon : SLOT_ICON[o.item.slot]; col = RARITY[o.item.rarity].color; name = o.item.name; }
   else { const d = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; icon = d.icon; col = LOOT[o.id] && LOOT[o.id].quest ? '#ffe066' : '#ddd'; name = d.name; }
   if (o.kind === 'item' && o.item.rarity >= 2) { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + Math.sin(G.time * 4) * 0.1; ctx.fillRect(sx - 2, sy - 70, 4, 64); ctx.globalAlpha = 1; }
-  ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(icon, sx, sy - 2);
-  ctx.font = '600 11px Pretendard, sans-serif'; strokeText(name, sx, sy - 20, col);
+  const ik = o.kind === 'item' ? itemIconKey(o.item) : o.id, iim = ICON_ART.has(ik) ? artImg('media/icons/' + ik + '.webp') : null;
+  const art = iim && iim.complete && iim.naturalWidth; ctx.textAlign = 'center';
+  if (art) ctx.drawImage(iim, sx - 13, sy - 26, 26, 26);
+  else { ctx.font = '16px sans-serif'; ctx.fillText(icon, sx, sy - 2); }
+  ctx.font = '600 11px Pretendard, sans-serif'; strokeText(name, sx, sy - (art ? 30 : 20), col);
 }
 
 function drawTele(t) {
