@@ -106,13 +106,23 @@ function makeEquip(slot, ilv, rarity, wtype) {
 // 성장형 장비(특전 시작의 장비 · 걸음마를 뗀 자의 팬던트): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
 const GROW_MIN = 20, GROW_MAX = 35;
 function growLv() { return Math.min(GROW_MAX, GROW_MIN + Math.floor(((P ? P.lv : 1) - 1) * 0.75)); }
+// v0.28: 특전 시작의 무기는 지금 직업의 무기로 모양이 바뀜(시작의 검 → 지팡이·단검·활·너클). 전직 스크롤로 직업을 바꿔도 그대로 착용
+function isStartWeapon(it) { return it.slot === 'weapon' && (it.evStart || (it.noEnh && it.rarity === 3 && /^시작의 /.test(it.name))); }
+function adaptStartWeapon(it) {
+  if (!isStartWeapon(it)) return;
+  it.evStart = true; it.allCls = true; it.grow = true;
+  const w = CLASS_WEAPON[P && P.cls] || 'sword';
+  if (it.wtype !== w) { it.wtype = w; it.name = '시작의 ' + WEAPON_TYPES[w].name; it.growSynced = false; }
+}
+function adaptStartGearAll() { if (!P) return; if (P.equip.weapon) adaptStartWeapon(P.equip.weapon); for (const e of P.bag) if (e.kind === 'equip') adaptStartWeapon(e); recalc(); }
 function syncGrow(it) {
+  adaptStartWeapon(it);
   if (!it.grow) { if (it.noEnh && ((it.rarity === 3 && EV_START_GEAR.some(g => g[1] === it.name)) || (it.rarity === 4 && it.name === PENDANT_NAME))) it.grow = true; else return; }   // 예전 저장의 Lv1 시작의 장비도 성장형으로 전환
   const L = growLv(); if (it.lv === L && it.growSynced) return;
   it.lv = L; it.growSynced = true;
   const ringKey = it.slot === 'ring' ? Object.keys(it.base)[0] : null;
   it.base = equipBase(it.slot, L, RARITY[it.rarity].mult, it.wtype || 'sword', ringKey);
-  if (it.allCls && it.base.atk) it.base.matk = it.base.atk;
+  if (it.allCls && it.base.atk && it.wtype !== 'staff') it.base.matk = it.base.atk;
   for (const o of it.opts) { const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optValue(d, L, it.rarity, o.r); }
 }
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
@@ -136,7 +146,7 @@ const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모�
 function makeStartGear(slot, name, enh) {
   const it = makeEquip(slot, 1, 3, slot === 'weapon' ? 'sword' : undefined);
   it.name = name; it.enh = enh; it.noEnh = true; it.grow = true;
-  if (slot === 'weapon') it.allCls = true;   // 모든 직업이 쓸 수 있는 검(마법 공격력도 같이)
+  if (slot === 'weapon') { it.allCls = true; it.evStart = true; }   // 모든 직업이 쓸 수 있는 무기(지금 직업의 무기 모양으로 바뀜)
   syncGrow(it);
   return it;
 }

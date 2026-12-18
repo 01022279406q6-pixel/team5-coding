@@ -447,7 +447,7 @@ function chooseJob(j, free) {
     let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (k === 'b_power' ? 1 : 0);
     P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; P.ap = tot; P.skills = { b_power: 1 }; P.sp = sp;
   }
-  P.cls = j; const first = CLASSES[j].skills[0]; if (!P.skills[first]) P.skills[first] = 1;
+  P.cls = j; adaptStartGearAll(); const first = CLASSES[j].skills[0]; if (!P.skills[first]) P.skills[first] = 1;
   P.hot = null; ensureHot();
   // 무기가 안 맞으면 해제
   if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
