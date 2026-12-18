@@ -92,9 +92,24 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   const base = HERO_JOB_ART[P.cls] && HERO_ART[P.cls + '_' + g + '_idle_front'] ? P.cls + '_' + g : g;
   if (pose === 'run2' && base !== g && !HERO_ART[base + '_run2_front']) pose = 'run1';   // 직업 달리기 그림이 한 장뿐이면 두 박자 모두 그 그림
   let name = base + '_' + pose + '_' + heroDir(PS.face);
-  let meta = HERO_ART[name], im = heroImg(name);
-  if (!meta || !im.complete || !im.naturalWidth) { name = base + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
-  if (!meta || !im.complete || !im.naturalWidth) { name = g + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
+  let meta = HERO_ART[name], im = meta ? heroImg(name) : null;   // 그림 정보가 없는 이름은 불러오지 않음(404 방지)
+  // v0.29: 직업별 움직이는 걷기·달리기(프레임 띠). 한쪽만 있으면 그걸로 대신(걷기만 있으면 빠르게 재생)
+  if (o.moving && !(o.swing > 0) && base !== g) {
+    const want = PS.running ? 'run' : 'walk', alt = PS.running ? 'walk' : 'run';
+    for (const p of [want, alt]) {
+      const nm = base + '_' + p + '_' + heroDir(PS.face), M = HERO_ART[nm]; if (!M || !M.n) continue;
+      const img = heroImg(nm); if (!img.complete || !img.naturalWidth) continue;
+      const sp = p === want ? 1 : (PS.running ? 1.5 : 0.75);
+      PS.animT = (PS.animT || 0); const fi = Math.floor(PS.animT * M.fps * sp) % M.n;
+      const k = 0.33 * (o.size || 1);
+      shadow(sx, sy, 20 * (o.size || 1));
+      ctx.drawImage(img, fi * M.w, 0, M.w, M.h, sx - M.ax * k, sy - M.ay * k, M.w * k, M.h * k);
+      if (o.hurt > 0) { ctx.globalAlpha = Math.min(0.5, o.hurt * 2); ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.ellipse(sx, sy - M.ay * k * 0.5, M.w * k * 0.45, M.ay * k * 0.5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      return true;
+    }
+  }
+  if (!meta || !im.complete || !im.naturalWidth) { name = base + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = meta ? heroImg(name) : null; }
+  if (!meta || !im.complete || !im.naturalWidth) { name = g + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = meta ? heroImg(name) : null; }
   if (!meta || !im.complete || !im.naturalWidth) return false;
   const k = 0.33 * (o.size || 1);
   const bob = o.moving ? (PS.running ? 2.5 : 1.2) * Math.abs(Math.sin((o.walk || 0) * (PS.running ? 1.3 : 2.1))) : Math.sin(G.time * 2.2) * 0.6;
@@ -144,7 +159,12 @@ function mobPose(m) {
 function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   const cfg = MOB_SPR[m.type]; if (!cfg || typeof MOB_ART === 'undefined' || !MOB_ART[m.type + '_base']) return false;
   const pk = sprPick(m.type, mobPose(m), heroDir(m.face)); if (!pk) return false;
-  const [M, im] = pk; const k = cfg.h * s / MOB_ART[m.type + '_base'];
+  let [M, im] = pk; const k = cfg.h * s / MOB_ART[m.type + '_base'];
+  // v0.29: 달리기 원화(프레임 띠)가 있는 보스는 움직이는 동안 그걸로
+  const mv = m._lx !== undefined && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.001; m._lx = m.x; m._ly = m.y;
+  m._mvT = mv ? 0.2 : Math.max(0, (m._mvT || 0) - 1 / 60);
+  let fi = -1;
+  if (m._mvT > 0 && mobPose(m) === 'idle') { const nm = m.type + '_run_' + heroDir(m.face), R = MOB_ART[nm]; if (R && R.n) { const ri = mobImg(nm); if (ri.complete && ri.naturalWidth) { M = R; im = ri; fi = Math.floor(G.time * R.fps) % R.n; } } }
   const t = m.anim; let bob = 0, sqx = 1, sqy = 1;
   if (cfg.hover) bob = cfg.hover * s + Math.sin(t * 3) * 3 * s;
   else if (d.shape === 'slime') { const q = Math.sin(t * 5) * 0.05; sqx = 1 - q; sqy = 1 + q; }
@@ -153,7 +173,8 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
   if (m.flash > 0) ctx.filter = 'brightness(2.2) saturate(0.4)';
-  ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
+  if (fi >= 0) { bob = 0; ctx.translate(0, 0); ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); }
+  else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
   ctx.restore();
   m._sprH = M.ay * k + bob;
   return true;

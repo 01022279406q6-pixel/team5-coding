@@ -131,16 +131,21 @@ function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + it.name; }
 function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') return Math.floor((CONSUMABLES[e.id].price || 0) * 0.3); if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
 
 // ---------- 가방 ----------
-const BAG_SIZE = 48;
+const BAG_SIZE = 48;   // v0.29: 장비 · 소비 · 기타 탭마다 따로 48칸
+const BAG_TAB_NAME = { equip: '장비', cons: '소비', etc: '기타' };
+function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
+function bagUsed(tab) { let n = 0; for (const e of P.bag) if (bagTabOf(e) === tab) n++; return n; }
+function bagFree(tab) { return BAG_SIZE - bagUsed(tab); }
+function bagFullMsg(tab) { toast(`가방 「${BAG_TAB_NAME[tab]}」 칸이 가득 찼습니다!`, 'warn'); }
 function bagCount(id) { let n = 0; for (const e of P.bag) if (e.id === id) n += e.n; return n; }
 function addStack(kind, id, n) {
   const ex = P.bag.find(e => e.kind === kind && e.id === id);
   if (ex) { ex.n += n; return true; }
-  if (P.bag.length >= BAG_SIZE) { toast('가방이 가득 찼습니다!', 'warn'); return false; }
+  const tab = bagTabOf({ kind, id }); if (bagFree(tab) <= 0) { bagFullMsg(tab); return false; }
   P.bag.push({ kind, id, n }); return true;
 }
 function removeStack(id, n) { for (let i = P.bag.length - 1; i >= 0 && n > 0; i--) { const e = P.bag[i]; if (e.id !== id) continue; const k = Math.min(n, e.n); e.n -= k; n -= k; if (e.n <= 0) P.bag.splice(i, 1); } }
-function addEquip(it) { if (P.bag.length >= BAG_SIZE) { toast('가방이 가득 찼습니다!', 'warn'); return false; } P.bag.push(it); return true; }
+function addEquip(it) { if (bagFree('equip') <= 0) { bagFullMsg('equip'); return false; } P.bag.push(it); return true; }
 // 특전 이벤트 장비: 영웅 등급 · 요구 Lv 1 · 강화 불가
 const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모자', 5], ['shoulder', '시작의 견갑', 5], ['top', '시작의 상의', 5], ['bottom', '시작의 하의', 5], ['glove', '시작의 장갑', 5], ['ring', '시작의 반지', 5], ['earring', '시작의 귀걸이', 5], ['bracelet', '시작의 팔찌', 5], ['emblem', '준비를 함께하는 자', 15]];
 function makeStartGear(slot, name, enh) {
@@ -156,12 +161,17 @@ const PROLOGUE_MAIN = ['m1', 'm2', 'm3', 'm4', 'm5'];
 function tryGivePendant() {
   if (!DEV_EVENT || !P || P.flags.ev_pendant) return;
   if (!PROLOGUE_MAIN.every(id => P.quests[id] && P.quests[id].state === 'done')) return;
-  if (P.bag.length >= BAG_SIZE) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
+  if (bagFree('equip') <= 0) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 「장비」 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
   const it = makeEquip('neck', 1, 4); it.name = PENDANT_NAME; it.enh = 10; it.noEnh = true; it.grow = true; syncGrow(it);
   addEquip(it); P.flags.ev_pendant = true;
   toast('🎁 <특전 이벤트> 서막 완료 보상: <span style="color:#ff9d2e">+10 걸음마를 뗀 자의 팬던트</span>를 받았다!', 'good', 4500); sfx('quest'); UI.refresh(); saveGame();
 }
-function rewardSlots(q) { let n = 0; for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'ev_start_gear') n += EV_START_GEAR.length; else if (!P.bag.some(e => e.id === id)) n++; } return n; }
+function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
+  const need = { equip: 0, cons: 0, etc: 0 };
+  for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
+  return need;
+}
+function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
 function giveReward(id) {
   const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
   if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast('🎁 <span style="color:#c27bff">시작의 장비 10종</span>을 받았다!', 'good', 3200); return; }
@@ -174,7 +184,7 @@ function equipItem(idx) {
   P.bag.splice(idx, 1); const old = P.equip[it.slot]; P.equip[it.slot] = it; if (old) P.bag.splice(idx, 0, old);
   recalc(); sfx('equip'); UI.refresh();
 }
-function unequip(slot) { const it = P.equip[slot]; if (!it) return; if (P.bag.length >= BAG_SIZE) { toast('가방이 가득 찼습니다!', 'warn'); return; } delete P.equip[slot]; P.bag.push(it); recalc(); UI.refresh(); }
+function unequip(slot) { const it = P.equip[slot]; if (!it) return; if (bagFree('equip') <= 0) { bagFullMsg('equip'); return; } delete P.equip[slot]; P.bag.push(it); recalc(); UI.refresh(); }
 function useItem(idx) {
   const e = P.bag[idx]; if (!e) return;
   if (e.kind === 'equip') return equipItem(idx);
@@ -771,7 +781,7 @@ function update(dt) {
       const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
       const moved = Math.hypot(PS.x - ox, PS.y - oy);
       if (PS.target) { if (moved < sp * 0.15) { PS.stuckT += dt; if (PS.stuckT > 0.5) { PS.target.retry = (PS.target.retry || 0) + 1; if (PS.target.retry <= 2) { PS.target.path = null; PS._lastPathT = null; PS.stuckT = 0; } else PS.target = null; } } else PS.stuckT = 0; } // 벽에 막히면 멈춤
-      PS.walk += moved * (PS.running ? 2.2 : 2.6);
+      PS.walk += moved * (PS.running ? 2.2 : 2.6); PS.animT = (PS.animT || 0) + dt * (1 + P.d.mspd);
       if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
     }
     if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
@@ -822,7 +832,7 @@ function update(dt) {
     if (o.t < 0.4) continue;
     if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
     else if (dd < 1.0) {
-      if (o.kind === 'item') { if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
+      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
       else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
     }
   }

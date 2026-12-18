@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.28';
+const GAME_VERSION = 'v0.29';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -126,6 +126,18 @@ function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${
 function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
 function skillIco(id) { const s = SKILLS[id]; return s ? icoImg('sk_' + id, s.icon, 'sk') : ''; }
 
+// v0.29 제작: 재료(전리품) + 골드 → 결과물. cat: potion(물약) · scroll(주문서) · book(스킬북 — 나중에 희귀 스킬은 제작으로만 얻음)
+const CRAFT_CATS = [['potion', '🧪 물약'], ['scroll', '📜 주문서'], ['book', '📕 스킬북']];
+const RECIPES = [
+  { id: 'c_hp_s', cat: 'potion', out: 'hp_s', n: 3, need: { jelly: 3 }, gold: 10 },
+  { id: 'c_mp_s', cat: 'potion', out: 'mp_s', n: 3, need: { pjelly: 2, spore: 1 }, gold: 10 },
+  { id: 'c_hp_m', cat: 'potion', out: 'hp_m', n: 2, need: { fang: 2, moss: 1, pjelly: 2 }, gold: 30, lv: 8 },
+  { id: 'c_mp_m', cat: 'potion', out: 'mp_m', n: 2, need: { spore: 3, wing: 1 }, gold: 30, lv: 8 },
+  { id: 'c_hp_m2', cat: 'potion', out: 'hp_m', n: 3, need: { petal: 2, thorn: 1 }, gold: 40, lv: 16 },
+  { id: 'c_mp_m2', cat: 'potion', out: 'mp_m', n: 3, need: { wingdust: 2, petal: 1 }, gold: 40, lv: 16 },
+  { id: 'c_elixir', cat: 'potion', out: 'elixir', n: 1, need: { petal: 3, wingdust: 3, horn: 1, shadowdust: 1 }, gold: 200, lv: 20 },
+  { id: 'c_recall', cat: 'scroll', out: 'recall', n: 1, need: { wing: 1, shard: 2 }, gold: 15 },
+];
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
 const MONSTERS = {
   slime:   { name: '말랑이', lv: 1, hp: 32, atk: 7, def: 0, spd: 1.3, shape: 'slime', color: '#7ad66a', loot: ['jelly'] },

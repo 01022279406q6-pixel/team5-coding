@@ -36,7 +36,7 @@ window.addEventListener('keydown', e => {
   const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { castSkill(hk); return; }
   switch (e.code) {
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
-    case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break;
+    case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break;
     case 'KeyM': UI.toggleMinimap(); break;
     case 'Space': e.preventDefault(); playerDash(); break;
     case 'KeyG': talkNearest(); break;
@@ -134,7 +134,6 @@ function syncBuffSettings() {
 }
 function setBuffPri(id, v) { SET.buffPri = SET.buffPri || {}; SET.buffPri[id] = v; saveSettings(); sfx('click'); syncBuffSettings(); }
 const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
-function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
 function sortBag() {
   const ck = Object.keys(CONSUMABLES), lk = Object.keys(LOOT), tabs = BAG_TABS.map(t => t[0]);
   const key = e => e.kind === 'equip' ? [SLOTS.indexOf(e.slot), -e.rarity, -(e.lv || 0), -(e.enh || 0)] : e.kind === 'cons' ? [ck.indexOf(e.id), 0, 0, 0] : [LOOT[e.id].quest ? 0 : 1, lk.indexOf(e.id), 0, 0];
@@ -144,7 +143,7 @@ function sortBag() {
 function talk(npc) {
   const def = NPCS[npc]; const opts = [];
   // 완료 보고
-  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !DEV_EVENT)) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const need = rewardSlots(QUESTS[id]); if (P.bag.length + need > BAG_SIZE) { toast(`가방 빈칸이 ${need}칸 필요합니다 (지금 ${BAG_SIZE - P.bag.length}칸)`, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !DEV_EVENT)) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
@@ -167,7 +166,7 @@ const UI = {
   close() { this.open = null; this.invMode = null; this.disSel.clear(); $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
   invMode: null, disSel: new Set(), shopTab: 'buy',
   setInvMode(m) { this.invMode = this.invMode === m ? null : m; this.disSel.clear(); if (m === 'dis' && this.invMode) this.bagTab = 'equip'; sfx('click'); this.renderPanel(); },
-  refresh() { if (P && P.flags.ev_pendant_warn && !P.flags.ev_pendant && P.bag.length < BAG_SIZE) tryGivePendant(); this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
+  refresh() { if (P && P.flags.ev_pendant_warn && !P.flags.ev_pendant && bagFree('equip') > 0) tryGivePendant(); this.hud(); if (this.open) this.renderPanel(); this.questTracker(); },
   renderPanel() {
     const el = $('#panel'); const n = this.open; $('#tip').style.display = 'none';
     const head = (t) => `<div class="ph"><span>${t}</span><button class="x" onclick="UI.close()">✕</button></div>`;
@@ -177,6 +176,7 @@ const UI = {
     else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
     else if (n === 'shop') el.innerHTML = head(G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
     else if (n === 'smith') el.innerHTML = head(G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
+    else if (n === 'craft') el.innerHTML = head('⚗️ 제작 <small>(N)</small>') + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
     this.bindTips();
   },
@@ -194,7 +194,7 @@ const UI = {
     if (mode === 'use') h += this.invToolsHtml();
     h += `<div class="bag ${this.invMode && mode === 'use' ? 'mode-' + this.invMode : ''}">`;
     const idx = []; P.bag.forEach((e, i) => { if (bagTabOf(e) === tab) idx.push(i); });
-    const cells = Math.max(40, Math.ceil(idx.length / 8) * 8);
+    const cells = Math.max(BAG_SIZE, Math.ceil(idx.length / 8) * 8);
     for (let k = 0; k < cells; k++) {
       const i = idx[k], e = P.bag[i];
       if (!e) { h += '<div class="cell empty"></div>'; continue; }
@@ -207,7 +207,7 @@ const UI = {
       const rc = im === 'dis' ? ` oncontextmenu="toggleDis(${i});return false"` : im === 'lock' ? ` oncontextmenu="toggleLock(${i});return false"` : ' oncontextmenu="return false"';
       h += `<div class="cell ${cls}" data-bag="${i}" onclick="${click}"${rc}>${ic}${n}${e.locked ? '<span class="lk">🔒</span>' : ''}</div>`;
     }
-    return h + `</div><div class="bcap">가방 ${P.bag.length} / ${BAG_SIZE}칸</div>`;
+    return h + `</div><div class="bcap">「${BAG_TAB_NAME[tab]}」 ${cnt[tab]} / ${BAG_SIZE}칸 <small>(장비 · 소비 · 기타 탭마다 ${BAG_SIZE}칸)</small></div>`;
   },
   statHtml() {
     const d = P.d; const c = CLASSES[P.cls];
@@ -243,7 +243,7 @@ const UI = {
   },
   invToolsHtml() {
     const m = this.invMode;
-    let h = `<div class="invtools"><button class="btn sm ${m === 'dis' ? 'on' : ''}" onclick="UI.setInvMode('dis')" title="장비를 분해해서 강화석·장비 파편을 얻습니다">🔧 분해</button><button class="gearb" onclick="openDisCfg()" title="분해 범위 설정">⚙️</button><button class="btn sm ${m === 'lock' ? 'on' : ''}" onclick="UI.setInvMode('lock')" title="아이템을 잠가 판매·분해를 막습니다">🔒 잠금</button></div>`;
+    let h = `<div class="invtools"><button class="btn sm ${m === 'dis' ? 'on' : ''}" onclick="UI.setInvMode('dis')" title="장비를 분해해서 강화석·장비 파편을 얻습니다">🔧 분해</button><button class="gearb" onclick="openDisCfg()" title="분해 범위 설정">⚙️</button><button class="btn sm ${m === 'lock' ? 'on' : ''}" onclick="UI.setInvMode('lock')" title="아이템을 잠가 판매·분해를 막습니다">🔒 잠금</button><button class="btn sm autodis ${autoDisCfg().on ? 'on' : 'off'}" onclick="openAutoDis()" title="주운 장비 중 설정한 조건에 맞는 것을 바로 분해합니다">🤖 자동 분해 ${autoDisCfg().on ? 'ON' : 'OFF'}</button></div>`;
     if (m === 'dis') { const list = disSelected(); const y = disYield(list); h += `<div class="modebar dis"><div><b>🔧 분해 모드</b> — 장비를 <b>우클릭</b>(또는 클릭)해서 여러 개 고르세요. <b>${list.length}개</b> 선택${list.length ? ` · 예상: 💎 약 ${Math.round(y.st * 10) / 10} · 🔩 ${y.sh}${y.du ? ` · ✨ 약 ${Math.round(y.du * 10) / 10}` : ''}` : ''}</div><div class="row"><button class="btn sm" onclick="disSelectRange()">⚙️ 범위 선택</button><button class="btn sm alt" onclick="UI.disSel.clear();UI.renderPanel()">선택 해제</button><button class="btn sm red" onclick="dismantleSel()" ${list.length ? '' : 'disabled'}>🔧 분해하기 (${list.length})</button><button class="btn sm alt" onclick="UI.setInvMode('dis')">닫기</button></div></div>`; }
     if (m === 'lock') h += `<div class="modebar lock"><div><b>🔒 잠금 모드</b> — 아이템을 클릭(또는 우클릭)하면 잠급니다. 잠근 아이템은 팔거나 분해할 수 없고, <b>이 맵을 벗어나기 전까지 잠금을 풀 수 없습니다.</b></div><div class="row"><button class="btn sm alt" onclick="UI.setInvMode('lock')">닫기</button></div></div>`;
     return h;
@@ -267,6 +267,19 @@ const UI = {
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
       h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${c.gold} G + 💎 ${c.stone}</div>${it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="enhance(${it.uid})">🔨 강화하기</button></div>`; } }
     return h;
+  },
+  craftTab: 'potion',
+  craftHtml() {
+    const tab = this.craftTab;
+    let h = `<div class="btabs">${CRAFT_CATS.map(([k, nm]) => `<button class="${k === tab ? 'on' : ''}" onclick="UI.craftTab='${k}';UI.renderPanel()">${nm}</button>`).join('')}</div><div class="craftlist">`;
+    const list = RECIPES.filter(r => r.cat === tab);
+    if (!list.length) h += `<div class="cempty">📕 <b>스킬북 제작</b>은 아직 준비 중입니다.<br>희귀한 스킬은 앞으로 이곳에서 <b>제작으로만</b>얻을 수 있게 됩니다.</div>`;
+    for (const r of list) {
+      const c = CONSUMABLES[r.out], max = craftMax(r), lock = r.lv && P.lv < r.lv;
+      const mats = Object.entries(r.need).map(([id, n]) => { const have = bagCount(id), d = LOOT[id] || CONSUMABLES[id]; return `<span class="cm ${have >= n ? 'ok' : 'no'}">${icoImg(id, d.icon)}${d.name} <b>${have}/${n}</b></span>`; }).join('');
+      h += `<div class="crow ${lock ? 'lock' : ''}"><div class="cout">${icoImg(r.out, c.icon)}<b>x${r.n}</b></div><div class="cinfo"><div class="cname">${c.name} <small>${c.desc}</small></div><div class="cmats">${mats}<span class="cm ${P.gold >= r.gold ? 'ok' : 'no'}">💰 <b>${r.gold} G</b></span></div></div><div class="cbtn">${lock ? `<span class="clv">Lv ${r.lv} 이상</span>` : `<button class="btn sm" onclick="craft('${r.id}',1)" ${max ? '' : 'disabled'}>제작</button><button class="btn sm alt" onclick="craft('${r.id}',${Math.max(1, max)})" ${max > 1 ? '' : 'disabled'}>최대 ${max}</button>`}</div></div>`;
+    }
+    return h + `</div><div class="sd">재료는 몬스터 전리품입니다. 제작은 어디서나 할 수 있습니다.</div>`;
   },
   menuHtml() {
     return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
@@ -351,8 +364,8 @@ const UI = {
   showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   showActClear(n) { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」 · 2차 전직 · 하드 회차는 다음 업데이트에서 이어집니다.<br>빛꽃 들판 · 가시덩굴 숲 · 빛의 전당(재도전 가능)에서 계속 성장해 두세요!</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
-  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
-  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
+  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
+  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
 function goalText(q) { const g = q.goal; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시' })[k] || k; }
@@ -431,6 +444,44 @@ function openDisCfg() {
   const c = disCfg();
   const html = `<div class="qbox discfg"><b>「범위 선택」 버튼으로 한 번에 고를 장비</b><div class="dcr">${RARITY.slice(0, 5).map((r, i) => `<label class="chk"><input type="checkbox" id="dcR${i}" ${c.r[i] ? 'checked' : ''}> <span style="color:${r.color}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="dcEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="dcLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">🔒 잠근 장비 · 특전 장비 · 재구매한 장비는 언제나 빠집니다.</div><div class="sd">분해 결과(1개당): 강화석 일반 0.25 · 고급 0.5 · 희귀 1 · 영웅 2 · 전설 3개 (+강화 3단계마다 1개, 소수점은 확률), 장비 파편 1 + 레벨/10 + 등급, 영웅 이상은 축복의 가루 확률</div></div>`;
   UI.dialog('⚙️ 분해 범위 설정', html, [{ label: '저장', fn: () => { SET.disCfg = { r: RARITY.map((r, i) => { const el = document.getElementById('dcR' + i); return el ? el.checked : false; }), enh: $('#dcEnh').checked, maxLv: Math.max(0, +$('#dcLv').value || 0) }; saveSettings(); UI.closeModal(); toast('분해 범위를 저장했습니다', 'good'); UI.renderPanel(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+}
+// ── v0.29 자동 분해: 주운 장비가 설정한 조건에 맞으면 가방에 넣지 않고 바로 분해(재구매 탭에서 되살 수 있음) ──
+const AUTO_DIS_DEF = { on: false, r: [true, false, false, false, false, false], enh: false, maxLv: 0, offCls: false };
+function autoDisCfg() { return Object.assign({}, AUTO_DIS_DEF, (P && P.autoDis) || {}); }
+function autoDisMatch(e) {
+  const c = autoDisCfg(); if (!c.on || !canDis(e)) return false;
+  if (!c.enh && e.enh) return false;
+  if (c.maxLv && e.lv > c.maxLv) return false;
+  if (c.r[e.rarity]) return true;
+  // 다른 직업 전용 무기(영웅 미만)
+  return !!(c.offCls && e.slot === 'weapon' && e.rarity < 3 && P.cls !== 'beginner' && !e.allCls && !WEAPON_TYPES[e.wtype].cls.includes(P.cls));
+}
+let autoDisLog = null;
+function autoDismantle(e) {
+  const y = disYield([e]); const st = rollN(y.st), du = rollN(y.du), sh = y.sh;
+  // 재료 칸이 없으면 분해하지 않고 그냥 줍기
+  const need = (st && !bagCount('stone') ? 1 : 0) + (du && !bagCount('dust') ? 1 : 0) + (sh && !bagCount('shard') ? 1 : 0);
+  if (need > bagFree('etc')) return false;
+  addBuyback(e, sellPrice(e), 'destroy');
+  if (st) addStack('cons', 'stone', st); if (du) addStack('cons', 'dust', du); if (sh) addStack('loot', 'shard', sh);
+  if (!autoDisLog) { autoDisLog = { n: 0, st: 0, du: 0, sh: 0 }; setTimeout(() => { const L = autoDisLog; autoDisLog = null; if (L) toast(`🤖 자동 분해 ${L.n}개: 💎 강화석 ${L.st} · 🔩 장비 파편 ${L.sh}${L.du ? ` · ✨ 축복의 가루 ${L.du}` : ''}`, 'good', 2600); }, 900); }
+  autoDisLog.n++; autoDisLog.st += st; autoDisLog.du += du; autoDisLog.sh += sh;
+  sfx('pick'); UI.refresh(); return true;
+}
+function openAutoDis() {
+  const c = autoDisCfg();
+  const html = `<div class="qbox discfg"><label class="chk big"><input type="checkbox" id="adOn" ${c.on ? 'checked' : ''}> <b>자동 분해 켜기</b></label><div class="sd">켜 두면 <b>바닥에서 주운 장비</b> 중 아래 조건에 맞는 것을 가방에 넣지 않고 바로 분해합니다.</div><b>분해할 등급</b><div class="dcr">${RARITY.slice(0, 5).map((r, i) => `<label class="chk"><input type="checkbox" id="adR${i}" ${c.r[i] ? 'checked' : ''}> <span style="color:${r.color}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="adCls" ${c.offCls ? 'checked' : ''}> 지금 직업이 쓸 수 없는 무기도 분해 (영웅 미만, 등급 체크와 상관없이)</label><label class="chk"><input type="checkbox" id="adEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="adLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">퀘스트 보상 · 특전 장비 · 재구매한 장비는 분해하지 않습니다. 자동 분해한 장비도 상점 「재구매」 탭에서 되살 수 있습니다. 기타 칸이 가득 차 재료를 넣을 수 없으면 분해하지 않고 그냥 줍습니다.</div></div>`;
+  UI.dialog('🤖 자동 분해 설정', html, [{ label: '저장', fn: () => { P.autoDis = { on: $('#adOn').checked, r: RARITY.map((r, i) => { const el = document.getElementById('adR' + i); return el ? el.checked : false; }), enh: $('#adEnh').checked, maxLv: Math.max(0, +$('#adLv').value || 0), offCls: $('#adCls').checked }; UI.closeModal(); toast(P.autoDis.on ? '🤖 자동 분해를 켰습니다' : '자동 분해를 껐습니다', 'good'); UI.refresh(); saveGame(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+}
+// ── v0.29 제작 ──
+function craftMax(r) { if (r.lv && P.lv < r.lv) return 0; let m = r.gold ? Math.floor(P.gold / r.gold) : 99; for (const id in r.need) m = Math.min(m, Math.floor(bagCount(id) / r.need[id])); return Math.max(0, Math.min(m, 99)); }
+function craft(rid, times) {
+  const r = RECIPES.find(x => x.id === rid); if (!r) return;
+  const n = Math.min(times, craftMax(r)); if (n <= 0) { toast('재료나 골드가 부족합니다', 'warn'); sfx('nope'); return; }
+  if (!addStack('cons', r.out, r.n * n)) return;
+  for (const id in r.need) removeStack(id, r.need[id] * n);
+  if (!P.cheat) P.gold -= r.gold * n;
+  toast(`⚗️ 제작 완료: ${CONSUMABLES[r.out].name} x${r.n * n}`, 'good'); sfx('buff'); UI.refresh(); saveGame();
 }
 function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / SHARD_PER_STONE)); if (n <= 0) { toast(`장비 파편이 ${SHARD_PER_STONE}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * SHARD_PER_STONE); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
 function enhance(uid) {

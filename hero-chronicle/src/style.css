@@ -267,3 +267,90 @@ body.uiedit canvas#game{cursor:default}
 .skic .ico.sk{width:46px;height:46px;border-radius:10px}
 .tn .ico{width:1.5em;height:1.5em}
 .bf .bi .ico.sk{width:100%;height:100%;border-radius:6px}
+/* ═══ v0.29 UI 스킨: 나무·청동 틀 + 양피지 (시안 art/ui/src_ui_ref.webp → art/cut_ui.py → media/ui/*) ═══ */
+:root{--wood:url(media/ui/frame_wood.webp);--bronze:#b08a52;--bronze2:#6b5233;--ink:#3a2410;--leather:radial-gradient(ellipse at 50% 30%,#33261b 0%,#241a12 65%,#1a130d 100%);--parch:radial-gradient(ellipse at 50% 40%,#f3e6c6 0%,#ead9b2 55%,#d9bf8c 100%)}
+/* 판(가방·능력치·스킬·퀘스트·상점·대장간·제작·메뉴) */
+.panel{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:4px 6px;box-shadow:0 12px 34px rgba(0,0,0,.55);background-clip:padding-box;outline:0}
+.panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:#6b5233;border-radius:4px}.panel::-webkit-scrollbar-track{background:#1a130d}
+.ph{color:#f3dfae;text-shadow:0 2px 3px #000;border-bottom:1px solid #5a4429;padding-bottom:6px}
+.ph small{color:#b8a07a}
+.x{color:#e8d3a2}
+/* 대화창: 양피지 */
+.dbox{background:var(--parch);border:22px solid transparent;border-image:var(--wood) 48 / 24px stretch;border-radius:0;padding:8px 14px;box-shadow:0 14px 44px rgba(0,0,0,.6);background-clip:padding-box;color:var(--ink)}
+.dbox h1,.dbox h2,.dbox .dtitle{color:#7a1d12}
+.sbox{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:8px 12px;background-clip:padding-box}
+/* 버튼: 금빛 판 */
+.btn{border:0 solid transparent;border-style:solid;border-image:url(media/ui/btn.webp) 18 44 18 44 fill / 8px 18px stretch;background:linear-gradient(#b5873f,#7d5521) padding-box;color:#fff2cf;text-shadow:0 1px 2px #2a1600,0 0 3px #2a1600;border-radius:6px;padding:7px 18px}
+.btn.sm{padding:4px 13px}
+.btn.alt{filter:hue-rotate(185deg) saturate(.55) brightness(1.05)}
+.btn.danger,.btn.red{filter:hue-rotate(-28deg) saturate(1.5) brightness(.95)}
+.btn.on{filter:brightness(1.25) drop-shadow(0 0 4px #ffcf6a)}
+/* 탭 */
+.btabs button{background:linear-gradient(#3a2c1f,#261b12);border:1px solid #6b5233;color:#cdb48a;border-radius:4px 4px 0 0}
+.btabs button.on{background:linear-gradient(#7a5a30,#4a3418);border-color:#c9a25a;color:#ffe9b0;text-shadow:0 1px 2px #000}
+.btabs .sortb{background:linear-gradient(#3a2c1f,#261b12);border-color:#8a6a3a;color:#e8d3a2;border-radius:4px}
+/* 칸 · 장비 슬롯 */
+.cell{background:linear-gradient(#2a1f16,#1b140e);border:2px solid #4c3a26;border-radius:4px;box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+.cell:hover,.eslot:hover{background:linear-gradient(#3d2e20,#2a1f16)}
+.eslot{background:rgba(0,0,0,.28);border:1px solid #4c3a26;border-radius:4px}
+.gold{color:#ffdf8a}
+.bcap{color:#b8a07a}
+#tip{background:linear-gradient(#2a1f16,#17110c);border:2px solid #8a6a3a;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.toast{background:linear-gradient(#33261b,#1d150e);border:1px solid #8a6a3a;border-radius:6px}
+/* HUD: 캐릭터 판 */
+#who{background:none;border:0 solid transparent;border-style:solid;border-image:url(media/ui/who_plate.webp) 22 30 fill / 11px 15px stretch;border-radius:0;padding:7px 18px;color:#f3dfae;text-shadow:0 1px 2px #000;font-weight:800}
+#who .cls{display:inline-block;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);background:linear-gradient(#8a5a32,#5a3518);color:#f5e2b8;border-radius:0;padding:3px 9px 7px;margin:0 4px;text-shadow:0 1px 2px #000;box-shadow:none}
+/* 지명 띠 */
+#mapName{background:url(media/ui/banner.webp) center/100% 100% no-repeat;border-radius:0;padding:9px 46px 10px;min-width:190px;text-align:center;color:var(--ink);font-size:15px;font-weight:900;text-shadow:0 1px 0 #fff6dc}
+/* 미니맵 틀(둥근 창) + 골드 판 */
+#mmWrap{background:none;border:0;border-radius:0;padding:0;width:220px}
+#mmWrap::before{content:'';position:absolute;left:0;top:0;width:220px;height:219px;background:url(media/ui/mm_frame.webp) center/100% 100% no-repeat;pointer-events:none;z-index:2}
+#minimap{margin:20px 0 0 20px;border-radius:50%;background:#0d1a24}
+#goldHud{background:url(media/ui/gold_plate.webp) center/100% 100% no-repeat;margin:4px auto 0;width:150px;padding:5px 0 6px;color:#ffe08a;text-shadow:0 1px 2px #000}
+/* 퀘스트 두루마리 */
+.tq{background:none;border:0 solid transparent;border-style:solid;border-image:url(media/ui/scroll.webp) 14 34 14 34 fill / 7px 17px stretch;border-radius:0;padding:7px 22px 8px;color:#3a2410;font-weight:600}
+.tq b{color:#7a1d12}
+.tq.main b{color:#8a1a0c}
+.tq .ok{color:#2e7d32}
+/* 스킬·물약 칸 + 아래 받침 */
+#bottom{background:linear-gradient(#302a24,#181411);border:2px solid #6b5233;box-shadow:inset 0 0 0 2px #1d1610,inset 0 2px 0 3px rgba(176,138,82,.18),0 6px 16px rgba(0,0,0,.6);border-radius:6px;padding:6px 12px}
+.slot{background:url(media/ui/slot.webp) center/100% 100% no-repeat;border:none;border-radius:4px}
+.slot .k{color:#f3dfae}
+/* HP · MP 바 */
+.bar{background:#1b130d;border:2px solid #8a6a3a;border-radius:3px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);box-shadow:inset 0 0 4px #000}
+.bar.hp>div{background:linear-gradient(#e85a48,#b02a20 55%,#7c1610)}
+.bar.mp>div{background:linear-gradient(#5aa2f0,#2a62c8 55%,#163e8a)}
+#xpbar{background:linear-gradient(#1d1610,#0f0b08);border-top:1px solid #6b5233}
+/* 메뉴 버튼 */
+#menuBtns button{background:url(media/ui/menu_btn.webp) center/100% 100% no-repeat;border:none;border-radius:4px}
+#menuBtns button:hover{background:url(media/ui/menu_btn.webp) center/100% 100% no-repeat;filter:brightness(1.25)}
+#menuBtns small{color:#f3dfae}
+/* v0.29 제작 · 자동 분해 */
+.craftlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.crow{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:1px solid #4c3a26;border-radius:4px;padding:6px 8px}
+.crow.lock{opacity:.55}
+.cout{position:relative;width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(#2a1f16,#1b140e);border:2px solid #6b5233;border-radius:4px}
+.cout .ico{width:38px;height:38px}
+.cout b{position:absolute;right:2px;bottom:0;font-size:11px;text-shadow:0 1px 2px #000;color:#ffe9b0}
+.cinfo{flex:1;min-width:0}
+.cname{font-weight:800;font-size:13px;color:#f3dfae}.cname small{font-weight:500;color:#b8a07a;margin-left:4px}
+.cmats{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px;font-size:11.5px}
+.cm{display:inline-flex;align-items:center;gap:3px}.cm .ico{width:18px;height:18px}
+.cm.ok b{color:#7dff8a}.cm.no b{color:#ff7a6a}
+.cbtn{display:flex;flex-direction:column;gap:4px;flex:none}
+.clv{font-size:11px;color:#ff9a7a;font-weight:700}
+.cempty{padding:22px 10px;text-align:center;line-height:1.8;color:#d8c39a;background:rgba(0,0,0,.25);border:1px dashed #6b5233;border-radius:4px}
+.btn.autodis.on{filter:hue-rotate(70deg) saturate(1.2) brightness(1.1)}
+.btn.autodis.off{filter:grayscale(.6) brightness(.85)}
+.chk.big{font-size:14px}
+.btn.alt{filter:grayscale(.8) brightness(1.12) contrast(1.05)}
+.dbox .chk,.dbox label{color:#3a2410}
+.dbox .sd{color:#6b5233}
+.dbox input[type=number]{background:#fff8e6;border:1px solid #8a6a3a;color:#3a2410}
+.dopts .btn{text-align:center;font-size:14px;padding:8px 18px}
+#who .cls{background:linear-gradient(#8a5a32,#5a3518)!important;color:#f5e2b8!important}
+#tracker{top:268px}
+#vitals{bottom:calc(22px + 70px * var(--uis,1))}
+#goldHud{position:relative;z-index:3;margin-top:24px}
+.dopts{align-items:center}
+.dopts .btn{min-width:260px;max-width:100%}
