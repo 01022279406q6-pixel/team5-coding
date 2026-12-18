@@ -354,3 +354,8 @@ body.uiedit canvas#game{cursor:default}
 #goldHud{position:relative;z-index:3;margin-top:24px}
 .dopts{align-items:center}
 .dopts .btn{min-width:260px;max-width:100%}
+/* v0.29.1 보조 · 빨간 버튼 글자 잘 보이게(필터 대신 바탕색 + 진한 글자) */
+.btn.alt{filter:none;border-image:none;border:1px solid #6b5233;background:linear-gradient(#f1e6cc,#c7b089);color:#2a1a08;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.btn.danger,.btn.red{filter:none;border-image:none;border:1px solid #4a1208;background:linear-gradient(#d65a40,#962a16);color:#fff6e6;text-shadow:0 1px 2px #2a0600,0 0 2px #2a0600}
+.btn:disabled{opacity:.72;filter:saturate(.45)}
+.btn.alt:hover,.btn.red:hover,.btn.danger:hover{filter:brightness(1.08)}
