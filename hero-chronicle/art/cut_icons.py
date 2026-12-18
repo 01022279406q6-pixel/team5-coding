@@ -16,20 +16,26 @@ SHEETS = {
     4: ['shadowdust', 'song', 'rune', 'stone', 'dust', 'gold', 'elixir', 'shard'],
     5: ['w_sword', 'w_staff', 'w_dagger', 'w_bow', 'w_knuckle', 's_helm', 's_top', 's_bottom'],
     6: ['s_shoulder', 's_glove', 's_neck', 's_ring', 's_earring', 's_bracelet', 's_emblem', 'pendant'],
+    7: ['charcoal', 'emberwing', 'bronzegear', 'shell', 'lavascale', 'cursedcoin', 'helmshard', 'redrune'],   # 2막 전리품
+    8: ['s_shoes', 'pbook'],                                                                                    # v0.31 신발 · 패시브 스킬북 (2칸)
 }
-GLOW = {'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GRID = {8: (2, 1)}   # (가로 칸, 세로 칸). 없으면 4×2
+GLOW = {'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
 LUMA = {'wingdust'}
 SIZE = 128
+import sys
 for n, keys in SHEETS.items():
+    if sys.argv[1:] and str(n) not in sys.argv[1:]: continue   # 번호를 주면 그 시트만
+    gx, gy = GRID.get(n, (4, 2)); cw = 2720 // gx; ch = 1360 // gy
     src = Image.open(os.path.join(HERE, 'icons', 'src', f'icons_{n}.webp')).convert('RGB')
     src = src.resize((2720, 1360), Image.LANCZOS)
     im = np.array(src)
     # 오른쪽 아래 ✦ 워터마크 지우기
-    im[1250:, 2600:] = 0
+    im[1230:, 2560:] = 0
     dbg = Image.new('RGBA', (8 * 140, 150), (60, 60, 70, 255))
     for i, key in enumerate(keys):
-        r, c = divmod(i, 4)
-        cell = np.ascontiguousarray(im[r * 680:(r + 1) * 680, c * 680:(c + 1) * 680])
+        r, c = divmod(i, gx)
+        cell = np.ascontiguousarray(im[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw])
         al = np.array(remove(Image.fromarray(cell), session=S))[..., 3].astype(np.float32)
         mx = cell.max(axis=2).astype(np.float32)
         if key in GLOW:   # 밝기 = 투명도(검은 배경 위 빛), 색은 투명도로 나눠 되살림

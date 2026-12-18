@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.31';
+const GAME_VERSION = 'v0.32';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -79,6 +79,14 @@ function passiveDesc(id, lv) { return PASSIVES[id].desc.replace('{v}', passiveVa
 // 장비 부위
 const SLOTS = ['weapon', 'helm', 'shoulder', 'top', 'bottom', 'glove', 'shoes', 'neck', 'ring', 'earring', 'bracelet', 'emblem'];   // v0.31: 신발 추가
 const SLOT_NAMES = { weapon: '무기', helm: '투구', shoulder: '견갑', top: '상의', bottom: '하의', glove: '장갑', shoes: '신발', neck: '목걸이', ring: '반지', earring: '귀걸이', bracelet: '팔찌', emblem: '엠블럼' };
+// v0.32 룬 부여 (2막 클리어 후 명장 에이트리): 장신구 4부위에 룬 1개씩. 같은 룬을 여러 부위에 새기면 효과가 겹친다
+const RUNES = {
+  frost: { name: '서리의 룬', icon: '❄️', color: '#9fe4ff', desc: '공격 시 15% 확률로 1.5초 빙결 (보스·네임드는 2초 둔화)' },
+  burn: { name: '화염의 룬', icon: '🔥', color: '#ff9a3c', desc: '공격 시 20% 확률로 3초 화상 (매초 공격력의 15%)' },
+  shock: { name: '번개의 룬', icon: '⚡', color: '#ffe066', desc: '공격 시 15% 확률로 주변 적 3마리에게 그 피해의 40% 연쇄' },
+  fixed: { name: '고정의 룬', icon: '🗿', color: '#d8c3a5', desc: '공격마다 (캐릭터 Lv × 6) 고정 피해 추가' },
+};
+const RUNE_SLOTS = ['neck', 'ring', 'earring', 'bracelet'], RUNE_COST = { redrune: 3, gold: 2000 };
 const SLOT_ICON = { weapon: '⚔️', helm: '⛑️', shoulder: '🛡️', top: '👕', bottom: '👖', glove: '🧤', shoes: '👢', neck: '📿', ring: '💍', earring: '✨', bracelet: '⭕', emblem: '🏅' };
 const WEAPON_TYPES = {
   sword: { name: '검', cls: ['beginner', 'warrior'], icon: '🗡️' },
@@ -160,9 +168,19 @@ const LOOT = {
   // v0.23 분해 재료
   shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 10개를 강화석 1개로 바꿀 수 있다' },
   rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
+  // v0.32 2막 스바르트알프헤임
+  charcoal: { name: '숯 젤리 조각', icon: '⚫', price: 44 },
+  emberwing: { name: '불티 박쥐 날개', icon: '🦇', price: 46 },
+  bronzegear: { name: '청동 톱니', icon: '⚙️', price: 0, quest: true, special: true },
+  shell: { name: '쇠빛 갑충 등껍질', icon: '🪲', price: 54 },
+  lavascale: { name: '용암 비늘', icon: '🔥', price: 58 },
+  cursedcoin: { name: '저주받은 금화', icon: '🪙', price: 0, quest: true, special: true },
+  helmshard: { name: '불꽃 투구 조각', icon: '⛑️', price: 62 },
+  redrune: { name: '붉은 룬 조각', icon: '🟥', price: 30, mat: true, desc: '드베르그의 룬이 새겨진 돌 조각. 2막을 끝낸 뒤 명장 에이트리에게 가져가면 장신구에 룬을 새길 수 있다' },
+  rune2: { name: '오딘의 룬 조각 (스바르트알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
-const ICON_ART = new Set(["ap_e","crown","dust","earring","elixir","fang","flag","gear","gold","horn","hp_m","hp_s","jelly","jobscroll","moss","mp_m","mp_s","pebble","pendant","petal","pjelly","recall","ribbon","rune","s_bottom","s_bracelet","s_earring","s_emblem","s_glove","s_helm","s_neck","s_ring","s_shoulder","s_top","shadowdust","shard","sk_a_blink","sk_a_fan","sk_a_poison","sk_a_stab","sk_b_heal","sk_b_power","sk_dash","sk_f_combo","sk_f_kick","sk_f_qi","sk_f_wave","sk_m_chain","sk_m_fire","sk_m_nova","sk_m_shield","sk_r_hawk","sk_r_multi","sk_r_pierce","sk_r_rain","sk_w_charge","sk_w_cry","sk_w_smash","sk_w_whirl","song","sp_e","spore","stone","thorn","w_bow","w_dagger","w_knuckle","w_staff","w_sword","wing","wingdust"]);
+const ICON_ART = new Set(["ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_b_heal", "sk_b_power", "sk_calm", "sk_dash", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
 function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
 function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
 function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }
@@ -210,6 +228,17 @@ const MONSTERS = {
   mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, bars: 90, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, status: { k: 'slow', t: 3, v: 0.45, name: '현혹' }, loot: ['wingdust'] },
   thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, bars: 120, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, status: { k: 'root', t: 2, name: '속박' }, loot: ['thorn'] },
   elfCaptain: { name: '요정 기사 단장 에이린', lv: 22, hp: 15000, bars: 150, atk: 72, def: 30, spd: 2.6, shape: 'human', color: '#f4f7ff', hair: '#ffe9a8', cape: '#5fd3c4', weapon: 'sword', hatK: 'helm', size: 1.7, boss: true, ai: 'pattern', pats: ['charge', 'multi', 'spin', 'fan', 'charge', 'ring'], spPats: ['charge', 'ring'], face: 'elfCaptain_1', enrageFace: 'elfCaptain_2', cd: [2.8, 3.8], summons: [{ at: 0.5, types: ['elfguard', 'elfguard'], msg: '에이린: "기사단, 진형을 갖춰라!"' }], enrageAt: 0.3, enrageMsg: '에이린: "…이 검술, 나는 분명 본 적이 있어. 어디서였지?"', loot: ['rune'] },
+  // ── 2막 스바르트알프헤임 (v0.32) ──
+  cinder:   { act: 2, name: '숯 말랑이', lv: 25, hp: 1150, atk: 76, def: 22, spd: 1.4, shape: 'slime', color: '#3a3330', glow: '#ff9a3c', loot: ['charcoal', 'redrune'] },
+  emberbat: { act: 2, name: '불티 박쥐', lv: 26, hp: 980, atk: 80, def: 18, spd: 3.2, shape: 'bat', color: '#a0402a', glow: '#ff8a3c', loot: ['emberwing', 'redrune'] },
+  automaton:{ act: 2, name: '녹슨 자동인형', lv: 28, hp: 1750, atk: 86, def: 36, spd: 1.5, shape: 'golem', color: '#b07a3a', loot: ['bronzegear', 'redrune'] },
+  beetle:   { act: 2, name: '철갑 갑충', lv: 30, hp: 2100, atk: 90, def: 46, spd: 1.8, shape: 'dog', color: '#3c4452', loot: ['shell', 'redrune'] },
+  lavalizard:{ act: 2, name: '용암 도마뱀', lv: 33, hp: 2050, atk: 100, def: 32, spd: 2.4, shape: 'dog', color: '#8a3a24', ranged: 5, proj: '#ff7a2a', loot: ['lavascale', 'redrune'] },
+  greedghost:{ act: 2, name: '탐욕의 드베르그 망령', lv: 35, hp: 1850, atk: 108, def: 28, spd: 1.9, shape: 'goblin', color: '#5fd3a0', ranged: 6, proj: '#4dff9a', magic: true, loot: ['cursedcoin', 'redrune'] },
+  forgeknight:{ act: 2, name: '용광로 기사', lv: 38, hp: 3200, atk: 118, def: 48, spd: 2.1, shape: 'human', color: '#2c2a2a', weapon: 'axe', hatK: 'helm', loot: ['helmshard', 'redrune'] },
+  forgeGolem: { act: 2, name: '용광로 골렘', lv: 30, hp: 24000, bars: 160, atk: 95, def: 40, spd: 1.5, shape: 'golem', color: '#5a4a3a', glow: '#ff8a3c', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['slam', 'spin', 'roots', 'multi', 'charge'], spPats: ['slam', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['automaton', 'cinder', 'cinder'], msg: '용광로 골렘이 녹은 쇳물로 하수인을 빚어냈다!' }], enrageAt: 0.3, status: { k: 'burn', t: 3, v: 0.03, name: '화상' }, loot: ['bronzegear'] },
+  brokk: { act: 2, name: '대장장이 브로크의 망령', lv: 35, hp: 32000, bars: 180, atk: 110, def: 44, spd: 2.0, shape: 'human', color: '#6fa8ff', glow: '#8fd0ff', weapon: 'axe', size: 1.9, named: true, ai: 'pattern', pats: ['slam', 'charge', 'roots', 'spin', 'multi', 'roots'], spPats: ['roots', 'spin'], cd: [2.8, 3.8], face: 'brokk_1', enrageFace: 'brokk_1', summons: [{ at: 0.55, types: ['forgeknight', 'greedghost'], msg: '브로크: "…룬이… 명령한다… 막아라…"' }], enrageAt: 0.3, enrageMsg: '브로크: "에이트리…? 아니야, 오딘의 룬이… 내 망치를…!"', status: { k: 'root', t: 1.6, name: '룬 속박' }, loot: ['helmshard'] },
+  fafnir: { act: 2, name: '금 탐하는 용 파프니르', lv: 40, hp: 50000, bars: 200, atk: 125, def: 50, spd: 2.2, shape: 'bat', color: '#8a8a3a', glow: '#b8ff6a', size: 2.6, boss: true, ai: 'pattern', pats: ['fan', 'slam', 'charge', 'roots', 'multi', 'ring'], spPats: ['roots', 'ring'], cd: [2.8, 3.6], gimmick: 'breath', enrageAt: 0.2, enrageMsg: '파프니르: "내 황금! 내 황금은 아무도 가질 수 없다!"', status: { k: 'poison', t: 4, v: 0.02, name: '맹독' }, loot: ['rune2'] },
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
 for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
@@ -228,7 +257,16 @@ const QUESTS = {
   a1: { main: true, name: '[1막] 시들지 않는 들판', giver: 'elara', desc: '빛꽃 들판의 꽃 말랑이가 이상하게 사나워졌다. 꽃 말랑이 15마리를 진정시키자(처치).', goal: { kill: 'fslime', n: 15 }, reward: { gold: 700, xp: 2600, items: ['stone', 'hp_m', 'hp_m'] }, next: 'a2', minLv: 12 },
   a2: { main: true, name: '[1막] 빛을 먹는 나방', giver: 'elara', desc: '들판 북동쪽 빛의 공터에서 빛을 갉아먹는 나방 여왕을 쓰러뜨리자.', goal: { kill: 'mothQueen', n: 1 }, reward: { gold: 1200, xp: 6000, items: ['ap_e', 'stone', 'stone'] }, next: 'a3', minLv: 14 },
   a3: { main: true, name: '[1막] 가시덩굴 숲의 수호자', giver: 'elara', desc: '들판 남동쪽 가시덩굴 숲 깊은 곳, 길을 막은 가시덩굴 수호자를 물리치자.', goal: { kill: 'thornGuard', n: 1 }, reward: { gold: 1600, xp: 9000, items: ['sp_e', 'stone', 'stone', 'dust'] }, next: 'a4', minLv: 16 },
-  a4: { main: true, name: '[1막] 빛의 전당의 시험', giver: 'elara', desc: '요정 기사 단장 에이린이 "운명의 실이 없는 자"를 시험하겠다고 한다. 들판 북쪽 빛의 전당 수련장에서 에이린을 이기자.', goal: { kill: 'elfCaptain', n: 1 }, reward: { gold: 3000, xp: 16000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust'] }, next: null, minLv: 18 },
+  a4: { main: true, name: '[1막] 빛의 전당의 시험', giver: 'elara', desc: '요정 기사 단장 에이린이 "운명의 실이 없는 자"를 시험하겠다고 한다. 들판 북쪽 빛의 전당 수련장에서 에이린을 이기자.', goal: { kill: 'elfCaptain', n: 1 }, reward: { gold: 3000, xp: 16000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust'] }, next: 'b0', minLv: 18 },
+  // ── 2막 스바르트알프헤임 (v0.32) ──
+  b0: { main: true, name: '[2막] 룬 승강기 아래로', giver: 'elara', turnin: 'eitri', desc: '리오스 남동쪽의 룬 승강기를 타고 어둠 요정과 드베르그의 땅 스바르트알프헤임, 지하 도시 「니다벨리르」로 내려가자.', goal: { visit: 'svhub' }, reward: { gold: 3500, xp: 12000, items: ['hp_m', 'hp_m', 'mp_m', 'mp_m'] }, next: 'b1', minLv: 22 },
+  b1: { main: true, name: '[2막] 꺼지지 않는 숯불', giver: 'eitri', desc: '잿빛 광산 협곡의 숯 말랑이들이 갱도를 막고 있다. 숯 말랑이 20마리를 치우자.', goal: { kill: 'cinder', n: 20 }, reward: { gold: 3800, xp: 22000, items: ['stone', 'stone', 'hp_m', 'hp_m'] }, next: 'b2', minLv: 24 },
+  b2: { main: true, name: '[2막] 궁니르의 톱니', giver: 'eitri', desc: '녹슨 자동인형 몸속에 궁니르를 만들 때 쓴 청동 톱니가 남아 있다고 한다. 청동 톱니 6개를 모아 오자.', goal: { item: 'bronzegear', n: 6 }, reward: { gold: 4200, xp: 30000, items: ['ap_e', 'stone', 'stone'] }, next: 'b3', minLv: 26 },
+  b3: { main: true, name: '[2막] 용광로 갱도의 골렘', giver: 'eitri', desc: '협곡 위쪽 용광로 갱도 깊은 곳에서 용광로 골렘이 깨어났다. 갱도 끝방의 용광로 골렘을 멈추자.', goal: { kill: 'forgeGolem', n: 1 }, reward: { gold: 6000, xp: 52000, items: ['sp_e', 'stone', 'stone', 'stone', 'dust', 'dust'] }, next: 'b4', minLv: 28 },
+  b4: { main: true, name: '[2막] 옛 대장간의 망령', giver: 'eitri', desc: '용암 강 기슭 위쪽, 형 브로크의 옛 대장간에서 망치 소리가 난다. 오딘의 룬에 묶인 브로크의 망령을 쓰러뜨려 풀어 주자.', goal: { kill: 'brokk', n: 1 }, reward: { gold: 8000, xp: 80000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust', 'dust'] }, next: 'b5', minLv: 33 },
+  b5: { main: true, name: '[2막] 황금 둥지의 용', giver: 'eitri', desc: '풀려난 브로크가 알려 준 길: 용암 강 기슭 아래쪽 문 너머 파프니르의 황금 둥지. 궁니르의 비밀이 담긴 금을 삼킨 용, 파프니르를 쓰러뜨리자.', goal: { kill: 'fafnir', n: 1 }, reward: { gold: 15000, xp: 140000, items: ['ap_e', 'ap_e', 'sp_e', 'sp_e', 'stone', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'redrune', 'redrune', 'redrune'] }, next: null, minLv: 37 },
+  b_s1: { name: '[서브] 드베르그 형제의 의뢰', giver: 'nar', desc: '궁니르를 처음 만든 이발디 형제의 막내 나르. 용광로 기사들이 아버지의 투구를 녹여 쓰고 있다고 한다. 불꽃 투구 조각 5개를 모아 나르에게 가져가자.', goal: { item: 'helmshard', n: 5 }, reward: { gold: 6000, xp: 60000, items: ['ap_e', 'stone', 'stone', 'redrune', 'redrune'] }, minLv: 34 },
+  b_s2: { name: '[서브] 저주받은 금화', giver: 'dvalin', desc: '탐욕의 드베르그 망령이 지닌 금화에는 파프니르의 저주가 묻어 있다. 저주받은 금화 8개를 모아 상인 드발린에게 가져가자.', goal: { item: 'cursedcoin', n: 8 }, reward: { gold: 7000, xp: 45000, items: ['sp_e', 'stone', 'stone', 'redrune'] }, minLv: 32 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
   ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '개발중 한정 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
   p_guide: { name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
@@ -246,6 +284,9 @@ const NPCS = {
   elara: { name: '요정 수호자 엘라라', color: '#5fd3c4', hair: '#fff2b3', elf: true, title: '리오스의 수호자' },
   fio: { name: '요정 상인 피오', color: '#ffb3d9', hair: '#a7f0d0', elf: true, small: true, title: '상점 · 강화', shop: true, smithy: true },
   bard: { name: '음유시인 리엘', color: '#b48cff', hair: '#ffd6a5', elf: true, title: '떠도는 음유시인' },
+  eitri: { name: '명장 에이트리', color: '#7a4a2a', hair: '#c0502e', beard: true, title: '대장간 · 강화 · 룬 부여', smithy: true, runes: true },
+  dvalin: { name: '상인 드발린', color: '#4f6a3a', hair: '#e8e8e8', beard: true, title: '드베르그 상점', shop: true },
+  nar: { name: '나르', color: '#8a6a3a', hair: '#6b3a1e', beard: true, title: '이발디의 막내' },
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
 

@@ -125,6 +125,13 @@ function faceFlip(a) { return ((Math.cos(a) - Math.sin(a)) < 0); }
 
 // --- 몬스터 ---
 function drawMob(m) {
+  if (m.hidden) return;
+  const g = m.gim; let fly = 0;   // v0.32: 파프니르가 날아오르고(fly) 내려앉는(land) 높이
+  if (g && g.ph === 'fly') fly = 1 - g.t / g.flyMax; else if (g && g.ph === 'land') fly = Math.max(0, g.t / g.landMax);
+  if (fly > 0) { ctx.save(); ctx.globalAlpha = 1 - fly * 0.85; ctx.translate(0, -fly * fly * 520); drawMob0(m); ctx.restore(); return; }
+  drawMob0(m);
+}
+function drawMob0(m) {
   const [sx, sy0] = W2S(m.x, m.y); const s = m.size * (G.map.mobScale || 1); const d = m.d;
   let sy = sy0; if (m.jump) { const k = 1 - m.wind / 1.1; const jx = m.jump.sx + (m.jump.tx - m.jump.sx) * k, jy = m.jump.sy + (m.jump.ty - m.jump.sy) * k; const [a, b] = W2S(jx, jy); shadow(a, b, 20 * s); ctx.save(); ctx.translate(a - sx, b - sy - Math.sin(k * Math.PI) * 90); drawMobBody(m, sx, sy, s, d); ctx.restore(); return drawMobUI(m, sx, sy, s); }
   shadow(sx, sy, (d.shape === 'bat' ? 9 : 14) * s);
@@ -141,8 +148,11 @@ const MOB_SPR = {
   deer: { h: 62 }, vine: { h: 54 }, shade: { h: 52, hover: 10 }, thornGolem: { h: 74 }, elfguard: { h: 76 }, lightbat: { h: 46, hover: 14 },
   // 1막 보스
   mothQueen: { h: 40, hover: 20 }, thornGuard: { h: 64 }, elfCaptain: { h: 64 },
+  // v0.32 2막 몬스터 · 보스 (원화가 움직이는 프레임 띠)
+  cinder: { h: 32 }, emberbat: { h: 44, hover: 16 }, automaton: { h: 64 }, beetle: { h: 42 }, lavalizard: { h: 40 }, greedghost: { h: 64, hover: 8 }, forgeknight: { h: 74 },
+  forgeGolem: { h: 40 }, brokk: { h: 38 }, fafnir: { h: 40 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -151,6 +161,7 @@ function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
 }
 function mobPose(m) {
   const d = m.d;
+  if (m.gim && m.gim.wing > 0 && MOB_ART[m.type + '_wing_front']) return 'wing'; // v0.32: 파프니르 기믹 전조(날갯짓)
   if (m.wind > 0 && m.curPat) return (d.spPats || ['ring', 'roots']).includes(m.curPat) && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
   if (m.wind > 0) return d.ai && (m.windMax || 0) >= 0.6 && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
   if (m.atkT > 0) return 'atk';
@@ -164,6 +175,11 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   const mv = m._lx !== undefined && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.001; m._lx = m.x; m._ly = m.y;
   m._mvT = mv ? 0.2 : Math.max(0, (m._mvT || 0) - 1 / 60);
   let fi = -1;
+  if (M.n) { // v0.32: 움직이는 원화 — 대기는 되풀이, 공격 · 특수기는 준비 시간에 맞춰 한 번
+    const pose = mobPose(m);
+    if (pose === 'idle') { m._pose = null; fi = Math.floor(G.time * M.fps + (m.seed || 0) * 7) % M.n; }
+    else { if (m._pose !== pose) { m._pose = pose; m._ps = G.time; m._pd = pose === 'wing' ? (m.gim.wingMax || 1.5) : (m.wind > 0 ? m.wind : 0) + 0.3; } fi = Math.min(M.n - 1, Math.floor((G.time - m._ps) / Math.max(0.2, m._pd) * M.n)); }
+  }
   if (m._mvT > 0 && mobPose(m) === 'idle') { const nm = m.type + '_run_' + heroDir(m.face), R = MOB_ART[nm]; if (R && R.n) { const ri = mobImg(nm); if (ri.complete && ri.naturalWidth) { M = R; im = ri; fi = Math.floor(G.time * R.fps) % R.n; } } }
   const t = m.anim; let bob = 0, sqx = 1, sqy = 1;
   if (cfg.hover) bob = cfg.hover * s + Math.sin(t * 3) * 3 * s;
@@ -356,7 +372,8 @@ function drawNpc(n) {
     const [M, im] = sprPick(nk, 'idle', near ? heroDir(Math.atan2(PS.y - n.y, PS.x - n.x)) : 'front');
     const k = NPC_SPR[n.id] * cs / 1.4 / MOB_ART[nk + '_base'];
     shadow(sx, sy, (n.id === 'mina' ? 12 : 18) * cs / 1.4);
-    ctx.drawImage(im, sx - M.ax * k, sy - M.ay * k + Math.sin(G.time * 2 + n.x) * 0.6, M.w * k, M.h * k);
+    if (M.n) { const fi = Math.floor(G.time * M.fps + n.x) % M.n; ctx.drawImage(im, fi * M.w, 0, M.w, M.h, sx - M.ax * k, sy - M.ay * k, M.w * k, M.h * k); } // v0.32: 움직이는 NPC
+    else ctx.drawImage(im, sx - M.ax * k, sy - M.ay * k + Math.sin(G.time * 2 + n.x) * 0.6, M.w * k, M.h * k);
     topY = sy - M.ay * k - 4;
   }
   else if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
@@ -402,6 +419,32 @@ function drawTele(t) {
   if (t.shape === 'circle') { ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = `rgba(${C},.35)`; ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, 7); ctx.fill(); }
   else if (t.shape === 'line') { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.fillRect(0, -t.w / 2, t.len, t.w); ctx.strokeRect(0, -t.w / 2, t.len, t.w); ctx.fillStyle = `rgba(${C},.35)`; ctx.fillRect(0, -t.w / 2, t.len * k, t.w); ctx.restore(); }
   screenTransform();
+}
+
+// v0.32: 파프니르 독 브레스 장판 — 단위 원(sx 오른쪽 · sy 아래)을 화면 타원으로 펴서 그림
+function gimPath(tile) {   // 큰 사각형 + 안전 띠 → evenodd 로 채우면 독 부분만 남음 (원으로 자른 뒤)
+  ctx.beginPath(); ctx.rect(-1.2, -1.2, 2.4, 2.4);
+  const [nx, ny] = tile.n, px = -ny, py = nx;
+  for (const [a0, b0] of tile.safe) { const a = Math.max(-2, a0), b = Math.min(2, b0); ctx.moveTo(nx * a + px * 2, ny * a + py * 2); ctx.lineTo(nx * b + px * 2, ny * b + py * 2); ctx.lineTo(nx * b - px * 2, ny * b - py * 2); ctx.lineTo(nx * a - px * 2, ny * a - py * 2); ctx.closePath(); }
+}
+function drawGimTile(tile, alpha, col) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (tile.k === 'hatch') {
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 0.035; ctx.beginPath(); for (let k = -2; k <= 2; k += 0.14) { ctx.moveTo(k - 1.2, -1.2); ctx.lineTo(k + 1.2, 1.2); } ctx.stroke(); ctx.restore();
+  } else { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-1.1, -1.1, 2.2, 2.2); ctx.fillStyle = col; gimPath(tile); ctx.fill('evenodd'); ctx.restore(); }
+  ctx.globalAlpha = Math.min(1, alpha * 1.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke();
+  ctx.restore();
+}
+function drawGim(m) {
+  const g = m.gim; if (!g) return;
+  const [cx, cy] = W2S(g.cx, g.cy), k = Math.SQRT2 * GIM_R;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k * HW, k * HH);
+  if (g.ph === 'show') drawGimTile(GIM_TILES[g.tiles[g.i]], 0.4 + 0.3 * Math.min(1, (0.5 - g.t) * 6), 'rgb(255,40,40)');
+  else if (g.ph === 'fire' || g.ph === 'land' || g.ph === 'fly') { ctx.globalAlpha = 0.55; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.01; ctx.setLineDash([0.04, 0.03]); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+  for (const b of g.boom) drawGimTile(GIM_TILES[b.key], 0.75 * b.t / b.max, 'rgb(120,230,60)');
+  ctx.restore();
+  if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 장판 기억하기 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, 120, g.ph === 'show' ? '#ff8080' : '#b8ff6a', 4); }
 }
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
@@ -455,7 +498,8 @@ function drawProj(p) {
 function render() {
   screenTransform(); const m = G.map; if (!m) return;
   ctx.fillStyle = m.bg || (m.dark ? '#1e1a22' : '#2f6b3a'); ctx.fillRect(0, 0, CW, CH);
-  const tc = iso(PS.x, PS.y);
+  let tc = iso(PS.x, PS.y);
+  for (const mb of G.mobs) if (mb.gim && mb.gim.ph !== 'wing') { const c = iso(mb.gim.cx, mb.gim.cy); tc = [c[0], c[1] - 20]; }   // v0.32: 독 브레스 기믹 중에는 투기장 전체가 보이게
   if (m.art) { const A = m.art; const l = -A.U0 * A.S, r = (A.iw - A.U0) * A.S, t = -A.V0 * A.S, b = (A.ih - A.V0) * A.S; tc[0] = r - l > CW ? clamp(tc[0], l + CW / 2, r - CW / 2) : (l + r) / 2; tc[1] = b - t > CH ? clamp(tc[1], t + CH / 2, b - CH / 2) : (t + b) / 2; } G.cam.x += (tc[0] - G.cam.x) * 0.15; G.cam.y += (tc[1] - G.cam.y) * 0.15;
   const shx = G.shake ? rand(-G.shake, G.shake) : 0, shy = G.shake ? rand(-G.shake, G.shake) : 0; G.cam.x += shx; G.cam.y += shy;
   if (m.art) { const im = artImg(m.art.img || 'town'); const [gx, gy] = artOrigin(m.art); if (im.complete) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
@@ -464,6 +508,7 @@ function render() {
   if (!m.dark) { ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 40; i++) { const x = (i * 37.7) % m.w, y = (i * 53.3 + G.time * 0.3) % m.h; if (m.get(Math.floor(x), Math.floor(y)) === T.WATER) { const [sx, sy] = W2S(x, y); ctx.fillRect(sx, sy, 6 + Math.sin(G.time * 3 + i) * 3, 1.5); } } }
   for (const p of m.portals) drawPortal(p);
   for (const t of G.tele) drawTele(t);
+  for (const mb of G.mobs) if (mb.gim) drawGim(mb);
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];
@@ -479,7 +524,7 @@ function render() {
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
-  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[P.cls] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : '#7fb6ff'); } } });
+  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[P.cls] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (P.buffs.m_shield) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
   for (const f of G.fx) if (f.k === 'px') drawPx(f);

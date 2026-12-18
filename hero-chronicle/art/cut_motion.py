@@ -9,6 +9,7 @@ import numpy as np, cv2
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DIRS = ['front', 'back', 'left', 'right']
+HOLE_MAX = None
 
 def frames_of(path):
     im = Image.open(path); out = []
@@ -25,11 +26,26 @@ def pick_loop(fr):
             if best is None or d < best[0]: best = (d, a, b)
     return best[1], best[2]
 
-def mask(c):
+GLOWFX = False
+USE_RB = False   # v0.32: 검은 배경 위의 어두운 갑옷·옷(2막 GIF)은 밝기만으로 오리면 구멍이 남 → rembg 실루엣을 더함
+_RB = None
+def rb_alpha(c):
+    global _RB
+    from rembg import remove, new_session
+    if _RB is None: _RB = new_session('isnet-general-use')
+    return np.array(remove(Image.fromarray(c), session=_RB))[..., 3]
+
+def mask(c, rb=None):
     """검은 배경: 밝기로 오림 + 작은 티끌 제거 + 몸에 붙은 것만"""
+    if GLOWFX:   # v0.32: 화면을 덮는 빛 효과(브로크 특수기): 밝기를 그대로 투명도로
+        mx = cv2.GaussianBlur(c.max(axis=2), (3, 3), 0).astype(np.int32)
+        return np.clip((mx - 22) * 5, 0, 255).astype(np.uint8)
     mx = cv2.GaussianBlur(c.max(axis=2), (3, 3), 0).astype(np.int32)
     al = np.clip((mx - 24) * 9, 0, 255).astype(np.uint8)
     fg = (al > 90).astype(np.uint8)
+    if rb is not None:
+        if HOLE_MAX: fg = (fg | (rb > 60)).astype(np.uint8)   # 불꽃·독 효과 동작: 밝기 덩어리를 그대로 살림
+        else: fg = ((rb > 25) | (fg.astype(bool) & ((rb > 8) | (mx > 110)))).astype(np.uint8)   # 어두운 배경 번짐은 빼고 밝은 불티만
     n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
     if n <= 1: return None
     big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
@@ -43,6 +59,7 @@ def mask(c):
             if gap > 6: continue
         keep[lab == i] = 1
     keep = cv2.dilate(keep, np.ones((3, 3), np.uint8))
+    if rb is not None and not HOLE_MAX: keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((45, 7), np.uint8))   # 어두운 바지 · 무릎 틈(위아래가 막힌 세로 구멍) 메우기
     # 몸 안쪽의 어두운 옷(암살자 등)이 구멍 나지 않게: 바깥과 이어지지 않은 구멍은 채움
     filled = keep.copy(); h, w = filled.shape
     ff = np.zeros((h + 2, w + 2), np.uint8); inv = (1 - filled).astype(np.uint8)
@@ -52,10 +69,23 @@ def mask(c):
     n2, lab2, st2, _ = cv2.connectedComponentsWithStats(holes, 8)
     raw = c.max(axis=2)
     for i in range(1, n2):   # 배경 틈은 거의 새까맣고(평균 ~9), 복면·그림자진 옷은 조금 밝음(평균 15 이상)
-        if st2[i, cv2.CC_STAT_AREA] < 60 or raw[lab2 == i].mean() > 14: filled[lab2 == i] = 1
+        ar = st2[i, cv2.CC_STAT_AREA]
+        if HOLE_MAX and ar > HOLE_MAX: continue   # v0.32: 불꽃·독 안개에 둘러싸인 넓은 검은 배경은 채우지 않음
+        if ar < 60 or raw[lab2 == i].mean() > 14 or (rb is not None and rb[lab2 == i].mean() > 40): filled[lab2 == i] = 1
     # 안쪽은 불투명, 가장자리만 부드럽게
     a2 = cv2.GaussianBlur((filled * 255).astype(np.uint8), (3, 3), 0)
-    return np.minimum(a2, np.maximum(al, (cv2.erode(filled, np.ones((3, 3), np.uint8)) * 255))).astype(np.uint8)
+    out = np.minimum(a2, np.maximum(al, (cv2.erode(filled, np.ones((3, 3), np.uint8)) * 255))).astype(np.uint8)
+    if rb is not None:   # v0.32: rembg 가 배경이라 본 곳의 거의 검은 픽셀(불꽃 사이 검은 배경 덩어리)은 투명하게
+        dark_bg = (rb < 30) & (mx < 40)
+        out[dark_bg] = 0
+    return out
+
+def devignette(fr):
+    """v0.32: 일부 GIF 왼쪽 위의 밝은 배경 번짐(비네트)을 빼 줌. 모든 프레임의 최솟값을 크게 깎아(몸통은 사라지고 넓은 번짐만 남음) 흐린 것을 배경으로 봄"""
+    mn = np.min([f.max(axis=2) for f in fr], axis=0).astype(np.uint8)
+    bg = cv2.GaussianBlur(cv2.erode(mn, np.ones((61, 61), np.uint8)), (41, 41), 0).astype(np.int32)
+    if bg.max() < 12: return fr
+    return [np.clip(f.astype(np.int32) - bg[..., None], 0, 255).astype(np.uint8) for f in fr]
 
 def kill_watermark(fr):
     """오른쪽 아래 ✦ 워터마크: 모든 프레임에서 움직이지 않는 회색(채도 낮음) 작은 덩어리를 검게"""
@@ -74,12 +104,16 @@ def kill_watermark(fr):
 def cut_strip(fr, a, b, col_w=160):
     """방향별 (프레임 리스트 RGBA, 상자, 발 x, 바닥 y, 몸 높이 중앙값)"""
     kill_watermark(fr)
-    res = {}
+    res = {}; rbs = {}   # v0.32: rembg 는 프레임 전체(4칸)를 한 번에 돌리고 칸별로 잘라 씀
+    def rbcell(i, di):
+        if not (USE_RB and not GLOWFX): return None
+        if i not in rbs: rbs[i] = rb_alpha(fr[i])
+        return rbs[i][:, di * col_w:(di + 1) * col_w]
     for di, d in enumerate(DIRS):
         cells, boxes = [], []
         for i in range(a, b):
             c = fr[i][:, di * col_w:(di + 1) * col_w].copy()
-            al = mask(c)
+            al = mask(c, rbcell(i, di))
             if al is None: continue
             ys, xs = np.where(al > 40)
             boxes.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
@@ -140,6 +174,47 @@ def run_bosses(filt):
     txt = txt[:m0.start(1)] + json.dumps(meta) + txt[m0.end(1):]
     open(MP, 'w', encoding='utf-8').write(txt)
 
+def run_anims(filt):
+    """v0.32 2막: 몬스터·보스·NPC 의 대기·공격·특수기가 모두 움직이는 GIF (art/mobs/anim/{mob|boss}_<종류>_<동작>.gif, npc_<id>.gif)
+    → media/mobs/<종류>_<동작>_<방향>.webp 프레임 띠. 대기는 한 바퀴 구간을 골라 되풀이, 공격·특수기는 처음부터 끝까지(2프레임마다 1장) 한 번 재생.
+    크기는 원본 그대로(k=1) 두고 <종류>_base = 대기 전면 몸 높이로 맞춤."""
+    MP = os.path.join(ROOT, 'src', 'mob_art.js')
+    txt = open(MP, encoding='utf-8').read()
+    m0 = re.search(r'const MOB_ART = (\{.*?\});', txt, re.S)
+    meta = json.loads(m0.group(1))
+    files = sorted(glob.glob(os.path.join(HERE, 'mobs', 'anim', '*.gif')), key=lambda f: ('_idle' not in f and not os.path.basename(f).startswith('npc_'), f))
+    for f in files:
+        b = os.path.basename(f)[:-4]
+        if b.startswith('npc_'): kind, pose = b, 'idle'
+        else: _, kind, pose = b.split('_', 2)
+        if filt and not any(x in b for x in filt): continue
+        global GLOWFX, HOLE_MAX, USE_RB; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
+        HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk') else None
+        fr = devignette(frames_of(f))
+        if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
+        else: idx = list(range(1, len(fr), 2))
+        sub = [fr[i] for i in idx]
+        strips = cut_strip(sub, 0, len(sub))
+        # v0.32: 2막 GIF 중에는 3·4칸(측면 왼쪽·오른쪽)이 둘 다 오른쪽을 보는 것이 있음 → 3칸을 오른쪽으로 쓰고 왼쪽은 좌우 반전
+        def sil(c): return cv2.resize(c[..., 3], (48, 96)).astype(np.float32)
+        Lc, Rc = strips['left'][0], strips['right'][0]
+        if np.abs(sil(Lc[0]) - sil(Rc[0])).mean() < np.abs(sil(Lc[0]) - sil(Rc[0])[:, ::-1]).mean():
+            _, ax, ay, hm = strips['left']; w = Lc[0].shape[1]
+            strips['right'] = strips['left']; strips['left'] = ([np.ascontiguousarray(c[:, ::-1]) for c in Lc], w - ax, ay, hm)
+            print('  side columns face the same way -> mirrored left', flush=True)
+        for d, (cells, ax, ay, hmed) in strips.items():
+            nm = f'{kind}_{pose}_{d}'
+            w, h = save_strip(cells, 1.0, os.path.join(ROOT, 'media', 'mobs', nm + '.webp'))
+            meta[nm] = {'w': w, 'h': h, 'ax': round(ax, 1), 'ay': round(ay, 1), 'n': len(cells), 'fps': 10 if pose == 'idle' else 15}
+            if pose == 'idle' and d == 'front': meta[f'{kind}_base'] = float(hmed)
+        print(kind, pose, 'frames', len(sub), flush=True)
+        # 파일마다 바로 저장(도중에 멈춰도 끝난 것은 남음 · 다른 실행과 겹쳐도 내 키만 덮어씀)
+        t2 = open(MP, encoding='utf-8').read(); m2 = re.search(r'const MOB_ART = (\{.*?\});', t2, re.S); cur = json.loads(m2.group(1))
+        for k2, v2 in meta.items():
+            if k2.startswith(kind + '_'): cur[k2] = v2
+        open(MP, 'w', encoding='utf-8').write(t2[:m2.start(1)] + json.dumps(cur) + t2[m2.end(1):])
+
 if __name__ == '__main__':
-    filt = sys.argv[1:]
-    run_heroes(filt); run_bosses(filt)
+    filt = [a for a in sys.argv[1:] if a != 'anim']
+    if 'anim' in sys.argv[1:]: run_anims(filt)
+    else: run_heroes(filt); run_bosses(filt)

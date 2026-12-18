@@ -113,6 +113,7 @@ function buildAlfHub() {
   m.npcs = ['elara', 'fio', 'bard'].map(id => ({ id, x: AP('alfhub', id)[0], y: AP('alfhub', id)[1] }));
   m.portals.push({ x: AP('alfhub', 'town')[0], y: AP('alfhub', 'town')[1], to: 'town', tx: TOWN_ART.northIn[0], ty: TOWN_ART.northIn[1], label: '새싹 마을 (비프로스트)', rainbow: true });
   portalTo(m, 'alffield', 'alffield', 'in_hub', '빛꽃 들판');
+  portalTo(m, 'svhub', 'svhub', 'in_alf', '스바르트알프헤임 (룬 승강기)', { rainbow: true, reqDone: 'a4', lockMsg: '🔒 룬 승강기가 잠들어 있다… (1막 「빛의 전당의 시험」 완료 후 열림)' });
   return m;
 }
 function buildAlfField() {
@@ -135,6 +136,49 @@ function buildAlfArena() {
   return m;
 }
 
-const MAP_BUILDERS = { town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena };
+// ===== 2막 · 스바르트알프헤임 =====
+function buildSvHub() {
+  const m = artMap('svhub', '드베르그 지하 도시 니다벨리르', { theme: 'sv', bg: '#1d1510', safe: true, home: 'svhub' });
+  m.npcs = ['eitri', 'dvalin', 'nar'].map(id => ({ id, x: AP('svhub', id)[0], y: AP('svhub', id)[1] }));
+  portalTo(m, 'alfhub', 'alfhub', 'in_sv', '요정 마을 리오스 (룬 승강기)', { rainbow: true });
+  portalTo(m, 'svfield1', 'svfield1', 'in_hub', '잿빛 광산 협곡');
+  return m;
+}
+function buildSvField1() {
+  const m = artMap('svfield1', '잿빛 광산 협곡', { theme: 'sv', bg: '#1a120d', home: 'svhub' });
+  portalTo(m, 'svhub', 'svhub', 'in_field', '드베르그 지하 도시 니다벨리르');
+  portalTo(m, 'forge', 'forge', 'in_field1', '용광로 갱도', { red: true, req: 'b3', lockMsg: '🔒 용광로의 열기가 길을 막는다. (메인 퀘스트 「용광로 갱도의 골렘」 진행 시 열림)' });
+  portalTo(m, 'svfield2', 'svfield2', 'in_field1', '용암 강 기슭');
+  return m;
+}
+function buildSvField2() {
+  const m = artMap('svfield2', '용암 강 기슭', { theme: 'sv', bg: '#1c0f0a', home: 'svhub' });
+  portalTo(m, 'svfield1', 'svfield1', 'in_field2', '잿빛 광산 협곡');
+  portalTo(m, 'smithy', 'smithy', 'in_field2', '브로크의 옛 대장간', { red: true, req: 'b4', lockMsg: '🔒 붉은 룬이 문을 봉인했다. (메인 퀘스트 「옛 대장간의 망령」 진행 시 열림)' });
+  portalTo(m, 'hoard', 'hoard', 'in_field2', '파프니르의 황금 둥지', { red: true, req: 'b5', lockMsg: '🔒 독기가 짙어 들어갈 수 없다. (메인 퀘스트 「황금 둥지의 용」 진행 시 열림)' });
+  return m;
+}
+function buildForge() {
+  const m = artMap('forge', '용광로 갱도', { theme: 'sv', bg: '#1a0d08', home: 'svhub', bossRoom: true });
+  portalTo(m, 'svfield1', 'svfield1', 'in_forge', '잿빛 광산 협곡');
+  m.bossMsg = '⚔️ 용광로 골렘: "쿠웅… 불… 꺼지지… 않는다…"';
+  return m;
+}
+function buildSmithy() {
+  const m = artMap('smithy', '브로크의 옛 대장간', { theme: 'sv', bg: '#160e0b', home: 'svhub', bossRoom: true });
+  portalTo(m, 'svfield2', 'svfield2', 'in_smithy', '용암 강 기슭');
+  m.bossMsg = '⚔️ 브로크: "…룬이… 명령한다… 침입자를… 벼려라…"'; m.bossFace = 'brokk_1';
+  return m;
+}
+function buildHoard() {
+  const m = artMap('hoard', '파프니르의 황금 둥지', { theme: 'sv', bg: '#0f140c', home: 'svhub', bossRoom: true });
+  portalTo(m, 'svfield2', 'svfield2', 'in_hoard', '용암 강 기슭');
+  m.exit = ['svfield2', ...AP('svfield2', 'in_hoard')];
+  m.bossMsg = '⚔️ 파프니르: "내 황금 냄새를 맡고 온 벌레로구나. 독에 녹아라!"';
+  return m;
+}
+
+const MAP_BUILDERS = { town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
+  svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard };
 const MAP_CACHE = {};
 function getMap(id) { if (!MAP_CACHE[id]) MAP_CACHE[id] = MAP_BUILDERS[id](); return MAP_CACHE[id]; }

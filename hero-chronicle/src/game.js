@@ -333,7 +333,7 @@ function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]
 function mobRadius(m) { return 0.35 * m.size; }
 
 function damageMob(mob, mult, opts) {
-  if (mob.hp <= 0) return;
+  if (mob.hp <= 0 || mob.gim) return;   // v0.32: 파프니르 기믹 중에는 무적
   opts = opts || {};
   const type = opts.type || CLASSES[P.cls].type;
   let dmg = (type === 'mag' ? P.d.matk : P.d.atk) * mult * rand(0.9, 1.1);
@@ -346,7 +346,9 @@ function damageMob(mob, mult, opts) {
   if (opts.dot) crit = false;
   if (crit) dmg *= P.d.critDmg;
   dmg = Math.max(1, Math.round(dmg));
+  const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true;
+  if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
   if (P.buffs.a_poison && !opts.dot) mob.poison = { dps: P.d.atk * 0.4, t: 3 };
@@ -355,6 +357,27 @@ function damageMob(mob, mult, opts) {
   if (mob.d.boss || mob.d.named) G.bossTarget = mob;
   if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); if (!opts.noKnock && !mob.d.boss && !mob.d.named) { const a = Math.atan2(mob.y - PS.y, mob.x - PS.x); tryMove(mob, Math.cos(a) * 0.12, Math.sin(a) * 0.12, mobRadius(mob)); } }
   if (mob.hp <= 0) killMob(mob);
+}
+// ---------- v0.32 룬 부여 ----------
+function equippedRunes() { const r = {}; let any = false; for (const sl of RUNE_SLOTS) { const it = P.equip[sl]; if (it && it.rune) { r[it.rune] = (r[it.rune] || 0) + 1; any = true; } } return any ? r : null; }
+function runeProcs(mob, dmg, rn) {
+  const big = mob.d.boss || mob.d.named;
+  if (rn.frost && Math.random() < 1 - Math.pow(0.85, rn.frost)) { if (big) mob.slow = Math.max(mob.slow, 2); else { mob.stun = Math.max(mob.stun, 1.5); mob.frozen = 1.5; } addText(mob.x, mob.y - 0.7, big ? '둔화' : '빙결!', '#9fe4ff'); }
+  if (rn.burn && Math.random() < 1 - Math.pow(0.8, rn.burn)) { mob.burn = { dps: P.d.atk * 0.15 * rn.burn, t: 3, acc: 0 }; addText(mob.x, mob.y - 0.7, '화상', '#ff9a3c'); }
+  if (rn.shock && Math.random() < 1 - Math.pow(0.85, rn.shock)) {
+    const near = G.mobs.filter(o => o !== mob && !o.dead && !o.gim && Math.hypot(o.x - mob.x, o.y - mob.y) < 4).sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y)).slice(0, 3);
+    for (const o of near) { const d = Math.max(1, Math.round(dmg * 0.4)); o.hp -= d; o.aggro = true; addFx({ k: 'bolt', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, max: 0.3 }); addText(o.x, o.y, '' + d, '#ffe066'); if (o.hp <= 0) killMob(o); }
+  }
+}
+function runeTargets() { const out = []; for (const sl of RUNE_SLOTS) if (P.equip[sl]) out.push({ it: P.equip[sl], eq: true }); for (const e of P.bag) if (e.kind === 'equip' && RUNE_SLOTS.includes(e.slot)) out.push({ it: e, eq: false }); return out; }
+function applyRune(it, kind) {
+  if (!it || !RUNES[kind] || !RUNE_SLOTS.includes(it.slot)) return false;
+  if (!P.cheat) {
+    if (bagCount('redrune') < RUNE_COST.redrune) { toast(`붉은 룬이 부족합니다 (${RUNE_COST.redrune}개 필요)`, 'warn'); sfx('nope'); return false; }
+    if (P.gold < RUNE_COST.gold) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return false; }
+    removeStack('redrune', RUNE_COST.redrune); P.gold -= RUNE_COST.gold;
+  }
+  it.rune = kind; recalc(); sfx('buff'); toast(`${RUNES[kind].icon} ${esc(itemLabel(it))}에 <span style="color:${RUNES[kind].color}">${RUNES[kind].name}</span>을(를) 새겼다!`, 'good', 2600); saveGame(); UI.refresh(); return true;
 }
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
@@ -392,7 +415,11 @@ function killMob(mob) {
   dropPassiveBook(mob);
   for (const l of d.loot) {
     const L = LOOT[l];
+    if (l === 'redrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.32 룬 부여 재료
     if (L.quest) {
+      if (l === 'bronzegear' && questActive('b2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      if (l === 'cursedcoin' && questActive('b_s2') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      if (l === 'rune2') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'flag' && questActive('m2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'gear' && questActive('s1') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'ribbon' && questActive('s2') && bagCount('ribbon') === 0) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
@@ -447,6 +474,12 @@ function hurtPlayer(raw, magic, src) {
   sfx('hurt');
   if (P.hp <= 0) die();
 }
+// v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
+function trueHurt(v, col) {
+  if (PS.dead || P.hp <= 0) return; const dmg = Math.max(1, Math.round(v));
+  P.hp -= dmg; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
+  if (P.hp <= 0) die();
+}
 function die() {
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die');
   const loss = Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
@@ -475,7 +508,12 @@ function applyTeleCC(t) {
 }
 function updateCC(dt) {
   if (PS.cc) { PS.cc.t -= dt; if (PS.cc.t <= 0) PS.cc = null; }
-  if (PS.status) { PS.status.t -= dt; if (PS.status.t <= 0) PS.status = null; }
+  if (PS.status) {
+    const st = PS.status; st.t -= dt;
+    // v0.32: 화상 · 맹독 = 1초마다 최대 HP 의 v 만큼 피해 (방어 무시)
+    if ((st.k === 'burn' || st.k === 'poison') && !PS.dead) { st.tick = (st.tick || 0) + dt; while (st.tick >= 1) { st.tick -= 1; trueHurt(P.d.maxHp * st.v, st.k === 'burn' ? '#ff9a3c' : '#8be04a'); } }
+    if (st.t <= 0) PS.status = null;
+  }
   if (PS.armorT > 0) PS.armorT -= dt; if (PS.airArmorT > 0) PS.airArmorT -= dt;
 }
 const DASH_CD = 3, DASH_DIST = 4, DASH_TIME = 0.2;
@@ -490,7 +528,7 @@ function playerDash() {
   if (ix || iy) a = Math.atan2(-ix + iy, ix + iy);
   else { const w = screenToWorld(Input.mx, Input.my); const dx = w.x - PS.x, dy = w.y - PS.y; a = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : PS.face; }
   PS.dashVx = Math.cos(a) * DASH_DIST / DASH_TIME; PS.dashVy = Math.sin(a) * DASH_DIST / DASH_TIME;
-  PS.dashT = DASH_TIME; PS.dashCd = DASH_CD; PS.dashFrom = { x: PS.x, y: PS.y };
+  PS.dashT = DASH_TIME; PS.dashCd = DASH_CD; PS.lastDashT = G.time; PS.dashFrom = { x: PS.x, y: PS.y };
   PS.target = null; PS.face = a; PS.walk += 1;
   addPx('poof', PS.x, PS.y, { sc: 0.6 }); sfx('dash');
 }
@@ -728,12 +766,64 @@ function mobAttackMelee(m, mult) {
   addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
+
+// ---------- v0.32 파프니르 독 브레스 기믹 (200줄 중 150줄 · 75줄) ----------
+// 장판은 화면에 보이는 원(투기장)을 단위 원으로 펴서 정의: sx 오른쪽, sy 아래. band = 법선 n 방향 거리 t 가 safe 구간이면 안전, 아니면 독.
+const GN_SL = [Math.SQRT1_2, Math.SQRT1_2], GN_BK = [-Math.SQRT1_2, Math.SQRT1_2], GN_SH = [-0.5, 0.866];
+const GIM_TILES = {
+  A1: { k: 'band', n: GN_SL, safe: [[-0.2, 0.2], [0.62, 9], [-9, -0.62]] },   // / 줄무늬, 가운데 안전
+  LL: { k: 'band', n: GN_BK, safe: [[0.45, 9]] },                            // 왼쪽 아래만 안전
+  UL: { k: 'band', n: GN_SL, safe: [[-9, -0.5]] },                           // 왼쪽 위만 안전
+  SH: { k: 'band', n: GN_SH, safe: [[-0.15, 0.2], [0.75, 9], [-9, -0.75]] },  // 완만한 \ 줄무늬
+  S3: { k: 'band', n: GN_SL, safe: [[0.05, 0.4], [-9, -0.75], [0.8, 9]] },    // / 줄무늬, 가운데 오른쪽 안전
+  UR: { k: 'band', n: GN_BK, safe: [[-9, -0.5]] },                           // 오른쪽 위만 안전
+  H: { k: 'hatch' },                                                           // 빗금 = 온 바닥, 터지는 순간 Space 로 넘기기
+};
+const GIM_PATS = { 1: ['A1', 'LL', 'UL', 'SH'], 2: ['LL', 'UL', 'SH', 'UL'], 3: ['H', 'S3', 'SH'], 4: ['H', 'UR'] };
+const GIM_R = 12, GIM_DODGE = 0.35;
+function gimNorm(g, x, y) { const dx = x - g.cx, dy = y - g.cy, k = Math.SQRT2 * GIM_R; return [(dx - dy) / k, (dx + dy) / k]; }
+function gimDanger(tile, sx, sy) {
+  if (tile.k === 'hatch') return true;
+  if (sx * sx + sy * sy > 1) return true;   // 투기장 밖은 늘 독
+  const t = sx * tile.n[0] + sy * tile.n[1];
+  return !tile.safe.some(([a, b]) => t >= a && t <= b);
+}
+function gimCheck(m) {
+  if (m.d.gimmick !== 'breath' || m.gim) return false;
+  const L = bossLines(m).left; m.gimN = m.gimN || 0;
+  const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
+  m.gimN++; const pat = m.gimN === 1 ? (Math.random() < 0.5 ? 1 : 2) : (Math.random() < 0.5 ? 3 : 4);
+  const c = AP(G.map.id, 'center') || [m.x, m.y];
+  m.gim = { ph: 'wing', t: 1.6, wing: 1.6, wingMax: 1.6, pat, tiles: GIM_PATS[pat], i: 0, cx: c[0], cy: c[1], hx: m.x, hy: m.y, boom: [] };
+  m.wind = 0; m.onWind = null; G.tele = G.tele.filter(t => !t.gimKeep);
+  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('whoosh');
+  return true;
+}
+function gimBoom(m, g) {
+  const tile = GIM_TILES[g.tiles[g.i]]; g.boom.push({ key: g.tiles[g.i], t: 0.7, max: 0.7 }); G.shake = Math.max(G.shake, 7); sfx('boom');
+  if (PS.dead) return;
+  let hit;
+  if (tile.k === 'hatch') { hit = !(PS.dashT > 0 || (G.time - (PS.lastDashT || -9)) < GIM_DODGE); if (!hit) addText(PS.x, PS.y - 0.9, '회피 성공!', '#b0ffb0', true); }
+  else { const [sx, sy] = gimNorm(g, PS.x, PS.y); hit = gimDanger(tile, sx, sy); }
+  if (hit) { trueHurt(P.d.maxHp * 0.10, '#8be04a'); addText(PS.x, PS.y - 0.9, '독 브레스!', '#8be04a', true); }
+}
+function updateGim(m, dt) {
+  const g = m.gim; g.t -= dt; for (const b of g.boom) b.t -= dt; g.boom = g.boom.filter(b => b.t > 0);
+  if (g.ph === 'wing') { g.wing = Math.max(0, g.t); if (g.t <= 0) { g.ph = 'fly'; g.t = g.flyMax = 0.9; g.wing = 0; sfx('whoosh'); } }
+  else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; m.hidden = true; m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
+  else if (g.ph === 'show') { if (g.t <= 0) { g.i++; if (g.i >= g.tiles.length) { g.ph = 'fire'; g.i = 0; g.t = 1; toast(faceTag(m.d.face) + '파프니르: "내 황금에 손대는 자, 독에 녹아 사라져라!"', 'boss', 3000); } else g.t = 0.5; } }
+  else if (g.ph === 'fire') { if (g.t <= 0) { gimBoom(m, g); g.i++; if (g.i >= g.tiles.length) { g.ph = 'land'; g.t = g.landMax = 1.0; m.hidden = false; m.x = g.cx; m.y = g.cy; } else g.t = 1; } }
+  else if (g.ph === 'land') { if (g.t <= 0 && !g.boom.length) { m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
+}
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
   if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); m.hp -= d; addText(m.x, m.y, '' + d, '#9be36b'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.poison && m.poison.t <= 0) m.poison = null; }
+  if (m.burn && !m.dead) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 1) { m.burn.acc -= 1; const d = Math.max(1, Math.round(m.burn.dps)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a3c'); if (m.hp <= 0) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }
+  if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
+  if (m.gim) { updateGim(m, dt); return; }
   if (m.stun > 0) { m.stun -= dt; return; }
   if (m.slow > 0) m.slow -= dt;
   const spd = m.spd * (m.slow > 0 ? 0.55 : 1) * (m.enraged ? 1.3 : 1);
@@ -798,6 +888,7 @@ function bossAI(m, dt, d, ang, spd) {
     }
   } else if (id === 'pattern') {
     const D = m.d;
+    if (gimCheck(m)) return;
     if (D.summons && m.phase < D.summons.length && hpR < D.summons[m.phase].at) { const sm = D.summons[m.phase++]; summon(m, sm.types); toast(faceTag(D.face) + sm.msg, 'boss'); }
     if (D.enrageAt && hpR < D.enrageAt && !m.enraged) { m.enraged = true; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ff4d4d', max: 0.8 }); toast(faceTag(D.enrageFace || D.face) + (D.enrageMsg || `⚠ ${D.name}이(가) 분노했다! 패턴이 빨라진다`), 'boss', D.enrageFace ? 4000 : undefined); }
     if (m.patCd <= 0) { const p = D.pats[m.pat++ % D.pats.length]; m.patCd = rand(D.cd[0], D.cd[1]); doPattern(m, p, ang); return; }
@@ -982,6 +1073,7 @@ function completeQuest(id) {
   if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
   tryGivePendant();
   if (id === 'a4') setTimeout(() => UI.showActClear(1), 800);
+  if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
   UI.refresh(); saveGame();
 }
 function availableQuests(npc) {
