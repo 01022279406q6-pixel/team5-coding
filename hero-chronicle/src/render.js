@@ -73,7 +73,7 @@ function playerLook() {
 }
 // --- 용사 스프라이트 (초보자·전사: 원화 / 그 외 직업: 기존 도형 캐릭터) ---
 const HERO_SPR_CLS = { beginner: 1, warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
-// v0.25: 1차 직업 외형 원화(art/cut_jobs.py) — 있으면 <직업>_<성별>_<동작>_<방향>, 걷기·뛰기는 대기 그림 + 흔들림
+// v0.25: 1차 직업 외형 원화(art/cut_jobs.py) — 있으면 <직업>_<성별>_<동작>_<방향>. 달리기 그림(run1·run2)이 있으면 쓰고, 없으면 대기 그림 + 흔들림
 const HERO_JOB_ART = { warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
 function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
   const dx = (Math.cos(a) - Math.sin(a)) * HW, dy = (Math.cos(a) + Math.sin(a)) * HH;
@@ -90,6 +90,7 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   else if (o.moving && PS.running) { ph = Math.floor((o.walk || 0) / 2.4) % 2; pose = ph ? 'run2' : 'run1'; }
   else if (o.moving) { ph = Math.floor((o.walk || 0) / 1.5) % 4; pose = ['walk1', 'idle', 'walk2', 'idle'][ph]; }
   const base = HERO_JOB_ART[P.cls] && HERO_ART[P.cls + '_' + g + '_idle_front'] ? P.cls + '_' + g : g;
+  if (pose === 'run2' && base !== g && !HERO_ART[base + '_run2_front']) pose = 'run1';   // 직업 달리기 그림이 한 장뿐이면 두 박자 모두 그 그림
   let name = base + '_' + pose + '_' + heroDir(PS.face);
   let meta = HERO_ART[name], im = heroImg(name);
   if (!meta || !im.complete || !im.naturalWidth) { name = base + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = heroImg(name); }
