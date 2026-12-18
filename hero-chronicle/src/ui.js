@@ -159,8 +159,12 @@ function talk(npc) {
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
-  if (def.runes) opts.push({ label: '🔮 룬 부여', fn: () => UI.openRunes(def.name) });
-  if (def.trainer) opts.push({ label: '⭐ 1차 전직', fn: () => { if (P.cls !== 'beginner') UI.dialog(def.name, `이미 ${CLASSES[P.cls].name}의 길을 걷고 있군요. 2차 전직(Lv 40)은 다음 업데이트에서 만나요!`, [{ label: '확인', fn: () => UI.closeModal() }]); else if (P.lv < 10) UI.dialog(def.name, `아직 조금 일러요. Lv 10이 되면 다시 와 주세요. (현재 Lv ${P.lv})`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); else { UI.closeModal(); UI.openJob(false); } } });
+  if (def.runes) opts.push({ label: runeIco('forge') + ' 룬 부여', fn: () => UI.openRunes(def.name) });
+  if (def.trainer) opts.push({ label: P.cls === 'beginner' ? '⭐ 1차 전직' : '🌟 2차 전직', fn: () => {
+    if (P.cls === 'beginner') { if (P.lv < 10) UI.dialog(def.name, `아직 조금 일러요. Lv 10이 되면 다시 와 주세요. (현재 Lv ${P.lv})`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); else { UI.closeModal(); UI.openJob(false); } return; }
+    if (CLASSES[P.cls].tier === 2) { UI.dialog(def.name, `${CLASSES[P.cls].name}의 길, 잘 걷고 있군요. 3차 전직은 아직 준비 중이에요!`, [{ label: '확인', fn: () => UI.closeModal() }]); return; }
+    if (P.lv < JOB2_LV) { UI.dialog(def.name, `${CLASSES[P.cls].name}의 다음 길(2차 전직)은 Lv ${JOB2_LV}에 열려요. (현재 Lv ${P.lv})<br>갈래: ${JOB2[P.cls].map(c => '<b>' + CLASSES[c].name + '</b>').join(' · ')}`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); return; }
+    UI.closeModal(); UI.openJob2(); } });
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
   const lines = TALK[npc]; const line = lines[Math.floor(Math.random() * lines.length)];
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
@@ -233,12 +237,13 @@ const UI = {
     return h + `</div><div class="sub">주 공격: ${c.type === 'mag' ? '마법 (INT)' : '물리 (STR)'} · 플레이 ${Math.floor(P.playTime / 60)}분 · 쓰러짐 ${P.deaths}회</div>`;
   },
   skillHtml() {
-    let h = `<div class="ap">남은 SP <b>${P.sp}</b> <small>· 스킬 레벨 상한 10 (1차)</small></div>`;
+    let h = `<div class="ap">남은 SP <b>${P.sp}</b> <small>· 스킬 레벨 상한 10</small></div>`;
     const hot = hotbar();
     h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
     // v0.30: 지금 직업 스킬 + 이전 단계(초보자 등) 스킬. 다른 계열로 바꾼 옛 직업 스킬은 보이지 않음
     const line = classLine(P.cls); const ids = [];
     line.forEach((c, k) => { if (k > 0) h += `<div class="sub sksec">⤷ 이전 단계 · ${CLASSES[c].name} 스킬 <small>(전직 후에도 배우고 등록해 쓸 수 있음)</small></div>`; CLASSES[c].skills.forEach(id => { ids.push(id); h += UI.skillRow(id, hot); }); });
+    if (CLASSES[P.cls].parent === 'beginner' && JOB2[P.cls]) h += `<div class="sub">Lv ${JOB2_LV}에 전직 교관 레아에게서 2차 전직(${JOB2[P.cls].map(c => CLASSES[c].name).join(' · ')})을 받으면 2차 스킬 3종이 열립니다.</div>`;
     if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어지고, 초보자 스킬도 계속 쓸 수 있습니다.</div>`;
     // v0.31 패시브: 스킬북으로 익히고, 읽은 책 등급만큼 SP 투자 가능
     h += `<div class="sub sksec">🧠 패시브 스킬 <small>(스킬북을 읽으면 SP 투자 상한이 열림 · 고급 3 / 희귀 5 / 영웅 10 / 전설 15)</small></div>`;
@@ -323,7 +328,7 @@ const UI = {
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
     const ids = hotbar(); const keys = HOT_KEYS;
     let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
-    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">📜</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">${icoImg('recall', '📜')}</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
     h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
   },
@@ -379,6 +384,10 @@ const UI = {
   },
   closeModal() { this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
   modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
+  openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
+    this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
+    el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 두 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬 3종과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+  },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
     el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
@@ -387,12 +396,12 @@ const UI = {
   openRunes(who) {
     if (!(P.quests.b5 && P.quests.b5.state === 'done') && !P.cheat) { this.dialog(who, '룬을 새기려면 파프니르의 금에서 녹여 낸 <b>룬 잉크</b>가 필요하네. 놈을 쓰러뜨리고 오게. <span class="sd">(2막 메인 퀘스트 「황금 둥지의 용」 완료 후 열림)</span>', [{ label: '확인', fn: () => UI.closeModal() }]); return; }
     const list = runeTargets();
-    const head = `장신구(목걸이 · 반지 · 귀걸이 · 팔찌)에 룬을 하나씩 새길 수 있네. 이미 룬이 있으면 <b>새 룬으로 바뀌고</b>, 장비를 분해하면 룬도 사라지지.<div class="qbox"><b>비용</b> 붉은 룬 ×${RUNE_COST.redrune} (보유 ${bagCount('redrune')}) · ${RUNE_COST.gold.toLocaleString()} G<br>${Object.values(RUNES).map(r => `<b>${r.icon} ${r.name}</b> — ${r.desc}`).join('<br>')}</div>`;
+    const head = `장신구(목걸이 · 반지 · 귀걸이 · 팔찌)에 룬을 하나씩 새길 수 있네. 이미 룬이 있으면 <b>새 룬으로 바뀌고</b>, 장비를 분해하면 룬도 사라지지.<div class="qbox"><b>비용</b> 붉은 룬 ×${RUNE_COST.redrune} (보유 ${bagCount('redrune')}) · ${RUNE_COST.gold.toLocaleString()} G<br>${Object.keys(RUNES).map(k => `${runeIco(k)} <b>${RUNES[k].name}</b> — ${RUNES[k].desc}`).join('<br>')}</div>`;
     if (!list.length) { this.dialog(who, head + '<br>룬을 새길 장신구가 없군.', [{ label: '확인', fn: () => UI.closeModal() }]); return; }
-    this.dialog(who, head + '어느 장신구에 새기겠나?', list.slice(0, 10).map(({ it, eq }) => ({ label: `${SLOT_ICON[it.slot]} ${esc(itemLabel(it))}${eq ? ' (착용)' : ''}${it.rune ? ` — ${RUNES[it.rune].icon} ${RUNES[it.rune].name}` : ''}`, fn: () => UI.pickRune(who, it) })).concat([{ label: '그만두기', fn: () => UI.closeModal() }]));
+    this.dialog(who, head + '어느 장신구에 새기겠나?', list.slice(0, 10).map(({ it, eq }) => ({ label: `${SLOT_ICON[it.slot]} ${esc(itemLabel(it))}${eq ? ' (착용)' : ''}${it.rune ? ` — ${runeIco(it.rune)} ${RUNES[it.rune].name}` : ''}`, fn: () => UI.pickRune(who, it) })).concat([{ label: '그만두기', fn: () => UI.closeModal() }]));
   },
   pickRune(who, it) {
-    this.dialog(who, `<b>${esc(itemLabel(it))}</b>에 어떤 룬을 새기겠나?${it.rune ? `<br><span class="sd">지금 새겨진 룬: ${RUNES[it.rune].name} (바꾸면 사라짐)</span>` : ''}`, Object.keys(RUNES).map(k => ({ label: `${RUNES[k].icon} ${RUNES[k].name}`, fn: () => { if (applyRune(it, k)) UI.openRunes(who); } })).concat([{ label: '뒤로', fn: () => UI.openRunes(who) }]));
+    this.dialog(who, `<b>${esc(itemLabel(it))}</b>에 어떤 룬을 새기겠나?${it.rune ? `<br><span class="sd">지금 새겨진 룬: ${RUNES[it.rune].name} (바꾸면 사라짐)</span>` : ''}`, Object.keys(RUNES).map(k => ({ label: `${runeIco(k)} ${RUNES[k].name}`, fn: () => { if (applyRune(it, k)) UI.openRunes(who); } })).concat([{ label: '뒤로', fn: () => UI.openRunes(who) }]));
   },
   showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
@@ -411,7 +420,7 @@ function itemTip(e, equipped) {
   let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => { const G = OPT_GRADES[o.g || 0]; return `<span style="color:${G.color}">${o.sp ? '★' : '◆'} [${G.name}] ${statName(o.k)} +${o.k === 'mpBack' || o.k === 'bossDef' ? o.v + '%' : fmtStat(o.k, o.v)}</span>`; }).join('<br>') + '</div>';
-  if (e.rune && RUNES[e.rune]) { const r = RUNES[e.rune]; h += `<div class="to"><span style="color:${r.color}">${r.icon} ${r.name} — ${r.desc}</span></div>`; }
+  if (e.rune && RUNES[e.rune]) { const r = RUNES[e.rune]; h += `<div class="to"><span style="color:${r.color}">${runeIco(e.rune)} ${r.name} — ${r.desc}</span></div>`; }
   if (e.grow) h += `<div class="sd" style="color:#9be36b">🌱 성장형 장비 — 현재 Lv${e.lv} 성능 (캐릭터 레벨업마다 성장, 최대 Lv${GROW_MAX})</div>`; if (e.allCls) h += '<div class="sd">모든 직업 사용 가능</div>'; if (e.noEnh) h += '<div class="sd" style="color:#ffb3b3">강화할 수 없는 장비</div>';
   if (e.noDis) h += '<div class="sd" style="color:#ffb3b3">재구매한 장비 — 분해할 수 없음</div>'; if (e.grow) h += '<div class="sd" style="color:#ffb3b3">특전 장비 — 분해할 수 없음</div>';
   if (e.locked) h += `<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매·분해 불가${P.mapSeq === e.lockSeq ? ' (이 맵을 벗어나야 잠금 해제 가능)' : ' (잠금 모드에서 해제 가능)'}</div>`;
@@ -526,6 +535,16 @@ function enhance(uid) {
   if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }
   else { const dustEl = document.getElementById('useDust'); if (it.enh >= 10) { if (dustEl && dustEl.checked && bagCount('dust')) { removeStack('dust', 1); toast('💨 강화 실패… 축복의 가루가 하락을 막았다', 'warn'); } else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락`, 'warn'); } } else toast('💨 강화 실패… (단계 유지)', 'warn'); sfx('enh_fail'); }
   recalc(); UI.refresh(); saveGame();
+}
+function chooseJob2(j) {   // v0.33 2차 전직
+  const c = CLASSES[j]; if (!c || c.parent !== P.cls || P.lv < JOB2_LV) return;
+  P.cls = j; const first = c.skills[0]; if (!P.skills[first]) P.skills[first] = 1;
+  P.hot = null; ensureHot();
+  const gift = makeEquip('weapon', JOB2_LV, 3, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
+  P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
+  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); sfx('victory');
+  toast(`🌟 ${c.name}(으)로 2차 전직했습니다! 새 스킬 3종(K: 스킬창) · 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}](영웅)`, 'good', 5000);
+  UI.refresh(); saveGame();
 }
 function chooseJob(j, free) {
   if (free) { // 전직 스크롤: AP·SP 초기화

@@ -88,18 +88,18 @@ function recalc() {
   for (const id in b) { const bf = SKILLS[id] && SKILLS[id].buff; if (!bf) continue; const lv = P.skills[id] || 1; if (bf.atkP) atkP += bf.atkP + (bf.atkPer || 0) * (lv - 1); if (bf.defP) defP += bf.defP; if (bf.critAdd) critAdd += bf.critAdd; if (bf.aspd) aspd += bf.aspd + 0.02 * (lv - 1); }
   const d = {};
   d.STR = STR; d.DEX = DEX; d.INT = INT; d.LUK = LUK;
-  d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body')));
-  d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow')));
-  d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP));
+  d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body') + pv('c_vigor')));
+  d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow') + pv('c_wisdom')));
+  d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP) * (1 + pv('gn_p_powder')));
   d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP) * (1 + pv('m_p_focus')));
   d.def = Math.round((add.def + STR) * (1 + defP + pv('w_p_iron')));
   d.mdef = Math.round((add.mdef + INT + add.def * 0.3) * (1 + defP));
-  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd + pv('r_p_eagle'));
+  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd + pv('r_p_eagle') + pv('c_keen'));
   d.eva = Math.min(0.4, DEX * 0.001 + pv('a_p_shadow'));
   d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100 + pv('a_p_vital');
   d.pen = Math.min(0.5, LUK * 0.001 + add.pen / 100);
   d.aspd = aspd + pv('f_p_flow'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
-  d.mspd = add.mspd / 100; d.goldP = add.goldP / 100;
+  d.mspd = add.mspd / 100 + pv('rg_p_wind') + pv('c_swift'); d.goldP = add.goldP / 100;
   d.power = c.type === 'mag' ? d.matk : d.atk;
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
@@ -232,6 +232,7 @@ function useItem(idx) {
   const u = c.use;
   if (u.pbook) { readPassiveBook(e, u.pbook); return; }
   if (ccLocked()) { toast('지금은 움직일 수 없다!', 'warn', 900); return; }   // v0.31 경직 · 에어본 중에는 아이템 사용 불가
+  if ((u.hp || u.hpP) && PS.noHeal) { toast('☠ 독 브레스에 중독되어 물약이 듣지 않는다!', 'warn', 1200); sfx('nope'); return; }   // v0.32 파프니르 기믹
   if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } P.hp = Math.min(P.d.maxHp, P.hp + u.hp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.hp, '#7dff8a'); }
   if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } P.mp = Math.min(P.d.maxMp, P.mp + u.mp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.mp, '#7db7ff'); }
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP), m = Math.round(P.d.maxMp * u.mpP); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
@@ -318,7 +319,7 @@ function loadMap(id, x, y) {
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
-  PS.x = x; PS.y = y; PS.target = null; P.mapId = id; G.portalLock = true;
+  PS.x = x; PS.y = y; PS.target = null; P.mapId = id; G.portalLock = true; PS.noHeal = false;
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal');
@@ -351,7 +352,7 @@ function damageMob(mob, mult, opts) {
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
-  if (P.buffs.a_poison && !opts.dot) mob.poison = { dps: P.d.atk * 0.4, t: 3 };
+  const pz = buffSum('poison'); if (pz && !opts.dot) mob.poison = { dps: P.d.atk * pz, t: 3 };
   if (!opts.dot) addPx(crit ? 'crit' : (opts.zap ? 'zap' : 'hit'), mob.x, mob.y, { h: 34 * mob.size, a: Math.atan2(mob.y - PS.y, mob.x - PS.x) });
   addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, crit ? '#ffcf3f' : (opts.dot ? '#9be36b' : '#fff'), crit);
   if (mob.d.boss || mob.d.named) G.bossTarget = mob;
@@ -377,18 +378,19 @@ function applyRune(it, kind) {
     if (P.gold < RUNE_COST.gold) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return false; }
     removeStack('redrune', RUNE_COST.redrune); P.gold -= RUNE_COST.gold;
   }
-  it.rune = kind; recalc(); sfx('buff'); toast(`${RUNES[kind].icon} ${esc(itemLabel(it))}에 <span style="color:${RUNES[kind].color}">${RUNES[kind].name}</span>을(를) 새겼다!`, 'good', 2600); saveGame(); UI.refresh(); return true;
+  it.rune = kind; recalc(); sfx('buff'); toast(`${runeIco(kind)} ${esc(itemLabel(it))}에 <span style="color:${RUNES[kind].color}">${RUNES[kind].name}</span>을(를) 새겼다!`, 'good', 2600); saveGame(); UI.refresh(); return true;
 }
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
-  gainXp(Math.round(xp), d.boss || d.named ? 'boss' : 'kill');
+  gainXp(Math.round(xp * (1 + pv('c_learn'))), d.boss || d.named ? 'boss' : 'kill');
+  if (plv('bk_p_blood') && !PS.noHeal && !PS.dead) P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * pv('bk_p_blood'));   // v0.33 광전사 패시브
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
   questKill(mob.type);
   // 드랍
-  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP));
+  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed')));
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
   const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, 100);
   if (d.boss) {
@@ -448,6 +450,7 @@ function gainXp(n, src) {
     addPx('levelup', PS.x, PS.y, { follow: true }); sfx('levelup');
     toast(`🎉 레벨 업! Lv ${P.lv}` + (P.ap > 0 ? '  (C: 능력치 분배)' : ''), 'good', 2600);
     if (P.lv >= 10 && P.cls === 'beginner') toast('✨ 전직 교관 레아에게 1차 전직을 받을 수 있습니다!', 'good', 4000);
+    if (P.lv >= JOB2_LV && JOB2[P.cls]) toast(`🌟 전직 교관 레아에게 2차 전직(${JOB2[P.cls].map(c => CLASSES[c].name).join(' · ')})을 받을 수 있습니다!`, 'good', 4500);
     questCheck(); UI.refresh();
   }
 }
@@ -468,7 +471,8 @@ function hurtPlayer(raw, magic, src) {
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
   let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
   dmg = Math.max(1, Math.round(dmg));
-  if (P.buffs.m_shield && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * 0.5)); P.mp -= ab; dmg -= ab; }
+  if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
+  const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
   sfx('hurt');
@@ -641,7 +645,7 @@ function basicAttack() {
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
-    addPx(P.cls === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
+    addPx(jobRoot() === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
     sfx('swing');
   } else if (c.atk === 'bolt') { shoot(ang, 12, 1, { color: '#b49bff', type: 'mag', size: 0.25 }); sfx('magic'); }
   else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true }); sfx('bow'); }
@@ -650,7 +654,10 @@ function shoot(ang, speed, mult, o) {
   G.projs.push(Object.assign({ x: PS.x + Math.cos(ang) * 0.4, y: PS.y + Math.sin(ang) * 0.4, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, mult, from: 'p', ttl: 0.9, hit: new Set(), pierce: 0, size: 0.2 }, o));
 }
 // ---------- v0.31 패시브 스킬 ----------
-function ownPassives(cls) { const out = ['calm']; for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].passives || [])) out.push(id); return out; }
+const COMMON_PASSIVES = Object.keys(PASSIVES).filter(id => PASSIVES[id].cls === 'all');   // 평정심 + v0.33 공용 패시브
+function ownPassives(cls) { const out = COMMON_PASSIVES.slice(); for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].passives || [])) out.push(id); return out; }
+function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id] && SKILLS[id].buff; if (b && b[k]) v += b[k]; } return v; }   // v0.33: 버프 효과(독 · 마나 실드 · 재생)를 스킬 이름 대신 효과로 합산
+function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
 function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
 function passiveDmgMul(mob) {
@@ -658,11 +665,15 @@ function passiveDmgMul(mob) {
   if (plv('calm') && mob.d.lv > P.lv) k += pv('calm');
   if (plv('w_p_fury') && P.hp <= P.d.maxHp * 0.5) k += pv('w_p_fury');
   if (plv('r_p_range') && Math.hypot(mob.x - PS.x, mob.y - PS.y) >= 4) k += pv('r_p_range');
+  const big = mob.d.boss || mob.d.named;
+  if (big) k += pv('gs_p_giant') + pv('c_slayer'); else k += pv('c_hunter');
+  if (plv('as_p_exec') && mob.hp <= mob.maxHp * 0.3) k += pv('as_p_exec');
+  if (plv('br_p_iron') && mob.stun > 0) k += pv('br_p_iron');
   return k;
 }
 function readPassiveBook(e, b) {
   const p = PASSIVES[b.skill];
-  if (!ownPassives().includes(b.skill)) { toast(`📕 「${p.name}」은(는) ${CLASSES[p.cls].name} 패시브라 지금 직업으로는 읽을 수 없습니다`, 'warn', 2600); sfx('nope'); return; }
+  if (!ownPassives().includes(b.skill)) { toast(`📕 「${p.name}」은(는) ${CLASSES[p.cls].name} 패시브라 지금 직업으로는 읽을 수 없습니다${CLASSES[p.cls].tier === 2 ? ` (Lv ${JOB2_LV} 2차 전직 후)` : ''}`, 'warn', 2600); sfx('nope'); return; }
   P.pcap = P.pcap || {}; const cur = P.pcap[b.skill] || 0;
   if (cur >= b.cap) { toast(`📕 이미 「${p.name}」을(를) 상한 ${cur}까지 익혔습니다 (더 높은 등급의 스킬북이 필요)`, 'warn', 2600); sfx('nope'); return; }
   P.pcap[b.skill] = b.cap; removeStack(e.id, 1);
@@ -672,9 +683,13 @@ function readPassiveBook(e, b) {
 const PBOOK_DROP = 0.05;
 function dropPassiveBook(mob) {
   const d = mob.d; if (!(d.act >= 1) || Math.random() >= PBOOK_DROP) return;
-  const list = CLASSES[P.cls].passives || []; if (!list.length) return;   // 초보자는 직업 패시브가 없음
-  const id = list[Math.floor(Math.random() * list.length)]; const r = Math.random();
+  const list = ownPassives().filter(id => id !== 'calm'); if (!list.length) return;   // v0.33: 지금 직업 계보(1차 · 2차) 패시브 + 공용 패시브
+  const r = Math.random();
   const g = d.boss ? (r < 0.15 ? 4 : r < 0.45 ? 3 : 2) : d.named ? (r < 0.3 ? 3 : 2) : 2;
+  // v0.32.1: 이미 읽어서 익힌(상한 등록) 스킬북은 같은 등급(과 그 아래)이 더 이상 나오지 않음. 주웠지만 안 읽은 책은 계속 나옴
+  const ok = list.filter(id => { const c = CONSUMABLES[`pb_${id}_${g}`]; return c && !(((P.pcap || {})[id] || 0) >= c.use.pbook.cap); });
+  if (!ok.length) return;
+  const id = ok[Math.floor(Math.random() * ok.length)];
   dropAt(mob.x, mob.y, { kind: 'cons', id: `pb_${id}_${g}`, n: 1 });
 }
 function skillMult(s, lv) { return s.mult + s.per * (lv - 1); }
@@ -698,12 +713,12 @@ function castSkill(slot) {
   if (!usableSkills().includes(id)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
   if ((PS.cds[id] || 0) > 0) return;
-  const mp = s.mp + Math.floor((lv - 1) * s.mp * 0.08);
+  const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - pv('su_p_bond')));
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
-  P.mp -= mp; PS.cds[id] = s.cd; PS.mpBack = mp * (P.d.mpBack || 0);
+  P.mp -= mp; PS.cds[id] = s.cd * (1 - pv('el_p_amp')); PS.mpBack = mp * (P.d.mpBack || 0);
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
-  const mult = skillMult(s, lv); const type = s.cls === 'mage' ? 'mag' : s.cls === 'beginner' ? CLASSES[P.cls].type : 'phys';   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
+  const mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
   const col = CLASSES[s.cls].color;
   switch (s.kind) {
     case 'cone': {
@@ -754,7 +769,7 @@ function castSkill(slot) {
       for (let i = 0; i < s.ticks; i++) G.delayed.push({ t: 0.15 + i * 0.3, fn: () => { for (let q = 0; q < 6; q++) addFx({ k: 'arrowfall', x: tx + rand(-s.r, s.r) * 0.7, y: ty + rand(-s.r, s.r) * 0.7, max: 0.3 }); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, noKnock: true }); sfx('bow'); } });
       break;
     }
-    case 'heal': { const v = Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); sfx('heal'); break; }
+    case 'heal': { const v = PS.noHeal ? 0 : Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); sfx('heal'); break; }
     case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
   }
 }
@@ -780,11 +795,10 @@ const GIM_TILES = {
   H: { k: 'hatch' },                                                           // 빗금 = 온 바닥, 터지는 순간 Space 로 넘기기
 };
 const GIM_PATS = { 1: ['A1', 'LL', 'UL', 'SH'], 2: ['LL', 'UL', 'SH', 'UL'], 3: ['H', 'S3', 'SH'], 4: ['H', 'UR'] };
-const GIM_R = 12, GIM_DODGE = 0.35;
+const GIM_R = 12, GIM_DODGE = 0.35, GIM_DMG = 0.45, GIM_SWEEP = 0.7;   // v0.32.1: 한 번 맞을 때 최대 HP 45%, 빗금 브레스는 0.7초에 걸쳐 왼쪽 아래 → 오른쪽 위로 훑음
 function gimNorm(g, x, y) { const dx = x - g.cx, dy = y - g.cy, k = Math.SQRT2 * GIM_R; return [(dx - dy) / k, (dx + dy) / k]; }
 function gimDanger(tile, sx, sy) {
   if (tile.k === 'hatch') return true;
-  if (sx * sx + sy * sy > 1) return true;   // 투기장 밖은 늘 독
   const t = sx * tile.n[0] + sy * tile.n[1];
   return !tile.safe.some(([a, b]) => t >= a && t <= b);
 }
@@ -799,21 +813,40 @@ function gimCheck(m) {
   toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('whoosh');
   return true;
 }
+function gimHit(g, why) {
+  g.fails++; PS.noHeal = true;   // 한 번이라도 맞으면 기믹이 끝날 때까지 회복 불가(물약 · 회복 스킬 · 자연 회복)
+  trueHurt(P.d.maxHp * GIM_DMG, '#8be04a'); addText(PS.x, PS.y - 0.9, why, '#8be04a', true); G.shake = Math.max(G.shake, 9);
+}
 function gimBoom(m, g) {
-  const tile = GIM_TILES[g.tiles[g.i]]; g.boom.push({ key: g.tiles[g.i], t: 0.7, max: 0.7 }); G.shake = Math.max(G.shake, 7); sfx('boom');
+  const key = g.tiles[g.i], tile = GIM_TILES[key]; G.shake = Math.max(G.shake, 7); sfx('boom');
+  if (tile.k === 'hatch') { g.sweep = { t: 0, prev: -9, done: false }; g.boom.push({ key, t: GIM_SWEEP + 0.4, max: GIM_SWEEP + 0.4, sweep: true }); return; }
+  g.boom.push({ key, t: 0.7, max: 0.7 });
   if (PS.dead) return;
-  let hit;
-  if (tile.k === 'hatch') { hit = !(PS.dashT > 0 || (G.time - (PS.lastDashT || -9)) < GIM_DODGE); if (!hit) addText(PS.x, PS.y - 0.9, '회피 성공!', '#b0ffb0', true); }
-  else { const [sx, sy] = gimNorm(g, PS.x, PS.y); hit = gimDanger(tile, sx, sy); }
-  if (hit) { trueHurt(P.d.maxHp * 0.10, '#8be04a'); addText(PS.x, PS.y - 0.9, '독 브레스!', '#8be04a', true); }
+  const [sx, sy] = gimNorm(g, PS.x, PS.y); if (gimDanger(tile, sx, sy)) gimHit(g, '독 브레스!');
+}
+// 빗금: 브레스 줄기가 왼쪽 아래(-1)에서 오른쪽 위(+1)로 차례로 솟음. 앞머리가 내 자리를 지나가는 순간 회피(Space) 중이어야 무사
+function gimSweep(g, dt) {
+  const w = g.sweep; if (!w || w.done) return;
+  w.t += dt; const f = -1.15 + 2.3 * Math.min(1, w.t / GIM_SWEEP);
+  if (!PS.dead) {
+    const [sx, sy] = gimNorm(g, PS.x, PS.y); const p = (sx - sy) * Math.SQRT1_2;
+    if (w.prev < p && f >= p) { if (PS.dashT > 0 || (G.time - (PS.lastDashT || -9)) < GIM_DODGE) addText(PS.x, PS.y - 0.9, '회피 성공!', '#b0ffb0', true); else gimHit(g, '독 브레스!'); }
+  }
+  w.prev = f; if (w.t >= GIM_SWEEP) w.done = true;
 }
 function updateGim(m, dt) {
   const g = m.gim; g.t -= dt; for (const b of g.boom) b.t -= dt; g.boom = g.boom.filter(b => b.t > 0);
+  gimSweep(g, dt);
+  // v0.32.1: 장판이 보이기 시작하면 투기장 원 밖은 즉사
+  if ((g.ph === 'show' || g.ph === 'fire') && !PS.dead && P.mapId === G.map.id) { const [sx, sy] = gimNorm(g, PS.x, PS.y); if (sx * sx + sy * sy > 1) { addText(PS.x, PS.y - 0.9, '독 안개에 삼켜졌다!', '#8be04a', true); toast('☠ 투기장 밖은 파프니르의 독 안개! 즉사했다', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
   if (g.ph === 'wing') { g.wing = Math.max(0, g.t); if (g.t <= 0) { g.ph = 'fly'; g.t = g.flyMax = 0.9; g.wing = 0; sfx('whoosh'); } }
-  else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; m.hidden = true; m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
+  else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; g.fails = 0; m.hidden = true; toast('⚠ 장판 순서를 기억하라! 투기장 원 밖으로 나가면 즉사', 'warn', 2500); m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
   else if (g.ph === 'show') { if (g.t <= 0) { g.i++; if (g.i >= g.tiles.length) { g.ph = 'fire'; g.i = 0; g.t = 1; toast(faceTag(m.d.face) + '파프니르: "내 황금에 손대는 자, 독에 녹아 사라져라!"', 'boss', 3000); } else g.t = 0.5; } }
   else if (g.ph === 'fire') { if (g.t <= 0) { gimBoom(m, g); g.i++; if (g.i >= g.tiles.length) { g.ph = 'land'; g.t = g.landMax = 1.0; m.hidden = false; m.x = g.cx; m.y = g.cy; } else g.t = 1; } }
-  else if (g.ph === 'land') { if (g.t <= 0 && !g.boom.length) { m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
+  else if (g.ph === 'land') {
+    // 하나도 못 피했으면 물약으로도 못 버팀: 마지막 브레스(빗금은 훑기가 끝난 뒤)까지 다 맞았으면 쓰러짐
+    if (!g.judged && (!g.sweep || g.sweep.done)) { g.judged = true; if (g.fails >= g.tiles.length && !PS.dead) { toast('☠ 독 브레스를 하나도 피하지 못했다…', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
+    if (g.t <= 0 && !g.boom.length) { PS.noHeal = false; m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
 }
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
 function updateMob(m, dt) {
@@ -959,7 +992,7 @@ function update(dt) {
   updateCC(dt);
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
-  PS.regenT += dt; if (PS.regenT >= 1) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + (P.buffs.f_qi ? P.d.maxHp * 0.02 : 0)); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.015) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
+  PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.015) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
   // 이동
   if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {
     let ix = 0, iy = 0; const K = Input.keys;
@@ -1089,7 +1122,7 @@ function availableQuests(npc) {
   return out;
 }
 function qTurnin(id) { return QUESTS[id].turnin || QUESTS[id].giver; }
-function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && P.cls === 'beginner' && P.lv >= 10) return '!'; return null; }
+function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV))) return '!'; return null; }
 
 // ---------- 저장 ----------
 const SAVE_KEY = 'heroChronicle.save.v1';
