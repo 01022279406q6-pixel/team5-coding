@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.30.1';
+const GAME_VERSION = 'v0.31';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -57,10 +57,29 @@ const SKILLS = {
   f_qi:    { name: '기공 순환', cls: 'fighter', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 15, buff: { regen: 0.02, defP: 0.3 }, icon: '☯️', desc: '15초간 HP 재생, 방어력 증가.' },
 };
 
+// v0.31 패시브 스킬: SP를 투자하지만 단축키에 등록하지 않는다. 투자 상한은 읽은 스킬북 등급(고급 3 · 희귀 5 · 영웅 10 · 전설 15)
+const PASSIVES = {
+  calm:       { name: '평정심', cls: 'all', max: 3, per: 2, icon: '🧘', desc: '나보다 레벨이 높은 적을 공격할 때 피해 +{v}%' },
+  w_p_iron:   { name: '강철 피부', cls: 'warrior', max: 15, per: 2, icon: '🛡️', desc: '방어력 +{v}%' },
+  w_p_fury:   { name: '투지', cls: 'warrior', max: 15, per: 2, icon: '🔥', desc: 'HP가 50% 이하일 때 주는 피해 +{v}%' },
+  m_p_flow:   { name: '마나 순환', cls: 'mage', max: 15, per: 2, icon: '💧', desc: '최대 MP +{v}%' },
+  m_p_focus:  { name: '원소 집중', cls: 'mage', max: 15, per: 1.2, icon: '✨', desc: '마법 공격력 +{v}%' },
+  a_p_vital:  { name: '급소 포착', cls: 'assassin', max: 15, per: 2, icon: '🎯', desc: '치명타 피해 +{v}%' },
+  a_p_shadow: { name: '그림자 걸음', cls: 'assassin', max: 15, per: 0.4, icon: '🌑', desc: '회피 +{v}%' },
+  r_p_eagle:  { name: '매의 시야', cls: 'archer', max: 15, per: 0.5, icon: '👁️', desc: '치명타 확률 +{v}%' },
+  r_p_range:  { name: '원거리 숙련', cls: 'archer', max: 15, per: 1.5, icon: '🏹', desc: '4칸 이상 떨어진 적에게 주는 피해 +{v}%' },
+  f_p_body:   { name: '단련된 몸', cls: 'fighter', max: 15, per: 2, icon: '💪', desc: '최대 HP +{v}%' },
+  f_p_flow:   { name: '연격', cls: 'fighter', max: 15, per: 1, icon: '🌀', desc: '공격 속도 +{v}%' },
+};
+const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
+for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }
+function passiveVal(id, lv) { const p = PASSIVES[id]; return Math.round(p.per * lv * 10) / 10; }
+function passiveDesc(id, lv) { return PASSIVES[id].desc.replace('{v}', passiveVal(id, Math.max(1, lv))); }
+
 // 장비 부위
-const SLOTS = ['weapon', 'helm', 'shoulder', 'top', 'bottom', 'glove', 'neck', 'ring', 'earring', 'bracelet', 'emblem'];
-const SLOT_NAMES = { weapon: '무기', helm: '투구', shoulder: '견갑', top: '상의', bottom: '하의', glove: '장갑', neck: '목걸이', ring: '반지', earring: '귀걸이', bracelet: '팔찌', emblem: '엠블럼' };
-const SLOT_ICON = { weapon: '⚔️', helm: '⛑️', shoulder: '🛡️', top: '👕', bottom: '👖', glove: '🧤', neck: '📿', ring: '💍', earring: '✨', bracelet: '⭕', emblem: '🏅' };
+const SLOTS = ['weapon', 'helm', 'shoulder', 'top', 'bottom', 'glove', 'shoes', 'neck', 'ring', 'earring', 'bracelet', 'emblem'];   // v0.31: 신발 추가
+const SLOT_NAMES = { weapon: '무기', helm: '투구', shoulder: '견갑', top: '상의', bottom: '하의', glove: '장갑', shoes: '신발', neck: '목걸이', ring: '반지', earring: '귀걸이', bracelet: '팔찌', emblem: '엠블럼' };
+const SLOT_ICON = { weapon: '⚔️', helm: '⛑️', shoulder: '🛡️', top: '👕', bottom: '👖', glove: '🧤', shoes: '👢', neck: '📿', ring: '💍', earring: '✨', bracelet: '⭕', emblem: '🏅' };
 const WEAPON_TYPES = {
   sword: { name: '검', cls: ['beginner', 'warrior'], icon: '🗡️' },
   staff: { name: '지팡이', cls: ['beginner', 'mage'], icon: '🪄' },
@@ -74,11 +93,29 @@ const OPT_POOL = [
   { k: 'str', name: 'STR', base: 1, per: 0.25 }, { k: 'dex', name: 'DEX', base: 1, per: 0.25 },
   { k: 'int', name: 'INT', base: 1, per: 0.25 }, { k: 'luk', name: 'LUK', base: 1, per: 0.25 },
   { k: 'hpMax', name: '최대 HP', base: 10, per: 3 }, { k: 'mpMax', name: '최대 MP', base: 5, per: 1.5 },
-  { k: 'atkP', name: '공격력 %', base: 2, per: 0.06, pct: true }, { k: 'crit', name: '치명타 확률 %', base: 1, per: 0.04, pct: true },
-  { k: 'critDmg', name: '치명타 피해 %', base: 4, per: 0.15, pct: true }, { k: 'aspd', name: '공격 속도 %', base: 2, per: 0.05, pct: true },
+  { k: 'atkP', name: '공격력 %', base: 2, per: 0.06, pct: true },
   { k: 'mspd', name: '이동 속도 %', base: 2, per: 0.04, pct: true },   // v0.30.1: 「경험치 %」 옵션 삭제 — 경험치는 몬스터 처치 · 퀘스트 보상 · 보스 클리어 보상으로만
   { k: 'goldP', name: '골드 획득 %', base: 3, per: 0.08, pct: true }, { k: 'pen', name: '방어 무시 %', base: 1, per: 0.04, pct: true },
 ];
+
+// v0.31 옵션 등급: 하급(하늘) · 중급(보라) · 상급(주황) · 고정(빨강 — 특전 · 신화 전용). 일반 옵션은 등급만큼 수치 배율
+const OPT_GRADES = [
+  { name: '하급', color: '#6fd0ff', mul: 0.9 }, { name: '중급', color: '#c27bff', mul: 1.2 },
+  { name: '상급', color: '#ff9d2e', mul: 1.5 }, { name: '고정', color: '#ff4d4d', mul: 1.7 },
+];
+// 희귀도별 등급 확률 [하급, 중급, 상급] (신화는 모두 고정)
+const OPT_GRADE_ODDS = [[1, 0, 0], [1, 0, 0], [0.7, 0.3, 0], [0.3, 0.5, 0.2], [0, 0.5, 0.5]];
+// 부위 전용 특수 옵션: 등급별 고정 수치. 한 장비에 하나만 붙는다
+const SPECIAL_OPTS = [
+  { k: 'bossDmg', name: '보스 공격 시 피해', slot: 'weapon', v: [2, 4, 8, 12] },
+  { k: 'bossDef', name: '보스 공격 시 적 방어력 감소', slot: 'weapon', v: [2, 4, 6, 10] },
+  { k: 'normDmg', name: '네임드 이하 공격 시 피해', slot: 'neck', v: [5, 7, 10, 15] },
+  { k: 'mpBack', name: '네임드 이하 공격 시 사용한 MP 회복', slot: 'ring', v: [3, 5, 7.5, 10] },
+  { k: 'critDmg', name: '치명타 피해', slot: 'glove', v: [5, 10, 15, 18] },
+  { k: 'crit', name: '치명타 확률', slot: 'glove', v: [3, 5, 7, 10] },
+  { k: 'aspd', name: '공격 속도', slot: 'shoes', v: [4, 8, 12, 16] },
+];
+const SPECIAL_CHANCE = 0.35;   // 옵션이 있는 장비가 부위 전용 옵션을 하나 가질 확률 (신화는 반드시)
 
 // 소비/기타 아이템
 const CONSUMABLES = {
@@ -91,9 +128,15 @@ const CONSUMABLES = {
   recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '새싹 마을로 돌아간다' },
   jobscroll: { name: '전직 스크롤', icon: '📘', color: '#9ad0ff', price: 0, use: { job: 1 }, desc: '1차 직업을 자유롭게 다시 고른다. AP·SP 초기화 (Lv10 이상)' },
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
-  elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.8, mpP: 0.8 }, desc: 'HP · MP 를 각각 최대치의 80% 만큼 동시에 회복' },
+  elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.5, mpP: 0.5 }, desc: 'HP · MP 를 각각 최대치의 50% 만큼 동시에 회복' },
   dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
 };
+// v0.31 패시브 스킬북: pb_<스킬>_<등급>. 고급(1)은 퀘스트 보상(평정심) 전용, 몬스터는 희귀(2) · 영웅(3) · 전설(4)
+const PBOOK_PRICE = { 1: 100, 2: 400, 3: 1500, 4: 5000 };
+for (const id in PASSIVES) for (const g of (id === 'calm' ? [1] : [2, 3, 4])) {
+  const P_ = PASSIVES[id];
+  CONSUMABLES[`pb_${id}_${g}`] = { name: `[${RARITY[g].name}] 패시브 스킬북: ${P_.name}`, icon: '📕', color: RARITY[g].color, price: PBOOK_PRICE[g], book: true, use: { pbook: { skill: id, cap: PBOOK_CAP[g] } }, desc: `${P_.cls === 'all' ? '모든 직업' : CLASSES[P_.cls].name} 패시브 「${P_.name}」을(를) 익힌다. SP 투자 상한 ${PBOOK_CAP[g]} — ${P_.desc.replace('{v}', '…')}` };
+}
 const LOOT = {
   jelly: { name: '말랑이 젤리', icon: '🟢', price: 3 },
   pjelly: { name: '분홍 젤리', icon: '🩷', price: 5 },
@@ -120,7 +163,7 @@ const LOOT = {
 };
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
 const ICON_ART = new Set(["ap_e","crown","dust","earring","elixir","fang","flag","gear","gold","horn","hp_m","hp_s","jelly","jobscroll","moss","mp_m","mp_s","pebble","pendant","petal","pjelly","recall","ribbon","rune","s_bottom","s_bracelet","s_earring","s_emblem","s_glove","s_helm","s_neck","s_ring","s_shoulder","s_top","shadowdust","shard","sk_a_blink","sk_a_fan","sk_a_poison","sk_a_stab","sk_b_heal","sk_b_power","sk_dash","sk_f_combo","sk_f_kick","sk_f_qi","sk_f_wave","sk_m_chain","sk_m_fire","sk_m_nova","sk_m_shield","sk_r_hawk","sk_r_multi","sk_r_pierce","sk_r_rain","sk_w_charge","sk_w_cry","sk_w_smash","sk_w_whirl","song","sp_e","spore","stone","thorn","w_bow","w_dagger","w_knuckle","w_staff","w_sword","wing","wingdust"]);
-function itemIconKey(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
+function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
 function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
 function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }
 function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
@@ -164,11 +207,12 @@ const MONSTERS = {
   shade:   { name: '그림자 요정', lv: 16, hp: 520, atk: 54, def: 12, spd: 2.0, shape: 'goblin', color: '#8a7fc0', ranged: 6, proj: '#6b4bd1', magic: true, hat: true, loot: ['shadowdust'] },
   thornGolem: { name: '가시 골렘', lv: 18, hp: 1100, atk: 60, def: 28, spd: 1.2, shape: 'golem', color: '#6a8f4e', loot: ['thorn'] },
   elfguard:{ name: '요정 기사', lv: 20, hp: 1300, atk: 66, def: 26, spd: 2.4, shape: 'human', color: '#dfe8ff', hair: '#f5e6a8', weapon: 'sword', hatK: 'helm', loot: ['shadowdust'] },
-  mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, bars: 90, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, loot: ['wingdust'] },
-  thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, bars: 120, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, loot: ['thorn'] },
+  mothQueen: { name: '빛을 먹는 나방 여왕', lv: 16, hp: 9000, bars: 90, atk: 56, def: 16, spd: 2.6, shape: 'bat', color: '#c9a2ff', glow: '#e8d4ff', size: 2.4, named: true, ai: 'pattern', pats: ['ring', 'slam', 'charge', 'ring', 'roots'], cd: [3.0, 4.0], summons: [{ at: 0.6, types: ['lightbat', 'lightbat', 'lightbat'], msg: '나방 여왕이 빛나비 떼를 불러냈다!' }, { at: 0.3, types: ['lightbat', 'lightbat', 'shade'], msg: '나방 여왕: "빛을… 더 많은 빛을…!"' }], enrageAt: 0.25, status: { k: 'slow', t: 3, v: 0.45, name: '현혹' }, loot: ['wingdust'] },
+  thornGuard: { name: '가시덩굴 수호자', lv: 19, hp: 12000, bars: 120, atk: 64, def: 30, spd: 1.6, shape: 'golem', color: '#5f8f45', size: 2.3, named: true, crown: true, ai: 'pattern', pats: ['roots', 'spin', 'slam', 'roots', 'fan'], cd: [3.2, 4.2], summons: [{ at: 0.65, types: ['vine', 'vine'], msg: '바닥에서 가시 덩굴이 솟아났다!' }, { at: 0.35, types: ['thornGolem', 'vine', 'vine'], msg: '수호자: "이 숲은… 지나갈 수 없다…"' }], enrageAt: 0.3, status: { k: 'root', t: 2, name: '속박' }, loot: ['thorn'] },
   elfCaptain: { name: '요정 기사 단장 에이린', lv: 22, hp: 15000, bars: 150, atk: 72, def: 30, spd: 2.6, shape: 'human', color: '#f4f7ff', hair: '#ffe9a8', cape: '#5fd3c4', weapon: 'sword', hatK: 'helm', size: 1.7, boss: true, ai: 'pattern', pats: ['charge', 'multi', 'spin', 'fan', 'charge', 'ring'], spPats: ['charge', 'ring'], face: 'elfCaptain_1', enrageFace: 'elfCaptain_2', cd: [2.8, 3.8], summons: [{ at: 0.5, types: ['elfguard', 'elfguard'], msg: '에이린: "기사단, 진형을 갖춰라!"' }], enrageAt: 0.3, enrageMsg: '에이린: "…이 검술, 나는 분명 본 적이 있어. 어디서였지?"', loot: ['rune'] },
 };
-for (const k in MONSTERS) { const m = MONSTERS[k]; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
+const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
+for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); }
 
 function xpToNext(lv) { return Math.floor(40 * Math.pow(lv, 1.7)); }
 
@@ -187,6 +231,7 @@ const QUESTS = {
   a4: { main: true, name: '[1막] 빛의 전당의 시험', giver: 'elara', desc: '요정 기사 단장 에이린이 "운명의 실이 없는 자"를 시험하겠다고 한다. 들판 북쪽 빛의 전당 수련장에서 에이린을 이기자.', goal: { kill: 'elfCaptain', n: 1 }, reward: { gold: 3000, xp: 16000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust'] }, next: null, minLv: 18 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
   ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '개발중 한정 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
+  p_guide: { name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 400, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 1200, items: ['deco_ribbon'] }, minLv: 6 },
 };

@@ -28,9 +28,35 @@ function newPlayer(name) {
 
 // ---------- 능력치 계산 ----------
 // v0.30.1: 예전 저장의 「경험치 %」 옵션은 아직 그 장비에 없는 다른 옵션으로 바꾼다 (같은 등급 · 레벨 기준으로 값을 새로 굴림)
+// v0.31: 옵션 등급 · 부위 전용 옵션 이전 — 예전 장비의 옵션에 등급(g)을 붙이고, 부위에 맞지 않는 치명타 · 공격 속도 옵션이나 두 번째 전용 옵션은 일반 옵션으로 바꾼다
+function isSpecialItem(it) { return !!(it.grow || it.evStart || it.noEnh && it.rarity >= 3); }
 function fixXpOpt(it) {
-  if (!it.opts || !it.opts.some(o => o.k === 'xpP')) return;
-  for (const o of it.opts) if (o.k === 'xpP') { const pool = OPT_POOL.filter(q => !it.opts.some(x => x.k === q.k)); const q = pool[Math.floor(Math.random() * pool.length)] || OPT_POOL[0]; o.k = q.k; o.v = optValue(q, Math.max(1, it.lv), it.rarity, o.r || 1); }
+  if (!it.opts || it.optV === 2) return;
+  const gDef = isSpecialItem(it) || it.rarity >= 5 ? 3 : it.rarity >= 4 ? 2 : it.rarity >= 3 ? 1 : 0;
+  let hasSp = false;
+  for (const o of it.opts) {
+    if (o.g == null) o.g = gDef;
+    const sp = SPECIAL_OPTS.find(q => q.k === o.k);
+    if (sp && sp.slot === it.slot && !hasSp) { hasSp = true; o.sp = true; o.v = sp.v[o.g]; continue; }
+    if (sp || o.k === 'xpP' || !OPT_POOL.some(q => q.k === o.k)) { const pool = OPT_POOL.filter(q => !it.opts.some(x => x.k === q.k)); const q = pool[Math.floor(Math.random() * pool.length)] || OPT_POOL[0]; o.k = q.k; delete o.sp; }
+    const d = OPT_POOL.find(q => q.k === o.k); o.v = optVal(d, Math.max(1, it.lv), it.rarity, o.r || 1, o.g);
+  }
+  it.optV = 2;
+}
+// v0.31: +15 이상 강화는 신화 등급(또는 특전 장비)만. 나머지는 +14까지
+function maxEnh(it) { return it.rarity >= 5 || isSpecialItem(it) ? 20 : 14; }
+// 특전 장비: 모든 옵션을 「고정」 등급으로
+function setFixedGrade(it) { for (const o of it.opts) { o.g = 3; const sp = SPECIAL_OPTS.find(q => q.k === o.k); if (o.sp && sp) o.v = sp.v[3]; } it.growSynced = false; }
+function rollGrade(rarity) { if (rarity >= 5) return 3; const od = OPT_GRADE_ODDS[rarity]; let r = Math.random(); for (let g = 0; g < 3; g++) { if (r < od[g]) return g; r -= od[g]; } return 0; }
+function optVal(o, L, rarity, r, g) { const v = optValue(o, L, rarity, r) * OPT_GRADES[g || 0].mul; return o.pct ? Math.round(v * 10) / 10 : Math.round(v); }
+// 옵션 굴리기: 희귀도 = 옵션 개수, 줄마다 등급을 굴리고, 부위 전용 옵션은 최대 1개
+function rollOpts(slot, L, rarity) {
+  const n = RARITY[rarity].opts; const opts = []; if (!n) return opts;
+  const sps = SPECIAL_OPTS.filter(q => q.slot === slot);
+  if (sps.length && (rarity >= 5 || Math.random() < SPECIAL_CHANCE)) { const q = sps[Math.floor(Math.random() * sps.length)]; const g = rollGrade(rarity); opts.push({ k: q.k, v: q.v[g], g, sp: true }); }
+  const pool = OPT_POOL.slice();
+  while (opts.length < n && pool.length) { const o = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; const r = rand(0.7, 1.15); const g = rollGrade(rarity); opts.push({ k: o.k, v: optVal(o, L, rarity, r, g), r, g }); }
+  return opts;
 }
 function itemStats(it) {
   if (it.kind === 'equip') { syncGrow(it); fixXpOpt(it); }
@@ -55,24 +81,25 @@ function cheatFix() { // 바뀐 게 있으면 true
 }
 function recalc() {
   const c = CLASSES[P.cls]; const st = P.stats;
-  const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, goldP: 0, pen: 0 };
+  const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, goldP: 0, pen: 0, bossDmg: 0, bossDef: 0, normDmg: 0, mpBack: 0 };
   for (const sl of SLOTS) { const it = P.equip[sl]; if (!it) continue; const s = itemStats(it); for (const k in s) add[k] = (add[k] || 0) + s[k]; }
   const STR = st.str + add.str, DEX = st.dex + add.dex, INT = st.int + add.int, LUK = st.luk + add.luk;
   const b = P.buffs; let atkP = add.atkP / 100, defP = 0, critAdd = 0, aspd = add.aspd / 100;
   for (const id in b) { const bf = SKILLS[id] && SKILLS[id].buff; if (!bf) continue; const lv = P.skills[id] || 1; if (bf.atkP) atkP += bf.atkP + (bf.atkPer || 0) * (lv - 1); if (bf.defP) defP += bf.defP; if (bf.critAdd) critAdd += bf.critAdd; if (bf.aspd) aspd += bf.aspd + 0.02 * (lv - 1); }
   const d = {};
   d.STR = STR; d.DEX = DEX; d.INT = INT; d.LUK = LUK;
-  d.maxHp = Math.round(c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax);
-  d.maxMp = Math.round(c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax);
+  d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body')));
+  d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow')));
   d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP));
-  d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP));
-  d.def = Math.round((add.def + STR) * (1 + defP));
+  d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP) * (1 + pv('m_p_focus')));
+  d.def = Math.round((add.def + STR) * (1 + defP + pv('w_p_iron')));
   d.mdef = Math.round((add.mdef + INT + add.def * 0.3) * (1 + defP));
-  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd);
-  d.eva = Math.min(0.4, DEX * 0.001);
-  d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100;
+  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd + pv('r_p_eagle'));
+  d.eva = Math.min(0.4, DEX * 0.001 + pv('a_p_shadow'));
+  d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100 + pv('a_p_vital');
   d.pen = Math.min(0.5, LUK * 0.001 + add.pen / 100);
-  d.aspd = aspd; d.mspd = add.mspd / 100; d.goldP = add.goldP / 100;
+  d.aspd = aspd + pv('f_p_flow'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
+  d.mspd = add.mspd / 100; d.goldP = add.goldP / 100;
   d.power = c.type === 'mag' ? d.matk : d.atk;
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
@@ -91,6 +118,7 @@ function equipBase(slot, L, mul, wtype, ringKey) {
   else if (slot === 'top') { base.def = Math.round((3 + L * 1.0) * mul); base.hpMax = Math.round((5 + L * 2) * mul); }
   else if (slot === 'bottom') base.def = Math.round((2 + L * 0.9) * mul);
   else if (slot === 'glove') { base.def = Math.round((1 + L * 0.4) * mul); base.atk = Math.round((1 + L * 0.3) * mul); }
+  else if (slot === 'shoes') { base.def = Math.round((1.5 + L * 0.6) * mul); base.mspd = Math.round((1 + L * 0.04) * mul * 10) / 10; }   // v0.31 신발: 방어력 + 이동 속도 %
   else if (slot === 'neck') { base.hpMax = Math.round((10 + L * 4) * mul); base.mpMax = Math.round((5 + L * 2) * mul); }
   else if (slot === 'ring') { const k = ringKey || ['str', 'dex', 'int', 'luk'][Math.floor(Math.random() * 4)]; base[k] = Math.round((1 + L * 0.3) * mul); }
   else if (slot === 'earring') { base.matk = Math.round((2 + L * 0.6) * mul); base.mpMax = Math.round((4 + L * 1.5) * mul); }
@@ -103,10 +131,9 @@ function makeEquip(slot, ilv, rarity, wtype) {
   const R = RARITY[rarity]; const L = Math.max(1, ilv);
   if (slot === 'weapon') wtype = wtype || Object.keys(WEAPON_TYPES)[Math.floor(Math.random() * 5)];
   const base = equipBase(slot, L, R.mult, wtype);
-  const opts = []; const pool = OPT_POOL.slice();
-  for (let i = 0; i < R.opts; i++) { const o = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; const r = rand(0.7, 1.15); opts.push({ k: o.k, v: optValue(o, L, rarity, r), r }); }
+  const opts = rollOpts(slot, L, rarity);
   let name = slot === 'weapon' ? `${tierName(L)} ${WEAPON_TYPES[wtype].name}` : `${tierName(L)} ${SLOT_NAMES[slot]}`;
-  return { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name };
+  return { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name, optV: 2 };
 }
 // 성장형 장비(특전 시작의 장비 · 걸음마를 뗀 자의 팬던트): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
 const GROW_MIN = 20, GROW_MAX = 35;
@@ -128,7 +155,7 @@ function syncGrow(it) {
   const ringKey = it.slot === 'ring' ? Object.keys(it.base)[0] : null;
   it.base = equipBase(it.slot, L, RARITY[it.rarity].mult, it.wtype || 'sword', ringKey);
   if (it.allCls && it.base.atk && it.wtype !== 'staff') it.base.matk = it.base.atk;
-  for (const o of it.opts) { const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optValue(d, L, it.rarity, o.r); }
+  fixXpOpt(it); for (const o of it.opts) { if (o.sp) continue; const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optVal(d, L, it.rarity, o.r, o.g); }
 }
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = boss ? SLOTS : SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }
@@ -152,10 +179,10 @@ function addStack(kind, id, n) {
 function removeStack(id, n) { for (let i = P.bag.length - 1; i >= 0 && n > 0; i--) { const e = P.bag[i]; if (e.id !== id) continue; const k = Math.min(n, e.n); e.n -= k; n -= k; if (e.n <= 0) P.bag.splice(i, 1); } }
 function addEquip(it) { if (bagFree('equip') <= 0) { bagFullMsg('equip'); return false; } P.bag.push(it); return true; }
 // 특전 이벤트 장비: 영웅 등급 · 요구 Lv 1 · 강화 불가
-const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모자', 5], ['shoulder', '시작의 견갑', 5], ['top', '시작의 상의', 5], ['bottom', '시작의 하의', 5], ['glove', '시작의 장갑', 5], ['ring', '시작의 반지', 5], ['earring', '시작의 귀걸이', 5], ['bracelet', '시작의 팔찌', 5], ['emblem', '준비를 함께하는 자', 15]];
+const EV_START_GEAR = [['weapon', '시작의 검', 5], ['helm', '시작의 모자', 5], ['shoulder', '시작의 견갑', 5], ['top', '시작의 상의', 5], ['bottom', '시작의 하의', 5], ['glove', '시작의 장갑', 5], ['shoes', '시작의 장화', 5], ['ring', '시작의 반지', 5], ['earring', '시작의 귀걸이', 5], ['bracelet', '시작의 팔찌', 5], ['emblem', '준비를 함께하는 자', 15]];
 function makeStartGear(slot, name, enh) {
   const it = makeEquip(slot, 1, 3, slot === 'weapon' ? 'sword' : undefined);
-  it.name = name; it.enh = enh; it.noEnh = true; it.grow = true;
+  it.name = name; it.enh = enh; it.noEnh = true; it.grow = true; setFixedGrade(it);
   if (slot === 'weapon') { it.allCls = true; it.evStart = true; }   // 모든 직업이 쓸 수 있는 무기(지금 직업의 무기 모양으로 바뀜)
   syncGrow(it);
   return it;
@@ -163,11 +190,18 @@ function makeStartGear(slot, name, enh) {
 // 특전 이벤트 추가 지급: 서막 메인 퀘스트(m1~m5)를 모두 끝내면 +10 걸음마를 뗀 자의 팬던트(전설 목걸이, 강화 불가)
 const PENDANT_NAME = '걸음마를 뗀 자의 팬던트';
 const PROLOGUE_MAIN = ['m1', 'm2', 'm3', 'm4', 'm5'];
+// v0.31: 신발 칸이 생기기 전에 특전 이벤트를 받은 캐릭터에게 「시작의 장화」를 한 번 지급
+function tryGiveEvShoes() {
+  if (!P || P.flags.ev_shoes || !(P.quests.ev_start && P.quests.ev_start.state === 'done')) return;
+  if (P.equip.shoes && P.equip.shoes.name === '시작의 장화' || P.bag.some(e => e.name === '시작의 장화')) { P.flags.ev_shoes = true; return; }
+  if (bagFree('equip') <= 0) return;
+  P.flags.ev_shoes = true; addEquip(makeStartGear('shoes', '시작의 장화', 5)); toast('🎁 새 장비 칸 「신발」 — 특전 <span style="color:#c27bff">시작의 장화</span>을 받았다!', 'good', 3500);
+}
 function tryGivePendant() {
   if (!DEV_EVENT || !P || P.flags.ev_pendant) return;
   if (!PROLOGUE_MAIN.every(id => P.quests[id] && P.quests[id].state === 'done')) return;
   if (bagFree('equip') <= 0) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 「장비」 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
-  const it = makeEquip('neck', 1, 4); it.name = PENDANT_NAME; it.enh = 10; it.noEnh = true; it.grow = true; syncGrow(it);
+  const it = makeEquip('neck', 1, 4); it.name = PENDANT_NAME; it.enh = 10; it.noEnh = true; it.grow = true; setFixedGrade(it); syncGrow(it);
   addEquip(it); P.flags.ev_pendant = true;
   toast('🎁 <특전 이벤트> 서막 완료 보상: <span style="color:#ff9d2e">+10 걸음마를 뗀 자의 팬던트</span>를 받았다!', 'good', 4500); sfx('quest'); UI.refresh(); saveGame();
 }
@@ -179,7 +213,7 @@ function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
 function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
 function giveReward(id) {
   const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
-  if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast('🎁 <span style="color:#c27bff">시작의 장비 10종</span>을 받았다!', 'good', 3200); return; }
+  if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast(`🎁 <span style="color:#c27bff">시작의 장비 ${EV_START_GEAR.length}종</span>을 받았다!`, 'good', 3200); return; }
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
   if (CONSUMABLES[id]) addStack('cons', id, 1); else if (LOOT[id]) addStack('loot', id, 1);
 }
@@ -196,6 +230,8 @@ function useItem(idx) {
   if (e.kind !== 'cons') return;
   const c = CONSUMABLES[e.id]; if (c.mat) return;
   const u = c.use;
+  if (u.pbook) { readPassiveBook(e, u.pbook); return; }
+  if (ccLocked()) { toast('지금은 움직일 수 없다!', 'warn', 900); return; }   // v0.31 경직 · 에어본 중에는 아이템 사용 불가
   if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } P.hp = Math.min(P.d.maxHp, P.hp + u.hp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.hp, '#7dff8a'); }
   if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } P.mp = Math.min(P.d.maxMp, P.mp + u.mp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.mp, '#7db7ff'); }
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP), m = Math.round(P.d.maxMp * u.mpP); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
@@ -301,7 +337,10 @@ function damageMob(mob, mult, opts) {
   opts = opts || {};
   const type = opts.type || CLASSES[P.cls].type;
   let dmg = (type === 'mag' ? P.d.matk : P.d.atk) * mult * rand(0.9, 1.1);
-  const def = (type === 'mag' ? mob.mdef : mob.def) * (1 - P.d.pen);
+  const isBoss = !!mob.d.boss;
+  let def = (type === 'mag' ? mob.mdef : mob.def) * (1 - P.d.pen);
+  if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
+  if (!isBoss && PS.mpBack > 0 && !opts.dot) { P.mp = Math.min(P.d.maxMp, P.mp + PS.mpBack); addText(PS.x, PS.y - 0.6, '+' + Math.round(PS.mpBack) + ' MP', '#7fb6ff'); PS.mpBack = 0; }   // 반지: 사용한 MP 일부 회복(스킬 1회당 1번)
   dmg *= 60 / (60 + def);
   let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
   if (opts.dot) crit = false;
@@ -333,7 +372,7 @@ function killMob(mob) {
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, 3) });
     for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) });
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls]) });
-    dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: 1 });
+    dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); if (d.act > 0) dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: d.act });   // v0.31: 축복의 가루 = 막 번호(서막 0 · 1막 1 · 2막 2 …)
     if (Math.random() < 0.5) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.08) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else if (d.named) {
@@ -350,6 +389,7 @@ function killMob(mob) {
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
     if (Math.random() < 0.003) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.5 ? 'ap_e' : 'sp_e', n: 1 });
   }
+  dropPassiveBook(mob);
   for (const l of d.loot) {
     const L = LOOT[l];
     if (L.quest) {
@@ -397,7 +437,7 @@ function autoDistribute(silent) {
 
 function hurtPlayer(raw, magic, src) {
   if (PS.dead || P.hp <= 0) return;
-  if (PS.dashT > 0) return;   // 대쉬 중 무적
+  // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
   let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
   dmg = Math.max(1, Math.round(dmg));
@@ -415,9 +455,34 @@ function die() {
 function respawn() { PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc(); loadMap((G.map && G.map.home) || 'town'); }
 
 // 대쉬 (Space): 모든 직업 공통, MP 소모 없음, 쿨타임 동일. 커서 방향(방향키를 누르고 있으면 그 방향)으로 짧게 돌진, 도중 무적
+// ---------- v0.31 장판 피격: 빨강 = 경직 1초, 노랑 = 에어본, 파랑 = 보스별 상태 이상, 그 밖의 색 = 기믹 ----------
+const CC_STAGGER = 1.0, CC_AIR = 0.9;
+// 시전하는 동안(초) 경직 면역인 스킬 — air: true 면 피격 이상(에어본)도 면역 (전사 한정)
+const CC_ARMOR_SKILLS = { w_charge: { t: 0.7, air: true }, w_whirl: { t: 0.6 }, a_blink: { t: 0.5 }, f_kick: { t: 0.5 }, m_nova: { t: 0.4 }, r_rain: { t: 0.4 } };
+// 지속 중 경직 면역인 버프 — air: true 면 에어본도 면역 (전사 함성)
+const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {} };
+function ccLocked() { return !!(PS.cc && PS.cc.t > 0); }
+function ccImmune(kind) {
+  if (PS.dashT > 0) return true;   // 스페이스 회피 중: 경직 · 에어본 · 상태 이상 모두 면역
+  if (kind === 'stagger') return PS.armorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b]);
+  if (kind === 'air') return PS.airArmorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b] && CC_ARMOR_BUFFS[b].air);
+  return false;
+}
+function applyTeleCC(t) {
+  if (t.tk === 'red') { if (ccImmune('stagger')) { addText(PS.x, PS.y - 0.8, '경직 면역', '#ffe9a8'); return; } PS.cc = { k: 'stagger', t: CC_STAGGER, max: CC_STAGGER }; PS.target = null; addText(PS.x, PS.y - 0.8, '경직!', '#ff6b6b', true); }
+  else if (t.tk === 'yellow') { if (ccImmune('air')) { addText(PS.x, PS.y - 0.8, '에어본 면역', '#ffe9a8'); return; } PS.cc = { k: 'air', t: CC_AIR, max: CC_AIR }; PS.target = null; PS.dashT = 0; addText(PS.x, PS.y - 0.8, '에어본!', '#ffd84d', true); }
+  else if (t.tk === 'blue' && t.status) { if (ccImmune('status')) return; PS.status = Object.assign({}, t.status, { max: t.status.t }); addText(PS.x, PS.y - 0.8, t.status.name + '!', '#7fb6ff', true); }
+}
+function updateCC(dt) {
+  if (PS.cc) { PS.cc.t -= dt; if (PS.cc.t <= 0) PS.cc = null; }
+  if (PS.status) { PS.status.t -= dt; if (PS.status.t <= 0) PS.status = null; }
+  if (PS.armorT > 0) PS.armorT -= dt; if (PS.airArmorT > 0) PS.airArmorT -= dt;
+}
 const DASH_CD = 3, DASH_DIST = 4, DASH_TIME = 0.2;
 function playerDash() {
   if (PS.dead || !G.running || UI.blocking()) return;
+  if (PS.cc && PS.cc.k === 'air') return;   // 공중에서는 회피 불가
+  if (PS.dashCd <= 0 && PS.cc) PS.cc = null;   // 경직은 스페이스 회피로 풀 수 있다
   if (PS.dashCd > 0) { toast(`💨 대쉬 재사용 대기 ${PS.dashCd.toFixed(1)}초`, 'warn', 900); return; }
   const K = Input.keys; let ix = 0, iy = 0;
   if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
@@ -533,6 +598,7 @@ function mobsInCone(r, arcDeg, ang) { const out = []; const half = arcDeg * Math
 function mobsAround(x, y, r) { return G.mobs.filter(m => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + mobRadius(m)); }
 
 function basicAttack() {
+  if (ccLocked()) return;
   const c = CLASSES[P.cls]; const ang = aimAngle(); PS.face = ang;
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   if (c.atk === 'melee') {
@@ -544,6 +610,34 @@ function basicAttack() {
 }
 function shoot(ang, speed, mult, o) {
   G.projs.push(Object.assign({ x: PS.x + Math.cos(ang) * 0.4, y: PS.y + Math.sin(ang) * 0.4, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, mult, from: 'p', ttl: 0.9, hit: new Set(), pierce: 0, size: 0.2 }, o));
+}
+// ---------- v0.31 패시브 스킬 ----------
+function ownPassives(cls) { const out = ['calm']; for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].passives || [])) out.push(id); return out; }
+function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
+function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
+function passiveDmgMul(mob) {
+  let k = 1;
+  if (plv('calm') && mob.d.lv > P.lv) k += pv('calm');
+  if (plv('w_p_fury') && P.hp <= P.d.maxHp * 0.5) k += pv('w_p_fury');
+  if (plv('r_p_range') && Math.hypot(mob.x - PS.x, mob.y - PS.y) >= 4) k += pv('r_p_range');
+  return k;
+}
+function readPassiveBook(e, b) {
+  const p = PASSIVES[b.skill];
+  if (!ownPassives().includes(b.skill)) { toast(`📕 「${p.name}」은(는) ${CLASSES[p.cls].name} 패시브라 지금 직업으로는 읽을 수 없습니다`, 'warn', 2600); sfx('nope'); return; }
+  P.pcap = P.pcap || {}; const cur = P.pcap[b.skill] || 0;
+  if (cur >= b.cap) { toast(`📕 이미 「${p.name}」을(를) 상한 ${cur}까지 익혔습니다 (더 높은 등급의 스킬북이 필요)`, 'warn', 2600); sfx('nope'); return; }
+  P.pcap[b.skill] = b.cap; removeStack(e.id, 1);
+  toast(`📕 패시브 「${p.name}」 습득! SP 투자 상한 ${b.cap} (K: 스킬창)`, 'good', 3200); sfx('buff'); recalc(); UI.refresh(); saveGame();
+}
+// 1막부터: 일반 · 네임드 · 보스 모두 5%로 지금 직업의 패시브 스킬북. 일반 = 희귀, 네임드 = 영웅까지, 보스 = 전설까지
+const PBOOK_DROP = 0.05;
+function dropPassiveBook(mob) {
+  const d = mob.d; if (!(d.act >= 1) || Math.random() >= PBOOK_DROP) return;
+  const list = CLASSES[P.cls].passives || []; if (!list.length) return;   // 초보자는 직업 패시브가 없음
+  const id = list[Math.floor(Math.random() * list.length)]; const r = Math.random();
+  const g = d.boss ? (r < 0.15 ? 4 : r < 0.45 ? 3 : 2) : d.named ? (r < 0.3 ? 3 : 2) : 2;
+  dropAt(mob.x, mob.y, { kind: 'cons', id: `pb_${id}_${g}`, n: 1 });
 }
 function skillMult(s, lv) { return s.mult + s.per * (lv - 1); }
 // 스킬 단축키 8칸 (Q W E R / A S D F). 직업 스킬 중 원하는 것을 등록
@@ -560,7 +654,7 @@ function ensureHot() {
 function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id)) return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot) {
-  if (PS.dead) return;
+  if (PS.dead || ccLocked()) return;
   const id = hotbar()[slot]; if (!id) return;
   const s = SKILLS[id]; const lv = P.skills[id] || 0;
   if (!usableSkills().includes(id)) return;
@@ -568,8 +662,9 @@ function castSkill(slot) {
   if ((PS.cds[id] || 0) > 0) return;
   const mp = s.mp + Math.floor((lv - 1) * s.mp * 0.08);
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
-  P.mp -= mp; PS.cds[id] = s.cd;
+  P.mp -= mp; PS.cds[id] = s.cd; PS.mpBack = mp * (P.d.mpBack || 0);
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
+  if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
   const mult = skillMult(s, lv); const type = s.cls === 'mage' ? 'mag' : s.cls === 'beginner' ? CLASSES[P.cls].type : 'phys';   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
   const col = CLASSES[s.cls].color;
   switch (s.kind) {
@@ -681,13 +776,13 @@ function bossAI(m, dt, d, ang, spd) {
       const pats = ['slam', 'charge', 'spin', 'slam']; const p = pats[m.pat++ % pats.length]; m.patCd = rand(3.2, 4.4);
       if (p === 'slam') {
         const n = m.enraged ? 3 : 1;
-        for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: m.atk * 1.7, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 7; sfx('boom'); } }); }
+        for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ tk: 'yellow', shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: m.atk * 1.7, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 7; sfx('boom'); } }); }
         m.wind = 1.0; m.onWind = () => {};
       } else if (p === 'charge') {
-        const a = ang; const len = 9; tele({ shape: 'line', x: m.x, y: m.y, a, len, w: 1.6, delay: 0.95, dmg: m.atk * 1.9 });
+        const a = ang; const len = 9; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a, len, w: 1.6, delay: 0.95, dmg: m.atk * 1.9 });
         m.wind = 0.95; m.onWind = () => { const steps = 40; for (let i = 0; i < steps; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(a) * len / steps, Math.sin(a) * len / steps, mobRadius(m) * 0.6) }); sfx('dash'); };
       } else if (p === 'spin') {
-        tele({ shape: 'circle', x: m.x, y: m.y, r: 3.4, delay: 1.25, follow: m, dmg: m.atk * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
+        tele({ tk: 'red', shape: 'circle', x: m.x, y: m.y, r: 3.4, delay: 1.25, follow: m, dmg: m.atk * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
         m.wind = 1.25; m.onWind = () => {};
       }
       return;
@@ -696,7 +791,7 @@ function bossAI(m, dt, d, ang, spd) {
     const thr = [0.75, 0.5, 0.25]; if (m.phase < 3 && hpR < thr[m.phase]) { m.phase++; summon(m, ['mslime', 'slime', 'mslime']); m.size *= 0.9; toast('왕 말랑이가 분열했다!', 'boss'); }
     if (m.patCd <= 0) {
       m.patCd = rand(3.5, 4.5); const tx = PS.x, ty = PS.y;
-      tele({ shape: 'circle', x: tx, y: ty, r: 2.4, delay: 1.1, dmg: m.atk * 1.6, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); } });
+      tele({ tk: 'yellow', shape: 'circle', x: tx, y: ty, r: 2.4, delay: 1.1, dmg: m.atk * 1.6, onHit: (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); } });
       m.wind = 1.1; m.jump = { sx: m.x, sy: m.y, tx, ty, t: 0 };
       m.onWind = () => { if (!G.map.isBlocked(tx, ty)) { m.x = tx; m.y = ty; } m.jump = null; };
       return;
@@ -710,7 +805,7 @@ function bossAI(m, dt, d, ang, spd) {
     if (m.patCd <= 0) {
       m.patCd = rand(2.8, 3.8); m.pat++;
       if (m.pat % 3 === 0) { summon(m, ['bat', 'bat']); toast('박쥐 우두머리가 초음파로 부하를 불렀다!', 'boss'); }
-      else { const a = ang; const len = 8; tele({ shape: 'line', x: m.x, y: m.y, a, len, w: 1.3, delay: 0.7, dmg: m.atk * 1.6 }); m.wind = 0.7; m.onWind = () => { for (let i = 0; i < 30; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(a) * len / 30, Math.sin(a) * len / 30, 0.3) }); sfx('dash'); }; }
+      else { const a = ang; const len = 8; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a, len, w: 1.3, delay: 0.7, dmg: m.atk * 1.6 }); m.wind = 0.7; m.onWind = () => { for (let i = 0; i < 30; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(a) * len / 30, Math.sin(a) * len / 30, 0.3) }); sfx('dash'); }; }
       return;
     }
   }
@@ -725,13 +820,13 @@ function doPattern(m, p, ang) {
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
     const n = m.enraged ? 3 : 1;
-    for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: A * 1.7, onHit: boomFx }); }
+    for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ tk: 'yellow', shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: A * 1.7, onHit: boomFx }); }
     m.wind = 1.0; m.onWind = () => {};
   } else if (p === 'charge') {
-    const len = 9; tele({ shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.6, delay: 0.9, dmg: A * 1.9 });
+    const len = 9; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.6, delay: 0.9, dmg: A * 1.9 });
     m.wind = 0.9; m.onWind = () => { for (let i = 0; i < 40; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(ang) * len / 40, Math.sin(ang) * len / 40, mobRadius(m) * 0.6) }); sfx('dash'); };
   } else if (p === 'spin') {
-    tele({ shape: 'circle', x: m.x, y: m.y, r: 3.4, delay: 1.2, follow: m, dmg: A * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
+    tele({ tk: 'red', shape: 'circle', x: m.x, y: m.y, r: 3.4, delay: 1.2, follow: m, dmg: A * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
     m.wind = 1.2; m.onWind = () => {};
   } else if (p === 'ring') {
     const n = m.enraged ? 18 : 12; addFx({ k: 'ring', x: m.x, y: m.y, r: 2, col: m.d.glow || '#fff3a0', max: 0.8 });
@@ -740,11 +835,12 @@ function doPattern(m, p, ang) {
     m.wind = 0.6; m.onWind = () => { const a0 = Math.atan2(PS.y - m.y, PS.x - m.x); const n = m.enraged ? 7 : 5; for (let i = 0; i < n; i++) orbShot(m, a0 + (i - (n - 1) / 2) * 0.22, 7, m.d.glow || '#c8ff9a', 1.2); sfx('whoosh'); };
   } else if (p === 'roots') {
     const n = m.enraged ? 7 : 5;
-    tele({ shape: 'circle', x: PS.x, y: PS.y, r: 1.5, delay: 1.2, dmg: A * 1.6, onHit: boomFx });
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = rand(1.8, 4); tele({ shape: 'circle', x: PS.x + Math.cos(a) * rr, y: PS.y + Math.sin(a) * rr, r: 1.4, delay: 1.2 + i * 0.12, dmg: A * 1.6, onHit: boomFx }); }
+    const st = m.d.status; const tk = st ? 'blue' : 'yellow';   // v0.31: 상태 이상을 가진 보스의 덩굴 = 파란 장판
+    tele({ tk, status: st, shape: 'circle', x: PS.x, y: PS.y, r: 1.5, delay: 1.2, dmg: A * 1.6, onHit: boomFx });
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = rand(1.8, 4); tele({ tk, status: st, shape: 'circle', x: PS.x + Math.cos(a) * rr, y: PS.y + Math.sin(a) * rr, r: 1.4, delay: 1.2 + i * 0.12, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 1.0; m.onWind = () => {};
   } else if (p === 'multi') {
-    for (let i = 0; i < 4; i++) { const k = 1.6 + i * 2.1; tele({ shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
+    for (let i = 0; i < 4; i++) { const k = 1.6 + i * 2.1; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
   }
 }
@@ -769,11 +865,12 @@ function update(dt) {
     for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
     if (PS.dashT <= 0) { PS.dashT = 0; if (PS.dashFrom) addFx({ k: 'trail', x1: PS.dashFrom.x, y1: PS.dashFrom.y, x2: PS.x, y2: PS.y, col: '#bff3ff', max: 0.3 }); PS.dashFrom = null; }
   }
+  updateCC(dt);
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
   PS.regenT += dt; if (PS.regenT >= 1) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + (P.buffs.f_qi ? P.d.maxHp * 0.02 : 0)); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.015) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
   // 이동
-  if (!UI.blocking() && PS.dashT <= 0) {
+  if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {
     let ix = 0, iy = 0; const K = Input.keys;
     if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
     let wx = 0, wy = 0;
@@ -790,7 +887,7 @@ function update(dt) {
     PS.moving = !!(wx || wy);
     PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
     if (PS.moving) {
-      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * dt;
+      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
       if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
       const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
       const moved = Math.hypot(PS.x - ox, PS.y - oy);
@@ -829,7 +926,7 @@ function update(dt) {
       let hit = false;
       if (t.shape === 'circle') hit = Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2;
       else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
-      if (hit) hurtPlayer(t.dmg, false);
+      if (hit) { hurtPlayer(t.dmg, false); if (!PS.dead) applyTeleCC(t); }
       if (t.onHit) t.onHit(t);
     }
   }
@@ -868,6 +965,7 @@ function questProgress(id) {
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
   if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
   if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
+  if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
   return 0;
 }
 function questDone(id) { const q = QUESTS[id]; const n = q.goal.n || 1; return questProgress(id) >= n; }
@@ -893,6 +991,7 @@ function availableQuests(npc) {
     if (q.devEvent && !DEV_EVENT) continue;
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < q.minLv) continue;
+    if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음
     out.push(id);
   }
   return out;
