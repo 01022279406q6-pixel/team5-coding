@@ -538,25 +538,30 @@ function shoot(ang, speed, mult, o) {
 }
 function skillMult(s, lv) { return s.mult + s.per * (lv - 1); }
 // 스킬 단축키 8칸 (Q W E R / A S D F). 직업 스킬 중 원하는 것을 등록
+// v0.30: 스킬 계보 — 전직해도 이전 단계(초보자 · 앞으로 1차 → 2차…)의 스킬은 계속 배우고 쓸 수 있다.
+// 전직 스크롤로 다른 계열로 바꾸면(전사 → 궁수) 옛 직업 스킬은 계보에 없으므로 쓸 수 없다.
+function classLine(cls) { const out = []; for (let c = cls, k = 0; c && CLASSES[c] && k < 8; c = CLASSES[c].parent, k++) out.push(c); return out; }   // [지금 직업, 부모, …, 초보자]
+function usableSkills(cls) { const out = []; for (const c of classLine(cls || P.cls)) for (const id of CLASSES[c].skills) out.push(id); return out; }
 function ensureHot() {
-  const own = CLASSES[P.cls].skills;
+  const own = usableSkills();
   if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
   for (let i = 0; i < 8; i++) if (P.hot[i] && !own.includes(P.hot[i])) P.hot[i] = null;
   return P.hot;
 }
 function hotbar() { return P.hot || ensureHot(); }
-function assignHot(slot, id) { ensureHot(); if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
+function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id)) return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot) {
   if (PS.dead) return;
   const id = hotbar()[slot]; if (!id) return;
   const s = SKILLS[id]; const lv = P.skills[id] || 0;
+  if (!usableSkills().includes(id)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
   if ((PS.cds[id] || 0) > 0) return;
   const mp = s.mp + Math.floor((lv - 1) * s.mp * 0.08);
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
   P.mp -= mp; PS.cds[id] = s.cd;
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
-  const mult = skillMult(s, lv); const type = s.cls === 'mage' ? 'mag' : 'phys';
+  const mult = skillMult(s, lv); const type = s.cls === 'mage' ? 'mag' : s.cls === 'beginner' ? CLASSES[P.cls].type : 'phys';   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
   const col = CLASSES[s.cls].color;
   switch (s.kind) {
     case 'cone': {
@@ -757,7 +762,7 @@ function update(dt) {
   }
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
-  PS.regenT += dt; if (PS.regenT >= 1) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + (P.buffs.f_qi ? P.d.maxHp * 0.02 : 0)); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.012) + 0.5); }
+  PS.regenT += dt; if (PS.regenT >= 1) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + (P.buffs.f_qi ? P.d.maxHp * 0.02 : 0)); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.015) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
   // 이동
   if (!UI.blocking() && PS.dashT <= 0) {
     let ix = 0, iy = 0; const K = Input.keys;

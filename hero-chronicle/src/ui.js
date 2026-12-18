@@ -222,11 +222,16 @@ const UI = {
   skillHtml() {
     let h = `<div class="ap">남은 SP <b>${P.sp}</b> <small>· 스킬 레벨 상한 10 (1차)</small></div>`;
     const hot = hotbar();
-    const ids = CLASSES[P.cls].skills;
     h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
-    ids.forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = s.mp + Math.floor((Math.max(1, lv) - 1) * s.mp * 0.08);
+    // v0.30: 지금 직업 스킬 + 이전 단계(초보자 등) 스킬. 다른 계열로 바꾼 옛 직업 스킬은 보이지 않음
+    const line = classLine(P.cls); const ids = [];
+    line.forEach((c, k) => { if (k > 0) h += `<div class="sub sksec">⤷ 이전 단계 · ${CLASSES[c].name} 스킬 <small>(전직 후에도 배우고 등록해 쓸 수 있음)</small></div>`; CLASSES[c].skills.forEach(id => { ids.push(id); h += UI.skillRow(id, hot); }); });
+    if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어지고, 초보자 스킬도 계속 쓸 수 있습니다.</div>`;
+    return h;
+  },
+  skillRow(id, hot) {
+    let h = ''; [id].forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = s.mp + Math.floor((Math.max(1, lv) - 1) * s.mp * 0.08);
       h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${s.max}</span></div><div class="sd">${s.desc}</div><div class="sd">${s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `}MP ${mp} · 재사용 ${s.cd}초</div></div><div class="hkset">${HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < s.max ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
-    if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어집니다.</div>`;
     return h;
   },
   questHtml() {
@@ -390,7 +395,7 @@ function posTip(ev) { const t = $('#tip'); const x = Math.min(ev.clientX + 16, w
 
 // ---------- 행동 ----------
 function addStat(k, n) { n = Math.min(n, P.ap); if (n <= 0) return; P.stats[k] += n; P.ap -= n; const hpR = P.hp / P.d.maxHp; recalc(); if (k === 'hp') P.hp = Math.min(P.d.maxHp, P.hp + 12 * n); if (k === 'mp') P.mp = Math.min(P.d.maxMp, P.mp + 8 * n); sfx('click'); UI.refresh(); }
-function learnSkill(id) { const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= s.max) return; P.sp--; P.skills[id] = lv + 1; sfx('buff'); UI.refresh(); }
+function learnSkill(id) { if (!usableSkills().includes(id)) return; const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= s.max) return; P.sp--; P.skills[id] = lv + 1; sfx('buff'); UI.refresh(); }
 function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
 function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } if (e.locked) { toast('🔒 잠근 아이템은 팔 수 없습니다', 'warn'); sfx('nope'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); toast(`판매: +${p} G (상점 「재구매」 탭에서 되살 수 있음)`); sfx('coin'); UI.refresh(); }
 function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest && !LOOT[e.id].mat && !e.locked) { const p = sellPrice(e) * e.n; t += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }
@@ -423,7 +428,7 @@ const DIS_DEF = { r: [true, true, false, false, false, false], enh: false, maxLv
 function disCfg() { return Object.assign({}, DIS_DEF, SET.disCfg || {}); }
 function canDis(e) { return e && e.kind === 'equip' && !e.locked && !e.noDis && !e.grow; }
 function disWhyNot(e) { return e.locked ? '🔒 잠근 장비는 분해할 수 없습니다' : e.grow ? '특전 장비는 분해할 수 없습니다' : e.noDis ? '재구매한 장비는 다시 분해할 수 없습니다' : '장비만 분해할 수 있습니다'; }
-function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] + (e.enh || 0) / 3; du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 10) + e.rarity; } return { st, du, sh }; }
+function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] * (1 + e.lv / 50) + (e.enh || 0) / 3; /* v0.30: 장비 레벨이 높을수록 강화석 조금 더 */ du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 10) + e.rarity; } return { st, du, sh }; }
 function rollN(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
 function toggleDis(i) { const e = P.bag[i]; if (!e) return; if (!canDis(e)) { toast(disWhyNot(e), 'warn'); sfx('nope'); return; } if (UI.disSel.has(e.uid)) UI.disSel.delete(e.uid); else UI.disSel.add(e.uid); sfx('click'); UI.renderPanel(); }
 function disSelectRange() { const c = disCfg(); let n = 0; for (const e of P.bag) if (canDis(e) && c.r[e.rarity] && (c.enh || !e.enh) && (!c.maxLv || e.lv <= c.maxLv)) { UI.disSel.add(e.uid); n++; } toast(n ? `설정한 범위의 장비 ${n}개를 골랐습니다` : '설정한 범위에 맞는 장비가 없습니다 (⚙️ 에서 범위 설정)'); sfx('click'); UI.renderPanel(); }

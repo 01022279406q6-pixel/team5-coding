@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.29.1';
+const GAME_VERSION = 'v0.30';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -17,11 +17,11 @@ const RARITY = [
 // 직업
 const CLASSES = {
   beginner: { name: '초보자', hp: 100, mp: 30, hpG: 12, mpG: 4, type: 'phys', atk: 'melee', color: '#8fb8ff', auto: [2, 1, 0, 1, 1, 0], skills: ['b_power', 'b_heal'] },
-  warrior:  { name: '전사', hp: 160, mp: 30, hpG: 22, mpG: 4, type: 'phys', atk: 'melee', color: '#e05a4f', auto: [3, 1, 0, 0, 1, 0], skills: ['w_smash', 'w_whirl', 'w_charge', 'w_cry'], desc: '튼튼한 몸과 넓은 베기. 앞에서 버티며 싸운다.' },
-  mage:     { name: '마법사', hp: 80, mp: 90, hpG: 10, mpG: 12, type: 'mag', atk: 'bolt', color: '#7b6cff', auto: [0, 1, 3, 0, 0, 1], skills: ['m_fire', 'm_nova', 'm_chain', 'm_shield'], desc: '원소 마법으로 멀리서 여러 적을 쓸어 버린다.' },
-  assassin: { name: '암살자', hp: 110, mp: 45, hpG: 15, mpG: 6, type: 'phys', atk: 'melee', color: '#4b4f63', auto: [2, 1, 0, 2, 0, 0], skills: ['a_stab', 'a_fan', 'a_blink', 'a_poison'], desc: '빠른 연타와 순간 이동, 치명타의 달인.' },
-  archer:   { name: '궁수', hp: 100, mp: 50, hpG: 14, mpG: 7, type: 'phys', atk: 'arrow', color: '#3fae6a', auto: [2, 2, 0, 1, 0, 0], skills: ['r_pierce', 'r_multi', 'r_rain', 'r_hawk'], desc: '활로 거리를 벌리며 화살비를 쏟아붓는다.' },
-  fighter:  { name: '투사', hp: 140, mp: 40, hpG: 19, mpG: 5, type: 'phys', atk: 'melee', color: '#f0a63a', auto: [2, 1, 0, 1, 1, 0], skills: ['f_combo', 'f_wave', 'f_kick', 'f_qi'], desc: '맨주먹과 기공. 기절시키고 몰아친다.' },
+  warrior:  { parent: 'beginner', name: '전사', hp: 160, mp: 30, hpG: 22, mpG: 4, type: 'phys', atk: 'melee', color: '#e05a4f', auto: [3, 1, 0, 0, 1, 0], skills: ['w_smash', 'w_whirl', 'w_charge', 'w_cry'], desc: '튼튼한 몸과 넓은 베기. 앞에서 버티며 싸운다.' },
+  mage:     { parent: 'beginner', name: '마법사', hp: 80, mp: 90, hpG: 10, mpG: 12, type: 'mag', atk: 'bolt', color: '#7b6cff', auto: [0, 1, 3, 0, 0, 1], skills: ['m_fire', 'm_nova', 'm_chain', 'm_shield'], desc: '원소 마법으로 멀리서 여러 적을 쓸어 버린다.' },
+  assassin: { parent: 'beginner', name: '암살자', hp: 110, mp: 45, hpG: 15, mpG: 6, type: 'phys', atk: 'melee', color: '#4b4f63', auto: [2, 1, 0, 2, 0, 0], skills: ['a_stab', 'a_fan', 'a_blink', 'a_poison'], desc: '빠른 연타와 순간 이동, 치명타의 달인.' },
+  archer:   { parent: 'beginner', name: '궁수', hp: 100, mp: 50, hpG: 14, mpG: 7, type: 'phys', atk: 'arrow', color: '#3fae6a', auto: [2, 2, 0, 1, 0, 0], skills: ['r_pierce', 'r_multi', 'r_rain', 'r_hawk'], desc: '활로 거리를 벌리며 화살비를 쏟아붓는다.' },
+  fighter:  { parent: 'beginner', name: '투사', hp: 140, mp: 40, hpG: 19, mpG: 5, type: 'phys', atk: 'melee', color: '#f0a63a', auto: [2, 1, 0, 1, 1, 0], skills: ['f_combo', 'f_wave', 'f_kick', 'f_qi'], desc: '맨주먹과 기공. 기절시키고 몰아친다.' },
 };
 const JOB_LIST = ['warrior', 'mage', 'assassin', 'archer', 'fighter'];
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
@@ -35,25 +35,25 @@ const STAT_DESC = {
 const SKILLS = {
   b_power: { name: '힘껏 치기', cls: 'beginner', max: 10, mp: 4, cd: 1.5, kind: 'cone', r: 1.9, arc: 100, mult: 1.8, per: 0.2, icon: '💥', desc: '앞을 힘껏 내려친다.' },
   b_heal:  { name: '응급 처치', cls: 'beginner', max: 10, mp: 8, cd: 10, kind: 'heal', mult: 0.15, per: 0.03, icon: '🩹', desc: '최대 HP의 일부를 회복한다.' },
-  w_smash: { name: '강타', cls: 'warrior', max: 10, mp: 6, cd: 1.2, kind: 'cone', r: 2.3, arc: 120, mult: 2.2, per: 0.25, icon: '🗡️', desc: '넓은 부채꼴로 강하게 벤다.' },
-  w_whirl: { name: '회전 베기', cls: 'warrior', max: 10, mp: 12, cd: 3, kind: 'around', r: 2.7, mult: 1.6, per: 0.18, hits: 2, icon: '🌀', desc: '제자리에서 회전하며 주변을 2번 벤다.' },
+  w_smash: { name: '강타', cls: 'warrior', max: 10, mp: 6, cd: 1.2, kind: 'cone', r: 2.3, arc: 120, mult: 2.1, per: 0.24, icon: '🗡️', desc: '넓은 부채꼴로 강하게 벤다.' },
+  w_whirl: { name: '회전 베기', cls: 'warrior', max: 10, mp: 12, cd: 3, kind: 'around', r: 2.7, mult: 1.25, per: 0.14, hits: 2, icon: '🌀', desc: '제자리에서 회전하며 주변을 2번 벤다.' },
   w_charge:{ name: '돌진', cls: 'warrior', max: 10, mp: 10, cd: 6, kind: 'dash', dist: 5, mult: 2.0, per: 0.2, stun: 0.8, icon: '🐗', desc: '커서 방향으로 돌진해 부딪힌 적을 기절시킨다.' },
   w_cry:   { name: '함성', cls: 'warrior', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 20, buff: { atkP: 0.2, atkPer: 0.03, defP: 0.2 }, icon: '📣', desc: '20초간 공격력·방어력 증가.' },
-  m_fire:  { name: '파이어 볼트', cls: 'mage', max: 10, mp: 6, cd: 0.6, kind: 'proj', speed: 11, mult: 2.4, per: 0.3, boom: 1.2, color: '#ff7a2e', icon: '🔥', desc: '폭발하는 불덩이를 날린다.' },
+  m_fire:  { name: '파이어 볼트', cls: 'mage', max: 10, mp: 7, cd: 0.6, kind: 'proj', speed: 11, mult: 2.3, per: 0.28, boom: 1.2, color: '#ff7a2e', icon: '🔥', desc: '폭발하는 불덩이를 날린다.' },
   m_nova:  { name: '아이스 노바', cls: 'mage', max: 10, mp: 14, cd: 4, kind: 'around', r: 3.3, mult: 1.8, per: 0.2, slow: 2, icon: '❄️', desc: '주변을 얼려 피해를 주고 느리게 만든다.' },
   m_chain: { name: '체인 라이트닝', cls: 'mage', max: 10, mp: 12, cd: 2, kind: 'chain', r: 7, mult: 2.0, per: 0.22, jumps: 3, icon: '⚡', desc: '가까운 적부터 번개가 튕겨 다닌다.' },
   m_shield:{ name: '마나 실드', cls: 'mage', max: 10, mp: 15, cd: 40, kind: 'buff', dur: 30, buff: { manaShield: 0.5 }, icon: '🔮', desc: '30초간 받는 피해 50%를 MP가 대신 받는다.' },
-  a_stab:  { name: '연속 찌르기', cls: 'assassin', max: 10, mp: 5, cd: 0.8, kind: 'cone', r: 1.8, arc: 70, mult: 0.9, per: 0.1, hits: 3, icon: '🔪', desc: '앞을 빠르게 3번 찌른다.' },
-  a_fan:   { name: '표창 부채', cls: 'assassin', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 13, mult: 1.3, per: 0.14, count: 5, spread: 50, color: '#cfd8e8', icon: '✴️', desc: '표창 5개를 부채꼴로 던진다.' },
+  a_stab:  { name: '연속 찌르기', cls: 'assassin', max: 10, mp: 5, cd: 0.8, kind: 'cone', r: 1.8, arc: 70, mult: 1.0, per: 0.11, hits: 3, icon: '🔪', desc: '앞을 빠르게 3번 찌른다.' },
+  a_fan:   { name: '표창 부채', cls: 'assassin', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 13, mult: 1.4, per: 0.15, count: 5, spread: 50, color: '#cfd8e8', icon: '✴️', desc: '표창 5개를 부채꼴로 던진다.' },
   a_blink: { name: '그림자 이동', cls: 'assassin', max: 10, mp: 10, cd: 5, kind: 'blink', dist: 6, r: 1.6, mult: 1.5, per: 0.15, icon: '👤', desc: '커서 위치로 순간 이동해 주변을 벤다. 다음 공격 치명타.' },
   a_poison:{ name: '독칼날', cls: 'assassin', max: 10, mp: 18, cd: 30, kind: 'buff', dur: 20, buff: { poison: 0.4, critAdd: 0.1 }, icon: '🧪', desc: '20초간 공격에 독을 묻히고 치명타 확률 증가.' },
   r_pierce:{ name: '관통 사격', cls: 'archer', max: 10, mp: 6, cd: 1.0, kind: 'proj', speed: 16, mult: 2.6, per: 0.28, pierce: 99, color: '#ffe066', icon: '➶', desc: '적을 모두 꿰뚫는 화살.' },
-  r_multi: { name: '멀티샷', cls: 'archer', max: 10, mp: 10, cd: 2, kind: 'proj', speed: 14, mult: 1.2, per: 0.12, count: 7, spread: 60, color: '#d9f2a6', icon: '🎯', desc: '화살 7발을 부채꼴로 쏜다.' },
-  r_rain:  { name: '화살비', cls: 'archer', max: 10, mp: 16, cd: 6, kind: 'rain', r: 2.6, range: 9, ticks: 5, mult: 0.8, per: 0.08, icon: '🌧️', desc: '커서 위치에 화살비를 5번 쏟아낸다.' },
+  r_multi: { name: '멀티샷', cls: 'archer', max: 10, mp: 10, cd: 2, kind: 'proj', speed: 14, mult: 1.25, per: 0.13, count: 7, spread: 60, color: '#d9f2a6', icon: '🎯', desc: '화살 7발을 부채꼴로 쏜다.' },
+  r_rain:  { name: '화살비', cls: 'archer', max: 10, mp: 16, cd: 6, kind: 'rain', r: 2.6, range: 9, ticks: 5, mult: 0.9, per: 0.09, icon: '🌧️', desc: '커서 위치에 화살비를 5번 쏟아낸다.' },
   r_hawk:  { name: '매의 눈', cls: 'archer', max: 10, mp: 18, cd: 30, kind: 'buff', dur: 20, buff: { aspd: 0.3, critAdd: 0.15 }, icon: '🦅', desc: '20초간 공격 속도·치명타 확률 증가.' },
-  f_combo: { name: '정권 연타', cls: 'fighter', max: 10, mp: 5, cd: 0.9, kind: 'cone', r: 1.7, arc: 80, mult: 0.7, per: 0.08, hits: 4, icon: '👊', desc: '앞을 4번 빠르게 친다.' },
-  f_wave:  { name: '충격파', cls: 'fighter', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 10, mult: 2.2, per: 0.24, pierce: 99, size: 0.7, color: '#ffd27a', icon: '〰️', desc: '땅을 따라 나아가는 관통 충격파.' },
-  f_kick:  { name: '올려차기', cls: 'fighter', max: 10, mp: 12, cd: 5, kind: 'around', r: 2.1, mult: 2.5, per: 0.25, stun: 1.5, icon: '🦵', desc: '주변 적을 차올려 기절시킨다.' },
+  f_combo: { name: '정권 연타', cls: 'fighter', max: 10, mp: 5, cd: 0.9, kind: 'cone', r: 1.7, arc: 80, mult: 0.8, per: 0.09, hits: 4, icon: '👊', desc: '앞을 4번 빠르게 친다.' },
+  f_wave:  { name: '충격파', cls: 'fighter', max: 10, mp: 10, cd: 2.5, kind: 'proj', speed: 10, mult: 2.4, per: 0.27, pierce: 99, size: 0.7, color: '#ffd27a', icon: '〰️', desc: '땅을 따라 나아가는 관통 충격파.' },
+  f_kick:  { name: '올려차기', cls: 'fighter', max: 10, mp: 12, cd: 5, kind: 'around', r: 2.1, mult: 2.7, per: 0.28, stun: 1.5, icon: '🦵', desc: '주변 적을 차올려 기절시킨다.' },
   f_qi:    { name: '기공 순환', cls: 'fighter', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 15, buff: { regen: 0.02, defP: 0.3 }, icon: '☯️', desc: '15초간 HP 재생, 방어력 증가.' },
 };
 
@@ -83,9 +83,9 @@ const OPT_POOL = [
 // 소비/기타 아이템
 const CONSUMABLES = {
   hp_s: { name: '작은 HP 물약', icon: '🧃', color: '#ff6b6b', price: 20, use: { hp: 150 }, desc: 'HP 150 회복' },
-  hp_m: { name: '중간 HP 물약', icon: '🍷', color: '#ff3b5c', price: 70, use: { hp: 450 }, desc: 'HP 450 회복' },
+  hp_m: { name: '중간 HP 물약', icon: '🍷', color: '#ff3b5c', price: 55, use: { hp: 450 }, desc: 'HP 450 회복' },
   mp_s: { name: '작은 MP 물약', icon: '🫐', color: '#5c9dff', price: 25, use: { mp: 80 }, desc: 'MP 80 회복' },
-  mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 80, use: { mp: 240 }, desc: 'MP 240 회복' },
+  mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 70, use: { mp: 240 }, desc: 'MP 240 회복' },
   ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
   sp_e: { name: '기술의 비약', icon: '💠', color: '#6df0ff', price: 0, use: { sp: 1 }, desc: 'SP(스킬 포인트) +1' },
   recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '새싹 마을로 돌아간다' },
@@ -128,15 +128,16 @@ function skillIco(id) { const s = SKILLS[id]; return s ? icoImg('sk_' + id, s.ic
 
 // v0.29 제작: 재료(전리품) + 골드 → 결과물. cat: potion(물약) · scroll(주문서) · book(스킬북 — 나중에 희귀 스킬은 제작으로만 얻음)
 const CRAFT_CATS = [['potion', '🧪 물약'], ['scroll', '📜 주문서'], ['book', '📕 스킬북']];
+// v0.30 밸런스: 제작 비용(재료 판매가 + 수수료) ≈ 상점가의 55~65%. 파편(분해)을 중간 물약·주문서에 써서 「분해 → 제작」 흐름을 만든다
+// 엘릭서는 특전 아이템이라 제작 목록에서 뺐다. 스토리 후반에 몬스터가 떨어뜨리는 「엘릭서 제작서」로 다시 열 예정
 const RECIPES = [
-  { id: 'c_hp_s', cat: 'potion', out: 'hp_s', n: 3, need: { jelly: 3 }, gold: 10 },
-  { id: 'c_mp_s', cat: 'potion', out: 'mp_s', n: 3, need: { pjelly: 2, spore: 1 }, gold: 10 },
-  { id: 'c_hp_m', cat: 'potion', out: 'hp_m', n: 2, need: { fang: 2, moss: 1, pjelly: 2 }, gold: 30, lv: 8 },
-  { id: 'c_mp_m', cat: 'potion', out: 'mp_m', n: 2, need: { spore: 3, wing: 1 }, gold: 30, lv: 8 },
-  { id: 'c_hp_m2', cat: 'potion', out: 'hp_m', n: 3, need: { petal: 2, thorn: 1 }, gold: 40, lv: 16 },
-  { id: 'c_mp_m2', cat: 'potion', out: 'mp_m', n: 3, need: { wingdust: 2, petal: 1 }, gold: 40, lv: 16 },
-  { id: 'c_elixir', cat: 'potion', out: 'elixir', n: 1, need: { petal: 3, wingdust: 3, horn: 1, shadowdust: 1 }, gold: 200, lv: 20 },
-  { id: 'c_recall', cat: 'scroll', out: 'recall', n: 1, need: { wing: 1, shard: 2 }, gold: 15 },
+  { id: 'c_hp_s', cat: 'potion', out: 'hp_s', n: 3, need: { jelly: 3 }, gold: 25 },
+  { id: 'c_mp_s', cat: 'potion', out: 'mp_s', n: 3, need: { pjelly: 2, spore: 1 }, gold: 25 },
+  { id: 'c_hp_m', cat: 'potion', out: 'hp_m', n: 2, need: { fang: 2, moss: 1, shard: 1 }, gold: 25, lv: 8 },
+  { id: 'c_mp_m', cat: 'potion', out: 'mp_m', n: 2, need: { spore: 3, wing: 1, shard: 1 }, gold: 35, lv: 8 },
+  { id: 'c_hp_m2', cat: 'potion', out: 'hp_m', n: 3, need: { petal: 1, thorn: 1, shard: 2 }, gold: 20, lv: 16 },
+  { id: 'c_mp_m2', cat: 'potion', out: 'mp_m', n: 3, need: { wingdust: 2, petal: 1, shard: 2 }, gold: 30, lv: 16 },
+  { id: 'c_recall', cat: 'scroll', out: 'recall', n: 1, need: { wing: 1, shard: 2 }, gold: 5 },
 ];
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
 const MONSTERS = {

@@ -359,3 +359,4 @@ body.uiedit canvas#game{cursor:default}
 .btn.danger,.btn.red{filter:none;border-image:none;border:1px solid #4a1208;background:linear-gradient(#d65a40,#962a16);color:#fff6e6;text-shadow:0 1px 2px #2a0600,0 0 2px #2a0600}
 .btn:disabled{opacity:.72;filter:saturate(.45)}
 .btn.alt:hover,.btn.red:hover,.btn.danger:hover{filter:brightness(1.08)}
+.sksec{margin-top:10px;color:#d8c08a}
