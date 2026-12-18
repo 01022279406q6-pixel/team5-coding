@@ -27,8 +27,13 @@ function newPlayer(name) {
 }
 
 // ---------- 능력치 계산 ----------
+// v0.30.1: 예전 저장의 「경험치 %」 옵션은 아직 그 장비에 없는 다른 옵션으로 바꾼다 (같은 등급 · 레벨 기준으로 값을 새로 굴림)
+function fixXpOpt(it) {
+  if (!it.opts || !it.opts.some(o => o.k === 'xpP')) return;
+  for (const o of it.opts) if (o.k === 'xpP') { const pool = OPT_POOL.filter(q => !it.opts.some(x => x.k === q.k)); const q = pool[Math.floor(Math.random() * pool.length)] || OPT_POOL[0]; o.k = q.k; o.v = optValue(q, Math.max(1, it.lv), it.rarity, o.r || 1); }
+}
 function itemStats(it) {
-  if (it.kind === 'equip') syncGrow(it);
+  if (it.kind === 'equip') { syncGrow(it); fixXpOpt(it); }
   const s = Object.assign({}, it.base);
   const m = 1 + it.enh * 0.06;
   for (const k in s) s[k] = Math.round(s[k] * m * 10) / 10;
@@ -50,7 +55,7 @@ function cheatFix() { // 바뀐 게 있으면 true
 }
 function recalc() {
   const c = CLASSES[P.cls]; const st = P.stats;
-  const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, xpP: 0, goldP: 0, pen: 0 };
+  const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, goldP: 0, pen: 0 };
   for (const sl of SLOTS) { const it = P.equip[sl]; if (!it) continue; const s = itemStats(it); for (const k in s) add[k] = (add[k] || 0) + s[k]; }
   const STR = st.str + add.str, DEX = st.dex + add.dex, INT = st.int + add.int, LUK = st.luk + add.luk;
   const b = P.buffs; let atkP = add.atkP / 100, defP = 0, critAdd = 0, aspd = add.aspd / 100;
@@ -67,7 +72,7 @@ function recalc() {
   d.eva = Math.min(0.4, DEX * 0.001);
   d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100;
   d.pen = Math.min(0.5, LUK * 0.001 + add.pen / 100);
-  d.aspd = aspd; d.mspd = add.mspd / 100; d.xpP = add.xpP / 100; d.goldP = add.goldP / 100;
+  d.aspd = aspd; d.mspd = add.mspd / 100; d.goldP = add.goldP / 100;
   d.power = c.type === 'mag' ? d.matk : d.atk;
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
@@ -317,7 +322,7 @@ function killMob(mob) {
   const d = mob.d;
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
-  gainXp(Math.round(xp * (1 + P.d.xpP)));
+  gainXp(Math.round(xp), d.boss || d.named ? 'boss' : 'kill');
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
   questKill(mob.type);
   // 드랍
@@ -360,9 +365,13 @@ function killMob(mob) {
 }
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o); }
 
-function gainXp(n) {
-  if (P.lv >= LEVEL_CAP) return;
+// v0.30.1: 경험치는 이 세 곳에서만 들어온다 — kill(몬스터 처치) · quest(퀘스트 보상) · boss(보스 · 네임드 클리어 보상). 다른 출처는 무시
+const XP_SOURCES = ['kill', 'quest', 'boss'];
+function gainXp(n, src) {
+  if (!XP_SOURCES.includes(src)) { console.warn('gainXp: 허용되지 않은 경험치 출처', src); return; }
+  if (P.lv >= LEVEL_CAP || !(n > 0)) return;
   P.xp += n; addText(PS.x, PS.y - 0.4, `+${n} EXP`, '#b6f0ff');
+  if (src === 'boss') toast(`👑 보스 클리어 보상: 경험치 +${n.toLocaleString()}`, 'good', 3000);
   let up = false;
   while (P.lv < LEVEL_CAP && P.xp >= xpToNext(P.lv)) { P.xp -= xpToNext(P.lv); P.lv++; P.ap += 5; P.sp += 3; up = true; }
   if (P.lv >= LEVEL_CAP) P.xp = 0;
@@ -870,7 +879,7 @@ function completeQuest(id) {
   const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
   P.quests[id].state = 'done'; P.gold += q.reward.gold; for (const it of q.reward.items) giveReward(it);
   toast(`🏆 퀘스트 완료: ${q.name}  (+${q.reward.gold} G)`, 'good', 3200); sfx('victory');
-  if (q.reward.xp) gainXp(q.reward.xp);
+  if (q.reward.xp) gainXp(q.reward.xp, 'quest');
   if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
   if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
   tryGivePendant();

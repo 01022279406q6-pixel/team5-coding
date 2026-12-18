@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.30';
+const GAME_VERSION = 'v0.30.1';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -76,7 +76,7 @@ const OPT_POOL = [
   { k: 'hpMax', name: '최대 HP', base: 10, per: 3 }, { k: 'mpMax', name: '최대 MP', base: 5, per: 1.5 },
   { k: 'atkP', name: '공격력 %', base: 2, per: 0.06, pct: true }, { k: 'crit', name: '치명타 확률 %', base: 1, per: 0.04, pct: true },
   { k: 'critDmg', name: '치명타 피해 %', base: 4, per: 0.15, pct: true }, { k: 'aspd', name: '공격 속도 %', base: 2, per: 0.05, pct: true },
-  { k: 'mspd', name: '이동 속도 %', base: 2, per: 0.04, pct: true }, { k: 'xpP', name: '경험치 %', base: 2, per: 0.05, pct: true },
+  { k: 'mspd', name: '이동 속도 %', base: 2, per: 0.04, pct: true },   // v0.30.1: 「경험치 %」 옵션 삭제 — 경험치는 몬스터 처치 · 퀘스트 보상 · 보스 클리어 보상으로만
   { k: 'goldP', name: '골드 획득 %', base: 3, per: 0.08, pct: true }, { k: 'pen', name: '방어 무시 %', base: 1, per: 0.04, pct: true },
 ];
 
