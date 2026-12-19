@@ -151,7 +151,43 @@ function buildJtHub() {
   const m = artMap('jthub', '스카디의 산장 마을 스림헤임', { theme: 'jt', bg: '#2a3442', safe: true, home: 'jthub', snow: true });
   m.npcs = ['skadi', 'grid', 'mokk'].map(id => ({ id, x: AP('jthub', id)[0], y: AP('jthub', id)[1] }));
   portalTo(m, 'svhub', 'svhub', 'in_sv2', '니다벨리르 (얼어붙은 갱도 승강기)', { rainbow: true });
-  const [x, y] = AP('jthub', 'jtfield1'); m.portals.push({ x, y, to: 'jthub', tx: x, ty: y, label: '오로라 설원 (준비 중)', soon: true, lockMsg: '🔒 눈보라가 길을 막고 있다… (3막 사냥터는 다음 업데이트에서 열림)' });
+  portalTo(m, 'jtfield1', 'jtfield1', 'in_hub', '오로라 설원');
+  return m;
+}
+// v0.35: 3막 사냥터 · 인던 · 보스방 (받은 원화)
+function buildJtField1() {
+  const m = artMap('jtfield1', '오로라 설원', { theme: 'jt', bg: '#26323f', home: 'jthub', snow: true });
+  portalTo(m, 'jthub', 'jthub', 'in_field', '스카디의 산장 마을 스림헤임');
+  portalTo(m, 'mtcave', 'mtcave', 'in_field1', '산의 거인의 동굴', { red: true, req: 'c3', lockMsg: '🔒 무너진 바위가 동굴 입구를 막고 있다. (메인 퀘스트 「산의 거인의 동굴」 진행 시 열림)' });
+  portalTo(m, 'jtfield2', 'jtfield2', 'in_field1', '거인의 뼈 빙하');
+  return m;
+}
+function buildJtField2() {
+  const m = artMap('jtfield2', '거인의 뼈 빙하', { theme: 'jt', bg: '#222c38', home: 'jthub', snow: true });
+  portalTo(m, 'jtfield1', 'jtfield1', 'in_field1b', '오로라 설원');
+  portalTo(m, 'utgard', 'utgard', 'in_field2', '우트가르드 환술 성', { red: true, req: 'c4', lockMsg: '🔒 환술의 안개가 성문을 가리고 있다. (메인 퀘스트 「우트가르드 환술 성」 진행 시 열림)' });
+  portalTo(m, 'hrungnir', 'hrungnir', 'in_field2', '흐룽니르의 돌 심장 결투장', { red: true, req: 'c5', lockMsg: '🔒 돌 계단이 얼음에 뒤덮여 있다. (메인 퀘스트 「돌 심장의 결투」 진행 시 열림)' });
+  return m;
+}
+function buildMtCave() {
+  const m = artMap('mtcave', '산의 거인의 동굴', { theme: 'jt', bg: '#141a22', home: 'jthub', bossRoom: true });
+  portalTo(m, 'jtfield1', 'jtfield1', 'in_field1', '오로라 설원');
+  m.exit = ['jtfield1', ...AP('jtfield1', 'in_field1')];
+  m.bossMsg = '⚔️ 베르그리시: "작은 것… 또… 왔구나… 산이… 무너진다…"';
+  return m;
+}
+function buildUtgard() {
+  const m = artMap('utgard', '우트가르드 환술 성', { theme: 'jt', bg: '#1a1626', home: 'jthub', bossRoom: true });
+  portalTo(m, 'jtfield2', 'jtfield2', 'in_utgard', '거인의 뼈 빙하');
+  m.exit = ['jtfield2', ...AP('jtfield2', 'in_utgard')];
+  m.bossMsg = '⚔️ 환술사: "어서 오게, 손님. 오늘은… 처음 만나는 날이지?"';
+  return m;
+}
+function buildHrungnir() {
+  const m = artMap('hrungnir', '흐룽니르의 돌 심장 결투장', { theme: 'jt', bg: '#1b232d', home: 'jthub', bossRoom: true, snow: true });
+  portalTo(m, 'jtfield2', 'jtfield2', 'in_hrung', '거인의 뼈 빙하');
+  m.exit = ['jtfield2', ...AP('jtfield2', 'in_hrung')];
+  m.bossMsg = '⚔️ 흐룽니르: "또 결투인가. 좋다… 이번에도 같은 끝이겠지."'; m.bossFace = 'hrungnir_1';
   return m;
 }
 function buildSvField1() {
@@ -189,6 +225,7 @@ function buildHoard() {
 }
 
 const MAP_BUILDERS = { town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
-  svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub };
+  svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub,
+  jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir };
 const MAP_CACHE = {};
 function getMap(id) { if (!MAP_CACHE[id]) MAP_CACHE[id] = MAP_BUILDERS[id](); return MAP_CACHE[id]; }

@@ -152,36 +152,41 @@ const MOB_SPR = {
   // v0.32 2막 몬스터 · 보스 (원화가 움직이는 프레임 띠)
   cinder: { h: 32 }, emberbat: { h: 44, hover: 16 }, automaton: { h: 64 }, beetle: { h: 42 }, lavalizard: { h: 40 }, greedghost: { h: 64, hover: 8 }, forgeknight: { h: 74 },
   forgeGolem: { h: 40 }, brokk: { h: 38 }, fafnir: { h: 40 },
+  // v0.35 3막 몬스터 · 네임드 · 보스
+  snowjelly: { h: 34 }, frostwolf: { h: 44 }, icewisp: { h: 48, hover: 12 }, goatrider: { h: 78 }, icetroll: { h: 82 }, frostgiant: { h: 92 }, icewyvern: { h: 56, hover: 16 },
+  bergrisi: { h: 42 }, illusionist: { h: 46 }, hrungnir: { h: 44 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
   for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm]; if (!M) continue; const im = mobImg(nm); if (im.complete && im.naturalWidth) return [M, im]; }
   return null;
 }
+function mobArtKey(m) { return m.d.art || m.type; }   // v0.35: 환술사의 분신은 환술사 그림으로
 function mobPose(m) {
   const d = m.d;
-  if (m.gim && m.gim.wing > 0 && MOB_ART[m.type + '_wing_front']) return 'wing'; // v0.32: 파프니르 기믹 전조(날갯짓)
-  if (m.wind > 0 && m.curPat) return (d.spPats || ['ring', 'roots']).includes(m.curPat) && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
-  if (m.wind > 0) return d.ai && (m.windMax || 0) >= 0.6 && MOB_ART[m.type + '_sp_front'] ? 'sp' : 'atk';
+  if (m.gim && m.gim.wing > 0 && MOB_ART[m.type + '_wing_front']) return 'wing';
+  if (m.roar && MOB_ART[mobArtKey(m) + '_roar_front']) return 'roar';   // v0.35 흐룽니르 포효 (기믹 전조) // v0.32: 파프니르 기믹 전조(날갯짓)
+  if (m.wind > 0 && m.curPat) return (d.spPats || ['ring', 'roots']).includes(m.curPat) && MOB_ART[mobArtKey(m) + '_sp_front'] ? 'sp' : 'atk';
+  if (m.wind > 0) return d.ai && (m.windMax || 0) >= 0.6 && MOB_ART[mobArtKey(m) + '_sp_front'] ? 'sp' : 'atk';
   if (m.atkT > 0) return 'atk';
   return 'idle';
 }
 function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
-  const cfg = MOB_SPR[m.type]; if (!cfg || typeof MOB_ART === 'undefined' || !MOB_ART[m.type + '_base']) return false;
-  const pk = sprPick(m.type, mobPose(m), heroDir(m.face)); if (!pk) return false;
-  let [M, im] = pk; const k = cfg.h * s / MOB_ART[m.type + '_base'];
+  const ak = mobArtKey(m); const cfg = MOB_SPR[ak]; if (!cfg || typeof MOB_ART === 'undefined' || !MOB_ART[ak + '_base']) return false;
+  const pk = sprPick(ak, mobPose(m), heroDir(m.face)); if (!pk) return false;
+  let [M, im] = pk; const k = cfg.h * s / MOB_ART[ak + '_base'];
   // v0.29: 달리기 원화(프레임 띠)가 있는 보스는 움직이는 동안 그걸로
   const mv = m._lx !== undefined && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.001; m._lx = m.x; m._ly = m.y;
   m._mvT = mv ? 0.2 : Math.max(0, (m._mvT || 0) - 1 / 60);
   let fi = -1;
   if (M.n) { // v0.32: 움직이는 원화 — 대기는 되풀이, 공격 · 특수기는 준비 시간에 맞춰 한 번
     const pose = mobPose(m);
-    if (pose === 'idle') { m._pose = null; fi = Math.floor(G.time * M.fps + (m.seed || 0) * 7) % M.n; }
+    if (pose === 'idle' || pose === 'roar') { m._pose = null; fi = Math.floor(G.time * M.fps + (m.seed || 0) * 7) % M.n; }
     else { if (m._pose !== pose) { m._pose = pose; m._ps = G.time; m._pd = pose === 'wing' ? (m.gim.wingMax || 1.5) : (m.wind > 0 ? m.wind : 0) + 0.3; } fi = Math.min(M.n - 1, Math.floor((G.time - m._ps) / Math.max(0.2, m._pd) * M.n)); }
   }
-  if (m._mvT > 0 && mobPose(m) === 'idle') { const nm = m.type + '_run_' + heroDir(m.face), R = MOB_ART[nm]; if (R && R.n) { const ri = mobImg(nm); if (ri.complete && ri.naturalWidth) { M = R; im = ri; fi = Math.floor(G.time * R.fps) % R.n; } } }
+  if (m._mvT > 0 && mobPose(m) === 'idle') { const nm = ak + '_run_' + heroDir(m.face), R = MOB_ART[nm]; if (R && R.n) { const ri = mobImg(nm); if (ri.complete && ri.naturalWidth) { M = R; im = ri; fi = Math.floor(G.time * R.fps) % R.n; } } }
   const t = m.anim; let bob = 0, sqx = 1, sqy = 1;
   if (cfg.hover) bob = cfg.hover * s + Math.sin(t * 3) * 3 * s;
   else if (d.shape === 'slime') { const q = Math.sin(t * 5) * 0.05; sqx = 1 - q; sqy = 1 + q; }

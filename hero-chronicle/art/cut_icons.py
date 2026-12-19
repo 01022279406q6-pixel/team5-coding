@@ -18,11 +18,12 @@ SHEETS = {
     6: ['s_shoulder', 's_glove', 's_neck', 's_ring', 's_earring', 's_bracelet', 's_emblem', 'pendant'],
     7: ['charcoal', 'emberwing', 'bronzegear', 'shell', 'lavascale', 'cursedcoin', 'helmshard', 'redrune'],   # 2막 전리품
     8: ['s_shoes', 'pbook'],                                                                                    # v0.31 신발 · 패시브 스킬북 (2칸)
+    9: ['snowjelly', 'wolffang', 'wispcrystal', 'goathorn', 'trollhide', 'giantbone', 'wyvernscale', 'frostrune'],              # v0.35 3막 전리품
     'rune': ['rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge'],                              # v0.32 룬 부여 (5칸, 2000×800)
 }
 GRID = {8: (2, 1), 'rune': (5, 1)}
 SRC = {'rune': (2720, 1088)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
-GLOW = {'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GLOW = {'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
 LUMA = {'wingdust'}
 SIZE = 128
 import sys

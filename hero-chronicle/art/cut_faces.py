@@ -6,7 +6,7 @@ from rembg import remove, new_session
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'media', 'faces'); os.makedirs(OUT, exist_ok=True)
 S = new_session('isnet-general-use')
-LUMA = {'brokk_1'}
+LUMA = {'brokk_1', 'hrungnir_1', 'hrungnir_2'}
 for f in sorted(glob.glob(os.path.join(HERE, 'npc', 'src', 'face_*.webp'))):
     key = os.path.basename(f)[5:-5]
     if sys.argv[1:] and key not in sys.argv[1:]: continue   # 이름을 주면 그것만

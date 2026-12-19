@@ -189,7 +189,8 @@ def run_anims(filt):
         else: _, kind, pose = b.split('_', 2)
         if filt and not any(x in b for x in filt): continue
         global GLOWFX, HOLE_MAX, USE_RB; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
-        HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk') else None
+        HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk',
+                                 'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk') else None   # v0.35: 3막 효과 동작
         fr = devignette(frames_of(f))
         if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
         else: idx = list(range(1, len(fr), 2))

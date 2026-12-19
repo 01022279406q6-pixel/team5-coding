@@ -238,6 +238,7 @@ function useItem(idx) {
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP), m = Math.round(P.d.maxMp * u.mpP); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
+  if (u.recall && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
   if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } removeStack(e.id, 1); UI.openJob(true); return; }
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
@@ -348,6 +349,7 @@ function damageMob(mob, mult, opts) {
   if (crit) dmg *= P.d.critDmg;
   dmg = Math.max(1, Math.round(dmg));
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
+  if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true;
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
@@ -383,6 +385,7 @@ function applyRune(it, kind) {
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
+  if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
   gainXp(Math.round(xp * (1 + pv('c_learn'))), d.boss || d.named ? 'boss' : 'kill');
@@ -417,11 +420,13 @@ function killMob(mob) {
   dropPassiveBook(mob);
   for (const l of d.loot) {
     const L = LOOT[l];
+    if (l === 'frostrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.35 3막 룬 재료
     if (l === 'redrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.32 룬 부여 재료
     if (L.quest) {
       if (l === 'bronzegear' && questActive('b2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'cursedcoin' && questActive('b_s2') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'rune2') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      if (l === 'rune2' || l === 'rune3') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      if (l === 'goathorn' && questActive('c2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'flag' && questActive('m2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'gear' && questActive('s1') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'ribbon' && questActive('s2') && bagCount('ribbon') === 0) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
@@ -429,7 +434,8 @@ function killMob(mob) {
       if (l === 'song' && questActive('a_s1') && bagCount('song') < 6 && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
     } else if (Math.random() < (d.boss || d.named ? 1 : 0.35)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
   }
-  if (d.boss || d.named) { G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
+  if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
+    G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
   if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < 0.07); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, 18000 + Math.random() * 8000);
 }
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o); }
@@ -803,6 +809,7 @@ function gimDanger(tile, sx, sy) {
   return !tile.safe.some(([a, b]) => t >= a && t <= b);
 }
 function gimCheck(m) {
+  if (m.d.gimmick === 'roar') return roarCheck(m);
   if (m.d.gimmick !== 'breath' || m.gim) return false;
   const L = bossLines(m).left; m.gimN = m.gimN || 0;
   const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
@@ -848,6 +855,37 @@ function updateGim(m, dt) {
     if (!g.judged && (!g.sweep || g.sweep.done)) { g.judged = true; if (g.fails >= g.tiles.length && !PS.dead) { toast('☠ 독 브레스를 하나도 피하지 못했다…', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
     if (g.t <= 0 && !g.boom.length) { PS.noHeal = false; m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
 }
+// ---------- v0.35 흐룽니르 포효 기믹: 130줄에 단 한 번 ----------
+// 포효(전조 동작) → 보스 체력 아래 노란 게이지가 차오름. 제한 시간 안에 게이지를 다 깎으면 10초 경직(아무 행동도 안 함),
+// 못 깎으면 체력이 최대 체력의 90%까지 즉시 회복되고 공격력 +500% (×6)
+const ROAR_AT = 130, ROAR_WIND = 2.2, ROAR_TIME = 15, ROAR_LINES = 18, ROAR_STUN = 10, ROAR_ATK = 6, ROAR_HEAL = 0.9;
+function roarCheck(m) {
+  if (m.roarDone || m.roar) return false;
+  if (bossLines(m).left > ROAR_AT) return false;
+  m.roarDone = true; m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m;
+  m.roar = { ph: 'wind', t: ROAR_WIND, max: ROAR_WIND };
+  toast(faceTag(m.d.face) + '⚠ 흐룽니르가 하늘을 향해 포효한다!', 'boss', 2400); sfx('boom'); G.shake = Math.max(G.shake, 8);
+  addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ffd84d', max: 1.0 });
+  return true;
+}
+function updateRoar(m, dt) {
+  const r = m.roar; r.t -= dt;
+  if (r.ph === 'wind') {
+    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * ROAR_LINES; toast(`⚠ ${ROAR_TIME}초 안에 흐룽니르의 노란 게이지를 깎아라!`, 'warn', 3000); sfx('whoosh'); }
+    return;
+  }
+  if (r.gauge <= 0) {   // 성공 — 경직
+    m.roar = null; m.stun = ROAR_STUN; m.roarStun = true; m.patCd = 2;
+    toast(faceTag(m.d.face) + '💥 포효를 끊어 냈다! 흐룽니르가 10초 동안 경직된다', 'good', 3000); sfx('crit'); G.shake = Math.max(G.shake, 10);
+    addFx({ k: 'ring', x: m.x, y: m.y, r: 4, col: '#fff3a0', max: 0.8 });
+    return;
+  }
+  if (r.t <= 0) {        // 실패 — 회복 + 공격력 ×6
+    m.roar = null; m.hp = Math.max(m.hp, m.maxHp * ROAR_HEAL); m.atk *= ROAR_ATK; m.roarBuff = true; m.patCd = 1.5;
+    toast(faceTag(m.d.enrageFace || m.d.face) + '☠ 포효가 완성됐다! 흐룽니르의 체력이 90%로 회복되고 공격력이 500% 올랐다', 'warn', 4000); sfx('die'); G.shake = Math.max(G.shake, 12);
+    addFx({ k: 'ring', x: m.x, y: m.y, r: 6, col: '#ff4d4d', max: 1.0 });
+  }
+}
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
@@ -857,7 +895,8 @@ function updateMob(m, dt) {
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
   if (m.gim) { updateGim(m, dt); return; }
-  if (m.stun > 0) { m.stun -= dt; return; }
+  if (m.roar) { updateRoar(m, dt); return; }
+  if (m.stun > 0) { m.stun -= dt; if (m.roarStun && m.stun <= 0) { m.roarStun = false; toast(faceTag(m.d.face) + '흐룽니르가 정신을 차렸다!', 'boss', 2000); } return; }
   if (m.slow > 0) m.slow -= dt;
   const spd = m.spd * (m.slow > 0 ? 0.55 : 1) * (m.enraged ? 1.3 : 1);
   const dx = PS.x - m.x, dy = PS.y - m.y, d = Math.hypot(dx, dy); const ang = Math.atan2(dy, dx);
@@ -963,6 +1002,18 @@ function doPattern(m, p, ang) {
     tele({ tk, status: st, shape: 'circle', x: PS.x, y: PS.y, r: 1.5, delay: 1.2, dmg: A * 1.6, onHit: boomFx });
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = rand(1.8, 4); tele({ tk, status: st, shape: 'circle', x: PS.x + Math.cos(a) * rr, y: PS.y + Math.sin(a) * rr, r: 1.4, delay: 1.2 + i * 0.12, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 1.0; m.onWind = () => {};
+  } else if (p === 'roll') {   // v0.35 베르그리시: 바위 굴리기 — 나란한 직선 경고 3줄
+    const len = 12, nx = -Math.sin(ang), ny = Math.cos(ang);
+    for (const k of [-2.2, 0, 2.2]) tele({ tk: 'red', shape: 'line', x: m.x + nx * k, y: m.y + ny * k, a: ang, len, w: 1.5, delay: 1.1 + Math.abs(k) * 0.1, dmg: A * 1.9, onHit: (t) => { addPx('quake', t.x + Math.cos(t.a) * len * 0.5, t.y + Math.sin(t.a) * len * 0.5, { sc: 1.2 }); G.shake = 6; sfx('boom'); } });
+    m.wind = 1.1; m.onWind = () => {};
+  } else if (p === 'clone') {  // v0.35 환술사: 다른 자리로 순간이동하며 분신 3개 (분신은 한 대에 사라지지만 공격은 함)
+    for (const o of G.mobs) if (o.d.clone && !o.dead) o.dead = true;
+    m.wind = 0.8; m.onWind = () => {
+      const spots = []; for (let i = 0; i < 4; i++) spots.push(randomFloor(G.map, PS.x, PS.y, 6));
+      const [x, y] = spots[0]; addPx('poof', m.x, m.y, { sc: 1.4 }); m.x = x; m.y = y;
+      for (let i = 1; i < 4; i++) { const c = spawnMob('illusionClone', spots[i][0], spots[i][1], null, false); c.aggro = true; c.summoned = true; c.face = m.face; addPx('poof', c.x, c.y, { sc: 1.4 }); }
+      toast(faceTag(m.d.face) + '환술사: "어느 쪽이 진짜일까?"', 'boss', 1800); sfx('whoosh');
+    };
   } else if (p === 'multi') {
     for (let i = 0; i < 4; i++) { const k = 1.6 + i * 2.1; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
@@ -1025,7 +1076,8 @@ function update(dt) {
   let onPortal = null; for (const p of G.map.portals) if (Math.hypot(p.x - PS.x, p.y - PS.y) < 0.9) onPortal = p;
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
-    if (p_req(onPortal)) { loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
+    if (bossRoomLocked()) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!', 'warn', 2600); sfx('nope'); }
+    else if (p_req(onPortal)) { loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
   // 몬스터
@@ -1077,6 +1129,8 @@ function update(dt) {
   if (G.bossTarget && (G.bossTarget.dead || !G.mobs.includes(G.bossTarget))) G.bossTarget = null;
   if (!G.bossTarget) for (const m of G.mobs) if ((m.d.boss || m.d.named) && m.aggro && Math.hypot(m.x - PS.x, m.y - PS.y) < 10) G.bossTarget = m;
 }
+// v0.35: 보스방(포탈로 들어온 네임드 · 보스 방)은 보스를 쓰러뜨리거나 쓰러질 때까지 나갈 수 없다
+function bossRoomLocked() { return !!(G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
 function p_req(p) { if (p.soon) return false; if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
 function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
 
@@ -1107,6 +1161,7 @@ function completeQuest(id) {
   tryGivePendant();
   if (id === 'a4') setTimeout(() => UI.showActClear(1), 800);
   if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
+  if (id === 'c5') setTimeout(() => UI.showActClear(3), 800);   // v0.35
   UI.refresh(); saveGame();
 }
 function availableQuests(npc) {
