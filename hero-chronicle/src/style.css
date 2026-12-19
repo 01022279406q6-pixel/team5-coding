@@ -364,3 +364,16 @@ body.uiedit canvas#game{cursor:default}
 .btn.alt:hover,.btn.red:hover,.btn.danger:hover{filter:brightness(1.08)}
 .sksec{margin-top:10px;color:#d8c08a}
 .skrow.locked{opacity:.6}
+
+/* v0.36 전투력 */
+.cpd{position:absolute;top:8px;right:12px;font-weight:900;font-size:16px;text-shadow:0 1px 2px #000}
+.cpd.up{color:#4fa8ff}.cpd.dn{color:#ff4d4d}.cpd.eq{color:#b8c0d0}
+.tn.hascp{padding-right:78px}
+.cpow{display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px;padding:6px 12px;border:1px solid #8a6a3a;border-radius:6px;background:linear-gradient(90deg,rgba(255,200,90,.16),rgba(255,200,90,.04))}
+.cpow span{color:#ffd98a;font-weight:700}.cpow b{color:#ffe9b0;font-size:20px;font-weight:900;letter-spacing:.5px}
+
+/* v0.36 전투 중 창 반투명 (마우스를 올리면 다시 또렷하게) */
+#panel{transition:opacity .25s}
+body.incombat #panel{opacity:.35}
+body.incombat #panel:hover{opacity:.95}
+.chint{margin-top:6px;padding:5px 7px;border-radius:5px;background:rgba(255,210,120,.08);color:#ffd98a;font-size:12px;line-height:1.5}.chint small{color:#b8a27a}

@@ -104,6 +104,30 @@ function recalc() {
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
 }
+const COMBAT_HOLD = 3;   // v0.36: 때리거나 맞은 뒤 이 시간(초) 동안 전투 상태
+// ---------- v0.36 전투력 ----------
+// 갓 만든 캐릭터(초보자 Lv1 · 연습용 목검 + 견습생 튜닉) = 1000. 공격(65%) · 생존(35%) 비중으로 기준 대비 배율을 곱한다.
+//  공격 = 주 공격력 × 치명타 기댓값(확률 × (치명 피해-1)) × (1+공격 속도) × (1+방어 무시×0.6) × (1+보스·일반 추가 피해 평균) × 룬
+//  생존 = 최대 HP × (1+(방어+마방)/2 ÷ 80) ÷ (1-회피) × (1+MP 보너스 최대 15%)  ·  이동 속도는 ×(1+이속×0.3)
+function cpParts(d, rn, withPassive) {
+  rn = rn || {};
+  const pas = withPassive ? (pv('c_hunter') + pv('c_slayer')) / 2 : 0;
+  const pow = d.power + (rn.fixed || 0) * (P ? P.lv : 1) * 6;
+  const off = pow * (1 + Math.min(1, d.crit) * Math.max(0, d.critDmg - 1)) * (1 + d.aspd) * (1 + d.pen * 0.6) * (1 + (d.bossDmg + d.normDmg) / 2 + pas) * (1 + 0.06 * ((rn.burn || 0) + (rn.shock || 0)) + 0.03 * (rn.frost || 0));
+  const ehp = d.maxHp * (1 + (d.def + d.mdef) / 2 / 80) / (1 - Math.min(0.9, d.eva)) * (1 + d.maxMp / (d.maxMp + 3000) * 0.15);
+  return { off, ehp, util: 1 + d.mspd * 0.3 };
+}
+const CP_BASE = (() => { const b = cpParts({ power: 20, crit: 0.056, critDmg: 1.524, aspd: 0, pen: 0.004, bossDmg: 0, normDmg: 0, maxHp: 107, maxMp: 30, def: 8, mdef: 5, eva: 0.004, mspd: 0 }); return b; })();
+function combatPower(d) {
+  d = d || P.d; const c = cpParts(d, equippedRunes(), true);
+  return Math.max(1, Math.round(1000 * Math.pow(c.off / CP_BASE.off, 0.65) * Math.pow(c.ehp / CP_BASE.ehp, 0.35) * c.util));
+}
+// 이 장비를 끼면 전투력이 얼마가 되는지 (실제 착용 상태는 건드리지 않음)
+function cpIfEquip(it) {
+  const sl = it.slot, old = P.equip[sl], d0 = P.d, hp = P.hp, mp = P.mp;
+  P.equip[sl] = it; let v; try { recalc(); v = combatPower(); } finally { P.equip[sl] = old; P.d = d0; P.hp = hp; P.mp = mp; }
+  return v;
+}
 
 // ---------- 아이템 생성 ----------
 function tierName(lv) { let n = TIERS[0][1]; for (const [l, t] of TIERS) if (lv >= l) n = t; return n; }
@@ -350,7 +374,7 @@ function damageMob(mob, mult, opts) {
   dmg = Math.max(1, Math.round(dmg));
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
-  mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true;
+  mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
@@ -473,6 +497,7 @@ function autoDistribute(silent) {
 
 function hurtPlayer(raw, magic, src) {
   if (PS.dead || P.hp <= 0) return;
+  PS.combatT = COMBAT_HOLD;
   // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
   let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
@@ -647,7 +672,9 @@ function mobsAround(x, y, r) { return G.mobs.filter(m => !m.dead && Math.hypot(m
 
 function basicAttack() {
   if (ccLocked()) return;
-  const c = CLASSES[P.cls]; const ang = aimAngle(); PS.face = ang;
+  const c = CLASSES[P.cls]; let ang = aimAngle();
+  if (c.atk !== 'melee') { const t = autoAimTarget(c.atk === 'bolt' ? 10.5 : 14); if (t) ang = Math.atan2(t.y - PS.y, t.x - PS.x); }   // v0.36 원거리 기본 공격 자동 조준
+  PS.face = ang;
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
@@ -655,6 +682,12 @@ function basicAttack() {
     sfx('swing');
   } else if (c.atk === 'bolt') { shoot(ang, 12, 1, { color: '#b49bff', type: 'mag', size: 0.25 }); sfx('magic'); }
   else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true }); sfx('bow'); }
+}
+// v0.36: 사거리 안 살아 있는 적 중 커서에 가장 가까운 적 (커서가 적 위에 있으면 그 적). 없으면 null → 커서 방향
+function autoAimTarget(range) {
+  const w = screenToWorld(Input.mx, Input.my); let best = null, bs = 1e9;
+  for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > range + mobRadius(m)) continue; const sc = Math.hypot(m.x - w.x, m.y - w.y) - mobRadius(m); if (sc < bs) { bs = sc; best = m; } }
+  return best;
 }
 function shoot(ang, speed, mult, o) {
   G.projs.push(Object.assign({ x: PS.x + Math.cos(ang) * 0.4, y: PS.y + Math.sin(ang) * 0.4, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, mult, from: 'p', ttl: 0.9, hit: new Set(), pierce: 0, size: 0.2 }, o));
@@ -782,7 +815,7 @@ function castSkill(slot) {
 
 // ---------- 몬스터 AI ----------
 function mobAttackMelee(m, mult) {
-  const reach = 0.8 + mobRadius(m) + 0.3;
+  const reach = (0.8 + mobRadius(m) + 0.3) * (m.d.aoe || 1);
   if (Math.hypot(PS.x - m.x, PS.y - m.y) <= reach + 0.2) hurtPlayer(m.atk * (mult || 1), m.d.magic, m);
   addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
@@ -973,34 +1006,35 @@ function bossAI(m, dt, d, ang, spd) {
     }
   }
   // 기본 근접 추적
-  const reach = 0.8 + mobRadius(m);
+  const reach = (0.8 + mobRadius(m)) * (m.d.aoe || 1);
   if (d > reach) tryMove(m, Math.cos(ang) * spd * dt, Math.sin(ang) * spd * dt, mobRadius(m) * 0.6);
   else if (m.atkCd <= 0) { m.atkCd = m.enraged ? 1.0 : 1.4; m.wind = 0.45; m.onWind = () => mobAttackMelee(m); }
 }
-function orbShot(m, a, spd, col, mult) { mobShoot(m, a, spd, col, mult); const pr = G.projs[G.projs.length - 1]; pr.spear = false; pr.magic = true; }
+function orbShot(m, a, spd, col, mult, sc) { mobShoot(m, a, spd, col, mult); const pr = G.projs[G.projs.length - 1]; pr.spear = false; pr.magic = true; if (sc && sc !== 1) { pr.size *= sc; pr.ttl *= sc; } }
 function doPattern(m, p, ang) {
   m.curPat = p;
+  const S = m.d.aoe || 1;   // v0.36: 보스별 공격 범위 배율 (흐룽니르 1.35)
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
     const n = m.enraged ? 3 : 1;
-    for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) : 0, oy = i ? rand(-2.5, 2.5) : 0; tele({ tk: 'yellow', shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1, delay: 1.0 + i * 0.25, dmg: A * 1.7, onHit: boomFx }); }
+    for (let i = 0; i < n; i++) { const ox = i ? rand(-2.5, 2.5) * S : 0, oy = i ? rand(-2.5, 2.5) * S : 0; tele({ tk: 'yellow', shape: 'circle', x: PS.x + ox, y: PS.y + oy, r: 2.1 * S, delay: 1.0 + i * 0.25, dmg: A * 1.7, onHit: boomFx }); }
     m.wind = 1.0; m.onWind = () => {};
   } else if (p === 'charge') {
-    const len = 9; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.6, delay: 0.9, dmg: A * 1.9 });
+    const len = 9 * S; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.6 * S, delay: 0.9, dmg: A * 1.9 });
     m.wind = 0.9; m.onWind = () => { for (let i = 0; i < 40; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(ang) * len / 40, Math.sin(ang) * len / 40, mobRadius(m) * 0.6) }); sfx('dash'); };
   } else if (p === 'spin') {
-    tele({ tk: 'red', shape: 'circle', x: m.x, y: m.y, r: 3.4, delay: 1.2, follow: m, dmg: A * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
+    tele({ tk: 'red', shape: 'circle', x: m.x, y: m.y, r: 3.4 * S, delay: 1.2, follow: m, dmg: A * 1.5, onHit: (t) => { addFx({ k: 'ring', x: t.x, y: t.y, r: 3.4 * S, col: '#ffcf8a', max: 0.4 }); sfx('whoosh'); } });
     m.wind = 1.2; m.onWind = () => {};
   } else if (p === 'ring') {
     const n = m.enraged ? 18 : 12; addFx({ k: 'ring', x: m.x, y: m.y, r: 2, col: m.d.glow || '#fff3a0', max: 0.8 });
-    m.wind = 0.8; m.onWind = () => { const off = Math.random(); for (let i = 0; i < n; i++) orbShot(m, (i + off) / n * Math.PI * 2, 5, m.d.glow || m.d.color, 1.1); sfx('whoosh'); };
+    m.wind = 0.8; m.onWind = () => { const off = Math.random(); for (let i = 0; i < n; i++) orbShot(m, (i + off) / n * Math.PI * 2, 5, m.d.glow || m.d.color, 1.1, S); sfx('whoosh'); };
   } else if (p === 'fan') {
-    m.wind = 0.6; m.onWind = () => { const a0 = Math.atan2(PS.y - m.y, PS.x - m.x); const n = m.enraged ? 7 : 5; for (let i = 0; i < n; i++) orbShot(m, a0 + (i - (n - 1) / 2) * 0.22, 7, m.d.glow || '#c8ff9a', 1.2); sfx('whoosh'); };
+    m.wind = 0.6; m.onWind = () => { const a0 = Math.atan2(PS.y - m.y, PS.x - m.x); const n = m.enraged ? 7 : 5; for (let i = 0; i < n; i++) orbShot(m, a0 + (i - (n - 1) / 2) * 0.22, 7, m.d.glow || '#c8ff9a', 1.2, S); sfx('whoosh'); };
   } else if (p === 'roots') {
     const n = m.enraged ? 7 : 5;
     const st = m.d.status; const tk = st ? 'blue' : 'yellow';   // v0.31: 상태 이상을 가진 보스의 덩굴 = 파란 장판
-    tele({ tk, status: st, shape: 'circle', x: PS.x, y: PS.y, r: 1.5, delay: 1.2, dmg: A * 1.6, onHit: boomFx });
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = rand(1.8, 4); tele({ tk, status: st, shape: 'circle', x: PS.x + Math.cos(a) * rr, y: PS.y + Math.sin(a) * rr, r: 1.4, delay: 1.2 + i * 0.12, dmg: A * 1.6, onHit: boomFx }); }
+    tele({ tk, status: st, shape: 'circle', x: PS.x, y: PS.y, r: 1.5 * S, delay: 1.2, dmg: A * 1.6, onHit: boomFx });
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = rand(1.8, 4) * S; tele({ tk, status: st, shape: 'circle', x: PS.x + Math.cos(a) * rr, y: PS.y + Math.sin(a) * rr, r: 1.4 * S, delay: 1.2 + i * 0.12, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 1.0; m.onWind = () => {};
   } else if (p === 'roll') {   // v0.35 베르그리시: 바위 굴리기 — 나란한 직선 경고 3줄
     const len = 12, nx = -Math.sin(ang), ny = Math.cos(ang);
@@ -1015,7 +1049,7 @@ function doPattern(m, p, ang) {
       toast(faceTag(m.d.face) + '환술사: "어느 쪽이 진짜일까?"', 'boss', 1800); sfx('whoosh');
     };
   } else if (p === 'multi') {
-    for (let i = 0; i < 4; i++) { const k = 1.6 + i * 2.1; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
+    for (let i = 0; i < 4; i++) { const k = (1.6 + i * 2.1) * S; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6 * S, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
   }
 }
@@ -1028,6 +1062,8 @@ function screenToWorld(sx, sy) {
 }
 function update(dt) {
   G.time += dt; P.playTime += dt;
+  if (PS.combatT > 0) PS.combatT -= dt; if (PS.dead) PS.combatT = 0;
+  { const ic = PS.combatT > 0; if (ic !== !!G.inCombat) { G.inCombat = ic; document.body.classList.toggle('incombat', ic); } }   // v0.36: 전투 중에는 열린 창을 반투명하게
   if (P.cheat && cheatFix()) { recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   if (PS.dead) return;
   // 버프
@@ -1120,7 +1156,7 @@ function update(dt) {
     if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
     else if (dd < 1.0) {
       if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
-      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
+      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? `<span style="color:${RARITY[itemGrade(o)].color}">${def.name}</span>` : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
     }
   }
   G.drops = G.drops.filter(o => !o.got);

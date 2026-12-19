@@ -407,8 +407,8 @@ function drawDrop(o) {
   if (o.kind === 'gold') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(sx, sy - 5, 6, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(sx - 2, sy - 7, 1.8, 0, 7); ctx.fill(); return; }
   let icon, col, name;
   if (o.kind === 'item') { icon = o.item.slot === 'weapon' ? WEAPON_TYPES[o.item.wtype].icon : SLOT_ICON[o.item.slot]; col = RARITY[o.item.rarity].color; name = o.item.name; }
-  else { const d = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; icon = d.icon; col = LOOT[o.id] && LOOT[o.id].quest ? '#ffe066' : '#ddd'; name = d.name; }
-  if (o.kind === 'item' && o.item.rarity >= 2) { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + Math.sin(G.time * 4) * 0.1; ctx.fillRect(sx - 2, sy - 70, 4, 64); ctx.globalAlpha = 1; }
+  else { const d = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; icon = d.icon; col = hasGrade(o) ? RARITY[itemGrade(o)].color : LOOT[o.id] && LOOT[o.id].quest ? '#ffe066' : '#ddd'; name = d.name; }
+  if (o.kind === 'item' ? o.item.rarity >= 2 : itemGrade(o) >= 2) { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + Math.sin(G.time * 4) * 0.1; ctx.fillRect(sx - 2, sy - 70, 4, 64); ctx.globalAlpha = 1; }
   const ik = o.kind === 'item' ? itemIconKey(o.item) : o.id, iim = ICON_ART.has(ik) ? artImg('media/icons/' + ik + '.webp') : null;
   const art = iim && iim.complete && iim.naturalWidth; ctx.textAlign = 'center';
   if (art) ctx.drawImage(iim, sx - 13, sy - 26, 26, 26);
@@ -510,7 +510,7 @@ function drawProj(p) {
   else if (p.spear) { ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(10, 0); ctx.stroke(); ctx.fillStyle = '#ccc'; ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(9, -3); ctx.lineTo(9, 3); ctx.fill(); }
   else if (p.star) { ctx.rotate(G.time * 20); ctx.fillStyle = p.color; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(8, 0); ctx.lineTo(0, 2); ctx.fill(); } }
   else if (p.wave) { ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(-6, 0, 18, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(-14, 0, 14, -0.8, 0.8); ctx.stroke(); }
-  else { const r = p.fire ? 9 : 6; ctx.fillStyle = p.color; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -1, r * 0.4, 0, 7); ctx.fill(); }
+  else { const r = (p.fire ? 9 : 6) * (p.from === 'm' && p.size > 0.22 ? p.size / 0.22 : 1); ctx.fillStyle = p.color; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -1, r * 0.4, 0, 7); ctx.fill(); }
   ctx.restore(); ctx.globalAlpha = 1;
 }
 

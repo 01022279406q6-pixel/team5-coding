@@ -227,7 +227,7 @@ const UI = {
       if (!e) { h += '<div class="cell empty"></div>'; continue; }
       let ic, cls = '', n = '';
       if (e.kind === 'equip') { ic = itemIco(e); cls = 'r' + e.rarity; if (canEquip(e)) cls += ' no'; n = e.enh ? `<b class="enh">+${e.enh}</b>` : ''; }
-      else { ic = itemIco(e); n = `<b>${e.n}</b>`; if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
+      else { ic = itemIco(e); n = `<b>${e.n}</b>`; if (hasGrade(e) && itemGrade(e) > 0) cls = 'r' + itemGrade(e); else if (e.kind === 'loot' && LOOT[e.id].quest) cls = 'qi'; }
       if (e.locked) cls += ' locked'; if (this.disSel.has(e.uid)) cls += ' dsel';
       const im = mode === 'use' ? this.invMode : null;
       const click = mode === 'sell' ? `sellItem(${i})` : im === 'dis' ? `toggleDis(${i})` : im === 'lock' ? `toggleLock(${i})` : `useItem(${i})`;
@@ -239,6 +239,7 @@ const UI = {
   statHtml() {
     const d = P.d; const c = CLASSES[P.cls];
     let h = `<div class="sline"><b>${esc(P.name)}</b> · Lv ${P.lv} ${c.name} · EXP ${P.lv >= LEVEL_CAP ? 'MAX' : P.xp + ' / ' + xpToNext(P.lv)}</div>`;
+    h += `<div class="cpow"><span>⚔️ 전투력</span><b>${combatPower().toLocaleString()}</b></div>`;
     h += `<div class="ap">남은 AP <b>${P.ap}</b> <button class="btn sm" onclick="autoDistribute()" ${P.ap ? '' : 'disabled'}>자동 분배</button> <label class="chk"><input type="checkbox" ${P.autoAP ? 'checked' : ''} onchange="P.autoAP=this.checked"> 레벨 업 때 자동</label></div><div class="stats">`;
     for (const k of STAT_KEYS) { const extra = k === 'hp' || k === 'mp' ? '' : ` <small>(+${ceilV(d[k.toUpperCase()] - P.stats[k])})</small>`; h += `<div class="st"><span class="sk">${STAT_NAMES[k]}</span><span class="sv">${P.stats[k]}${extra}</span><button class="btn sm plus" onclick="addStat('${k}',event.shiftKey?5:1)" ${P.ap ? '' : 'disabled'}>+</button><div class="sd">${STAT_DESC[k]}</div></div>`; }
     h += `</div><div class="sub">세부 능력치 <small>(Shift+클릭: 5씩)</small></div><div class="derived">`;
@@ -426,9 +427,10 @@ function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def
 function ceilV(v) { return v < 0 ? -Math.ceil(-v - 1e-6) : Math.ceil(v - 1e-6); }
 function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen', 'bossDmg', 'bossDef', 'normDmg', 'mpBack'].includes(k); return pct ? ceilV(v) + '%' : ceilV(v); }
 function itemTip(e, equipped) {
-  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; return `<div class="tn">${itemIco(e)} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div><div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
+  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; const gr = hasGrade(e) ? RARITY[itemGrade(e)] : null; return `<div class="tn"${gr ? ` style="color:${gr.color}"` : ''}>${itemIco(e)} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div>${gr ? `<div class="sd"><span style="color:${gr.color}">${gr.name}</span> ${bagTabOf(e) === 'cons' ? '소비' : d.quest ? '퀘스트' : d.mat ? '재료' : '기타'} 아이템</div>` : ''}<div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${craftHint(e.id)}${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
   const R = RARITY[e.rarity]; const s = itemStats(e);
-  let h = `<div class="tn" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
+  let cpTag = ''; if (!equipped) { const dv = cpIfEquip(e) - combatPower(); cpTag = `<div class="cpd ${dv > 0 ? 'up' : dv < 0 ? 'dn' : 'eq'}" title="착용 중인 장비 대비 전투력">${dv > 0 ? '+' : dv < 0 ? '-' : '±'}${Math.abs(dv).toLocaleString()}</div>`; }
+  let h = cpTag + `<div class="tn${cpTag ? ' hascp' : ''}" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => { const G = OPT_GRADES[o.g || 0]; return `<span style="color:${G.color}">${o.sp ? '★' : '◆'} [${G.name}] ${statName(o.k)} +${o.k === 'mpBack' || o.k === 'bossDef' ? o.v + '%' : fmtStat(o.k, o.v)}</span>`; }).join('<br>') + '</div>';
   if (e.rune && RUNES[e.rune]) { const r = RUNES[e.rune]; h += `<div class="to"><span style="color:${r.color}">${runeIco(e.rune)} ${r.name} — ${r.desc}</span></div>`; }
@@ -439,6 +441,13 @@ function itemTip(e, equipped) {
   if (!equipped && P.equip[e.slot]) { const cur = itemStats(P.equip[e.slot]); const keys = new Set([...Object.keys(s), ...Object.keys(cur)]); const diffs = []; for (const k of keys) { const dv = (s[k] || 0) - (cur[k] || 0); if (Math.abs(dv) > 0.05) diffs.push(`<span style="color:${dv > 0 ? '#7dff8a' : '#ff7b7b'}">${statName(k)} ${dv > 0 ? '+' : ''}${fmtStat(k, dv)}</span>`); } if (diffs.length) h += `<div class="cmp">착용 중 대비: ${diffs.join(' · ')}</div>`; }
   h += `<div class="sd">판매가 ${sellPrice(e)} G · 클릭: ${equipped ? '해제' : '장착'}</div>`;
   return h;
+}
+// v0.36: 이 아이템이 재료로 쓰이는 제작법 힌트
+function craftHint(id) {
+  const L = LOOT[id]; const rs = CRAFT_USE[id];
+  if (!rs) return L && !L.quest && !L.mat ? '<div class="chint">🛠 제작 재료로 쓰이지 않음 — 상점에 팔기</div>' : '';
+  const cat = c => (CRAFT_CATS.find(x => x[0] === c) || [, ''])[1];
+  return '<div class="chint">🛠 제작 재료 <small>(N 제작 창)</small><br>' + rs.map(r => `· ${cat(r.cat)} 「${CONSUMABLES[r.out].name}」 x${r.n} — ${r.need[id]}개 필요${r.lv ? ` · Lv${r.lv}` : ''}`).join('<br>') + '</div>';
 }
 function posTip(ev) { const t = $('#tip'); const x = Math.min(ev.clientX + 16, window.innerWidth - t.offsetWidth - 8), y = Math.min(ev.clientY + 12, window.innerHeight - t.offsetHeight - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; }
 

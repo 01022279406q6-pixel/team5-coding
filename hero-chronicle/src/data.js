@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.35';
+const GAME_VERSION = 'v0.36';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -211,7 +211,7 @@ const CONSUMABLES = {
 const PBOOK_PRICE = { 1: 100, 2: 400, 3: 1500, 4: 5000 };
 for (const id in PASSIVES) for (const g of PASSIVES[id].grades) {
   const P_ = PASSIVES[id];
-  CONSUMABLES[`pb_${id}_${g}`] = { name: `[${RARITY[g].name}] 패시브 스킬북: ${P_.name}`, icon: '📕', color: RARITY[g].color, price: PBOOK_PRICE[g], book: true, use: { pbook: { skill: id, cap: PBOOK_CAP[g] } }, desc: `${P_.cls === 'all' ? '모든 직업' : CLASSES[P_.cls].name} 패시브 「${P_.name}」을(를) 익힌다. SP 투자 상한 ${PBOOK_CAP[g]} — ${P_.desc.replace('{v}', '…')}` };
+  CONSUMABLES[`pb_${id}_${g}`] = { grade: g, name: `[${RARITY[g].name}] 패시브 스킬북: ${P_.name}`, icon: '📕', color: RARITY[g].color, price: PBOOK_PRICE[g], book: true, use: { pbook: { skill: id, cap: PBOOK_CAP[g] } }, desc: `${P_.cls === 'all' ? '모든 직업' : CLASSES[P_.cls].name} 패시브 「${P_.name}」을(를) 익힌다. SP 투자 상한 ${PBOOK_CAP[g]} — ${P_.desc.replace('{v}', '…')}` };
 }
 const LOOT = {
   jelly: { name: '말랑이 젤리', icon: '🟢', price: 3 },
@@ -257,6 +257,15 @@ const LOOT = {
   frostrune: { name: '푸른 서리 룬 조각', icon: '🟦', price: 40, mat: true, desc: '서리 거인의 룬이 새겨진 얼음 조각. 거인들이 「매번 같은 날」을 기억하는 데 썼다고 한다 (3막 룬 부여 재료 — 다음 업데이트)' },
   rune3: { name: '오딘의 룬 조각 (요툰헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
+// v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
+const ITEM_GRADE = {
+  hp_s: 0, mp_s: 0, recall: 0, hp_m: 1, mp_m: 1, shard: 1,
+  stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3,
+  dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4,
+};
+for (const k in ITEM_GRADE) { const o = CONSUMABLES[k] || LOOT[k]; if (o) o.grade = ITEM_GRADE[k]; }
+function itemGrade(e) { if (e.kind === 'equip' || e.slot) return e.rarity || 0; const o = CONSUMABLES[e.id] || LOOT[e.id]; return o && o.grade != null ? o.grade : 0; }
+function hasGrade(e) { if (e.kind === 'equip' || e.slot) return true; const o = CONSUMABLES[e.id] || LOOT[e.id]; return !!(o && o.grade != null); }
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
 const ICON_ART = new Set(["snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
 function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
@@ -266,7 +275,7 @@ function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
 function skillIco(id) { const s = SKILLS[id]; return s ? icoImg('sk_' + id, s.icon, 'sk') : ''; }
 
 // v0.29 제작: 재료(전리품) + 골드 → 결과물. cat: potion(물약) · scroll(주문서) · book(스킬북 — 나중에 희귀 스킬은 제작으로만 얻음)
-const CRAFT_CATS = [['potion', '🧪 물약'], ['scroll', '📜 주문서'], ['book', '📕 스킬북']];
+const CRAFT_CATS = [['potion', '🧪 물약'], ['scroll', '📜 주문서'], ['mat', '💎 재료'], ['book', '📕 스킬북']];
 // v0.30 밸런스: 제작 비용(재료 판매가 + 수수료) ≈ 상점가의 55~65%. 파편(분해)을 중간 물약·주문서에 써서 「분해 → 제작」 흐름을 만든다
 // 엘릭서는 특전 아이템이라 제작 목록에서 뺐다. 스토리 후반에 몬스터가 떨어뜨리는 「엘릭서 제작서」로 다시 열 예정
 const RECIPES = [
@@ -277,7 +286,17 @@ const RECIPES = [
   { id: 'c_hp_m2', cat: 'potion', out: 'hp_m', n: 3, need: { petal: 1, thorn: 1, shard: 2 }, gold: 20, lv: 16 },
   { id: 'c_mp_m2', cat: 'potion', out: 'mp_m', n: 3, need: { wingdust: 2, petal: 1, shard: 2 }, gold: 30, lv: 16 },
   { id: 'c_recall', cat: 'scroll', out: 'recall', n: 1, need: { wing: 1, shard: 2 }, gold: 5 },
+  // v0.36: 1막 후반 · 2막 · 3막 전리품도 제작에 쓰이게 (재료 판매가 + 골드 ≈ 상점가의 55~68%)
+  { id: 'c_recall2', cat: 'scroll', out: 'recall', n: 3, need: { horn: 1, shadowdust: 1, shard: 1 }, gold: 10, lv: 16 },
+  { id: 'c_hp_m3', cat: 'potion', out: 'hp_m', n: 4, need: { charcoal: 1, lavascale: 1, shard: 2 }, gold: 20, lv: 30 },
+  { id: 'c_mp_m3', cat: 'potion', out: 'mp_m', n: 3, need: { emberwing: 1, shell: 1, shard: 2 }, gold: 20, lv: 30 },
+  { id: 'c_recall3', cat: 'scroll', out: 'recall', n: 3, need: { helmshard: 1, shard: 2 }, gold: 10, lv: 30 },
+  { id: 'c_hp_m4', cat: 'potion', out: 'hp_m', n: 6, need: { snowjelly: 1, trollhide: 1, shard: 2 }, gold: 20, lv: 40 },
+  { id: 'c_mp_m4', cat: 'potion', out: 'mp_m', n: 4, need: { wispcrystal: 1, wolffang: 1, shard: 2 }, gold: 10, lv: 40 },
+  { id: 'c_stone', cat: 'mat', out: 'stone', n: 2, need: { giantbone: 1, wyvernscale: 1, shard: 3 }, gold: 0, lv: 50 },
 ];
+// v0.36: 전리품 → 쓰이는 제작법 (아이템 정보창 힌트)
+const CRAFT_USE = {}; for (const r of RECIPES) for (const id in r.need) (CRAFT_USE[id] = CRAFT_USE[id] || []).push(r);
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops
 const MONSTERS = {
   slime:   { name: '말랑이', lv: 1, hp: 32, atk: 7, def: 0, spd: 1.3, shape: 'slime', color: '#7ad66a', loot: ['jelly'] },
@@ -328,7 +347,7 @@ const MONSTERS = {
   bergrisi: { act: 3, name: '산의 거인 베르그리시', lv: 48, hp: 70000, bars: 220, atk: 160, def: 64, spd: 1.7, shape: 'golem', color: '#7a7f86', size: 2.5, named: true, crown: true, ai: 'pattern', pats: ['roll', 'slam', 'charge', 'roll', 'roots', 'multi'], spPats: ['roll'], cd: [2.8, 3.8], summons: [{ at: 0.55, types: ['icetroll', 'snowjelly', 'snowjelly'], msg: '베르그리시: "작은 것… 산에서… 나가라…!"' }], enrageAt: 0.3, status: { k: 'slow', t: 3, v: 0.45, name: '동상' }, loot: ['giantbone', 'frostrune'] },
   illusionist: { act: 3, name: '우트가르드의 환술사', lv: 52, hp: 84000, bars: 230, atk: 170, def: 60, spd: 2.2, shape: 'human', color: '#6a5acd', glow: '#b9a8ff', size: 1.8, named: true, ai: 'pattern', pats: ['clone', 'fan', 'ring', 'roots', 'clone', 'multi'], spPats: ['clone', 'ring'], cd: [2.6, 3.6], enrageAt: 0.3, enrageMsg: '환술사: "보이는 것을 믿지 마라. 이 성도, 이 겨울도, 너 자신도!"', status: { k: 'slow', t: 3, v: 0.45, name: '환각' }, loot: ['wispcrystal', 'frostrune'] },
   illusionClone: { act: 3, name: '환술사의 분신', lv: 52, hp: 1, atk: 120, def: 0, spd: 2.2, shape: 'human', color: '#6a5acd', glow: '#b9a8ff', size: 1.8, art: 'illusionist', ranged: 6, proj: '#b9a8ff', magic: true, clone: true, noXp: true, loot: [] },
-  hrungnir: { act: 3, name: '서리 거인 흐룽니르', lv: 55, hp: 150000, bars: 250, atk: 190, def: 72, spd: 2.0, shape: 'golem', color: '#8f99a6', glow: '#8fd0ff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'roots', 'spin', 'multi', 'ring'], spPats: ['roots', 'ring'], cd: [2.6, 3.4], gimmick: 'roar', face: 'hrungnir_1', enrageFace: 'hrungnir_1', enrageAt: 0.2, enrageMsg: '흐룽니르: "룬이… 멈추지 말라 한다… 이 결투를… 영원히…!"', status: { k: 'slow', t: 3, v: 0.45, name: '동상' }, loot: ['giantbone', 'frostrune', 'rune3'] },
+  hrungnir: { act: 3, name: '서리 거인 흐룽니르', lv: 55, hp: 150000, bars: 250, atk: 190, def: 72, spd: 2.0, shape: 'golem', color: '#8f99a6', glow: '#8fd0ff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'roots', 'spin', 'multi', 'ring'], spPats: ['roots', 'ring'], cd: [2.6, 3.4], gimmick: 'roar', aoe: 1.35, face: 'hrungnir_1', enrageFace: 'hrungnir_1', enrageAt: 0.2, enrageMsg: '흐룽니르: "룬이… 멈추지 말라 한다… 이 결투를… 영원히…!"', status: { k: 'slow', t: 3, v: 0.45, name: '동상' }, loot: ['giantbone', 'frostrune', 'rune3'] },
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
 for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); if (m.noXp) m.xp = 0; }
