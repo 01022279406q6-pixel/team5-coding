@@ -142,6 +142,16 @@ function buildSvHub() {
   m.npcs = ['eitri', 'dvalin', 'nar'].map(id => ({ id, x: AP('svhub', id)[0], y: AP('svhub', id)[1] }));
   portalTo(m, 'alfhub', 'alfhub', 'in_sv', '요정 마을 리오스 (룬 승강기)', { rainbow: true });
   portalTo(m, 'svfield1', 'svfield1', 'in_hub', '잿빛 광산 협곡');
+  portalTo(m, 'jthub', 'jthub', 'in_sv', '요툰헤임 (얼어붙은 갱도 승강기)', { rainbow: true, reqDone: 'b5', lockMsg: '🔒 승강기 줄이 얼어붙어 꿈쩍도 않는다… (2막 「황금 둥지의 용」 완료 후 열림)' });
+  return m;
+}
+
+// ===== 3막 · 요툰헤임 (v0.34: 거점 마을만. 사냥터 · 던전은 원화를 받은 뒤) =====
+function buildJtHub() {
+  const m = artMap('jthub', '스카디의 산장 마을 스림헤임', { theme: 'jt', bg: '#2a3442', safe: true, home: 'jthub', snow: true });
+  m.npcs = ['skadi', 'grid', 'mokk'].map(id => ({ id, x: AP('jthub', id)[0], y: AP('jthub', id)[1] }));
+  portalTo(m, 'svhub', 'svhub', 'in_sv2', '니다벨리르 (얼어붙은 갱도 승강기)', { rainbow: true });
+  const [x, y] = AP('jthub', 'jtfield1'); m.portals.push({ x, y, to: 'jthub', tx: x, ty: y, label: '오로라 설원 (준비 중)', soon: true, lockMsg: '🔒 눈보라가 길을 막고 있다… (3막 사냥터는 다음 업데이트에서 열림)' });
   return m;
 }
 function buildSvField1() {
@@ -179,6 +189,6 @@ function buildHoard() {
 }
 
 const MAP_BUILDERS = { town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
-  svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard };
+  svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub };
 const MAP_CACHE = {};
 function getMap(id) { if (!MAP_CACHE[id]) MAP_CACHE[id] = MAP_BUILDERS[id](); return MAP_CACHE[id]; }

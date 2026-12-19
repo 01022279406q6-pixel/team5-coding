@@ -1,4 +1,4 @@
-# 서막~2막 그림 맵 13장 + 1막 · 2막 건물 3채씩 → media/maps/*.webp, src/maps_art.js
+# 서막~3막 그림 맵 14장 + 1막 · 2막 · 3막 건물 3채씩 → media/maps/*.webp, src/maps_art.js
 # 실행: python3 art/make_maps.py  (hero-chronicle 폴더에서)
 # 좌표는 모두 "그림 픽셀" 기준. 그림 1px = 화면 1px (S=1), 타일 1칸 = 그림 64×32px.
 import json, os
@@ -242,6 +242,7 @@ for p_ in PLOTS.values(): A.poly(p_, False)
 A.pt('start', 1290, 1180); A.pt('alfhub', 1290, 1310); A.pt('in_alf', 1290, 1180)
 A.pt('svfield1', 2330, 700); A.pt('in_field', 2200, 760)
 A.pt('eitri', 1060, 560); A.pt('dvalin', 1700, 640); A.pt('nar', 1440, 1010)
+A.pt('jthub', 232, 240); A.pt('in_sv2', 300, 400)   # v0.34: 얼어붙은 갱도 승강기 → 3막 스림헤임
 sheet = Image.open(os.path.join(SRC, 'src_bld_sv.webp')).convert('RGB'); sa = np.array(sheet)
 sa[int(sa.shape[0] * .85):, int(sa.shape[1] * .93):] = 0
 fg = (sa.max(axis=2) > 22).astype(np.uint8)
@@ -351,6 +352,56 @@ A.pt('center', 1340, 800)
 A.unique('fafnir', 1340, 600)
 MAPS['hoard'] = A.export()
 
+# ===================== 3막 · 스카디의 산장 마을 스림헤임 (v0.34) =====================
+A = Art('jthub')
+A.ell(1350, 775, 480, 265)                                                          # 모닥불 광장
+A.poly([(1280, 980), (1470, 980), (1480, 1270), (1280, 1270)]); A.ell(1367, 1365, 185, 105)   # 남쪽 길 → 승강기 발판
+A.ell(560, 610, 270, 150); A.line([(760, 650), (1000, 700)], 170)                 # 서쪽 돌바닥 광장
+A.line([(470, 520), (360, 420), (250, 330)], 120); A.ell(210, 280, 170, 90)       # 북서쪽 계단 · 눈길
+A.poly([(430, 760), (900, 760), (1000, 860), (1130, 1000), (1100, 1150), (980, 1250), (860, 1330), (600, 1330), (430, 1260), (300, 1120), (330, 960)])   # 남서쪽 눈밭
+A.line([(1250, 640), (1170, 500), (1120, 450)], 150)                               # 북쪽 산장 오르는 길
+A.poly([(1560, 560), (1700, 470), (1820, 640), (2150, 680), (2250, 620), (2350, 700), (1800, 720)])   # 북동쪽 눈밭
+A.poly([(1700, 690), (2720, 700), (2720, 860), (2400, 880), (1750, 880)])          # 동쪽 길
+A.poly([(1700, 860), (2250, 860), (2250, 920), (1760, 950)])                       # 연못 위 눈길
+A.poly([(1480, 960), (1720, 950), (1760, 1080), (1700, 1140), (1500, 1140)])       # 광장 남동쪽 계단 아래
+A.block(1360, 780, 165, 92)                                                          # 모닥불
+A.block(1500, 650, 75, 50)                                                           # 사슴뿔 돌기둥
+A.block(2060, 1130, 340, 150)                                                        # 얼어붙은 연못
+A.block(540, 840, 75, 45); A.block(2370, 600, 130, 70)                               # 바위
+for u, v in [(850, 755), (1000, 620), (1220, 1075), (1860, 700), (1870, 860), (1487, 1075)]: A.block(u, v, 20, 13)   # 등불 기둥
+A.block(1160, 1300, 90, 50); A.block(1560, 1290, 90, 50)                             # 승강기 도르래
+PLOTS = {
+    'lodge': [(700, 280), (1180, 150), (1390, 380), (890, 490)],
+    'shop': [(1567, 433), (1907, 273), (2313, 467), (1973, 647)],
+    'house': [(320, 1090), (680, 905), (1065, 1110), (705, 1300)],
+}
+for p_ in PLOTS.values(): A.poly(p_, False)
+A.pt('start', 1367, 1200); A.pt('svhub', 1367, 1380); A.pt('in_sv', 1367, 1200)
+A.pt('jtfield1', 2640, 780); A.pt('in_field', 2500, 780)
+A.pt('skadi', 1180, 560); A.pt('grid', 1720, 650); A.pt('mokk', 1090, 960)
+sheet = Image.open(os.path.join(SRC, 'src_bld_jt.webp')).convert('RGB'); sa = np.array(sheet)
+sa[int(sa.shape[0] * .85):, int(sa.shape[1] * .95):] = 0
+fg = cv2.morphologyEx((sa.max(axis=2) > 22).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+comps = sorted(sorted(range(1, n), key=lambda i: -st[i, cv2.CC_STAT_AREA])[:3], key=lambda i: st[i, cv2.CC_STAT_LEFT])
+for key, ci in zip(['lodge', 'shop', 'house'], comps):
+    x, y, w, h = st[ci, :4]
+    sub = sa[y:y + h, x:x + w]; al = (lab[y:y + h, x:x + w] == ci)
+    al = cv2.dilate(al.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & (sub.max(axis=2) > 10)
+    alpha = cv2.GaussianBlur((al * 255).astype(np.uint8), (3, 3), 0)
+    spr = Image.fromarray(np.dstack([sub, alpha]), 'RGBA')
+    ys, xs = np.where(al); low = ys > h * 0.6
+    sl, sr = xs[low].min(), xs[low].max(); by = ys.max(); bx = xs[ys > by - 6].mean()
+    L, T_, R, B = PLOTS[key]
+    k = (R[0] - L[0]) / (sr - sl) * 0.96
+    u = B[0] - bx * k; v = B[1] + 10 - by * k
+    spr.save(os.path.join(OUT_IMG, f'b_jt_{key}.webp'), quality=88, method=6)
+    cx = sum(p_[0] for p_ in PLOTS[key]) / 4; cy = sum(p_[1] for p_ in PLOTS[key]) / 4
+    wx, wy = A.W(cx, cy)
+    A.bld.append({'key': f'media/maps/b_jt_{key}.webp', 'u': round(float(u), 1), 'v': round(float(v), 1), 'k': round(float(k), 4), 'sort': round(wx + wy, 2), 'smoke': [], 'sign': None})
+    print('bld', key, (w, h), 'k=%.3f' % k)
+MAPS['jthub'] = A.export()
+
 # ---------- 연결 검사: 시작점에서 모든 지점·스폰에 걸어서 갈 수 있는지 ----------
 for key, M in MAPS.items():
     mk = M['mask']; a = np.zeros(mk['w'] * mk['h'], np.uint8); p = 0; v = 0
@@ -370,6 +421,7 @@ for key, M in MAPS.items():
     for s in M['spawns'] + M['uniques']:
         if lab[cell(s['x'], s['y'])] != s0: bad.append(s['type'])
     print(key, 'w', M['w'], 'blocked %.0f%%' % (blocked.mean() * 100), 'start-component=', s0, 'unreachable:', bad)
+
 
 with open(os.path.join(ROOT, 'src', 'maps_art.js'), 'w') as f:
     f.write('// 자동 생성: art/make_maps.py — 직접 고치지 마세요\n')

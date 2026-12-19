@@ -388,10 +388,10 @@ function drawNpc(n) {
     shadow(sx, sy, 22); ctx.fillStyle = '#9aa6b5'; rrect(sx - 18, sy - 50, 36, 50, 6); ctx.fill(); ctx.fillStyle = '#c3ccd8'; rrect(sx - 14, sy - 46, 28, 40, 4); ctx.fill(); ctx.fillStyle = '#6fe3ff'; ctx.globalAlpha = 0.6 + Math.sin(G.time * 2) * 0.3; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📖', sx, sy - 18); ctx.globalAlpha = 1;
   } else {
     const flip = faceFlip(Math.atan2(PS.y - n.y, PS.x - n.x));
-    drawHumanoid(sx, sy, { body: def.color, hair: def.hair, beard: def.beard, elf: def.elf, cape: n.id === 'elara' ? '#ffffff' : null, size: (def.small ? 0.8 : 1) * cs, flip, seed: n.x, weapon: n.id === 'smith' ? 'axe' : n.id === 'trainer' ? 'sword' : n.id === 'elara' ? 'bow' : n.id === 'bard' ? 'staff' : null });
+    drawHumanoid(sx, sy, { body: def.color, hair: def.hair, beard: def.beard, elf: def.elf, cape: n.id === 'elara' ? '#ffffff' : null, size: (def.small ? 0.8 : def.big ? 1.3 : 1) * cs, flip, seed: n.x, weapon: n.id === 'smith' ? 'axe' : n.id === 'trainer' ? 'sword' : n.id === 'elara' || n.id === 'skadi' ? 'bow' : n.id === 'bard' || n.id === 'grid' ? 'staff' : null });
   }
   ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  const top = topY != null ? topY - 30 : sy - (def.small ? 60 : 72) * cs;
+  const top = topY != null ? topY - 30 : sy - (def.small ? 60 : def.big ? 94 : 72) * cs;
   strokeText(def.name, sx, top + 14, '#ffe9a8'); ctx.font = '11px Pretendard, sans-serif'; strokeText(`<${def.title}>`, sx, top + 27, '#e0e0e0', 2.5);
   const mk = npcMarker(n.id);
   if (mk) { ctx.font = '900 26px Pretendard, sans-serif'; strokeText(mk, sx, top - 6 + Math.sin(G.time * 4) * 3, mk === '?' ? '#7dff8a' : '#ffd84d', 4); }
@@ -543,6 +543,8 @@ function render() {
   for (const it of list) it.f();
   for (const f of G.fx) if (f.k === 'px') drawPx(f);
   for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
+  // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
+  if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   // 조준점

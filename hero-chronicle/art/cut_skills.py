@@ -50,3 +50,38 @@ for key, i in zip(PASSIVE, tiles):
     rgba = np.dstack([im, a.astype(np.uint8)])[y:y + h, x:x + w]
     Image.fromarray(rgba, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, 'sk_' + key + '.webp'), quality=90, method=6)
 print('passive', len(tiles), 'ok')
+
+# v0.33: 2차 스킬 시트(3×2) · 2차 패시브(5×2) · 공용 패시브(4×2) — 둥근 사각 타일을 밝기로 찾아 윗줄 → 아랫줄, 왼쪽 → 오른쪽 순서로
+TILES = {
+    'skills2_warrior':  ['gs_cleave', 'gs_quake', 'gs_guard', 'bk_rend', 'bk_leap', 'bk_rage'],
+    'skills2_mage':     ['el_meteor', 'el_blizzard', 'el_storm', 'su_wolf', 'su_golem', 'su_wisp'],
+    'skills2_assassin': ['th_flurry', 'th_smoke', 'th_luck', 'as_mark', 'as_shadow', 'as_veil'],
+    'skills2_archer':   ['rg_volley', 'rg_storm', 'rg_trap', 'gn_snipe', 'gn_shotgun', 'gn_grenade'],
+    'skills2_fighter':  ['br_rush', 'br_barrage', 'br_spirit', 'mk_palm', 'mk_bell', 'mk_zen'],
+    'icons_passive2':   ['gs_p_giant', 'bk_p_blood', 'el_p_amp', 'su_p_bond', 'th_p_greed', 'as_p_exec', 'rg_p_wind', 'gn_p_powder', 'br_p_iron', 'mk_p_inner'],
+    'icons_passive3':   ['c_vigor', 'c_wisdom', 'c_regen', 'c_hunter', 'c_swift', 'c_slayer', 'c_learn', 'c_keen'],
+}
+def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
+    m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4
+    cv2.rectangle(m, (R, 0), (w * 4 - R, h * 4), 255, -1); cv2.rectangle(m, (0, R), (w * 4, h * 4 - R), 255, -1)
+    for cx, cy in ((R, R), (w * 4 - R, R), (R, h * 4 - R), (w * 4 - R, h * 4 - R)): cv2.circle(m, (cx, cy), R, 255, -1)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
+for sheet, keys in TILES.items():
+    im = np.array(Image.open(os.path.join(HERE, 'icons', 'src', sheet + '.webp')).convert('RGB'))
+    H, W = im.shape[:2]   # ✦ 워터마크는 작은 덩어리라 넓이 순으로 걸러짐
+    m = cv2.morphologyEx((im.max(axis=2) > 8).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    nn, lab, st, cen = cv2.connectedComponentsWithStats(m, 8)
+    tiles = sorted(range(1, nn), key=lambda i: -st[i, cv2.CC_STAT_AREA])[:len(keys)]
+    tiles = sorted(tiles, key=lambda i: (cen[i][1] > H / 2, cen[i][0])); sizes = []
+    for key, i in zip(keys, tiles):
+        x, y, w, h = st[i, :4]; tile = (lab == i).astype(np.uint8)
+        if abs(w - h) > min(w, h) * 0.03:   # 타일 밖으로 삐져나온 칼끝 같은 가는 부분은 빼고 상자를 잡음
+            cs = np.where(tile.sum(axis=0) > min(w, h) * 0.6)[0]; rs = np.where(tile.sum(axis=1) > min(w, h) * 0.6)[0]
+            x, w, y, h = cs.min(), cs.max() + 1 - cs.min(), rs.min(), rs.max() + 1 - rs.min()
+        x, y, w, h = x + 3, y + 3, w - 6, h - 6
+        a = rrect(w, h, int(min(w, h) * 0.085))
+        rgba = np.dstack([im[y:y + h, x:x + w], a])
+        Image.fromarray(rgba, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, 'sk_' + key + '.webp'), quality=90, method=6)
+        sizes.append((int(w), int(h)))
+    print(sheet, len(tiles), sizes)
