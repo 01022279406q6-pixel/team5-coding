@@ -2,3 +2,5 @@ art/maps/_debug/
 art/hero/_debug/
 art/mobs/_debug/
 art/icons/_debug/
+# 테스트 스크린샷 (루트에 생기는 것)
+/*.png
