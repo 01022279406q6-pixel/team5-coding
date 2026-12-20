@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.37';
+const GAME_VERSION = 'v0.38';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -25,19 +25,22 @@ const CLASSES = {
 };
 const JOB_LIST = ['warrior', 'mage', 'assassin', 'archer', 'fighter'];
 // v0.33 2차 전직 (Lv 40, 전직 교관 레아): 1차 직업마다 두 갈래. 2차 스킬 3종 + 2차 직업 패시브 1종. 1차 · 초보자 스킬은 계속 씀
-const JOB2 = { warrior: ['greatsword', 'berserker'], mage: ['elemental', 'summoner'], assassin: ['thief', 'shade'], archer: ['ranger', 'gunner'], fighter: ['brawler', 'monk'] };
+const JOB2 = { warrior: ['greatsword', 'spellblade', 'knight'], mage: ['elemental', 'summoner'], assassin: ['thief', 'shade'], archer: ['ranger', 'gunner', 'heavygunner'], fighter: ['brawler', 'monk', 'ninja'] };   // v0.38 개편 (광전사는 3차로 옮김)
 const JOB2_LV = 40;
 Object.assign(CLASSES, {
   greatsword: { parent: 'warrior', tier: 2, name: '대검전사', hp: 180, mp: 35, hpG: 25, mpG: 4, type: 'phys', atk: 'melee', color: '#c0392b', auto: [3, 1, 0, 0, 1, 0], skills: ['gs_cleave', 'gs_quake', 'gs_guard'], desc: '몸만 한 대검으로 땅째 갈라 버린다. 느리지만 한 방이 무겁고, 거인 · 보스를 잘 잡는다.' },
-  berserker:  { parent: 'warrior', tier: 2, name: '광전사', hp: 170, mp: 30, hpG: 24, mpG: 4, type: 'phys', atk: 'melee', color: '#8e1b1b', auto: [3, 1, 0, 1, 0, 0], skills: ['bk_rend', 'bk_leap', 'bk_rage'], desc: '방어를 버리고 피를 부르는 연타. 적을 쓰러뜨릴수록 되살아난다.' },
-  elemental:  { parent: 'mage', tier: 2, name: '엘레멘탈', hp: 85, mp: 110, hpG: 11, mpG: 14, type: 'mag', atk: 'bolt', color: '#5b4cff', auto: [0, 1, 3, 0, 0, 1], skills: ['el_meteor', 'el_blizzard', 'el_storm'], desc: '불 · 얼음 · 번개를 하늘에서 쏟아붓는 넓은 범위 마법사.' },
-  summoner:   { parent: 'mage', tier: 2, name: '서먼', hp: 95, mp: 100, hpG: 12, mpG: 13, type: 'mag', atk: 'bolt', color: '#3fa98f', auto: [0, 1, 3, 0, 1, 0], skills: ['su_wolf', 'su_golem', 'su_wisp'], desc: '정령을 불러 함께 싸운다. 정령 늑대 · 대지 정령 · 빛 정령의 가호.' },
+  spellblade: { parent: 'warrior', tier: 2, name: '마검사', hp: 165, mp: 45, hpG: 23, mpG: 6, type: 'phys', atk: 'melee', color: '#6b1f3a', auto: [3, 1, 1, 0, 1, 0], skills: ['sb_thrust', 'sb_wave', 'sb_awaken'], desc: '보랏빛 룬의 세검형 마검. 길게 찌르고 마력을 실은 검기를 날린다.' },
+  knight:     { parent: 'warrior', tier: 2, name: '나이트', hp: 190, mp: 40, hpG: 26, mpG: 5, type: 'phys', atk: 'melee', color: '#4a78c2', auto: [3, 0, 0, 0, 2, 0], skills: ['kn_guard', 'kn_counter', 'kn_aura_war', 'kn_aura_iron', 'kn_aura_life'], desc: '한손검과 방패. 오라로 대비하고, 공격을 완전히 막은 뒤 반격으로 되갚는다.' },
+  elemental:  { parent: 'mage', tier: 2, name: '엘레멘탈', hp: 85, mp: 110, hpG: 11, mpG: 14, type: 'mag', atk: 'bolt', color: '#5b4cff', auto: [0, 1, 3, 0, 0, 1], skills: ['el_meteor', 'el_flame', 'el_blizzard', 'el_icelance', 'el_storm', 'el_bolt'], desc: '불 · 얼음 · 번개 광역 마법을 쏟아붓는다. 적을 묶는 마법은 없다 — 하이 리스크 하이 리턴.' },
+  summoner:   { parent: 'mage', tier: 2, name: '서먼', hp: 95, mp: 100, hpG: 12, mpG: 13, type: 'mag', atk: 'bolt', color: '#3fa98f', auto: [0, 1, 3, 0, 1, 0], skills: ['su_wolf', 'su_golem', 'su_salamander', 'su_wisp', 'su_pact', 'su_tele'], desc: '정령 셋을 불러 함께 싸운다. 정령은 내 HP 일부를 나눠 쓰고, 그 몫이 다 닳으면 돌아간다.' },
   thief:      { parent: 'assassin', tier: 2, name: '시프', hp: 120, mp: 50, hpG: 16, mpG: 6, type: 'phys', atk: 'melee', color: '#5a6b3a', auto: [1, 2, 0, 2, 0, 0], skills: ['th_flurry', 'th_smoke', 'th_luck'], desc: '날랜 손놀림과 연막. 금화를 훔치듯 적의 틈을 턴다.' },
   shade:      { parent: 'assassin', tier: 2, name: '어쌔신', hp: 115, mp: 50, hpG: 16, mpG: 6, type: 'phys', atk: 'melee', color: '#2b2e3d', auto: [2, 1, 0, 2, 0, 0], skills: ['as_mark', 'as_shadow', 'as_veil'], desc: '그림자에서 한 번에 숨통을 끊는다. 약해진 적의 처형자.' },
   ranger:     { parent: 'archer', tier: 2, name: '레인저', hp: 110, mp: 60, hpG: 15, mpG: 8, type: 'phys', atk: 'arrow', color: '#2f8f4e', auto: [2, 2, 0, 1, 0, 0], skills: ['rg_volley', 'rg_storm', 'rg_trap'], desc: '바람처럼 달리며 화살 폭풍을 쏟아내는 숲의 사냥꾼.' },
-  gunner:     { parent: 'archer', tier: 2, name: '거너', hp: 105, mp: 55, hpG: 15, mpG: 7, type: 'phys', atk: 'arrow', color: '#7a6a4f', auto: [3, 1, 0, 1, 0, 0], skills: ['gn_snipe', 'gn_shotgun', 'gn_grenade'], desc: '드베르그 화약 장치를 단 석궁. 저격 · 산탄 · 유탄의 화력.' },
+  gunner:     { parent: 'archer', tier: 2, name: '거너', hp: 105, mp: 55, hpG: 15, mpG: 7, type: 'phys', atk: 'arrow', color: '#7a6a4f', auto: [3, 1, 0, 1, 0, 0], skills: ['gn_snipe', 'gn_shotgun', 'gn_grenade'], desc: '드베르그 화약 소총. 저격 · 산탄 · 유탄의 화력.' },
+  heavygunner:{ parent: 'archer', tier: 2, name: '해비거너', hp: 130, mp: 50, hpG: 18, mpG: 6, type: 'phys', atk: 'arrow', color: '#555b63', auto: [3, 1, 0, 0, 1, 0], skills: ['hg_gatling', 'hg_rocket', 'hg_flame'], desc: '개틀링 · 로켓 · 화염 방사기. 무겁고 단단한 중화기 사수.' },
   brawler:    { parent: 'fighter', tier: 2, name: '격투가', hp: 155, mp: 40, hpG: 21, mpG: 5, type: 'phys', atk: 'melee', color: '#e0902a', auto: [3, 1, 0, 1, 0, 0], skills: ['br_rush', 'br_barrage', 'br_spirit'], desc: '쉴 틈 없는 주먹 러시. 기절한 적을 끝까지 몰아친다.' },
   monk:       { parent: 'fighter', tier: 2, name: '무승', hp: 150, mp: 55, hpG: 21, mpG: 7, type: 'phys', atk: 'melee', color: '#d6b25e', auto: [2, 1, 0, 1, 1, 0], skills: ['mk_palm', 'mk_bell', 'mk_zen'], desc: '내공으로 몸을 지키고 장풍을 날린다. 오래 버티는 수행자.' },
+  ninja:      { parent: 'fighter', tier: 2, name: '인술사', hp: 135, mp: 55, hpG: 18, mpG: 7, type: 'phys', atk: 'melee', color: '#2c3e66', auto: [2, 2, 0, 1, 0, 0], skills: ['nj_shuriken', 'nj_clone', 'nj_fire'], desc: '닌자도와 거대한 수리검, 그림자 분신과 화둔 인술.' },
 });
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
@@ -74,15 +77,18 @@ const SKILLS = {
   gs_cleave:  { name: '대지 가르기', cls: 'greatsword', max: 10, mp: 14, cd: 2.2, kind: 'cone', r: 3.4, arc: 150, mult: 3.4, per: 0.32, icon: '⚔️', desc: '대검을 크게 휘둘러 앞의 넓은 부채꼴을 가른다.' },
   gs_quake:   { name: '지진 내려찍기', cls: 'greatsword', max: 10, mp: 22, cd: 7, kind: 'around', r: 3.9, mult: 3.0, per: 0.3, stun: 1.2, icon: '🌋', desc: '대검을 땅에 내리꽂아 주변을 흔들고 기절시킨다.' },
   gs_guard:   { name: '철벽 태세', cls: 'greatsword', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 20, buff: { defP: 0.5, atkP: 0.1, atkPer: 0.02, regen: 0.01 }, icon: '🛡️', desc: '20초간 방어력 50% · 공격력 증가, 초당 HP 1% 재생.' },
-  bk_rend:    { name: '피의 난도질', cls: 'berserker', max: 10, mp: 12, cd: 1.4, kind: 'cone', r: 2.4, arc: 120, mult: 1.0, per: 0.1, hits: 5, icon: '🩸', desc: '앞을 5번 마구 베어 가른다.' },
-  bk_leap:    { name: '도약 강타', cls: 'berserker', max: 10, mp: 18, cd: 6, kind: 'blink', dist: 6.5, r: 2.6, mult: 3.0, per: 0.3, icon: '🪓', desc: '커서 위치로 뛰어올라 내리찍는다. 다음 공격 치명타.' },
-  bk_rage:    { name: '광폭화', cls: 'berserker', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 15, buff: { atkP: 0.35, atkPer: 0.03, aspd: 0.2 }, icon: '😡', desc: '15초간 공격력 · 공격 속도 크게 증가(방어는 그대로).' },
   el_meteor:  { name: '메테오', cls: 'elemental', max: 10, mp: 30, cd: 7, kind: 'rain', r: 3.2, range: 9, ticks: 3, mult: 2.4, per: 0.24, icon: '☄️', desc: '커서 위치에 불타는 운석을 3번 떨어뜨린다.' },
-  el_blizzard:{ name: '블리자드', cls: 'elemental', max: 10, mp: 24, cd: 5, kind: 'around', r: 4.2, mult: 1.3, per: 0.13, hits: 3, slow: 3, icon: '🌨️', desc: '주변에 눈보라를 3번 몰아쳐 느리게 만든다.' },
+  el_blizzard:{ name: '블리자드', cls: 'elemental', max: 10, mp: 24, cd: 5, kind: 'around', r: 4.2, mult: 1.45, per: 0.145, hits: 3, ice: true, icon: '🌨️', desc: '주변에 눈보라를 3번 몰아친다.' },
+  el_flame:   { name: '화염 폭풍', cls: 'elemental', max: 10, mp: 26, cd: 6, kind: 'around', r: 3.3, mult: 0.8, per: 0.08, hits: 8, gap: 0.3, fire: true, icon: '🌪️', desc: '내 주변에 불길 소용돌이를 일으켜 8번 태운다(따라다님).' },
+  el_icelance:{ name: '빙창 낙하', cls: 'elemental', max: 10, mp: 22, cd: 4, kind: 'rain', r: 2.6, range: 9, ticks: 5, gap: 0.18, mult: 1.5, per: 0.15, col: '#9fe8ff', fall: 'ice', icon: '🧊', desc: '커서 위치에 얼음창 5개를 내리꽂는다.' },
+  el_bolt:    { name: '뇌격', cls: 'elemental', max: 10, mp: 18, cd: 2.2, kind: 'line', len: 10, w: 1.5, mult: 3.6, per: 0.36, col: '#ffe066', bolt: true, icon: '⚡', desc: '커서 방향 일직선으로 낙뢰를 떨어뜨린다.' },
   el_storm:   { name: '썬더 스톰', cls: 'elemental', max: 10, mp: 20, cd: 2.5, kind: 'chain', r: 8, mult: 2.4, per: 0.25, jumps: 6, icon: '🌩️', desc: '번개가 적 6마리 사이를 튕겨 다닌다.' },
-  su_wolf:    { name: '정령 늑대', cls: 'summoner', max: 10, mp: 14, cd: 1.6, kind: 'proj', speed: 10, mult: 1.7, per: 0.17, count: 3, spread: 36, pierce: 99, size: 0.45, color: '#8ff0d8', icon: '🐺', desc: '정령 늑대 3마리를 내달리게 해 적을 꿰뚫는다.' },
-  su_golem:   { name: '대지 정령', cls: 'summoner', max: 10, mp: 24, cd: 6, kind: 'around', r: 3.4, mult: 2.6, per: 0.26, stun: 1.2, icon: '🗿', desc: '대지 정령이 솟아올라 주변을 내려치고 기절시킨다.' },
+  su_wolf:    { name: '정령 늑대', cls: 'summoner', max: 10, mp: 20, cd: 3, kind: 'summon', ally: 'wolf', mult: 1.3, per: 0.13, icon: '🐺', desc: '빠른 정령 늑대를 불러 함께 싸운다. 다시 쓰면 체력을 채워 다시 부른다.' },
+  su_golem:   { name: '대지 정령', cls: 'summoner', max: 10, mp: 26, cd: 3, kind: 'summon', ally: 'golem', mult: 1.7, per: 0.17, icon: '🗿', desc: '느리고 단단한 대지 정령을 부른다. 주변 적의 공격을 끌어당기고 땅을 내려쳐 기절시킨다.' },
+  su_salamander: { name: '불꽃 정령 살라만더', cls: 'summoner', max: 10, mp: 24, cd: 3, kind: 'summon', ally: 'salamander', mult: 1.5, per: 0.15, icon: '🦎', desc: '멀리서 불덩이를 뱉는 살라만더를 부른다.' },
   su_wisp:    { name: '빛 정령의 가호', cls: 'summoner', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 30, buff: { manaShield: 0.3, regen: 0.015, atkP: 0.1, atkPer: 0.02 }, icon: '🧚', desc: '30초간 빛 정령이 피해 30%를 MP로 막고 HP를 되살린다.' },
+  su_pact:    { name: '계약 증폭', cls: 'summoner', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 25, buff: { allyAtk: 0.3, allyAtkPer: 0.03, allyAspd: 0.3 }, icon: '⛓️', desc: '25초간 정령의 공격력 · 공격 속도가 크게 오른다.' },
+  su_tele:    { name: '텔레포트', cls: 'summoner', max: 10, mp: 10, cd: 3, cdPer: -0.1, kind: 'blink', dist: 6, noHit: true, icon: '✨', desc: '커서 방향으로 순간이동한다. 레벨이 오를수록 재사용 대기 시간이 줄어든다.' },
   th_flurry:  { name: '단검 난무', cls: 'thief', max: 10, mp: 12, cd: 1.6, kind: 'around', r: 2.5, mult: 0.9, per: 0.09, hits: 4, icon: '🌪️', desc: '제자리에서 단검을 휘둘러 주변을 4번 벤다.' },
   th_smoke:   { name: '연막탄', cls: 'thief', max: 10, mp: 18, cd: 8, kind: 'around', r: 3.3, mult: 1.4, per: 0.14, slow: 4, stun: 0.6, icon: '💨', desc: '연막을 터뜨려 주변 적을 잠깐 기절시키고 느리게 만든다.' },
   th_luck:    { name: '도둑의 행운', cls: 'thief', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { critAdd: 0.2, aspd: 0.15 }, icon: '🍀', desc: '20초간 치명타 확률 · 공격 속도 증가.' },
@@ -100,6 +106,21 @@ const SKILLS = {
   br_spirit:  { name: '투혼', cls: 'brawler', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.25, atkPer: 0.03, defP: 0.15 }, icon: '🔥', desc: '20초간 공격력 · 방어력 증가.' },
   mk_palm:    { name: '장풍', cls: 'monk', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 9, mult: 3.0, per: 0.3, pierce: 99, size: 1.0, color: '#ffe9a8', icon: '🖐️', desc: '거대한 손바닥 기운을 밀어내 일직선의 적을 꿰뚫는다.' },
   mk_bell:    { name: '금강 종', cls: 'monk', max: 10, mp: 22, cd: 7, kind: 'around', r: 3.5, mult: 2.2, per: 0.22, stun: 1.0, icon: '🔔', desc: '몸 둘레에 금빛 종을 울려 주변을 밀쳐내고 기절시킨다.' },
+  // v0.38 새 2차 직업
+  sb_thrust:  { name: '마검 일섬', cls: 'spellblade', max: 10, mp: 16, cd: 2.4, kind: 'line', len: 6.5, w: 1.3, lunge: 1.8, mult: 4.0, per: 0.4, col: '#b36bff', icon: '🗡️', desc: '앞으로 짧게 파고들며 길게 찔러 일직선의 적을 모두 꿰뚫는다.' },
+  sb_wave:    { name: '흑염 검기', cls: 'spellblade', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 13, mult: 2.0, per: 0.2, count: 3, spread: 30, pierce: 99, size: 0.5, color: '#b36bff', crescent: true, icon: '🌙', desc: '마력을 실은 검기 세 갈래를 날려 적을 꿰뚫는다.' },
+  sb_awaken:  { name: '마검 해방', cls: 'spellblade', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.15, atkPer: 0.015, aspd: 0.2, magAdd: 0.3, hpDrain: 0.01 }, icon: '🩸', desc: '20초간 공격에 마법 피해 30% 추가 · 공격 속도 증가. 대신 초당 최대 HP 1%를 잃는다.' },
+  kn_guard:   { name: '방패 막기', cls: 'knight', max: 10, mp: 8, cd: 4, kind: 'guard', guard: 0.6, guardPer: 0.03, icon: '🛡️', desc: '잠깐 방패를 들어 그동안 오는 공격 · 장판 피해를 완전히 막는다. 막으면 3초 동안 반격이 열린다.' },
+  kn_counter: { name: '반격', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'counter', r: 2.9, arc: 80, mult: 6.0, per: 0.5, stun: 2, icon: '⚔️', desc: '방패 막기에 성공한 뒤 3초 안에만 쓸 수 있는 강한 찌르기. 기절시키고, 보스에게는 피해가 50% 더 들어간다.' },
+  kn_aura_war:  { name: '전장의 오라', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'aura', buff: { atkP: 0.12, atkPer: 0.012, critAdd: 0.06 }, icon: '🔥', desc: '켜 두는 동안 공격력 · 치명타 확률 증가(오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
+  kn_aura_iron: { name: '강철의 오라', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'aura', buff: { defP: 0.3, dmgCut: 0.08, dmgCutPer: 0.006 }, icon: '🔩', desc: '켜 두는 동안 방어력 증가 · 받는 피해 감소(오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
+  kn_aura_life: { name: '생명의 오라', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'aura', buff: { regen: 0.008, regenPer: 0.0008, ccCut: 0.4 }, icon: '🌿', desc: '켜 두는 동안 초당 HP 회복 · 상태 이상 시간 40% 감소(오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
+  hg_gatling: { name: '개틀링 난사', cls: 'heavygunner', max: 10, mp: 18, cd: 2.5, kind: 'burst', shots: 14, gap: 0.07, spread: 16, speed: 18, mult: 0.5, per: 0.05, size: 0.18, color: '#ffd27a', icon: '🔫', desc: '1초 동안 앞으로 총알 14발을 쏟아붓는다.' },
+  hg_rocket:  { name: '로켓 포', cls: 'heavygunner', max: 10, mp: 26, cd: 5, kind: 'proj', speed: 11, mult: 4.2, per: 0.42, boom: 3.2, size: 0.35, color: '#ff7a2e', rocket: true, icon: '🚀', desc: '맞으면 크게 터지는 로켓을 쏜다.' },
+  hg_flame:   { name: '화염 방사기', cls: 'heavygunner', max: 10, mp: 20, cd: 3, kind: 'cone', r: 3.6, arc: 70, mult: 0.7, per: 0.07, hits: 6, gap: 0.17, burn: true, icon: '🔥', desc: '가까운 부채꼴에 불길을 6번 뿜고 화상을 입힌다.' },
+  nj_shuriken:{ name: '풍마 수리검', cls: 'ninja', max: 10, mp: 14, cd: 2, kind: 'proj', speed: 12, mult: 2.2, per: 0.22, pierce: 99, size: 0.6, color: '#bfe6ff', star: true, boomerang: true, icon: '✴️', desc: '커다란 수리검이 일직선으로 날아갔다가 돌아오며 두 번 벤다.' },
+  nj_clone:   { name: '그림자 분신술', cls: 'ninja', max: 10, mp: 28, cd: 40, kind: 'buff', dur: 20, buff: { clone: 0.2, clonePer: 0.01 }, icon: '👥', desc: '20초간 분신 2체가 함께 공격한다(공격할 때마다 분신이 따라 벰).' },
+  nj_fire:    { name: '화둔 업화구', cls: 'ninja', max: 10, mp: 24, cd: 5, kind: 'rain', r: 3.0, range: 8, ticks: 1, mult: 5.0, per: 0.5, col: '#ff7a2e', fall: 'fire', icon: '☄️', desc: '커서 위치에 거대한 불덩이를 터뜨린다.' },
   mk_zen:     { name: '선정', cls: 'monk', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 20, buff: { regen: 0.03, defP: 0.4 }, icon: '🪷', desc: '20초간 초당 HP 3% 재생, 방어력 40% 증가.' },
 };
 
@@ -118,15 +139,18 @@ const PASSIVES = {
   f_p_flow:   { name: '연격', cls: 'fighter', max: 15, per: 1, icon: '🌀', desc: '공격 속도 +{v}%' },
   // v0.33 2차 직업 패시브
   gs_p_giant: { name: '거인 베기', cls: 'greatsword', max: 15, per: 2, icon: '🗡️', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
-  bk_p_blood: { name: '피의 갈증', cls: 'berserker', max: 15, per: 0.2, icon: '🩸', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
+  sb_p_hunger:{ name: '마검의 갈망', cls: 'spellblade', max: 15, per: 0.3, icon: '🌑', desc: '적을 쓰러뜨릴 때마다 최대 MP의 {v}% 회복' },
+  kn_p_vow:   { name: '기사의 맹세', cls: 'knight', max: 15, per: 0.5, icon: '🎖️', desc: '방패 막기에 성공할 때마다 최대 MP의 {v}% 회복 · 3초간 방어력 20% 증가' },
   el_p_amp:   { name: '원소 가속', cls: 'elemental', max: 15, per: 1, icon: '⏳', desc: '스킬 재사용 대기 시간 -{v}%' },
   su_p_bond:  { name: '정령 교감', cls: 'summoner', max: 15, per: 1.5, icon: '🔗', desc: '스킬 MP 소모 -{v}%' },
   th_p_greed: { name: '탐욕', cls: 'thief', max: 15, per: 3, icon: '💰', desc: '주운 골드 +{v}%' },
   as_p_exec:  { name: '처형', cls: 'shade', max: 15, per: 2.5, icon: '⚰️', desc: 'HP가 30% 이하인 적에게 주는 피해 +{v}%' },
   rg_p_wind:  { name: '바람의 걸음', cls: 'ranger', max: 15, per: 0.8, icon: '🍃', desc: '이동 속도 +{v}%' },
   gn_p_powder:{ name: '화약 숙련', cls: 'gunner', max: 15, per: 1.2, icon: '🧨', desc: '물리 공격력 +{v}%' },
+  hg_p_plate: { name: '중장갑', cls: 'heavygunner', max: 15, per: 0.8, icon: '🦺', desc: '받는 피해 -{v}% · 경직(밀려남)에 걸리지 않음' },
   br_p_iron:  { name: '강철 주먹', cls: 'brawler', max: 15, per: 2.5, icon: '👊', desc: '기절한 적에게 주는 피해 +{v}%' },
   mk_p_inner: { name: '내공', cls: 'monk', max: 15, per: 1, icon: '☯️', desc: '받는 피해 -{v}%' },
+  nj_p_shadow:{ name: '그림자 걸음', cls: 'ninja', max: 15, per: 2, icon: '👣', desc: '대쉬(Space) 재사용 대기 시간 -{v}%' },
   // v0.33 모든 직업 공용 패시브 (몬스터 드랍). grades = 나오는 스킬북 등급(2 희귀 · 3 영웅 · 4 전설), 최대 레벨은 가장 높은 등급의 상한
   c_vigor:    { name: '강인함', cls: 'all', grades: [2, 3, 4], per: 1, icon: '❤️', desc: '최대 HP +{v}%' },
   c_wisdom:   { name: '지혜', cls: 'all', grades: [2, 3, 4], per: 1.5, icon: '🔷', desc: '최대 MP +{v}%' },
@@ -267,7 +291,7 @@ for (const k in ITEM_GRADE) { const o = CONSUMABLES[k] || LOOT[k]; if (o) o.grad
 function itemGrade(e) { if (e.kind === 'equip' || e.slot) return e.rarity || 0; const o = CONSUMABLES[e.id] || LOOT[e.id]; return o && o.grade != null ? o.grade : 0; }
 function hasGrade(e) { if (e.kind === 'equip' || e.slot) return true; const o = CONSUMABLES[e.id] || LOOT[e.id]; return !!(o && o.grade != null); }
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
-const ICON_ART = new Set(["snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
+const ICON_ART = new Set(["sk_sb_thrust", "sk_sb_wave", "sk_sb_awaken", "sk_kn_guard", "sk_kn_counter", "sk_kn_aura_war", "sk_kn_aura_iron", "sk_kn_aura_life", "sk_kn_p_vow", "sk_sb_p_hunger", "sk_hg_p_plate", "sk_nj_p_shadow", "sk_el_flame", "sk_el_icelance", "sk_el_bolt", "sk_su_salamander", "sk_su_pact", "sk_su_tele", "sk_hg_gatling", "sk_hg_rocket", "sk_hg_flame", "sk_nj_shuriken", "sk_nj_clone", "sk_nj_fire", "snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
 function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
 function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
 function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }

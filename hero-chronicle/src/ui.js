@@ -197,12 +197,13 @@ const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">
 const BOSS_LINE_COLORS = ['#d8323c', '#ff7a2e', '#e6b928', '#4fbf5a', '#2fa8c8', '#4a6dff', '#9b5cff', '#d64fb0'];
 // ── v0.23 버프 표시: HP 바 위 작은 아이콘 (크기 · 중요도는 설정 → 버프 표시) ──
 // 앞으로 추가될 버프 아이템은 BUFF_DEFS 에 { icon, name, desc } 를 등록하고 P.buffs[id] = { t, max } 로 걸면 그대로 표시됨
-const BUFF_DEFS = { nextCrit: { icon: '👤', name: '확정 치명타', desc: '다음 공격이 반드시 치명타로 들어갑니다' } };
+const BUFF_DEFS = { nextCrit: { icon: '👤', name: '확정 치명타', desc: '다음 공격이 반드시 치명타로 들어갑니다' }, counterOpen: { icon: '⚔️', name: '반격 가능', desc: '방패 막기에 성공했습니다. 3초 안에 반격을 쓸 수 있습니다' } };
 const BUFF_PRI = [['3', '높음'], ['2', '보통'], ['1', '낮음'], ['0', '숨김']];
 function buffDef(id) { if (BUFF_DEFS[id]) return BUFF_DEFS[id]; const s = SKILLS[id]; return s ? { icon: s.icon, name: s.name, desc: s.desc } : { icon: '✨', name: id, desc: '' }; }
 function buffPri(id) { const v = SET.buffPri && SET.buffPri[id]; return v == null ? 2 : +v; }
 function buffList() {
-  const out = []; for (const id in P.buffs) { const b = P.buffs[id]; out.push(Object.assign({ id, t: b.t, max: b.max || (SKILLS[id] && SKILLS[id].dur) || b.t }, buffDef(id))); }
+  const out = []; for (const id in P.buffs) { const b = P.buffs[id]; out.push(Object.assign({ id, t: b.aura ? null : b.t, max: b.aura ? null : b.max || (SKILLS[id] && SKILLS[id].dur) || b.t }, buffDef(id))); }
+  if (PS.counterT > 0) out.push(Object.assign({ id: 'counterOpen', t: PS.counterT, max: 3 }, buffDef('counterOpen')));   // v0.38 나이트 반격 가능 시간
   if (PS.nextCrit) out.push(Object.assign({ id: 'nextCrit', t: null, max: null }, buffDef('nextCrit')));
   return out.map(b => Object.assign(b, { pri: buffPri(b.id) })).filter(b => b.pri > 0).sort((a, b) => b.pri - a.pri || (a.t == null) - (b.t == null) || a.t - b.t);
 }
@@ -214,7 +215,7 @@ function renderBuffs() {
   if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${SKILLS[b.id] ? skillIco(b.id) : b.icon}</span><i></i><span class="bt"></span></div>`).join(''); }
   L.forEach((b, i) => { const c = el.children[i]; if (!c) return; const sec = b.t == null ? '' : b.t >= 60 ? Math.ceil(b.t / 60) + 'm' : Math.ceil(b.t) + ''; const bt = c.querySelector('.bt'); if (bt.textContent !== sec) bt.textContent = sec; c.querySelector('i').style.height = b.t == null ? '0' : Math.round(100 * (1 - b.t / b.max)) + '%'; c.title = buffTip(b); c.classList.toggle('blink', b.t != null && b.t < 3); });
 }
-function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
+function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff' || SKILLS[id].kind === 'aura'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
 function syncBuffSettings() {
   $('#sBuffScale').value = SET.buffScale || 100; $('#sBuffScaleV').textContent = (SET.buffScale || 100) + '%';
   $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${d.icon} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
@@ -463,7 +464,7 @@ const UI = {
   modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape') { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
-    el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 두 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬 3종과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+    el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
   },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
@@ -626,9 +627,9 @@ function chooseJob2(j) {   // v0.33 2차 전직
   P.cls = j; const first = c.skills[0]; if (!P.skills[first]) P.skills[first] = 1;
   P.hot = null; ensureHot();
   const gift = makeEquip('weapon', JOB2_LV, 3, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
-  P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
+  P.buffs = {}; G.allies = []; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
-  toast(`🌟 ${c.name}(으)로 2차 전직했습니다! 새 스킬 3종(K: 스킬창) · 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}](영웅)`, 'good', 5000);
+  toast(`🌟 ${c.name}(으)로 2차 전직했습니다! 새 스킬 ${c.skills.length}종(K: 스킬창) · 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}](영웅)`, 'good', 5000);
   UI.refresh(); saveGame();
 }
 function chooseJob(j, free) {
@@ -643,7 +644,7 @@ function chooseJob(j, free) {
   if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
   // 전직 선물: 직업 무기
   const gift = makeEquip('weapon', 10, 2, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
-  P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
+  P.buffs = {}; G.allies = []; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
   toast(`⭐ ${CLASSES[j].name}(으)로 전직했습니다! 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}]을 장착해 보세요`, 'good', 4500);
   if (!P.quests.m4 && P.quests.m3 && P.quests.m3.state === 'done') acceptQuest('m4');

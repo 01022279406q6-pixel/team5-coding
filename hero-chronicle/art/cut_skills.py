@@ -59,6 +59,11 @@ TILES = {
     'skills2_archer':   ['rg_volley', 'rg_storm', 'rg_trap', 'gn_snipe', 'gn_shotgun', 'gn_grenade'],
     'skills2_fighter':  ['br_rush', 'br_barrage', 'br_spirit', 'mk_palm', 'mk_bell', 'mk_zen'],
     'icons_passive2':   ['gs_p_giant', 'bk_p_blood', 'el_p_amp', 'su_p_bond', 'th_p_greed', 'as_p_exec', 'rg_p_wind', 'gn_p_powder', 'br_p_iron', 'mk_p_inner'],
+    # v0.38: 개편으로 새로 생긴 2차 스킬 · 패시브 (아트요청서 4X #251~#254)
+    'skills2x_warrior1': ['sb_thrust', 'sb_wave', 'sb_awaken', 'kn_guard', 'kn_counter', 'kn_aura_war'],
+    'skills2x_warrior2': ['kn_aura_iron', 'kn_aura_life', 'kn_p_vow', 'sb_p_hunger', 'hg_p_plate', 'nj_p_shadow'],
+    'skills2x_mage':     ['el_flame', 'el_icelance', 'el_bolt', 'su_salamander', 'su_pact', 'su_tele'],
+    'skills2x_ranged':   ['hg_gatling', 'hg_rocket', 'hg_flame', 'nj_shuriken', 'nj_clone', 'nj_fire'],
     'icons_passive3':   ['c_vigor', 'c_wisdom', 'c_regen', 'c_hunter', 'c_swift', 'c_slayer', 'c_learn', 'c_keen'],
 }
 def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)

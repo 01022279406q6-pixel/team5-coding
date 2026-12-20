@@ -97,8 +97,9 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   // v0.29: 직업별 움직이는 걷기·달리기(프레임 띠). 한쪽만 있으면 그걸로 대신(걷기만 있으면 빠르게 재생)
   if (o.moving && !(o.swing > 0) && base !== g) {
     const want = PS.running ? 'run' : 'walk', alt = PS.running ? 'walk' : 'run';
-    for (const p of [want, alt]) {
-      const nm = base + '_' + p + '_' + heroDir(PS.face), M = HERO_ART[nm]; if (!M || !M.n) continue;
+    const rb = jobRoot(P.cls) + '_' + g;   // v0.38: 2차 달리기 그림이 없으면 1차 직업 달리기
+    for (const [b0, p] of [[base, want], [base, alt], [rb, want], [rb, alt]]) {
+      const nm = b0 + '_' + p + '_' + heroDir(PS.face), M = HERO_ART[nm]; if (!M || !M.n) continue;
       const img = heroImg(nm); if (!img.complete || !img.naturalWidth) continue;
       const sp = p === want ? 1 : (PS.running ? 1.5 : 0.75);
       PS.animT = (PS.animT || 0); const fi = Math.floor(PS.animT * M.fps * sp) % M.n;
@@ -113,6 +114,14 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   if (!meta || !im.complete || !im.naturalWidth) { name = g + '_idle_' + heroDir(PS.face); meta = HERO_ART[name]; im = meta ? heroImg(name) : null; }
   if (!meta || !im.complete || !im.naturalWidth) return false;
   const k = 0.33 * (o.size || 1);
+  if (meta.n > 1) {   // v0.38: 2차 직업 대기·공격도 움직이는 그림(프레임 띠)
+    const prog = pose === 'atk' ? (o.swing > 0.25 ? (G.time * 2.5) % 1 : Math.max(0, Math.min(0.999, 1 - o.swing / 0.25))) : -1;
+    const fi = prog >= 0 ? Math.floor(prog * meta.n) : Math.floor(G.time * (meta.fps || 10)) % meta.n;
+    shadow(sx, sy, 20 * (o.size || 1));
+    ctx.drawImage(im, fi * meta.w, 0, meta.w, meta.h, sx - meta.ax * k, sy - meta.ay * k, meta.w * k, meta.h * k);
+    if (o.hurt > 0) { ctx.globalAlpha = Math.min(0.5, o.hurt * 2); ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.ellipse(sx, sy - meta.ay * k * 0.5, meta.w * k * 0.45, meta.ay * k * 0.5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    return true;
+  }
   const bob = o.moving ? (PS.running ? 2.5 : 1.2) * Math.abs(Math.sin((o.walk || 0) * (PS.running ? 1.3 : 2.1))) : Math.sin(G.time * 2.2) * 0.6;
   const sway = 0;
   shadow(sx, sy, 20 * (o.size || 1));
@@ -155,6 +164,8 @@ const MOB_SPR = {
   // v0.35 3막 몬스터 · 네임드 · 보스
   snowjelly: { h: 34 }, frostwolf: { h: 44 }, icewisp: { h: 48, hover: 12 }, goatrider: { h: 78 }, icetroll: { h: 82 }, frostgiant: { h: 92 }, icewyvern: { h: 56, hover: 16 },
   bergrisi: { h: 42 }, illusionist: { h: 46 }, hrungnir: { h: 44 },
+  // v0.38 서먼 소환수
+  sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
 const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
@@ -162,6 +173,15 @@ if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_b
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
   for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm]; if (!M) continue; const im = mobImg(nm); if (im.complete && im.naturalWidth) return [M, im]; }
   return null;
+}
+// v0.38 서먼 소환수: 몬스터 그림 그리기를 빌려 쓰고, 초록 체력 막대
+function drawAlly(a) {
+  const [sx, sy] = W2S(a.x, a.y); const s = a.size;
+  shadow(sx, sy, 14 * s);
+  if (!drawMobSprite(a, sx, sy, s, a.d)) { ctx.fillStyle = '#8ff0d8'; ctx.beginPath(); ctx.arc(sx, sy - 18 * s, 14 * s, 0, 7); ctx.fill(); }
+  const h = (a._sprH || 40) + 8, w = 34;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(sx - w / 2, sy - h, w, 5);
+  ctx.fillStyle = '#5fe08a'; ctx.fillRect(sx - w / 2 + 1, sy - h + 1, (w - 2) * Math.max(0, a.hp / a.maxHp), 3);
 }
 function mobArtKey(m) { return m.d.art || m.type; }   // v0.35: 환술사의 분신은 환술사 그림으로
 function mobPose(m) {
@@ -541,6 +561,7 @@ function render() {
   for (const o of m.objs) { const ox = o.w ? o.x + o.w / 2 : o.x, oy = o.h ? o.y + o.h / 2 : o.y; if (o.t === 'sprite' || inView(ox, oy)) list.push({ s: o.t === 'house' ? o.x + o.y + (o.w + o.h) / 2 : o.sort, f: () => drawObj(o) }); }
   for (const n of m.npcs) list.push({ s: n.x + n.y, f: () => drawNpc(n) });
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
+  for (const al of G.allies) if (inView(al.x, al.y)) list.push({ s: al.x + al.y, f: () => drawAlly(al) });
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
   list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[jobRoot(P.cls)] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (buffSum('manaShield')) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });
