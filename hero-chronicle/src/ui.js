@@ -9,8 +9,70 @@ const SET_KEY = 'heroChronicle.settings';
 const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; } })());
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
+// v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap'];
+const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest'];
+const AMB_FILES = ['cave','forest','forge','snow'];
+const SFXBUF = {}; let sfxLoading = false;
+const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
+const SFX_GAP = { rare: 0.4, roar: 1, breath: 1, panel: 0.08, hit: 0.05, crit: 0.06, swing: 0.06, coin: 0.06, pick: 0.08, hurt: 0.12, bow: 0.05, magic: 0.05, gun: 0.05, shuriken: 0.05, boom: 0.08, click: 0.03 };
+const sfxLast = {}; let sfxVoices = 0;
+function audioCtx() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return null; } return AC; }
+function sfxPreload() {
+  if (sfxLoading) return; sfxLoading = true; const ac = audioCtx(); if (!ac) return;
+  const list = SFX_FILES.map(n => ['sfx_' + n]).concat(JINGLE_FILES.map(n => ['jingle_' + n]), AMB_FILES.map(n => ['amb_' + n]));
+  if (location.protocol === 'file:') { for (const [k] of list) { const el = new Audio('media/sfx/' + k + '.mp3'); el.preload = 'auto'; el.oncanplaythrough = () => { if (!SFXBUF[k]) { SFXBUF[k] = { el }; if (k.startsWith('amb_')) ambSync(); } }; el.load(); } return; }   // 파일로 직접 열었을 때: fetch 대신 <audio>
+  for (const [k] of list) fetch('media/sfx/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFXBUF[k] = buf; if (k.startsWith('amb_')) ambSync(); }).catch(() => { });
+}
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, sfxPreload, { once: true, capture: true }));
+function playBuf(k, vol, opts = {}) {
+  const ac = AC, buf = SFXBUF[k]; if (!ac || !buf) return null;
+  if (!opts.loop && sfxVoices >= 14) return null;
+  if (buf.el) {   // <audio> 대체 재생
+    const a = opts.loop ? buf.el : buf.el.cloneNode(); a.loop = !!opts.loop; a.volume = Math.max(0, Math.min(1, vol)); if (opts.rate) a.playbackRate = opts.rate;
+    const p = a.play(); if (p && p.catch) p.catch(() => { });
+    if (!opts.loop) { sfxVoices++; a.onended = () => { sfxVoices--; }; }
+    const g = { gain: { value: vol, setTargetAtTime: (v) => { a.volume = Math.max(0, Math.min(1, v)); } } };
+    return { src: { stop: () => { a.pause(); a.currentTime = 0; } }, g };
+  }
+  const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = !!opts.loop;
+  if (opts.rate) src.playbackRate.value = opts.rate;
+  g.gain.value = vol; src.connect(g); g.connect(ac.destination); src.start();
+  if (!opts.loop) { sfxVoices++; src.onended = () => { sfxVoices--; }; }
+  return { src, g };
+}
 function sfx(n) {
-  if (muted || SET.sfx <= 0) return; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (muted || SET.sfx <= 0) return; const ac = audioCtx(); if (!ac) return;
+  const now = ac.currentTime, gap = SFX_GAP[n] || 0.03; if (sfxLast[n] != null && now - sfxLast[n] < gap) return; sfxLast[n] = now;
+  if (SFXBUF['sfx_' + n]) { playBuf('sfx_' + n, 0.9 * (SFX_GAIN[n] || 1) * SET.sfx / 80, { rate: /^(hit|swing|coin|pick|bow|gun|shuriken)$/.test(n) ? 0.94 + Math.random() * 0.12 : 1 }); return; }
+  beep(n);
+}
+function jingle(n) { if (muted || SET.sfx <= 0) return; audioCtx(); if (SFXBUF['jingle_' + n]) playBuf('jingle_' + n, 0.95 * SET.sfx / 80); else beep(n === 'death' ? 'die' : n === 'actclear' || n === 'jobchange' ? 'victory' : n); }
+// 반복 재생(환경음·발소리)
+const LOOPS = {};
+function loopSet(k, on, vol) {
+  const L = LOOPS[k]; const want = on && !muted && SET.sfx > 0 && SFXBUF[k];
+  if (!want) { if (L) { try { L.g.gain.setTargetAtTime(0, AC.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } delete LOOPS[k]; } return; }
+  const v = vol * SET.sfx / 80;
+  if (L) { L.g.gain.setTargetAtTime(v, AC.currentTime, 0.2); return; }
+  const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); LOOPS[k] = p;
+}
+function ambKey(m) {
+  if (!m) return null; const id = m.id || '';
+  if (id === 'cave' || id === 'mtcave') return 'amb_cave';
+  if (m.theme === 'sv') return 'amb_forge';
+  if (m.theme === 'jt') return 'amb_snow';
+  if (m.theme === 'alf' || m.theme === 'thorn' || id === 'field') return 'amb_forest';
+  return null;
+}
+function ambSync() {
+  const want = (typeof G !== 'undefined' && G.running && G.map) ? ambKey(G.map) : null;
+  for (const a of AMB_FILES) loopSet('amb_' + a, 'amb_' + a === want, 0.45);
+}
+function stepSync(moving) { loopSet('sfx_footstep_snow', !!(moving && G.map && G.map.snow && !PS.dead), 0.35); }
+function beep(n) {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const t = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); o.connect(g); g.connect(AC.destination);
   const S = {
     hit: ['square', 220, 110, 0.06, 0.05], crit: ['square', 420, 160, 0.1, 0.07], swing: ['triangle', 300, 120, 0.07, 0.04], hurt: ['sawtooth', 160, 70, 0.12, 0.06],
@@ -19,6 +81,9 @@ function sfx(n) {
     magic: ['sine', 700, 300, 0.12, 0.05], fire: ['sawtooth', 300, 120, 0.2, 0.05], ice: ['sine', 1200, 600, 0.25, 0.05], zap: ['square', 1000, 300, 0.15, 0.04], bow: ['triangle', 800, 400, 0.07, 0.04],
     dash: ['triangle', 200, 600, 0.15, 0.06], heal: ['sine', 500, 1000, 0.3, 0.06], buff: ['sine', 300, 900, 0.35, 0.06], equip: ['square', 300, 450, 0.08, 0.04], portal: ['sine', 300, 700, 0.35, 0.05],
     nope: ['square', 150, 120, 0.1, 0.04], die: ['sawtooth', 300, 60, 0.8, 0.07], enh_ok: ['triangle', 600, 1500, 0.4, 0.08], enh_fail: ['sawtooth', 300, 90, 0.4, 0.07], click: ['sine', 800, 800, 0.03, 0.03],
+    gun: ['square', 180, 60, 0.08, 0.06], rocket: ['sawtooth', 200, 60, 0.3, 0.06], shuriken: ['triangle', 1200, 700, 0.06, 0.04], teleport: ['sine', 900, 300, 0.2, 0.05],
+    summon: ['sine', 200, 600, 0.4, 0.06], wolf: ['sawtooth', 400, 250, 0.4, 0.05], guard: ['square', 500, 500, 0.06, 0.05], roar: ['sawtooth', 90, 50, 0.9, 0.08], breath: ['sawtooth', 150, 80, 0.6, 0.06],
+    rare: ['triangle', 900, 1600, 0.3, 0.06], panel: ['sine', 500, 700, 0.04, 0.03], counter: ['square', 600, 300, 0.1, 0.06],
   }[n]; if (!S) return;
   o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(Math.max(30, S[2]), t + S[3]);
   g.gain.setValueAtTime(S[4] * SET.sfx / 80, t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]); o.start(t); o.stop(t + S[3] + 0.02);
@@ -188,7 +253,7 @@ const UI = {
   mapName(n) { $('#mapName').textContent = n; const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
   toggle(name, force) {
     if (this.open === name && !force) return this.close();
-    this.close(); this.open = name; const el = $('#panel'); el.className = 'panel show p-' + name; this.renderPanel(); sfx('click');
+    this.close(); this.open = name; const el = $('#panel'); el.className = 'panel show p-' + name; this.renderPanel(); sfx('panel');
   },
   close() { this.open = null; this.invMode = null; this.disSel.clear(); $('#panel').className = 'panel'; $('#tip').style.display = 'none'; },
   invMode: null, disSel: new Set(), shopTab: 'buy',
@@ -417,7 +482,7 @@ const UI = {
   },
   showDeath(loss) { this.modal = 'death'; const el = $('#deathModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>경험치 ${loss} 를 잃었습니다.</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
-  showActClear(n) { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막은 다음 업데이트에서 열립니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  showActClear(n) { jingle('actclear'); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막은 다음 업데이트에서 열립니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
@@ -562,7 +627,7 @@ function chooseJob2(j) {   // v0.33 2차 전직
   P.hot = null; ensureHot();
   const gift = makeEquip('weapon', JOB2_LV, 3, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
   P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
-  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); sfx('victory');
+  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
   toast(`🌟 ${c.name}(으)로 2차 전직했습니다! 새 스킬 3종(K: 스킬창) · 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}](영웅)`, 'good', 5000);
   UI.refresh(); saveGame();
 }
@@ -579,7 +644,7 @@ function chooseJob(j, free) {
   // 전직 선물: 직업 무기
   const gift = makeEquip('weapon', 10, 2, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; addEquip(gift);
   P.buffs = {}; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
-  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); sfx('victory');
+  UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
   toast(`⭐ ${CLASSES[j].name}(으)로 전직했습니다! 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}]을 장착해 보세요`, 'good', 4500);
   if (!P.quests.m4 && P.quests.m3 && P.quests.m3.state === 'done') acceptQuest('m4');
   questCheck(); UI.refresh(); saveGame();
@@ -608,14 +673,14 @@ function bgmFadeOut(ms) {
     if (k >= 1) { clearInterval(bgmFade); BGM.pause(); }
   }, 40);
 }
-function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); }
+function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); ambSync(); if (muted) stepSync(false); }
 function syncSettings() {
   $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
 }
 function openSettings() { syncSettings(); setTab('snd'); $('#settings').classList.add('show'); }
 function closeSettings() { $('#settings').classList.remove('show'); }
 $('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
-$('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); };
+$('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); ambSync(); };
 $('#sSfx').onchange = () => sfx('coin');
 $('#sMute').onchange = e => setMuted(e.target.checked);
 $('#sTest').onclick = () => sfx('levelup');

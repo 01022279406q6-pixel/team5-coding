@@ -347,7 +347,7 @@ function loadMap(id, x, y) {
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id; G.portalLock = true; PS.noHeal = false;
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
-  UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal');
+  UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
   if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
 }
 
@@ -462,7 +462,7 @@ function killMob(mob) {
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
   if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < 0.07); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, 18000 + Math.random() * 8000);
 }
-function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o); }
+function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
 // v0.30.1: 경험치는 이 세 곳에서만 들어온다 — kill(몬스터 처치) · quest(퀘스트 보상) · boss(보스 · 네임드 클리어 보상). 다른 출처는 무시
 const XP_SOURCES = ['kill', 'quest', 'boss'];
@@ -477,7 +477,7 @@ function gainXp(n, src) {
   if (up) {
     if (P.autoAP) autoDistribute(true);
     recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
-    addPx('levelup', PS.x, PS.y, { follow: true }); sfx('levelup');
+    addPx('levelup', PS.x, PS.y, { follow: true }); jingle('levelup');
     toast(`🎉 레벨 업! Lv ${P.lv}` + (P.ap > 0 ? '  (C: 능력치 분배)' : ''), 'good', 2600);
     if (P.lv >= 10 && P.cls === 'beginner') toast('✨ 전직 교관 레아에게 1차 전직을 받을 수 있습니다!', 'good', 4000);
     if (P.lv >= JOB2_LV && JOB2[P.cls]) toast(`🌟 전직 교관 레아에게 2차 전직(${JOB2[P.cls].map(c => CLASSES[c].name).join(' · ')})을 받을 수 있습니다!`, 'good', 4500);
@@ -516,7 +516,7 @@ function trueHurt(v, col) {
   if (P.hp <= 0) die();
 }
 function die() {
-  P.hp = 0; PS.dead = true; P.deaths++; sfx('die');
+  P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
   const loss = Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
   UI.showDeath(loss);
 }
@@ -667,6 +667,7 @@ function tryMove(e, dx, dy, r, slide) {
 
 // ---------- 플레이어 공격 / 스킬 ----------
 function aimAngle() { const w = screenToWorld(Input.mx, Input.my); return Math.atan2(w.y - PS.y, w.x - PS.x); }
+const SKILL_SFX = { su_wolf: 'wolf', su_golem: 'summon', su_wisp: 'summon', gs_guard: 'guard', mk_bell: 'guard', as_shadow: 'teleport', th_smoke: 'teleport', gn_snipe: 'gun', gn_shotgun: 'gun', gn_grenade: 'rocket' };
 function mobsInCone(r, arcDeg, ang) { const out = []; const half = arcDeg * Math.PI / 360; for (const m of G.mobs) { if (m.dead) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > r + mobRadius(m)) continue; if (d < 0.5 + mobRadius(m) || angDiff(Math.atan2(m.y - PS.y, m.x - PS.x), ang) <= half) out.push(m); } return out; }
 function mobsAround(x, y, r) { return G.mobs.filter(m => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + mobRadius(m)); }
 
@@ -681,7 +682,7 @@ function basicAttack() {
     addPx(jobRoot() === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
     sfx('swing');
   } else if (c.atk === 'bolt') { shoot(ang, 12, 1, { color: '#b49bff', type: 'mag', size: 0.25 }); sfx('magic'); }
-  else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true }); sfx('bow'); }
+  else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true }); sfx(P.cls === 'gunner' ? 'gun' : 'bow'); }
 }
 // v0.36: 사거리 안 살아 있는 적 중 커서에 가장 가까운 적 (커서가 적 위에 있으면 그 적). 없으면 null → 커서 방향
 function autoAimTarget(range) {
@@ -758,22 +759,22 @@ function castSkill(slot) {
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
   const mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
-  const col = CLASSES[s.cls].color;
+  const col = CLASSES[s.cls].color; const snd = (n) => sfx(SKILL_SFX[id] || n);   // v0.37: 스킬별 실제 효과음
   switch (s.kind) {
     case 'cone': {
       const hits = s.hits || 1;
-      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.11, fn: () => { const a = PS.face; for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, noKnock: h < hits - 1 }); addPx('slash_gold', PS.x, PS.y, { a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), h: 2, sc: Math.min(1.3, 0.7 + s.r * 0.15) }); addFx({ k: 'slash', x: PS.x, y: PS.y, a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), r: s.r, arc: s.arc, col: '#fff6a8', max: 0.2, wide: true }); sfx('swing'); } });
+      for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.11, fn: () => { const a = PS.face; for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, noKnock: h < hits - 1 }); addPx('slash_gold', PS.x, PS.y, { a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), h: 2, sc: Math.min(1.3, 0.7 + s.r * 0.15) }); addFx({ k: 'slash', x: PS.x, y: PS.y, a: a + (h % 2 ? 0.25 : -0.25) * (hits > 1 ? 1 : 0), r: s.r, arc: s.arc, col: '#fff6a8', max: 0.2, wide: true }); snd('swing'); } });
       break;
     }
     case 'around': {
       const hits = s.hits || 1;
       for (let h = 0; h < hits; h++) G.delayed.push({ t: h * 0.2, fn: () => { for (const m of mobsAround(PS.x, PS.y, s.r)) damageMob(m, mult, { type, stun: s.stun, slow: s.slow }); addFx({ k: 'ring', x: PS.x, y: PS.y, r: s.r, col: s.slow ? '#9fe8ff' : '#ffe9a8', max: 0.35 }); if (!s.slow) addPx('spin', PS.x, PS.y, { h: 4, sc: Math.min(1.8, 0.7 + s.r * 0.25) }); } });
-      sfx(s.slow ? 'ice' : 'whoosh'); break;
+      snd(s.slow ? 'ice' : 'whoosh'); break;
     }
     case 'proj': {
       const n = s.count || 1; const spread = (s.spread || 0) * Math.PI / 180;
       for (let i = 0; i < n; i++) { const a = n > 1 ? ang - spread / 2 + spread * i / (n - 1) : ang; shoot(a, s.speed, mult, { color: s.color, type, pierce: s.pierce || 0, boom: s.boom, size: s.size || 0.24, arrow: s.cls === 'archer', star: id === 'a_fan', wave: id === 'f_wave', fire: id === 'm_fire', ttl: id === 'f_wave' ? 0.7 : 0.9 }); }
-      sfx(s.cls === 'archer' ? 'bow' : s.cls === 'mage' ? 'fire' : 'whoosh'); break;
+      snd(id === 'a_fan' ? 'shuriken' : s.cls === 'archer' || s.cls === 'ranger' ? 'bow' : type === 'mag' ? 'fire' : 'whoosh'); break;
     }
     case 'chain': {
       let from = { x: PS.x, y: PS.y }; const hit = new Set(); const jumps = s.jumps + Math.floor((lv - 1) / 3);
@@ -786,12 +787,12 @@ function castSkill(slot) {
         from = { x: tgt.x, y: tgt.y };
         tgt = G.mobs.filter(m => !m.dead && !hit.has(m) && Math.hypot(m.x - from.x, m.y - from.y) < 4.5).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
       }
-      sfx('zap'); break;
+      snd('zap'); break;
     }
     case 'dash': {
       const hitSet = new Set(); const steps = Math.round(s.dist / 0.15); const sx = PS.x, sy = PS.y;
       for (let i = 0; i < steps; i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, stun: s.stun }); } }
-      addFx({ k: 'trail', x1: sx, y1: sy, x2: PS.x, y2: PS.y, col: col, max: 0.35 }); sfx('dash'); break;
+      addFx({ k: 'trail', x1: sx, y1: sy, x2: PS.x, y2: PS.y, col: col, max: 0.35 }); snd('dash'); break;
     }
     case 'blink': {
       const w = screenToWorld(Input.mx, Input.my); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > s.dist) { dx *= s.dist / d; dy *= s.dist / d; }
@@ -799,17 +800,17 @@ function castSkill(slot) {
       while (k > 0 && G.map.isBlocked(tx, ty)) { k -= 0.1; tx = PS.x + dx * k; ty = PS.y + dy * k; }
       addPx('poof_dark', PS.x, PS.y); PS.x = tx; PS.y = ty; addPx('poof_dark', PS.x, PS.y, { sc: 1.2 });
       for (const m of mobsAround(PS.x, PS.y, s.r)) damageMob(m, mult, { type });
-      PS.nextCrit = true; sfx('dash'); break;
+      PS.nextCrit = true; snd('teleport'); break;
     }
     case 'rain': {
       const w = screenToWorld(Input.mx, Input.my); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > s.range) { dx *= s.range / d; dy *= s.range / d; }
       const tx = PS.x + dx, ty = PS.y + dy;
       addFx({ k: 'mark', x: tx, y: ty, r: s.r, col: '#ffe066', max: s.ticks * 0.3 + 0.2 });
-      for (let i = 0; i < s.ticks; i++) G.delayed.push({ t: 0.15 + i * 0.3, fn: () => { for (let q = 0; q < 6; q++) addFx({ k: 'arrowfall', x: tx + rand(-s.r, s.r) * 0.7, y: ty + rand(-s.r, s.r) * 0.7, max: 0.3 }); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, noKnock: true }); sfx('bow'); } });
+      for (let i = 0; i < s.ticks; i++) G.delayed.push({ t: 0.15 + i * 0.3, fn: () => { for (let q = 0; q < 6; q++) addFx({ k: 'arrowfall', x: tx + rand(-s.r, s.r) * 0.7, y: ty + rand(-s.r, s.r) * 0.7, max: 0.3 }); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, noKnock: true }); snd('bow'); } });
       break;
     }
-    case 'heal': { const v = PS.noHeal ? 0 : Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); sfx('heal'); break; }
-    case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); sfx('buff'); break; }
+    case 'heal': { const v = PS.noHeal ? 0 : Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); addPx('heal', PS.x, PS.y, { follow: true }); snd('heal'); break; }
+    case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); addPx('buff', PS.x, PS.y, { h: 40, follow: true }); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); snd('buff'); break; }
   }
 }
 
@@ -850,7 +851,7 @@ function gimCheck(m) {
   const c = AP(G.map.id, 'center') || [m.x, m.y];
   m.gim = { ph: 'wing', t: 1.6, wing: 1.6, wingMax: 1.6, pat, tiles: GIM_PATS[pat], i: 0, cx: c[0], cy: c[1], hx: m.x, hy: m.y, boom: [] };
   m.wind = 0; m.onWind = null; G.tele = G.tele.filter(t => !t.gimKeep);
-  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('whoosh');
+  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('breath');
   return true;
 }
 function gimHit(g, why) {
@@ -897,7 +898,7 @@ function roarCheck(m) {
   if (bossLines(m).left > ROAR_AT) return false;
   m.roarDone = true; m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m;
   m.roar = { ph: 'wind', t: ROAR_WIND, max: ROAR_WIND };
-  toast(faceTag(m.d.face) + '⚠ 흐룽니르가 하늘을 향해 포효한다!', 'boss', 2400); sfx('boom'); G.shake = Math.max(G.shake, 8);
+  toast(faceTag(m.d.face) + '⚠ 흐룽니르가 하늘을 향해 포효한다!', 'boss', 2400); sfx('roar'); G.shake = Math.max(G.shake, 8);
   addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ffd84d', max: 1.0 });
   return true;
 }
@@ -1108,6 +1109,7 @@ function update(dt) {
     }
     if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
   } else PS.moving = false;
+  stepSync(PS.moving);
   // 포탈
   let onPortal = null; for (const p of G.map.portals) if (Math.hypot(p.x - PS.x, p.y - PS.y) < 0.9) onPortal = p;
   if (!onPortal) G.portalLock = false;
@@ -1190,7 +1192,7 @@ function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questRea
 function completeQuest(id) {
   const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
   P.quests[id].state = 'done'; P.gold += q.reward.gold; for (const it of q.reward.items) giveReward(it);
-  toast(`🏆 퀘스트 완료: ${q.name}  (+${q.reward.gold} G)`, 'good', 3200); sfx('victory');
+  toast(`🏆 퀘스트 완료: ${q.name}  (+${q.reward.gold} G)`, 'good', 3200); jingle('quest');
   if (q.reward.xp) gainXp(q.reward.xp, 'quest');
   if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
   if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
