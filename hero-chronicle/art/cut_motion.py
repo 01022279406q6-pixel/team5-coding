@@ -101,18 +101,31 @@ def kill_watermark(fr):
     kill = cv2.dilate(kill, np.ones((9, 9), np.uint8)) > 0
     for f in fr: f[kill] = 0
 
+ADAPT = False
+
+def col_bounds(fr, a, b, W):
+    """v0.40: 칸 경계를 고정 160px 대신 몸통 사이 빈 곳(밝기 합이 가장 작은 세로줄)으로 잡음 — 옆모습이 넓은 짐승 · 날개가 칸을 넘어도 안 잘림"""
+    q = W / 4; v = np.zeros(W)
+    for i in range(a, b): v += (fr[i][:, :, :3].max(axis=2) > 35).sum(axis=0)
+    v = np.convolve(v / max(1, b - a), np.ones(7) / 7, mode='same'); cuts = [0]   # 프레임 평균 (잠깐 번쩍이는 효과는 약하게)
+    for t in (q, 2 * q, 3 * q):
+        lo = int(max(cuts[-1] + 50, t - 110)); hi = int(min(W - 50, t + 110)); xs = np.arange(lo, hi)
+        cuts.append(int(xs[np.argmin(v[lo:hi] + 0.25 * np.abs(xs - t))]))   # 비어 있고 원래 경계(160 · 320 · 480)에 가까운 줄
+    cuts.append(W); return cuts
+
 def cut_strip(fr, a, b, col_w=160):
     """방향별 (프레임 리스트 RGBA, 상자, 발 x, 바닥 y, 몸 높이 중앙값)"""
     kill_watermark(fr)
+    W = fr[a].shape[1]; CB = col_bounds(fr, a, b, W) if ADAPT else [int(i * col_w) for i in range(5)]
     res = {}; rbs = {}   # v0.32: rembg 는 프레임 전체(4칸)를 한 번에 돌리고 칸별로 잘라 씀
     def rbcell(i, di):
         if not (USE_RB and not GLOWFX): return None
         if i not in rbs: rbs[i] = rb_alpha(fr[i])
-        return rbs[i][:, di * col_w:(di + 1) * col_w]
+        return rbs[i][:, CB[di]:CB[di + 1]]
     for di, d in enumerate(DIRS):
         cells, boxes = [], []
         for i in range(a, b):
-            c = fr[i][:, di * col_w:(di + 1) * col_w].copy()
+            c = fr[i][:, CB[di]:CB[di + 1]].copy()
             al = mask(c, rbcell(i, di))
             if al is None: continue
             ys, xs = np.where(al > 40)
@@ -174,6 +187,10 @@ def run_bosses(filt):
     txt = txt[:m0.start(1)] + json.dumps(meta) + txt[m0.end(1):]
     open(MP, 'w', encoding='utf-8').write(txt)
 
+SIDES = {'mob_barleyjelly': 'LL', 'mob_goldboar': 'LL', 'mob_pollenfae': 'LL', 'mob_vanirmage': 'RL', 'mob_mistraven_idle': 'RL', 'mob_mistraven_atk': 'LL',
+         'mob_valkyriesquire': 'RR', 'boss_hildisvini': 'RL', 'boss_witchfire': 'RR', 'boss_witchfrost': 'RL', 'boss_brynhild': 'LR',
+         'npc_freyja': 'LL', 'npc_njord': 'LL', 'npc_solbi': 'RL', 'npc_freyjacat': 'LL'}
+
 def run_anims(filt):
     """v0.32 2막: 몬스터·보스·NPC 의 대기·공격·특수기가 모두 움직이는 GIF (art/mobs/anim/{mob|boss}_<종류>_<동작>.gif, npc_<id>.gif)
     → media/mobs/<종류>_<동작>_<방향>.webp 프레임 띠. 대기는 한 바퀴 구간을 골라 되풀이, 공격·특수기는 처음부터 끝까지(2프레임마다 1장) 한 번 재생.
@@ -188,9 +205,11 @@ def run_anims(filt):
         if b.startswith('npc_'): kind, pose = b, 'idle'
         else: _, kind, pose = b.split('_', 2)
         if filt and not any(x in b for x in filt): continue
-        global GLOWFX, HOLE_MAX, USE_RB; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
+        global GLOWFX, HOLE_MAX, USE_RB, ADAPT; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
+        ADAPT = b in SIDES or b.rsplit('_', 1)[0] in SIDES   # v0.40: 4막 GIF 는 칸 경계를 몸통 사이로
         HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk',
-                                 'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk') else None   # v0.35: 3막 효과 동작
+                                 'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk',
+                                 'boss_hildisvini_sp', 'boss_witchfire_atk', 'boss_witchfire_sp', 'boss_witchfrost_atk', 'boss_witchfrost_sp', 'boss_brynhild_atk', 'boss_brynhild_sp', 'mob_pollenfae_atk', 'mob_vanirmage_atk', 'mob_mistraven_atk', 'mob_barleyjelly_atk') else None   # v0.35: 3막 효과 동작
         fr = devignette(frames_of(f))
         if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
         else: idx = list(range(1, len(fr), 2))
@@ -199,7 +218,14 @@ def run_anims(filt):
         # v0.32: 2막 GIF 중에는 3·4칸(측면 왼쪽·오른쪽)이 둘 다 오른쪽을 보는 것이 있음 → 3칸을 오른쪽으로 쓰고 왼쪽은 좌우 반전
         def sil(c): return cv2.resize(c[..., 3], (48, 96)).astype(np.float32)
         Lc, Rc = strips['left'][0], strips['right'][0]
-        if np.abs(sil(Lc[0]) - sil(Rc[0])).mean() < np.abs(sil(Lc[0]) - sil(Rc[0])[:, ::-1]).mean():
+        sd = SIDES.get(b) or SIDES.get(b.rsplit('_', 1)[0])   # v0.40: 4막 GIF 는 3·4칸이 바라보는 쪽을 직접 지정 (L/R)
+        if sd:
+            def mir(t): cl, ax, ay, hm = t; w = cl[0].shape[1]; return ([np.ascontiguousarray(c[:, ::-1]) for c in cl], w - ax, ay, hm)
+            c3, c4 = strips['left'], strips['right']
+            if sd[0] == sd[1]: strips['right'], strips['left'] = (c3, mir(c3)) if sd[0] == 'R' else (mir(c3), c3)
+            elif sd == 'RL': strips['right'], strips['left'] = c3, c4
+            print('  sides', sd, flush=True)
+        elif np.abs(sil(Lc[0]) - sil(Rc[0])).mean() < np.abs(sil(Lc[0]) - sil(Rc[0])[:, ::-1]).mean():
             _, ax, ay, hm = strips['left']; w = Lc[0].shape[1]
             strips['right'] = strips['left']; strips['left'] = ([np.ascontiguousarray(c[:, ::-1]) for c in Lc], w - ax, ay, hm)
             print('  side columns face the same way -> mirrored left', flush=True)

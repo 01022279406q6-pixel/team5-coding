@@ -138,6 +138,8 @@ function drawMob(m) {
   if (m.hidden) return;
   const g = m.gim; let fly = 0;   // v0.32: 파프니르가 날아오르고(fly) 내려앉는(land) 높이
   if (g && g.ph === 'fly') fly = 1 - g.t / g.flyMax; else if (g && g.ph === 'land') fly = Math.max(0, g.t / g.landMax);
+  const J = m.judg; if (J && J.ph === 'rise') fly = 1 - Math.max(0, J.t) / JUDG_RISE; else if (J && J.ph === 'land') fly = Math.max(0, J.t / JUDG_LAND);   // v0.40 브륀힐드
+  if (m.d.phantom && fly <= 0) { ctx.save(); ctx.globalAlpha = 0.62 + 0.12 * Math.sin(G.time * 5 + m.id); drawMob0(m); ctx.restore(); return; }
   if (fly > 0) { ctx.save(); ctx.globalAlpha = 1 - fly * 0.85; ctx.translate(0, -fly * fly * 520); drawMob0(m); ctx.restore(); return; }
   drawMob0(m);
 }
@@ -164,10 +166,13 @@ const MOB_SPR = {
   // v0.35 3막 몬스터 · 네임드 · 보스
   snowjelly: { h: 34 }, frostwolf: { h: 44 }, icewisp: { h: 48, hover: 12 }, goatrider: { h: 78 }, icetroll: { h: 82 }, frostgiant: { h: 92 }, icewyvern: { h: 56, hover: 16 },
   bergrisi: { h: 42 }, illusionist: { h: 46 }, hrungnir: { h: 44 },
+  // v0.40 4막 몬스터 · 네임드 · 보스
+  barleyjelly: { h: 34 }, goldboar: { h: 46 }, pollenfae: { h: 46, hover: 12 }, vanirmage: { h: 80 }, mistraven: { h: 46, hover: 14 }, valkyriesquire: { h: 86 },
+  hildisvini: { h: 44 }, witchfire: { h: 56 }, witchfrost: { h: 56 }, brynhild: { h: 52 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -383,12 +388,29 @@ function drawWallBlock(i, j) {
   else if (!M.hedge && (i * 7 + j * 13) % 6 === 0) { ctx.fillStyle = '#5faa6a'; ctx.beginPath(); ctx.ellipse(c[0] - 6, c[1] - H - 14, 8, 3, 0, 0, 7); ctx.fill(); }
 }
 
-function drawPortal(p) {
-  const [sx, sy] = W2S(p.x, p.y); const ok = p_req(p); const c = !ok ? '#777' : p.red ? '#ff5d5d' : p.rainbow ? `hsl(${(G.time * 90) % 360},90%,70%)` : '#6fe3ff';
-  for (let k = 0; k < 3; k++) { ctx.strokeStyle = p.rainbow && ok ? `hsl(${(G.time * 90 + k * 60) % 360},90%,70%)` : c; ctx.globalAlpha = 0.8 - k * 0.22; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, sy, 26 + k * 6 + Math.sin(G.time * 3 + k) * 3, 13 + k * 3, 0, 0, 7); ctx.stroke(); }
-  ctx.globalAlpha = 0.25; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(sx, sy, 26, 13, 0, 0, 7); ctx.fill();
-  ctx.globalAlpha = 0.6; for (let i = 0; i < 6; i++) { const k = (G.time * 0.8 + i / 6) % 1; ctx.beginPath(); ctx.arc(sx + Math.cos(i * 2.3) * 18, sy - k * 50, 2.5 * (1 - k), 0, 7); ctx.fill(); }
-  ctx.globalAlpha = 1; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText((ok ? '▶ ' : '🔒 ') + p.label, sx, sy - 30, ok ? '#fff' : '#ccc');
+function drawPortal(p) {   // v0.40: 길쭉한 빛의 문 — 바닥 띠 + 위로 솟는 빛의 막 + 떠오르는 알갱이
+  const ok = p_req(p); const base = !ok ? [0, 0, 62] : p.red ? [0, 95, 66] : [192, 95, 70];
+  const hue = u => p.rainbow && ok ? (G.time * 90 + u * 300) % 360 : base[0];
+  const col = (u, a) => `hsla(${hue(u)},${base[1]}%,${base[2]}%,${a})`;
+  const A = W2S(p.ax, p.ay), B = W2S(p.bx, p.by), [mx, my] = W2S(p.x, p.y);
+  ctx.lineCap = 'round';
+  for (const [w, al] of [[26, 0.14], [14, 0.3], [5, 0.85]]) {
+    const g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]); for (let k = 0; k <= 4; k++) g.addColorStop(k / 4, col(k / 4, al * (0.85 + 0.15 * Math.sin(G.time * 3 + k))));
+    ctx.strokeStyle = g; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+  }
+  const N = 18, H = 64;
+  for (let i = 0; i < N; i++) {
+    const u0 = i / N, u1 = (i + 1) / N, x0 = A[0] + (B[0] - A[0]) * u0, y0 = A[1] + (B[1] - A[1]) * u0, x1 = A[0] + (B[0] - A[0]) * u1, y1 = A[1] + (B[1] - A[1]) * u1;
+    const h = H * (0.75 + 0.25 * Math.sin(G.time * 2.4 + i * 0.9)) * Math.sin(Math.PI * (u0 + u1) / 2) ** 0.35;
+    const g = ctx.createLinearGradient(0, y0, 0, y0 - h); g.addColorStop(0, col(u0, 0.6)); g.addColorStop(0.55, col(u0, 0.22)); g.addColorStop(1, col(u0, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - h); ctx.lineTo(x0, y0 - h); ctx.closePath(); ctx.fill();
+  }
+  for (let i = 0; i < 14; i++) {
+    const u = ((i * 0.618) % 1), k = (G.time * 0.7 + i / 14) % 1, x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u - k * 60;
+    ctx.fillStyle = col(u, 0.8 * (1 - k)); ctx.beginPath(); ctx.arc(x, y, 2.6 * (1 - k) + 0.6, 0, 7); ctx.fill();
+  }
+  ctx.lineCap = 'butt'; ctx.globalAlpha = 1; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center';
+  strokeText((ok ? '▶ ' : '🔒 ') + p.label, mx, Math.min(A[1], B[1], my) - H - 6, ok ? '#fff' : '#ccc');
 }
 function drawNpc(n) {
   const def = NPCS[n.id]; const [sx, sy] = W2S(n.x, n.y); const cs = G.map.charScale || 1; let topY = null;
@@ -485,6 +507,20 @@ function drawGim(m) {
   ctx.restore();
   if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 장판 기억하기 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, 120, g.ph === 'show' ? '#ff8080' : '#b8ff6a', 4); }
 }
+// v0.40 브륀힐드 「발키리의 심판」: 빛나는 조각(경고) → 창이 떨어진 조각(번쩍)
+function drawJudg(m) {
+  const J = m.judg; const warn = J.ph === 'warn'; const segs = warn ? J.segs : J.boom > 0 ? J.hitSegs : null;
+  if (segs) {
+    const [cx, cy] = W2S(J.cx, J.cy); ctx.save(); ctx.translate(cx, cy); ctx.scale(JUDG_RX, JUDG_RY);
+    for (const s of segs) {
+      ctx.globalAlpha = warn ? 0.18 + 0.32 * (1 - J.t / JUDG_WARN) * (0.6 + 0.4 * Math.sin(G.time * 16)) : 0.75 * J.boom / 0.6;
+      ctx.fillStyle = warn ? 'rgb(255,205,70)' : 'rgb(255,250,225)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 1.12, s * Math.PI / 4, (s + 1) * Math.PI / 4); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES}`, CW / 2, 120, '#ffe27a', 4); }
+}
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
   if (f.k === 'slash') { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.55; const half = f.arc * Math.PI / 360; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), f.a - half, f.a + half); ctx.closePath(); ctx.fill(); }
@@ -534,6 +570,37 @@ function drawProj(p) {
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
+// v0.40: 메인 퀘스트 이정표 — 캐릭터 둘레의 금빛 화살표 + 목표 위 표식 (0.3초마다 목표를 다시 계산)
+let WP_T = null, WP_AT = -1;
+function drawWaypoint() {
+  if (G.time - WP_AT > 0.3 || WP_AT > G.time) { WP_AT = G.time; try { WP_T = wpTarget(); } catch (e) { WP_T = null; } }
+  const t = WP_T; if (!t || PS.dead) return;
+  const [px, py0] = W2S(PS.x, PS.y), py = py0 - 34, [tx, ty0] = W2S(t.x, t.y), ty = ty0 - (t.portal ? 40 : 70);
+  const dx = tx - px, dy = ty - py, d = Math.hypot(dx, dy), far = Math.hypot(t.x - PS.x, t.y - PS.y);
+  const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
+  if (far > 2.2) {   // 캐릭터 둘레 화살표
+    const a = Math.atan2(dy, dx), sz = SET.wpSize || 1, R = (58 + pulse * 4) * Math.max(1, sz * 0.85), ax = px + Math.cos(a) * R, ay = py + Math.sin(a) * R * 0.8;
+    const ic = SET.wpIcon == null ? WP_ICON_DEF : SET.wpIcon, im = artImg('media/ui/wp_' + ic + '.webp');
+    ctx.save(); ctx.translate(ax, ay);
+    if (im.complete && im.naturalWidth) {   // v0.40: 원화 화살표 (설정에서 모양 · 크기 선택)
+      const L = 46 * sz, k = L / Math.max(im.naturalWidth, im.naturalHeight); ctx.rotate(a - WP_ICON_ANG[ic]); ctx.globalAlpha = 0.85 + pulse * 0.15;
+      ctx.shadowColor = 'rgba(255,220,120,.7)'; ctx.shadowBlur = 8 + pulse * 6; ctx.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+    } else {
+      ctx.rotate(a); ctx.globalAlpha = 0.92; ctx.fillStyle = '#ffd84d'; ctx.strokeStyle = '#5a3a08'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-7, -11); ctx.lineTo(-2, 0); ctx.lineTo(-7, 11); ctx.closePath(); ctx.stroke(); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  const onScr = tx > 20 && tx < CW - 20 && ty > 30 && ty < CH - 20;
+  if (onScr && far > 1.2) {   // 목표 위 표식
+    const by = ty - 10 - pulse * 6; ctx.fillStyle = '#ffd84d'; ctx.strokeStyle = '#5a3a08'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(tx, by + 12); ctx.lineTo(tx - 10, by - 4); ctx.lineTo(tx + 10, by - 4); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.font = '800 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('🧭 ' + (t.portal ? t.portal.label : t.label), tx, by - 10, '#ffe27a', 3);
+  } else if (!onScr && far > 2.2) {   // 화면 밖이면 화살표 옆에 이름
+    const a = Math.atan2(dy, dx); ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center';
+    const sz = SET.wpSize || 1; strokeText(t.portal ? '→ ' + t.portal.label : t.label, px + Math.cos(a) * (92 + 30 * (sz - 1)), py + Math.sin(a) * (74 + 24 * (sz - 1)) + 4, '#ffe27a', 3);
+  }
+}
 function render() {
   screenTransform(); const m = G.map; if (!m) return;
   ctx.fillStyle = m.bg || (m.dark ? '#1e1a22' : '#2f6b3a'); ctx.fillRect(0, 0, CW, CH);
@@ -548,6 +615,7 @@ function render() {
   for (const p of m.portals) drawPortal(p);
   for (const t of G.tele) drawTele(t);
   for (const mb of G.mobs) if (mb.gim) drawGim(mb);
+  for (const mb of G.mobs) if (mb.judg) drawJudg(mb);
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];
@@ -573,6 +641,7 @@ function render() {
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
+  if (!SET.wpOff) drawWaypoint();
   // 조준점
   if (!UI.blocking() && !SET.cursor) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Input.mx, Input.my, 7, 0, 7); ctx.stroke(); }
 }

@@ -152,6 +152,7 @@ function buildJtHub() {
   m.npcs = ['skadi', 'grid', 'mokk'].map(id => ({ id, x: AP('jthub', id)[0], y: AP('jthub', id)[1] }));
   portalTo(m, 'svhub', 'svhub', 'in_sv2', '니다벨리르 (얼어붙은 갱도 승강기)', { rainbow: true });
   portalTo(m, 'jtfield1', 'jtfield1', 'in_hub', '오로라 설원');
+  portalTo(m, 'vnhub', 'vnhub', 'in_jt', '노아툰 (뇨르드의 배 · 북서쪽 나루터)', { rainbow: true, reqDone: 'c5', lockMsg: '🔒 나루터에 배가 없다… (3막 「돌 심장의 결투」 완료 후 열림)' });
   return m;
 }
 // v0.35: 3막 사냥터 · 인던 · 보스방 (받은 원화)
@@ -224,8 +225,81 @@ function buildHoard() {
   return m;
 }
 
-const MAP_BUILDERS = { town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
+// ===== 4막 · 바나헤임 (v0.40) =====
+function buildVnHub() {
+  const m = artMap('vnhub', '바니르의 꽃항구 노아툰', { theme: 'vn', bg: '#2a4a5a', safe: true, home: 'vnhub' });
+  m.npcs = ['freyja', 'njord', 'solbi'].map(id => ({ id, x: AP('vnhub', id)[0], y: AP('vnhub', id)[1] }));
+  portalTo(m, 'jthub', 'jthub', 'in_vn', '스림헤임 (뇨르드의 배)', { rainbow: true });
+  portalTo(m, 'vnfield1', 'vnfield1', 'in_hub', '황금빛 보리 평원');
+  return m;
+}
+function buildVnField1() {
+  const m = artMap('vnfield1', '황금빛 보리 평원', { theme: 'vn', bg: '#4a4a2a', home: 'vnhub' });
+  m.npcs = [{ id: 'freyjacat', x: AP('vnfield1', 'freyjacat')[0], y: AP('vnfield1', 'freyjacat')[1] }];
+  portalTo(m, 'vnhub', 'vnhub', 'in_field', '바니르의 꽃항구 노아툰');
+  portalTo(m, 'boarden', 'boarden', 'in_field1', '힐디스빈의 황금 숲 굴', { red: true, req: 'd3', lockMsg: '🔒 굴 입구를 황금 가시덤불이 막고 있다. (메인 퀘스트 「황금 숲 굴의 멧돼지」 진행 시 열림)' });
+  portalTo(m, 'vnfield2', 'vnfield2', 'in_field2', '안개 해안 절벽');
+  return m;
+}
+function buildVnField2() {
+  const m = artMap('vnfield2', '안개 해안 절벽', { theme: 'vn', bg: '#2a3a44', home: 'vnhub' });
+  portalTo(m, 'vnfield1', 'vnfield1', 'in_field1b', '황금빛 보리 평원');
+  portalTo(m, 'witchmarsh', 'witchmarsh', 'in_field2', '쌍둥이 마녀의 갈대 늪', { red: true, req: 'd4', lockMsg: '🔒 짙은 안개가 늪으로 가는 계단을 가린다. (메인 퀘스트 「갈대 늪의 쌍둥이 마녀」 진행 시 열림)' });
+  portalTo(m, 'valkyrie', 'valkyrie', 'in_field2', '발키리의 구름 결투장', { red: true, req: 'd5', lockMsg: '🔒 큰 계단 위에 금빛 결계가 쳐져 있다. (메인 퀘스트 「발키리의 심판」 진행 시 열림)' });
+  return m;
+}
+function buildBoarDen() {
+  const m = artMap('boarden', '힐디스빈의 황금 숲 굴', { theme: 'vn', bg: '#1e1a10', home: 'vnhub', bossRoom: true });
+  portalTo(m, 'vnfield1', 'vnfield1', 'in_field1', '황금빛 보리 평원');
+  m.exit = ['vnfield1', ...AP('vnfield1', 'in_field1')];
+  m.bossMsg = '⚔️ 힐디스빈이 땅을 긁으며 콧김을 뿜는다… (돌진을 그루터기 · 뿌리 기둥에 부딪히게 하면 기절!)';
+  return m;
+}
+function buildWitchMarsh() {
+  const m = artMap('witchmarsh', '쌍둥이 마녀의 갈대 늪', { theme: 'vn', bg: '#14201c', home: 'vnhub', bossRoom: true });
+  portalTo(m, 'vnfield2', 'vnfield2', 'in_field2m', '안개 해안 절벽');
+  m.exit = ['vnfield2', ...AP('vnfield2', 'in_field2m')];
+  m.bossMsg = '⚔️ 글로드 · 프로스타: "언니가 쓰러지면 내가 깨우고, 내가 쓰러지면 언니가 깨우지. 히히히…"';
+  return m;
+}
+function buildValkyrie() {
+  const m = artMap('valkyrie', '발키리의 구름 결투장', { theme: 'vn', bg: '#3a3440', home: 'vnhub', bossRoom: true });
+  portalTo(m, 'vnfield2', 'vnfield2', 'in_field2', '안개 해안 절벽');
+  m.exit = ['vnfield2', ...AP('vnfield2', 'in_field2v')];
+  m.bossMsg = '⚔️ 브륀힐드: "실 없는 자… 오딘께서 너를 데려오라 하셨다."'; m.bossFace = 'brynhild_1';
+  return m;
+}
+
+const MAP_BUILDERS = { showroom: buildShowroom, town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
   svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub,
-  jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir };
+  jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir,
+  vnhub: buildVnHub, vnfield1: buildVnField1, vnfield2: buildVnField2, boarden: buildBoarDen, witchmarsh: buildWitchMarsh, valkyrie: buildValkyrie };
 const MAP_CACHE = {};
-function getMap(id) { if (!MAP_CACHE[id]) MAP_CACHE[id] = MAP_BUILDERS[id](); return MAP_CACHE[id]; }
+// v0.40: 포탈(게이트 · 비프로스트 포함)을 작은 원 대신 길쭉한 선으로 — 걸어 들어오는 쪽(안쪽)에 수직으로 눕힘
+const PORTAL_HALF = 1.8, PORTAL_HIT = 0.75;
+function shapePortals(m) {
+  for (const p of m.portals) {
+    if (p.ax != null) continue;
+    let vx = 0, vy = 0;
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); for (const r of [1.5, 2.5, 3.5]) if (!m.isBlocked(p.x + c * r, p.y + s * r)) { vx += c; vy += s; } }
+    if (Math.hypot(vx, vy) < 0.5) { vx = m.start.x - p.x; vy = m.start.y - p.y; }
+    const l = Math.hypot(vx, vy) || 1, nx = vx / l, ny = vy / l, tx = -ny, ty = nx;
+    const reach = sg => { let d = 0; for (let t = 0.1; t <= PORTAL_HALF + 1e-6; t += 0.1) { const x = p.x + tx * t * sg, y = p.y + ty * t * sg; if (m.isBlocked(x, y) && m.isBlocked(x + nx * 0.5, y + ny * 0.5)) break; d = t; } return Math.max(0.7, d); };
+    const d1 = reach(1), d2 = reach(-1);
+    p.ax = p.x + tx * d1; p.ay = p.y + ty * d1; p.bx = p.x - tx * d2; p.by = p.y - ty * d2; p.nx = nx; p.ny = ny;
+  }
+}
+function portalDist(p, x, y) {   // 점과 포탈 선분 사이 거리
+  if (p.ax == null) return Math.hypot(p.x - x, p.y - y);
+  const dx = p.bx - p.ax, dy = p.by - p.ay, L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((x - p.ax) * dx + (y - p.ay) * dy) / L));
+  return Math.hypot(p.ax + dx * t - x, p.ay + dy * t - y);
+}
+// v0.40: 제작자 모드 쇼룸 — 서막 최종 보스 맵 그림을 빌림 (몬스터 · 보스 잠금 없음, 새싹 마을로 나가는 포탈 하나)
+if (typeof MAP_ART !== 'undefined' && MAP_ART.arena && !MAP_ART.showroom) MAP_ART.showroom = Object.assign({}, MAP_ART.arena, { pts: Object.assign({ center: [MAP_ART.arena.uniques[0].x, MAP_ART.arena.uniques[0].y] }, MAP_ART.arena.pts), spawns: [], uniques: [] });
+function buildShowroom() {
+  const m = artMap('showroom', '🧪 제작자 쇼룸', { ambient: '#d9e4ff', bg: '#20242c', home: 'town', showroom: true });
+  const [x, y] = AP('showroom', 'field'); m.portals.push({ x, y, to: 'town', tx: TOWN_ART.eastIn[0], ty: TOWN_ART.eastIn[1], label: '새싹 마을 (쇼룸 나가기)' });
+  m.start = { x: AP('showroom', 'center')[0] + 3, y: AP('showroom', 'center')[1] + 3 };
+  return m;
+}
+function getMap(id) { if (!MAP_CACHE[id]) { MAP_CACHE[id] = MAP_BUILDERS[id](); shapePortals(MAP_CACHE[id]); } return MAP_CACHE[id]; }

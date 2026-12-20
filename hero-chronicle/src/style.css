@@ -273,15 +273,15 @@ body.uiedit canvas#game{cursor:default}
 /* ═══ v0.29 UI 스킨: 나무·청동 틀 + 양피지 (시안 art/ui/src_ui_ref.webp → art/cut_ui.py → media/ui/*) ═══ */
 :root{--wood:url(media/ui/frame_wood.webp);--bronze:#b08a52;--bronze2:#6b5233;--ink:#3a2410;--leather:radial-gradient(ellipse at 50% 30%,#33261b 0%,#241a12 65%,#1a130d 100%);--parch:radial-gradient(ellipse at 50% 40%,#f3e6c6 0%,#ead9b2 55%,#d9bf8c 100%)}
 /* 판(가방·능력치·스킬·퀘스트·상점·대장간·제작·메뉴) */
-.panel{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:4px 6px;box-shadow:0 12px 34px rgba(0,0,0,.55);background-clip:padding-box;outline:0}
+.panel{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:4px 6px;box-shadow:0 12px 34px rgba(0,0,0,.55);background-clip:border-box;background-origin:border-box;outline:0}   /* v0.40: 나무 틀 안쪽 빈 띠로 바깥 배경이 비치지 않게 */
 .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:#6b5233;border-radius:4px}.panel::-webkit-scrollbar-track{background:#1a130d}
 .ph{color:#f3dfae;text-shadow:0 2px 3px #000;border-bottom:1px solid #5a4429;padding-bottom:6px}
 .ph small{color:#b8a07a}
 .x{color:#e8d3a2}
 /* 대화창: 양피지 */
-.dbox{background:var(--parch);border:22px solid transparent;border-image:var(--wood) 48 / 24px stretch;border-radius:0;padding:8px 14px;box-shadow:0 14px 44px rgba(0,0,0,.6);background-clip:padding-box;color:var(--ink)}
+.dbox{background:var(--parch);border:22px solid transparent;border-image:var(--wood) 48 / 24px stretch;border-radius:0;padding:8px 14px;box-shadow:0 14px 44px rgba(0,0,0,.6);background-clip:border-box;background-origin:border-box;color:var(--ink)}
 .dbox h1,.dbox h2,.dbox .dtitle{color:#7a1d12}
-.sbox{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:8px 12px;background-clip:padding-box}
+.sbox{background:var(--leather);border:22px solid transparent;border-image:var(--wood) 48 / 22px stretch;border-radius:0;padding:8px 12px;background-clip:border-box;background-origin:border-box}
 /* 버튼: 금빛 판 */
 .btn{border:0 solid transparent;border-style:solid;border-image:url(media/ui/btn.webp) 18 44 18 44 fill / 8px 18px stretch;background:linear-gradient(#b5873f,#7d5521) padding-box;color:#fff2cf;text-shadow:0 1px 2px #2a1600,0 0 3px #2a1600;border-radius:6px;padding:7px 18px}
 .btn.sm{padding:4px 13px}
@@ -373,7 +373,29 @@ body.uiedit canvas#game{cursor:default}
 .cpow span{color:#ffd98a;font-weight:700}.cpow b{color:#ffe9b0;font-size:20px;font-weight:900;letter-spacing:.5px}
 
 /* v0.36 전투 중 창 반투명 (마우스를 올리면 다시 또렷하게) */
-#panel{transition:opacity .25s}
-body.incombat #panel{opacity:.35}
-body.incombat #panel:hover{opacity:.95}
+.panel{transition:opacity .25s}
+body.incombat .panel{opacity:.35}
+body.incombat .panel:hover{opacity:.95}
 .chint{margin-top:6px;padding:5px 7px;border-radius:5px;background:rgba(255,210,120,.08);color:#ffd98a;font-size:12px;line-height:1.5}.chint small{color:#b8a27a}
+
+/* v0.40: 메인 퀘스트 이정표 켜고 끄기 */
+.tq.wpTog{pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.tq.wpTog:hover{filter:brightness(1.08)}
+.tq.wpTog i{font-style:normal;font-weight:800;padding:1px 8px;border-radius:9px;font-size:11px}
+.tq.wpTog i.on{background:#2e7d32;color:#fff}.tq.wpTog i.off{background:#8a8a8a;color:#fff}
+
+/* v0.40: 여러 창 · 끌어 옮기기 */
+#panel{display:none!important}
+.panel .ph{cursor:move;user-select:none}
+.panel.drag{opacity:.92;transition:none}
+
+/* v0.40: 제작자 모드 */
+#who .lvClick{cursor:pointer;text-decoration:underline dotted;pointer-events:auto}
+#who .pt.god{background:#2e7d32;color:#fff}
+.panel.p-showroom{width:470px}
+.srlist{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.sri{display:flex;gap:2px}.sri .btn small{opacity:.75;margin-right:3px}
+.sri.k0 .btn:first-child{border-color:#ff5d5d}.sri.k1 .btn:first-child{border-color:#ffb84d}
+.wpgrid{grid-template-columns:repeat(4,1fr)}.wpgrid .curopt img{width:54px;height:54px}
+.stabs button{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:12.5px}   /* v0.40: 탭 5개가 한 줄에 */
+.dbox .drow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dbox .drow .btn small{opacity:.75;font-size:11px}

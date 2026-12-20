@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.39';
+const GAME_VERSION = 'v0.40';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
 const DEV_LAST_ACT = 1;
@@ -26,7 +26,7 @@ const CLASSES = {
 const JOB_LIST = ['warrior', 'mage', 'assassin', 'archer', 'fighter'];
 // v0.33 2차 전직 (Lv 40, 전직 교관 레아): 1차 직업마다 두 갈래. 2차 스킬 3종 + 2차 직업 패시브 1종. 1차 · 초보자 스킬은 계속 씀
 const JOB2 = { warrior: ['greatsword', 'spellblade', 'knight'], mage: ['elemental', 'summoner'], assassin: ['thief', 'shade'], archer: ['ranger', 'gunner', 'heavygunner'], fighter: ['brawler', 'monk', 'ninja'] };   // v0.38 개편 (광전사는 3차로 옮김)
-const JOB2_LV = 40;
+const JOB2_LV = 40;   // v0.40 밸런스: 레인저 일제 사격 11→9발 · 계수 낮춤, 격투가 백열권 8→7타 · 재사용 1.6초, 투혼 공격력 낮춤, 마검사 흑염 검기 계수 -10%
 Object.assign(CLASSES, {
   greatsword: { parent: 'warrior', tier: 2, name: '대검전사', hp: 180, mp: 35, hpG: 25, mpG: 4, type: 'phys', atk: 'melee', color: '#c0392b', auto: [3, 1, 0, 0, 1, 0], skills: ['gs_cleave', 'gs_quake', 'gs_guard'], desc: '몸만 한 대검으로 땅째 갈라 버린다. 느리지만 한 방이 무겁고, 거인 · 보스를 잘 잡는다.' },
   spellblade: { parent: 'warrior', tier: 2, name: '마검사', hp: 165, mp: 45, hpG: 23, mpG: 6, type: 'phys', atk: 'melee', color: '#6b1f3a', auto: [3, 1, 1, 0, 1, 0], skills: ['sb_thrust', 'sb_wave', 'sb_awaken'], desc: '보랏빛 룬의 세검형 마검. 길게 찌르고 마력을 실은 검기를 날린다.' },
@@ -95,20 +95,20 @@ const SKILLS = {
   as_mark:    { name: '죽음의 표식', cls: 'shade', max: 10, mp: 16, cd: 2.4, kind: 'proj', speed: 20, mult: 3.6, per: 0.36, pierce: 2, size: 0.3, color: '#c9a0ff', icon: '☠️', desc: '표식을 새긴 비수를 던져 적 3마리까지 꿰뚫는다.' },
   as_shadow:  { name: '그림자 분신 베기', cls: 'shade', max: 10, mp: 16, cd: 4, kind: 'blink', dist: 7, r: 2.2, mult: 2.8, per: 0.28, icon: '🌘', desc: '그림자로 스며들어 커서 위치를 벤다. 다음 공격 치명타.' },
   as_veil:    { name: '암영', cls: 'shade', max: 10, mp: 28, cd: 40, kind: 'buff', dur: 20, buff: { critAdd: 0.25, poison: 0.6 }, icon: '🕸️', desc: '20초간 치명타 확률 증가, 공격에 맹독.' },
-  rg_volley:  { name: '일제 사격', cls: 'ranger', max: 10, mp: 16, cd: 2, kind: 'proj', speed: 15, mult: 1.3, per: 0.13, count: 11, spread: 90, color: '#c8f2a0', icon: '🏹', desc: '화살 11발을 넓은 부채꼴로 쏜다.' },
+  rg_volley:  { name: '일제 사격', cls: 'ranger', max: 10, mp: 16, cd: 2, kind: 'proj', speed: 15, mult: 1.2, per: 0.11, count: 9, spread: 90, color: '#c8f2a0', icon: '🏹', desc: '화살 9발을 넓은 부채꼴로 쏜다.' },
   rg_storm:   { name: '폭풍 화살비', cls: 'ranger', max: 10, mp: 26, cd: 6, kind: 'rain', r: 3.4, range: 10, ticks: 8, mult: 0.95, per: 0.09, icon: '⛈️', desc: '커서 위치에 화살비를 8번 쏟아낸다.' },
   rg_trap:    { name: '덩굴 덫', cls: 'ranger', max: 10, mp: 18, cd: 8, kind: 'around', r: 2.8, mult: 1.8, per: 0.18, slow: 5, stun: 1.0, icon: '🌿', desc: '발밑에서 덩굴을 터뜨려 주변 적을 묶는다.' },
   gn_snipe:   { name: '저격', cls: 'gunner', max: 10, mp: 18, cd: 2.4, kind: 'proj', speed: 26, mult: 4.4, per: 0.44, pierce: 99, size: 0.25, color: '#ffe08a', icon: '🎯', desc: '모든 적을 꿰뚫는 아주 빠르고 강한 한 발.' },
   gn_shotgun: { name: '산탄 사격', cls: 'gunner', max: 10, mp: 14, cd: 1.6, kind: 'cone', r: 3.0, arc: 75, mult: 3.0, per: 0.3, icon: '💥', desc: '가까운 앞쪽을 산탄으로 날려 버린다.' },
   gn_grenade: { name: '유탄 발사', cls: 'gunner', max: 10, mp: 20, cd: 4, kind: 'proj', speed: 10, mult: 3.0, per: 0.3, boom: 2.4, color: '#ff9a3c', icon: '🧨', desc: '맞으면 크게 터지는 유탄을 쏜다.' },
   br_rush:    { name: '어퍼컷 러시', cls: 'brawler', max: 10, mp: 16, cd: 5, kind: 'dash', dist: 4.5, mult: 2.8, per: 0.28, stun: 1.2, icon: '🥊', desc: '앞으로 파고들며 어퍼컷으로 쳐올려 기절시킨다.' },
-  br_barrage: { name: '백열권', cls: 'brawler', max: 10, mp: 14, cd: 1.5, kind: 'cone', r: 2.0, arc: 90, mult: 0.6, per: 0.06, hits: 8, icon: '✊', desc: '앞을 8번 쉬지 않고 두들긴다.' },
-  br_spirit:  { name: '투혼', cls: 'brawler', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.25, atkPer: 0.03, defP: 0.15 }, icon: '🔥', desc: '20초간 공격력 · 방어력 증가.' },
+  br_barrage: { name: '백열권', cls: 'brawler', max: 10, mp: 14, cd: 1.6, kind: 'cone', r: 2.0, arc: 90, mult: 0.6, per: 0.06, hits: 7, icon: '✊', desc: '앞을 7번 쉬지 않고 두들긴다.' },
+  br_spirit:  { name: '투혼', cls: 'brawler', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.2, atkPer: 0.025, defP: 0.15 }, icon: '🔥', desc: '20초간 공격력 · 방어력 증가.' },
   mk_palm:    { name: '장풍', cls: 'monk', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 9, mult: 3.0, per: 0.3, pierce: 99, size: 1.0, color: '#ffe9a8', icon: '🖐️', desc: '거대한 손바닥 기운을 밀어내 일직선의 적을 꿰뚫는다.' },
   mk_bell:    { name: '금강 종', cls: 'monk', max: 10, mp: 22, cd: 7, kind: 'around', r: 3.5, mult: 2.2, per: 0.22, stun: 1.0, icon: '🔔', desc: '몸 둘레에 금빛 종을 울려 주변을 밀쳐내고 기절시킨다.' },
   // v0.38 새 2차 직업
   sb_thrust:  { name: '마검 일섬', cls: 'spellblade', max: 10, mp: 16, cd: 2.4, kind: 'line', len: 6.5, w: 1.3, lunge: 1.8, mult: 4.0, per: 0.4, col: '#b36bff', icon: '🗡️', desc: '앞으로 짧게 파고들며 길게 찔러 일직선의 적을 모두 꿰뚫는다.' },
-  sb_wave:    { name: '흑염 검기', cls: 'spellblade', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 13, mult: 2.0, per: 0.2, count: 3, spread: 30, pierce: 99, size: 0.5, color: '#b36bff', crescent: true, icon: '🌙', desc: '마력을 실은 검기 세 갈래를 날려 적을 꿰뚫는다.' },
+  sb_wave:    { name: '흑염 검기', cls: 'spellblade', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 13, mult: 1.8, per: 0.18, count: 3, spread: 30, pierce: 99, size: 0.5, color: '#b36bff', crescent: true, icon: '🌙', desc: '마력을 실은 검기 세 갈래를 날려 적을 꿰뚫는다.' },
   sb_awaken:  { name: '마검 해방', cls: 'spellblade', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.15, atkPer: 0.015, aspd: 0.2, magAdd: 0.3, hpDrain: 0.01 }, icon: '🩸', desc: '20초간 공격에 마법 피해 30% 추가 · 공격 속도 증가. 대신 초당 최대 HP 1%를 잃는다.' },
   kn_guard:   { name: '방패 막기', cls: 'knight', max: 10, mp: 8, cd: 4, kind: 'guard', guard: 0.6, guardPer: 0.03, icon: '🛡️', desc: '잠깐 방패를 들어 그동안 오는 공격 · 장판 피해를 완전히 막는다. 막으면 3초 동안 반격이 열린다.' },
   kn_counter: { name: '반격', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'counter', r: 2.9, arc: 80, mult: 6.0, per: 0.5, stun: 2, icon: '⚔️', desc: '방패 막기에 성공한 뒤 3초 안에만 쓸 수 있는 강한 찌르기. 기절시키고, 보스에게는 피해가 50% 더 들어간다.' },
@@ -280,18 +280,28 @@ const LOOT = {
   wyvernscale: { name: '와이번 얼음 비늘', icon: '❄️', price: 96 },
   frostrune: { name: '푸른 서리 룬 조각', icon: '🟦', price: 40, mat: true, desc: '서리 거인의 룬이 새겨진 얼음 조각. 거인들이 「매번 같은 날」을 기억하는 데 썼다고 한다 (3막 룬 부여 재료 — 다음 업데이트)' },
   rune3: { name: '오딘의 룬 조각 (요툰헤임)', icon: '🔶', price: 0, quest: true, special: true },
+  // v0.40 4막 바나헤임
+  barleyear: { name: '황금 보리 이삭', icon: '🌾', price: 104 },
+  boarbristle: { name: '황금 멧돼지 털', icon: '🐗', price: 110 },
+  honeydrop: { name: '꽃가루 요정의 꿀 방울', icon: '🍯', price: 116 },
+  vanirscroll: { name: '바니르 룬 두루마리', icon: '📜', price: 122 },
+  selkiehide: { name: '셀키 가죽', icon: '🦭', price: 128 },
+  ravenfeather: { name: '까마귀 깃털', icon: '🪶', price: 128 },
+  spearshard: { name: '발키리 창날 조각', icon: '🗡️', price: 136 },
+  greenrune: { name: '초록 바니르 룬 조각', icon: '🟩', price: 50, mat: true, desc: '바니르의 풍요 룬이 새겨진 초록 돌 조각. 프레이야의 정원에서 자란다고 한다 (4막 룬 부여 재료 — 다음 업데이트)' },
+  rune4: { name: '오딘의 룬 조각 (바나헤임)', icon: '🔶', price: 0, quest: true, special: true },
 };
 // v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
 const ITEM_GRADE = {
   hp_s: 0, mp_s: 0, recall: 0, hp_m: 1, mp_m: 1, shard: 1,
-  stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3,
-  dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4,
+  stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3, greenrune: 3,
+  dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4, rune4: 4,
 };
 for (const k in ITEM_GRADE) { const o = CONSUMABLES[k] || LOOT[k]; if (o) o.grade = ITEM_GRADE[k]; }
 function itemGrade(e) { if (e.kind === 'equip' || e.slot) return e.rarity || 0; const o = CONSUMABLES[e.id] || LOOT[e.id]; return o && o.grade != null ? o.grade : 0; }
 function hasGrade(e) { if (e.kind === 'equip' || e.slot) return true; const o = CONSUMABLES[e.id] || LOOT[e.id]; return !!(o && o.grade != null); }
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
-const ICON_ART = new Set(["sk_sb_thrust", "sk_sb_wave", "sk_sb_awaken", "sk_kn_guard", "sk_kn_counter", "sk_kn_aura_war", "sk_kn_aura_iron", "sk_kn_aura_life", "sk_kn_p_vow", "sk_sb_p_hunger", "sk_hg_p_plate", "sk_nj_p_shadow", "sk_el_flame", "sk_el_icelance", "sk_el_bolt", "sk_su_salamander", "sk_su_pact", "sk_su_tele", "sk_hg_gatling", "sk_hg_rocket", "sk_hg_flame", "sk_nj_shuriken", "sk_nj_clone", "sk_nj_fire", "snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
+const ICON_ART = new Set(["barleyear", "boarbristle", "honeydrop", "vanirscroll", "selkiehide", "ravenfeather", "spearshard", "greenrune", "sk_sb_thrust", "sk_sb_wave", "sk_sb_awaken", "sk_kn_guard", "sk_kn_counter", "sk_kn_aura_war", "sk_kn_aura_iron", "sk_kn_aura_life", "sk_kn_p_vow", "sk_sb_p_hunger", "sk_hg_p_plate", "sk_nj_p_shadow", "sk_el_flame", "sk_el_icelance", "sk_el_bolt", "sk_su_salamander", "sk_su_pact", "sk_su_tele", "sk_hg_gatling", "sk_hg_rocket", "sk_hg_flame", "sk_nj_shuriken", "sk_nj_clone", "sk_nj_fire", "snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
 function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
 function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
 function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }
@@ -372,6 +382,18 @@ const MONSTERS = {
   illusionist: { act: 3, name: '우트가르드의 환술사', lv: 52, hp: 84000, bars: 230, atk: 170, def: 60, spd: 2.2, shape: 'human', color: '#6a5acd', glow: '#b9a8ff', size: 1.8, named: true, ai: 'pattern', pats: ['clone', 'fan', 'ring', 'roots', 'clone', 'multi'], spPats: ['clone', 'ring'], cd: [2.6, 3.6], enrageAt: 0.3, enrageMsg: '환술사: "보이는 것을 믿지 마라. 이 성도, 이 겨울도, 너 자신도!"', status: { k: 'slow', t: 3, v: 0.45, name: '환각' }, loot: ['wispcrystal', 'frostrune'] },
   illusionClone: { act: 3, name: '환술사의 분신', lv: 52, hp: 1, atk: 120, def: 0, spd: 2.2, shape: 'human', color: '#6a5acd', glow: '#b9a8ff', size: 1.8, art: 'illusionist', ranged: 6, proj: '#b9a8ff', magic: true, clone: true, noXp: true, loot: [] },
   hrungnir: { act: 3, name: '서리 거인 흐룽니르', lv: 55, hp: 150000, bars: 250, atk: 190, def: 72, spd: 2.0, shape: 'golem', color: '#8f99a6', glow: '#8fd0ff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'roots', 'spin', 'multi', 'ring'], spPats: ['roots', 'ring'], cd: [2.6, 3.4], gimmick: 'roar', aoe: 1.35, face: 'hrungnir_1', enrageFace: 'hrungnir_1', enrageAt: 0.2, enrageMsg: '흐룽니르: "룬이… 멈추지 말라 한다… 이 결투를… 영원히…!"', status: { k: 'slow', t: 3, v: 0.45, name: '동상' }, loot: ['giantbone', 'frostrune', 'rune3'] },
+  // ── 4막 바나헤임 (v0.40) ──
+  barleyjelly: { act: 4, name: '보리 말랑이', lv: 55, hp: 7400, atk: 182, def: 64, spd: 1.5, shape: 'slime', color: '#e8c45a', loot: ['barleyear', 'greenrune'] },
+  goldboar:    { act: 4, name: '황금털 멧돼지', lv: 57, hp: 8600, atk: 190, def: 70, spd: 3.0, shape: 'dog', color: '#c9a04a', loot: ['boarbristle', 'greenrune'] },
+  pollenfae:   { act: 4, name: '꽃가루 요정', lv: 59, hp: 7600, atk: 198, def: 56, spd: 2.4, shape: 'bat', color: '#ffd76a', glow: '#fff3a0', ranged: 6, proj: '#ffe27a', magic: true, loot: ['honeydrop', 'greenrune'] },
+  vanirmage:   { act: 4, name: '바니르 마도사', lv: 61, hp: 8800, atk: 206, def: 60, spd: 1.9, shape: 'human', color: '#4f9a6a', ranged: 6, proj: '#7dffb0', magic: true, loot: ['vanirscroll', 'greenrune'] },
+  mistraven:   { act: 4, name: '안개 까마귀', lv: 63, hp: 8400, atk: 214, def: 58, spd: 3.3, shape: 'bat', color: '#3a3f4a', loot: ['ravenfeather', 'greenrune'] },
+  valkyriesquire: { act: 4, name: '견습 발키리', lv: 66, hp: 11500, atk: 226, def: 78, spd: 2.5, shape: 'human', color: '#dfe6f0', weapon: 'sword', hatK: 'helm', loot: ['spearshard', 'greenrune'] },
+  hildisvini: { act: 4, name: '황금 멧돼지 힐디스빈', lv: 60, hp: 180000, bars: 240, atk: 200, def: 74, spd: 2.2, shape: 'dog', color: '#d9a43a', glow: '#ffe27a', size: 2.4, named: true, ai: 'pattern', pats: ['boarcharge', 'slam', 'boarcharge', 'multi', 'boarcharge', 'roots'], spPats: ['boarcharge'], cd: [2.6, 3.4], summons: [{ at: 0.5, types: ['goldboar', 'goldboar'], msg: '힐디스빈이 콧김을 뿜자 황금털 멧돼지들이 달려왔다!' }], enrageAt: 0.25, status: { k: 'slow', t: 3, v: 0.4, name: '짓밟힘' }, loot: ['boarbristle', 'greenrune'] },
+  witchfire:  { act: 4, name: '불의 마녀 글로드', lv: 64, hp: 120000, bars: 160, atk: 212, def: 66, spd: 2.0, shape: 'human', color: '#a8382a', glow: '#ff7a2a', size: 1.6, named: true, twin: 'witchfrost', ai: 'pattern', pats: ['fan', 'roots', 'ring', 'fan', 'roots'], spPats: ['roots', 'ring'], cd: [2.6, 3.6], enrageAt: 0.25, status: { k: 'burn', t: 3, v: 0.03, name: '화상' }, loot: ['vanirscroll', 'greenrune'] },
+  witchfrost: { act: 4, name: '서리 마녀 프로스타', lv: 64, hp: 120000, bars: 160, atk: 212, def: 66, spd: 2.0, shape: 'human', color: '#3a6aa8', glow: '#9fe3ff', size: 1.6, named: true, twin: 'witchfire', ai: 'pattern', pats: ['roots', 'fan', 'multi', 'roots', 'ring'], spPats: ['roots', 'ring'], cd: [2.6, 3.6], enrageAt: 0.25, status: { k: 'slow', t: 3, v: 0.45, name: '동상' }, loot: ['ravenfeather', 'greenrune'] },
+  brynhild: { act: 4, name: '발키리 브륀힐드', lv: 68, hp: 320000, bars: 280, atk: 236, def: 84, spd: 2.5, shape: 'human', color: '#eef2f8', hair: '#f2d27a', glow: '#ffe9a8', weapon: 'sword', size: 1.9, boss: true, ai: 'pattern', pats: ['charge', 'fan', 'slam', 'multi', 'spin', 'ring'], spPats: ['ring', 'spin'], cd: [2.5, 3.3], gimmick: 'judgment', summons: [{ at: 0.25, types: ['valkPhantom', 'valkPhantom'], msg: '브륀힐드: "자매들이여, 실 없는 자를 붙잡아라!"' }], face: 'brynhild_1', enrageFace: 'brynhild_1', enrageAt: 0.15, enrageMsg: '브륀힐드: "맹세가… 나를 놓아주지 않는다…! 오딘이시여, 왜…!"', loot: ['spearshard', 'greenrune', 'rune4'] },
+  valkPhantom: { act: 4, name: '발키리의 환영', lv: 68, hp: 26000, atk: 190, def: 60, spd: 2.8, shape: 'human', color: '#cfe0ff', glow: '#bfe0ff', weapon: 'sword', size: 1.3, art: 'valkyriesquire', phantom: true, noXp: true, loot: [] },
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
 for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); if (m.noXp) m.xp = 0; }
@@ -404,7 +426,14 @@ const QUESTS = {
   c2: { main: true, name: '[3막] 산양 기수의 뿔', giver: 'skadi', desc: '산양 기수들이 몰고 다니는 산양의 뿔에는 거인들의 기억이 새겨져 있다고 한다. 산양 뿔 8개를 모아 스카디에게 가져가자.', goal: { item: 'goathorn', n: 8 }, reward: { gold: 11000, xp: 110000, items: ['ap_e', 'stone', 'stone'] }, next: 'c3', minLv: 43 },
   c3: { main: true, name: '[3막] 산의 거인의 동굴', giver: 'skadi', desc: '오로라 설원 북동쪽 「산의 거인의 동굴」. 동굴 끝방의 산의 거인 베르그리시가 산을 무너뜨리는 꿈을 되풀이하고 있다. 베르그리시를 쓰러뜨리자.', goal: { kill: 'bergrisi', n: 1 }, reward: { gold: 14000, xp: 160000, items: ['sp_e', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust'] }, next: 'c4', minLv: 45 },
   c4: { main: true, name: '[3막] 우트가르드 환술 성', giver: 'skadi', desc: '거인의 뼈 빙하 북쪽의 우트가르드 성. 성의 환술사가 거인들에게 「같은 날」의 환상을 보여 주고 있다. 분신에 속지 말고 진짜 환술사를 쓰러뜨리자.', goal: { kill: 'illusionist', n: 1 }, reward: { gold: 17000, xp: 220000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust'] }, next: 'c5', minLv: 49 },
-  c5: { main: true, name: '[3막] 돌 심장의 결투', giver: 'skadi', desc: '거인의 뼈 빙하 동쪽 끝, 흐룽니르의 돌 심장 결투장. 오딘의 룬에 묶여 매번 같은 결투를 되풀이하는 서리 거인 흐룽니르를 쓰러뜨려 풀어 주자.', goal: { kill: 'hrungnir', n: 1 }, reward: { gold: 25000, xp: 320000, items: ['ap_e', 'ap_e', 'sp_e', 'sp_e', 'stone', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'dust'] }, next: null, minLv: 52 },
+  c5: { main: true, name: '[3막] 돌 심장의 결투', giver: 'skadi', desc: '거인의 뼈 빙하 동쪽 끝, 흐룽니르의 돌 심장 결투장. 오딘의 룬에 묶여 매번 같은 결투를 되풀이하는 서리 거인 흐룽니르를 쓰러뜨려 풀어 주자.', goal: { kill: 'hrungnir', n: 1 }, reward: { gold: 25000, xp: 320000, items: ['ap_e', 'ap_e', 'sp_e', 'sp_e', 'stone', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'dust'] }, next: 'd0', minLv: 52 },
+  d0: { main: true, name: '[4막] 스카디의 편지', giver: 'skadi', turnin: 'njord', desc: '스카디가 옛 남편 뇨르드에게 전할 편지를 맡겼다. 스림헤임 북서쪽 나루터에서 뇨르드의 배를 타고 바나헤임의 꽃항구 「노아툰」으로 가자.', goal: { visit: 'vnhub' }, reward: { gold: 28000, xp: 260000, items: ['hp_m', 'hp_m', 'hp_m', 'mp_m', 'mp_m', 'mp_m'] }, next: 'd1', minLv: 54 },
+  d1: { main: true, name: '[4막] 황금 들판의 말랑이', giver: 'njord', desc: '황금빛 보리 평원에 보리 말랑이가 들끓어 수확을 못 하고 있다. 보리 말랑이 25마리를 치우자.', goal: { kill: 'barleyjelly', n: 25 }, reward: { gold: 30000, xp: 340000, items: ['stone', 'stone', 'hp_m', 'hp_m', 'greenrune'] }, next: 'd2', minLv: 55 },
+  d2: { main: true, name: '[4막] 여신의 꿀 방울', giver: 'freyja', desc: '프레이야가 손님을 맞을 꿀술을 빚고 싶어 한다. 보리 평원의 꽃가루 요정이 지닌 꿀 방울 8개를 모아 오자.', goal: { item: 'honeydrop', n: 8 }, reward: { gold: 32000, xp: 400000, items: ['ap_e', 'stone', 'stone', 'greenrune'] }, next: 'd3', minLv: 57 },
+  d3: { main: true, name: '[4막] 황금 숲 굴의 멧돼지', giver: 'freyja', desc: '보리 평원 북쪽 굴에 프레이야의 황금 멧돼지 힐디스빈이 날뛰고 있다. 돌진을 굴의 뿌리 기둥에 부딪히게 유도해 기절시키고 진정시키자(처치).', goal: { kill: 'hildisvini', n: 1 }, reward: { gold: 38000, xp: 560000, items: ['sp_e', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'dust'] }, next: 'd4', minLv: 59 },
+  d4: { main: true, name: '[4막] 갈대 늪의 쌍둥이 마녀', giver: 'freyja', desc: '안개 해안 절벽 위쪽 갈대 늪. 불의 마녀 글로드와 서리 마녀 프로스타는 서로를 되살린다. 둘을 10초 안에 함께 쓰러뜨리자.', goal: { kill: 'twinwitch', n: 1 }, reward: { gold: 44000, xp: 720000, items: ['ap_e', 'sp_e', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'dust'] }, next: 'd5', minLv: 63 },
+  d5: { main: true, name: '[4막] 발키리의 심판', giver: 'freyja', desc: '안개 해안 절벽 동쪽 큰 계단 위, 발키리의 구름 결투장. 오딘의 맹세 룬에 묶여 "실 없는 자"를 찾는 발키리 브륀힐드를 쓰러뜨려 풀어 주자.', goal: { kill: 'brynhild', n: 1 }, reward: { gold: 62000, xp: 1000000, items: ['ap_e', 'ap_e', 'sp_e', 'sp_e', 'stone', 'stone', 'stone', 'stone', 'dust', 'dust', 'dust', 'dust', 'greenrune', 'greenrune', 'greenrune'] }, next: null, minLv: 66 },
+  d_s1: { name: '[서브] 프레이야의 큰 고양이', giver: 'solbi', after: 'd0', desc: '프레이야의 수레를 끄는 큰 고양이 한 마리가 황금빛 보리 평원에서 길을 잃었다. 평원 북동쪽 풍차 근처에서 고양이를 찾아 말을 걸자.', goal: { talk: 'freyjacat' }, reward: { gold: 24000, xp: 220000, items: ['ap_e', 'stone', 'stone', 'greenrune', 'greenrune'] }, minLv: 55 },
   c_s1: { name: '[서브] 아이 거인의 첫 사냥', giver: 'mokk', after: 'c0', desc: '아이 거인 뫼크가 첫 사냥에 나가고 싶어 한다. 대신 오로라 설원의 서리 늑대 15마리를 사냥해 뫼크에게 사냥 이야기를 들려주자.', goal: { kill: 'frostwolf', n: 15 }, reward: { gold: 9000, xp: 80000, items: ['ap_e', 'stone', 'stone', 'frostrune', 'frostrune'] }, minLv: 40 },
   b_s2: { name: '[서브] 저주받은 금화', giver: 'dvalin', desc: '탐욕의 드베르그 망령이 지닌 금화에는 파프니르의 저주가 묻어 있다. 저주받은 금화 8개를 모아 상인 드발린에게 가져가자.', goal: { item: 'cursedcoin', n: 8 }, reward: { gold: 7000, xp: 45000, items: ['sp_e', 'stone', 'stone', 'redrune'] }, minLv: 32 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
@@ -430,6 +459,10 @@ const NPCS = {
   skadi: { name: '사냥꾼 스카디', color: '#c9d6e3', hair: '#e6edf5', big: true, title: '스림헤임의 주인' },
   grid: { name: '그뤼드', color: '#8a5a44', hair: '#d9d4cc', big: true, title: '잡화점', shop: true },
   mokk: { name: '뫼크', color: '#b5834f', hair: '#6b4a2a', title: '아이 거인' },
+  freyja: { name: '여신 프레이야', color: '#f2c6d8', hair: '#f5d27a', big: true, title: '바니르의 여신' },
+  njord: { name: '뇨르드', color: '#3f6a8a', hair: '#d9d4cc', beard: true, big: true, title: '바다의 신 · 선착장 상점', shop: true, smithy: true },
+  solbi: { name: '솔비', color: '#e8a05a', hair: '#7a4a2a', small: true, title: '고양이 돌보는 아이' },
+  freyjacat: { name: '프레이야의 큰 고양이', color: '#c9a06a', hair: '#c9a06a', title: '길 잃은 수레 고양이' },
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
 
@@ -437,6 +470,7 @@ const SHOP_LIST = ['hp_s', 'hp_m', 'mp_s', 'mp_m', 'recall', 'stone'];
 
 // 강화 성공률
 function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
+  lv = Math.min(lv, 19);   // v0.40: 제작자 모드의 +20 이후 시도는 +20 시도(19→20)와 같은 확률
   if (lv < 5) return 1 - lv * 0.05;
   if (lv < 10) return 0.7 - (lv - 5) * 0.075;
   if (lv < 15) return 0.35 - (lv - 10) * 0.05;

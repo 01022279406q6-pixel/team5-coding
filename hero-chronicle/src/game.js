@@ -44,7 +44,7 @@ function fixXpOpt(it) {
   it.optV = 2;
 }
 // v0.31: +15 이상 강화는 신화 등급(또는 특전 장비)만. 나머지는 +14까지
-function maxEnh(it) { return it.rarity >= 5 || isSpecialItem(it) ? 20 : 14; }
+function maxEnh(it) { if (P && P.cheat) return 999; return it.rarity >= 5 || isSpecialItem(it) ? 20 : 14; }   // v0.40: 제작자 모드는 강화 상한 없음
 // 특전 장비: 모든 옵션을 「고정」 등급으로
 function setFixedGrade(it) { for (const o of it.opts) { o.g = 3; const sp = SPECIAL_OPTS.find(q => q.k === o.k); if (o.sp && sp) o.v = sp.v[3]; } it.growSynced = false; }
 function rollGrade(rarity) { if (rarity >= 5) return 3; const od = OPT_GRADE_ODDS[rarity]; let r = Math.random(); for (let g = 0; g < 3; g++) { if (r < od[g]) return g; r -= od[g]; } return 0; }
@@ -72,13 +72,38 @@ function itemStats(it) {
 }
 // 제작자 실험용 치트: 이름이 '9406M' 이면 소지금 무한 · 모든 스탯 99999 · 레벨 300 고정
 const CHEAT_NAME = '9406M', CHEAT_STAT = 99999, CHEAT_LV = 300, CHEAT_GOLD = 999999999;
+// v0.40 제작자 모드 확장: 레벨은 왼쪽 위 레벨을 눌러 바꿈(P.cheatLv) · AP · SP 999+ · 모든 소비 아이템 999+ · 강화 제한 없음 · # 키 무적 · 쇼룸
+const CHEAT_PTS = 999, CHEAT_CONS = 999;
 function cheatFix() { // 바뀐 게 있으면 true
   if (!P || !P.cheat) return false; let ch = false;
   if (P.gold !== CHEAT_GOLD) P.gold = CHEAT_GOLD;
-  if (P.lv !== CHEAT_LV) { P.lv = CHEAT_LV; P.xp = 0; ch = true; }
-  for (const k of ['str', 'dex', 'int', 'luk', 'hp', 'mp']) if (P.stats[k] !== CHEAT_STAT) { P.stats[k] = CHEAT_STAT; ch = true; }
+  const L = P.cheatLv || CHEAT_LV; if (P.lv !== L) { P.lv = L; P.xp = 0; ch = true; }
+  for (const k of ['str', 'dex', 'int', 'luk', 'hp', 'mp']) if (!(P.stats[k] >= CHEAT_STAT)) { P.stats[k] = CHEAT_STAT; ch = true; }   // AP 로 더 올릴 수는 있음
+  if (P.ap < CHEAT_PTS) P.ap = CHEAT_PTS; if (P.sp < CHEAT_PTS) P.sp = CHEAT_PTS;
+  const have = {}; for (const e of P.bag) if (e.kind === 'cons') have[e.id] = e;
+  for (const id in CONSUMABLES) { const e = have[id]; if (!e) P.bag.push({ kind: 'cons', id, n: CHEAT_CONS }); else if (e.n < CHEAT_CONS) e.n = CHEAT_CONS; }   // 가방 칸 제한 없이 채움
   return ch;
 }
+function cheatNum(v) { return P && P.cheat ? '999+' : v; }
+function cheatSetLv() {
+  if (!P || !P.cheat) return;
+  const ok = () => { const v = Math.round(+document.getElementById('cheatLvIn').value); if (!(v >= 1 && v <= CHEAT_LV)) { toast(`1 ~ ${CHEAT_LV} 사이로 입력하세요`, 'warn'); return; }
+    P.cheatLv = v; cheatFix(); for (const s of SLOTS) if (P.equip[s]) P.equip[s].growSynced = false; for (const e of P.bag) if (e.kind === 'equip') e.growSynced = false;
+    recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; UI.closeModal(); toast(`🛠 레벨을 Lv ${v}(으)로 바꿨습니다`, 'good'); UI.refresh(); saveGame(); };
+  UI.dialog('🛠 제작자 모드 — 레벨 변경', `바꿀 레벨 (1 ~ ${CHEAT_LV})<br><input id="cheatLvIn" type="number" min="1" max="${CHEAT_LV}" value="${P.lv}" style="width:120px;font-size:18px;margin-top:8px">`,
+    [{ label: '적용', fn: ok }, { label: '취소', fn: () => UI.closeModal() }]);
+  setTimeout(() => { const el = document.getElementById('cheatLvIn'); if (el) { el.focus(); el.select(); el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } }; } }, 30);
+}
+function toggleGod() { if (!P || !P.cheat) return; PS.god = !PS.god; toast(PS.god ? '🛡 무적 모드 ON — 피해를 입지 않습니다 (# 로 끄기)' : '무적 모드 OFF', PS.god ? 'good' : 'warn', 2200); sfx('click'); UI.hud(); }
+// 쇼룸: 서막 최종 보스 맵(그롬의 진영)을 빌려 씀 · 몬스터 목록은 MONSTERS 에서 바로 만들어 새 몬스터가 생기면 자동으로 들어감
+function enterShowroom() { if (!P || !P.cheat) return; UI.close(); loadMap('showroom'); setTimeout(() => UI.toggle('showroom', true), 300); }
+function showroomSummon(type, n) {
+  if (!P || !P.cheat || G.map.id !== 'showroom' || !MONSTERS[type]) return;
+  for (let k = 0; k < (n || 1); k++) { const a = PS.face + (k - ((n || 1) - 1) / 2) * 0.5, r = MONSTERS[type].boss ? 4.5 : 3.2; let x = PS.x + Math.cos(a) * r, y = PS.y + Math.sin(a) * r; if (G.map.isBlocked(x, y)) [x, y] = randomFloor(G.map, PS.x, PS.y, 4);
+    const mob = spawnMob(type, x, y, null, false); mob.unique = !!(MONSTERS[type].boss || MONSTERS[type].named); mob.aggro = true; mob.showroom = true; }
+  sfx('summon'); toast(`🧪 ${MONSTERS[type].name} 소환${n > 1 ? ' ×' + n : ''}`, 'good', 1200);
+}
+function showroomClear() { if (G.map.id !== 'showroom') return; G.mobs = []; G.projs = []; G.tele = []; G.delayed = []; G.bossTarget = null; G.twinT = null; toast('🧹 소환한 몬스터를 모두 지웠습니다'); }
 function recalc() {
   const c = CLASSES[P.cls]; const st = P.stats;
   const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, goldP: 0, pen: 0, bossDmg: 0, bossDef: 0, normDmg: 0, mpBack: 0 };
@@ -342,12 +367,13 @@ function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Ma
 function loadMap(id, x, y) {
   const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
-  G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
+  G.twinT = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
-  for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴 G.portalLock = true; PS.noHeal = false;
+  for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴
+  G.portalLock = true; PS.noHeal = false;   // v0.40: 주석 속에 묻혀 있던 줄을 살림 (도착하자마자 포탈을 다시 타지 않게)
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
@@ -362,7 +388,7 @@ function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]
 function mobRadius(m) { return 0.35 * m.size; }
 
 function damageMob(mob, mult, opts) {
-  if (mob.hp <= 0 || mob.gim) return;   // v0.32: 파프니르 기믹 중에는 무적
+  if (mob.hp <= 0 || mob.gim || mob.judg) return;   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
   opts = opts || {};
   const type = opts.type || CLASSES[P.cls].type;
   let dmg = (type === 'mag' ? P.d.matk : P.d.atk) * mult * rand(0.9, 1.1);
@@ -378,6 +404,7 @@ function damageMob(mob, mult, opts) {
   if (opts.dot) crit = false;
   if (crit) dmg *= P.d.critDmg;
   dmg = Math.max(1, Math.round(dmg));
+  if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
@@ -418,7 +445,10 @@ function applyRune(it, kind) {
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
-  if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
+  if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
+  if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }   // v0.40 발키리의 환영: 경험치 · 전리품 없음
+  if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
+  if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
   gainXp(Math.round(xp * (1 + pv('c_learn'))), d.boss || d.named ? 'boss' : 'kill');
@@ -505,6 +535,7 @@ function autoDistribute(silent) {
 }
 
 function hurtPlayer(raw, magic, src) {
+  if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
   PS.combatT = COMBAT_HOLD;
   if (PS.guardT > 0) { guardSuccess(); return 'guard'; }   // v0.38 나이트 방패 막기: 완전히 막음
@@ -522,16 +553,33 @@ function hurtPlayer(raw, magic, src) {
 }
 // v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
 function trueHurt(v, col) {
-  if (PS.dead || P.hp <= 0) return; const dmg = Math.max(1, Math.round(v));
+  if (PS.dead || P.hp <= 0 || PS.god) return; const dmg = Math.max(1, Math.round(v));
   P.hp -= dmg; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
   if (P.hp <= 0) die();
 }
+// v0.40: 각 막의 최종 보스(보스방 + boss 몬스터)와 싸우다 쓰러지면 경험치를 잃지 않고, 마을 / 보스 포탈 앞 중 골라 일어난다
+function isActBossMap(m) { return !!(m && m.bossRoom && m.uniques.some(u => MONSTERS[u.type] && MONSTERS[u.type].boss)); }
+function bossGateOf(id) {   // 보스방으로 들어가는 포탈이 있는 맵과, 그 포탈 바로 앞(걷는 쪽) 자리
+  for (const mid of Object.keys(MAP_BUILDERS)) {
+    if (mid === id || mid === 'showroom') continue; let m; try { m = getMap(mid); } catch (e) { continue; }
+    const p = m.portals.find(q => q.to === id); if (!p) continue;
+    for (const d of [2.2, 1.8, 2.8, 1.4, 3.4]) { const x = p.x + (p.nx || 0) * d, y = p.y + (p.ny || 0) * d; if (!m.isBlocked(x, y) && portalDist(p, x, y) > PORTAL_HIT + 0.3) return { id: mid, x, y, name: m.name }; }
+    return { id: mid, x: null, y: null, name: m.name };
+  }
+  return null;
+}
 function die() {
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
-  const loss = Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
-  UI.showDeath(loss);
+  const boss = isActBossMap(G.map);
+  const loss = boss ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
+  G.deathGate = boss ? bossGateOf(G.map.id) : null;
+  UI.showDeath(loss, G.deathGate);
 }
-function respawn() { clearAllies(); PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc(); loadMap((G.map && G.map.home) || 'town'); }
+function respawn(where) {
+  clearAllies(); PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc();
+  const g = where === 'gate' ? G.deathGate : null; G.deathGate = null;
+  if (g) loadMap(g.id, g.x, g.y); else loadMap((G.map && G.map.home) || 'town');
+}
 
 // 대쉬 (Space): 모든 직업 공통, MP 소모 없음, 쿨타임 동일. 커서 방향(방향키를 누르고 있으면 그 방향)으로 짧게 돌진, 도중 무적
 // ---------- v0.31 장판 피격: 빨강 = 경직 1초, 노랑 = 에어본, 파랑 = 보스별 상태 이상, 그 밖의 색 = 기믹 ----------
@@ -964,6 +1012,7 @@ function gimDanger(tile, sx, sy) {
 }
 function gimCheck(m) {
   if (m.d.gimmick === 'roar') return roarCheck(m);
+  if (m.d.gimmick === 'judgment') return judgCheck(m);
   if (m.d.gimmick !== 'breath' || m.gim) return false;
   const L = bossLines(m).left; m.gimN = m.gimN || 0;
   const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
@@ -1049,6 +1098,9 @@ function updateMob(m, dt) {
   if (m.burn && !m.dead) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 1) { m.burn.acc -= 1; const d = Math.max(1, Math.round(m.burn.dps)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a3c'); if (m.hp <= 0) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
+  if (G.twinT && m.d.twin === G.twinT.type) twinTick(m, dt);
+  if (m.vuln > 0) m.vuln -= dt;
+  if (m.judg) { updateJudg(m, dt); return; }
   if (m.gim) { updateGim(m, dt); return; }
   if (m.roar) { updateRoar(m, dt); return; }
   if (m.stun > 0) { m.stun -= dt; if (m.roarStun && m.stun <= 0) { m.roarStun = false; toast(faceTag(m.d.face) + '흐룽니르가 정신을 차렸다!', 'boss', 2000); } return; }
@@ -1171,12 +1223,82 @@ function doPattern(m, p, ang) {
       for (let i = 1; i < 4; i++) { const c = spawnMob('illusionClone', spots[i][0], spots[i][1], null, false); c.aggro = true; c.summoned = true; c.face = m.face; addPx('poof', c.x, c.y, { sc: 1.4 }); }
       toast(faceTag(m.d.face) + '환술사: "어느 쪽이 진짜일까?"', 'boss', 1800); sfx('whoosh');
     };
+  } else if (p === 'boarcharge') {   // v0.40 힐디스빈: 긴 돌진. 그루터기 · 뿌리 기둥에 부딪히면 3초 기절 + 받는 피해 +50%
+    const len = 13; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.8, delay: 1.1, dmg: A * 2.0 });
+    sfx('boar_snort'); m.cStop = false;
+    m.wind = 1.1; m.onWind = () => {
+      sfx('boar_charge'); const pil = [0, 1, 2, 3].map(i => AP(G.map.id, 'pillar' + i)).filter(Boolean);
+      for (let i = 0; i < 50; i++) G.delayed.push({ t: i * 0.01, fn: () => {
+        if (m.cStop || m.dead) return; tryMove(m, Math.cos(ang) * len / 50, Math.sin(ang) * len / 50, mobRadius(m) * 0.6);
+        for (const q of pil) if (Math.hypot(q[0] - m.x, q[1] - m.y) < BOAR_HIT + mobRadius(m) * 0.5) { boarStun(m, q); return; }
+      } });
+    };
   } else if (p === 'multi') {
     for (let i = 0; i < 4; i++) { const k = (1.6 + i * 2.1) * S; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6 * S, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
   }
 }
 function summon(m, types) { for (const t of types) { const [x, y] = randomFloor(G.map, m.x, m.y, 3); const s = spawnMob(t, x, y, null, false); s.aggro = true; s.summoned = true; addFx({ k: 'poof', x, y, col: '#c8ffb0', s: 1, max: 0.5 }); } }
+
+// ---------- v0.40 힐디스빈: 돌진하다 그루터기 · 뿌리 기둥에 부딪히면 기절 ----------
+const BOAR_STUN = 3, BOAR_HIT = 1.3;
+function boarStun(m, q) {
+  m.cStop = true; m.stun = BOAR_STUN; m.vuln = BOAR_STUN; m.wind = 0; m.onWind = null; G.shake = Math.max(G.shake, 10);
+  sfx('boar_stun'); addPx('quake', (q[0] + m.x) / 2, (q[1] + m.y) / 2, { sc: 1.6 }); addText(m.x, m.y - 1.2, '기절!', '#ffe27a', true);
+  toast('💥 힐디스빈이 기둥에 머리를 박고 기절했다! (3초 · 받는 피해 +50%)', 'good', 2500);
+}
+// ---------- v0.40 쌍둥이 마녀: 10초 안에 둘 다 쓰러뜨려야 함. 아니면 먼저 쓰러진 쪽이 HP 50%로 되살아남 ----------
+const TWIN_T = 10;
+function twinKill(mob) {
+  const d = mob.d; const other = G.mobs.find(o => o.type === d.twin && !o.dead);
+  if (other) { G.twinT = { type: mob.type, t: TWIN_T, x: mob.x, y: mob.y, warned: false }; toast(`⚠ ${d.name} 쓰러짐! ${TWIN_T}초 안에 ${other.d.name}도 쓰러뜨려라`, 'warn', 3000); sfx('warn'); }
+  else { G.twinT = null; questKill('twinwitch'); toast('★ 쌍둥이 마녀를 함께 쓰러뜨렸다!', 'boss', 3000); }
+}
+function twinTick(m, dt) {
+  const T = G.twinT; T.t -= dt;
+  if (T.t <= 3 && !T.warned) { T.warned = true; sfx('warn'); }
+  if (T.t > 0) return;
+  G.twinT = null; const r = spawnMob(T.type, T.x, T.y, null, false); r.unique = true; r.revived = true; r.aggro = true; r.hp = Math.round(r.maxHp * 0.5);
+  addPx('poof', T.x, T.y, { sc: 1.8 }); addFx({ k: 'ring', x: T.x, y: T.y, r: 4, col: m.d.glow || '#fff', max: 0.8 }); sfx('revive'); setTimeout(() => sfx('witch_laugh'), 400);
+  toast(`☠ ${m.d.name}이(가) ${MONSTERS[T.type].name}을(를) 되살렸다! (HP 50%)`, 'warn', 3200);
+}
+// ---------- v0.40 발키리의 환영: 둘 다 잡으면 브륀힐드가 4초 멈춤 ----------
+function phantomKill() {
+  if (G.mobs.some(o => o.d.phantom && !o.dead)) return;
+  const b = G.mobs.find(o => o.type === 'brynhild' && !o.dead); if (!b || b.judg) return;
+  b.stun = 4; b.vuln = 4; b.wind = 0; b.onWind = null; addText(b.x, b.y - 1.4, '멈칫!', '#ffe9a8', true);
+  toast(faceTag(b.d.face) + '브륀힐드: "자매들이… 흩어졌다…" (4초 멈춤 · 받는 피해 +50%)', 'good', 3000);
+}
+// ---------- v0.40 브륀힐드 「발키리의 심판」: 140줄에 한 번 ----------
+// 하늘로 솟구쳐 무적 → 금빛 원의 8조각 중 4조각이 빛나고(1.8초) 창이 떨어짐. 3번 되풀이, 맞으면 최대 HP 40%
+// 조각은 화면에 보이는 원(가로 반지름 JUDG_RX, 세로 JUDG_RY 화면 px)을 단위 원으로 펴서 45도씩 나눔
+const JUDG_AT = 140, JUDG_RX = 800, JUDG_RY = 425, JUDG_WARN = 1.8, JUDG_DMG = 0.4, JUDG_WAVES = 3, JUDG_RISE = 1.4, JUDG_LAND = 1.0;
+function judgSeg(cx, cy, x, y) { const [a, b] = iso(x, y), [c, d] = iso(cx, cy); const ang = Math.atan2((b - d) / JUDG_RY, (a - c) / JUDG_RX); return Math.floor(((ang + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8; }
+function judgWorld(J, s, r) { const a = (s + 0.5) * Math.PI / 4, du = Math.cos(a) * r * JUDG_RX, dv = Math.sin(a) * r * JUDG_RY; return [J.cx + (du / HW + dv / HH) / 2, J.cy + (dv / HH - du / HW) / 2]; }
+function judgCheck(m) {
+  if (m.judgDone || bossLines(m).left > JUDG_AT) return false;
+  m.judgDone = true; m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 0; G.bossTarget = m;
+  const c = AP(G.map.id, 'center') || [m.x, m.y];
+  m.judg = { ph: 'rise', t: JUDG_RISE, cx: c[0], cy: c[1], wave: 0, segs: [], hitSegs: [], boom: 0 };
+  toast(faceTag(m.d.face) + '⚠ 브륀힐드가 날개를 펼치고 하늘로 솟구친다! 「발키리의 심판」', 'boss', 2600); sfx('wings');
+  return true;
+}
+function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = JUDG_WARN; sfx('warn'); toast(`⚠ 빛나는 조각에서 벗어나라! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
+function updateJudg(m, dt) {
+  const J = m.judg; J.t -= dt; if (J.boom > 0) J.boom -= dt;
+  if (J.ph === 'rise') { if (J.t <= 0) { m.hidden = true; m.x = -1000; m.y = -1000; judgPick(J); } return; }
+  if (J.ph === 'warn') { if (J.t <= 0) { J.ph = 'fall'; J.t = 0.35; sfx('spear_fall'); } return; }
+  if (J.ph === 'fall') {
+    if (J.t > 0) return;
+    G.shake = Math.max(G.shake, 8); sfx('boom'); J.boom = 0.6; J.hitSegs = J.segs;
+    for (const s of J.segs) for (const r of [0.35, 0.75]) { const [x, y] = judgWorld(J, s, r); addPx('quake', x, y, { sc: 1.3 }); }
+    if (!PS.dead && J.segs.includes(judgSeg(J.cx, J.cy, PS.x, PS.y))) { trueHurt(P.d.maxHp * JUDG_DMG, '#ffe27a'); addText(PS.x, PS.y - 0.9, '심판의 창!', '#ffe27a', true); }
+    J.wave++; if (J.wave >= JUDG_WAVES) { J.ph = 'land'; J.t = JUDG_LAND; m.hidden = false; m.x = J.cx; m.y = J.cy; } else { J.ph = 'gap'; J.t = 0.7; }
+    return;
+  }
+  if (J.ph === 'gap') { if (J.t <= 0) judgPick(J); return; }
+  if (J.ph === 'land' && J.t <= 0 && J.boom <= 0) { m.judg = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ffe9a8', max: 0.6 }); G.shake = 6; toast(faceTag(m.d.face) + '브륀힐드: "…피했나. 실 없는 자여."', 'boss', 2200); }
+}
 
 // ---------- 메인 루프 ----------
 function screenToWorld(sx, sy) {
@@ -1238,7 +1360,7 @@ function update(dt) {
   } else PS.moving = false;
   stepSync(PS.moving);
   // 포탈
-  let onPortal = null; for (const p of G.map.portals) if (Math.hypot(p.x - PS.x, p.y - PS.y) < 0.9) onPortal = p;
+  let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
     if (bossRoomLocked()) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!', 'warn', 2600); sfx('nope'); }
@@ -1313,6 +1435,7 @@ function questProgress(id) {
   if (g.kill) return Math.min(g.n, s.prog || 0);
   if (g.item) return Math.min(g.n, bagCount(g.item));
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
+  if (g.talk) return P.flags['talk_' + g.talk] ? 1 : 0;   // v0.40 찾아서 말 걸기
   if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
   if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
   if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
@@ -1334,6 +1457,7 @@ function completeQuest(id) {
   if (id === 'a4') setTimeout(() => UI.showActClear(1), 800);
   if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
   if (id === 'c5') setTimeout(() => UI.showActClear(3), 800);   // v0.35
+  if (id === 'd5') setTimeout(() => UI.showActClear(4), 800);   // v0.40
   UI.refresh(); saveGame();
 }
 function availableQuests(npc) {
@@ -1349,6 +1473,48 @@ function availableQuests(npc) {
   return out;
 }
 function qTurnin(id) { return QUESTS[id].turnin || QUESTS[id].giver; }
+// v0.40: 메인 퀘스트 이정표 — 가야 할 곳(같은 맵이면 목표 지점, 아니면 다음 포탈)을 찾음
+let WP_ADJ = null; const WP_LOC = {};
+function wpAdj() { if (!WP_ADJ) { WP_ADJ = {}; for (const id in MAP_BUILDERS) { try { WP_ADJ[id] = getMap(id).portals.map(p => p.to); } catch (e) { WP_ADJ[id] = []; } } } return WP_ADJ; }
+function wpMapsOf(kind, key) {   // 그 NPC · 몬스터가 있는 맵들
+  const ck = kind + ':' + key; if (WP_LOC[ck]) return WP_LOC[ck]; const out = [];
+  for (const id in wpAdj()) { const m = getMap(id);
+    if (kind === 'npc' ? m.npcs.some(n => n.id === key) : (m.spawns.some(s => s.type === key) || m.uniques.some(u => u.type === key))) out.push(id); }
+  return (WP_LOC[ck] = out);
+}
+function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
+  const ids = Object.keys(P.quests).filter(id => questActive(id) && QUESTS[id].main);
+  if (ids.length) {
+    const id = ids[0], q = QUESTS[id], g = q.goal;
+    if (questDone(id)) return { kind: 'npc', key: qTurnin(id), label: NPCS[qTurnin(id)].name };
+    if (g.visit) return { kind: 'map', key: g.visit, label: getMap(g.visit).name };
+    if (g.talk) return { kind: 'npc', key: g.talk, label: NPCS[g.talk].name };
+    if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill; return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
+    if (g.item) { const k = Object.keys(MONSTERS).find(t => (MONSTERS[t].loot || []).includes(g.item) && wpMapsOf('mob', t).length); if (k) return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
+    if (g.job) return { kind: 'npc', key: 'trainer', label: NPCS.trainer.name };
+    return { kind: 'npc', key: q.giver, label: NPCS[q.giver].name };
+  }
+  for (const n in NPCS) if (availableQuests(n).some(id => QUESTS[id].main)) return { kind: 'npc', key: n, label: NPCS[n].name };
+  return null;
+}
+function wpTarget() {   // { x, y, label, portal } — 이 맵에서 향할 곳
+  if (!P || !G.map) return null; const goal = wpGoal(); if (!goal) return null; const cur = G.map.id;
+  const maps = goal.kind === 'map' ? [goal.key] : wpMapsOf(goal.kind, goal.key);
+  if (maps.includes(cur)) {
+    if (goal.kind === 'map') return null;
+    if (goal.kind === 'npc') { const n = G.map.npcs.find(n => n.id === goal.key); return n && { x: n.x, y: n.y, label: goal.label }; }
+    let best = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.type === goal.key) { const d = Math.hypot(mb.x - PS.x, mb.y - PS.y); if (d < bd) { bd = d; best = mb; } }
+    if (best) return { x: best.x, y: best.y, label: goal.label };
+    const sp = G.map.spawns.find(s => s.type === goal.key) || G.map.uniques.find(u => u.type === goal.key); return sp && { x: sp.x, y: sp.y, label: goal.label };
+  }
+  // 맵 사이 최단 경로(BFS) → 첫 포탈
+  const adj = wpAdj(), prev = { [cur]: null }, qu = [cur]; let hit = null;
+  while (qu.length && !hit) { const a = qu.shift(); for (const b of adj[a] || []) if (!(b in prev)) { prev[b] = a; if (maps.includes(b)) { hit = b; break; } qu.push(b); } }
+  if (!hit) return null; let step = hit; while (prev[step] !== cur) step = prev[step];
+  const po = G.map.portals.filter(p => p.to === step).sort((a, b) => Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
+  return po && { x: po.x, y: po.y, label: goal.label, portal: po };
+}
+function toggleWaypoint() { SET.wpOff = !SET.wpOff; saveSettings(); sfx('click'); UI.questTracker(); }
 function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV))) return '!'; return null; }
 
 // ---------- 저장 ----------
@@ -1358,7 +1524,7 @@ function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) re
 const MAP_VER = 2;
 function startGame(p) {
   P = p; PS.target = null; G.allies = []; migrateJobTree(); ensureHot();
-  if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 모든 스탯 99999 · Lv 300 고정', 'good', 5000), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');

@@ -34,7 +34,7 @@ class Art:
 
     # 걸을 수 있는 곳(255) / 막힌 곳(0)
     def poly(self, pts, ok=True): self.d.polygon(pts, fill=255 if ok else 0)
-    def line(self, pts, w, ok=True): self.d.line(pts, fill=255 if ok else 0, width=w, joint='curve'); [self.ell(x, y, w / 2, w / 2, ok) for x, y in pts]
+    def line(self, pts, w, ok=True): self.d.line(pts, fill=255 if ok else 0, width=w, joint='curve'); [Art.ell(self, x, y, w / 2, w / 2, ok) for x, y in pts]
     def ell(self, x, y, rx, ry=None, ok=True): ry = ry or rx; self.d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=255 if ok else 0)
     def block(self, x, y, rx, ry=None): self.ell(x, y, rx, ry, False)
 
@@ -379,6 +379,7 @@ for p_ in PLOTS.values(): A.poly(p_, False)
 A.pt('start', 1367, 1200); A.pt('svhub', 1367, 1380); A.pt('in_sv', 1367, 1200)
 A.pt('jtfield1', 2640, 780); A.pt('in_field', 2500, 780)
 A.pt('skadi', 1180, 560); A.pt('grid', 1720, 650); A.pt('mokk', 1090, 960)
+A.pt('vnhub', 215, 290); A.pt('in_vn', 360, 440)   # v0.40 북서쪽 나루터 → 4막 노아툰
 sheet = Image.open(os.path.join(SRC, 'src_bld_jt.webp')).convert('RGB'); sa = np.array(sheet)
 sa[int(sa.shape[0] * .85):, int(sa.shape[1] * .95):] = 0
 fg = cv2.morphologyEx((sa.max(axis=2) > 22).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
@@ -513,6 +514,170 @@ for i, (u, v) in enumerate([(940, 560), (1780, 560), (930, 980), (1790, 980)]): 
 A.unique('hrungnir', 1370, 560)
 MAPS['hrungnir'] = A.export()
 
+# ===================== 4막 · 바나헤임 (v0.40) — 좌표는 1600×900 확인용 그림 기준(×1.7 = 원본 px) =====================
+class ArtD(Art):
+    K = 2720 / 1600
+    def _p(self, pts): return [(x * self.K, y * self.K) for x, y in pts]
+    def poly(self, pts, ok=True): Art.poly(self, self._p(pts), ok)
+    def line(self, pts, w, ok=True): Art.line(self, self._p(pts), int(w * self.K), ok)
+    def ell(self, x, y, rx, ry=None, ok=True): ry = ry or rx; Art.ell(self, x * self.K, y * self.K, rx * self.K, ry * self.K, ok)
+    def block(self, x, y, rx, ry=None): self.ell(x, y, rx, ry, False)
+    def pt(self, name, u, v): Art.pt(self, name, u * self.K, v * self.K)
+    def spawn(self, type, u, v, r, n): Art.spawn(self, type, u * self.K, v * self.K, r, n)
+    def unique(self, type, u, v): Art.unique(self, type, u * self.K, v * self.K)
+
+
+A = ArtD('vnhub')
+A.poly([(130, 250), (420, 240), (420, 100), (830, 95), (860, 150), (1380, 150), (1390, 300), (1400, 420), (1600, 440), (1600, 570), (1430, 600), (1280, 560),
+        (1200, 620), (1190, 720), (1110, 760), (1100, 795), (850, 795), (850, 895), (745, 895), (745, 795), (590, 795), (450, 815), (300, 755), (140, 695),
+        (90, 640), (130, 610), (240, 545), (170, 470), (100, 440), (95, 380)])
+A.block(800, 455, 140, 58)                                                           # 황금 나무 분수
+A.block(300, 490, 35, 22); A.block(1365, 585, 55, 30)                                 # 바위
+A.line([(1110, 330), (1200, 385), (1370, 395)], 14, False); A.line([(1090, 350), (1090, 300)], 14, False)   # 동쪽 울타리
+A.line([(1210, 500), (1400, 540)], 14, False)                                        # 밀밭 울타리
+for u, v in [(490, 410), (600, 330), (715, 580), (880, 580), (1100, 470)]: A.block(u, v, 12, 8)   # 등불 기둥
+A.block(415, 550, 40, 22); A.block(930, 735, 50, 18)                                 # 상자 · 술통
+PLOTS = {  # 원본 px (왼쪽, 위, 오른쪽, 아래)
+    'palace': [(739, 253), (1199, 158), (1383, 364), (919, 486)],
+    'shop': [(1563, 433), (1901, 264), (2302, 465), (1975, 655)],
+    'house': [(317, 1067), (655, 898), (824, 993), (475, 1151)],
+}
+for p_ in PLOTS.values(): Art.poly(A, p_, False)
+A.pt('start', 797, 770); A.pt('jthub', 797, 875); A.pt('in_jt', 797, 770)
+A.pt('vnfield1', 1530, 480); A.pt('in_field', 1440, 480)
+A.pt('freyja', 650, 300); A.pt('njord', 1040, 750); A.pt('solbi', 520, 650)
+sheet = Image.open(os.path.join(SRC, 'src_bld_vn.webp')).convert('RGB'); sa = np.array(sheet)
+fg = cv2.morphologyEx((sa.max(axis=2) > 22).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+comps = sorted(sorted(range(1, n), key=lambda i: -st[i, cv2.CC_STAT_AREA])[:3], key=lambda i: st[i, cv2.CC_STAT_LEFT])
+for key, ci in zip(['palace', 'shop', 'house'], comps):
+    x, y, w, h = st[ci, :4]
+    sub = sa[y:y + h, x:x + w]; al = (lab[y:y + h, x:x + w] == ci)
+    al = cv2.dilate(al.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & (sub.max(axis=2) > 10)
+    alpha = cv2.GaussianBlur((al * 255).astype(np.uint8), (3, 3), 0)
+    spr = Image.fromarray(np.dstack([sub, alpha]), 'RGBA')
+    ys, xs = np.where(al); low = ys > h * 0.6
+    sl, sr = xs[low].min(), xs[low].max(); by = ys.max(); bx = xs[ys > by - 6].mean()
+    L, T_, R, B = PLOTS[key]
+    k = (R[0] - L[0]) / (sr - sl) * 0.96
+    u = B[0] - bx * k; v = B[1] + 10 - by * k
+    spr.save(os.path.join(OUT_IMG, f'b_vn_{key}.webp'), quality=88, method=6)
+    cx = sum(p_[0] for p_ in PLOTS[key]) / 4; cy = sum(p_[1] for p_ in PLOTS[key]) / 4
+    wx, wy = Art.W(A, cx, cy)
+    A.bld.append({'key': f'media/maps/b_vn_{key}.webp', 'u': round(float(u), 1), 'v': round(float(v), 1), 'k': round(float(k), 4), 'sort': round(wx + wy, 2), 'smoke': [], 'sign': None})
+    print('bld', key, (w, h), 'k=%.3f' % k)
+MAPS['vnhub'] = A.export()
+
+# ===================== 4막 · 황금 보리 언덕 (Lv 55~61) =====================
+A = ArtD('vnfield1')
+A.poly([(0, 580), (110, 570), (200, 520), (250, 470), (220, 400), (160, 330), (150, 280), (300, 250), (450, 230), (540, 200), (560, 150), (650, 150), (670, 200),
+        (740, 210), (820, 170), (950, 180), (1000, 140), (1090, 80), (1160, 70), (1190, 130), (1240, 260), (1400, 280), (1480, 330), (1510, 420), (1460, 480),
+        (1450, 560), (1430, 630), (1600, 640), (1600, 720), (1500, 750), (1400, 700), (1270, 690), (1150, 760), (1060, 820), (1000, 895), (420, 895),
+        (380, 800), (330, 770), (300, 700), (240, 665), (120, 665), (0, 655)])
+A.poly([(730, 220), (800, 195), (1010, 175), (1065, 280), (950, 352), (790, 342), (720, 300)], False)   # 풍차 울타리 안
+A.block(450, 160, 80, 45); A.block(735, 150, 70, 45)                                  # 동굴 양옆 큰 나무
+A.line([(400, 460), (470, 440), (560, 390)], 14, False); A.line([(700, 570), (800, 580), (900, 565)], 14, False)   # 돌담
+A.line([(240, 300), (230, 380), (270, 440), (300, 450)], 16, False)                   # 왼쪽 돌담
+A.block(975, 535, 45, 50); A.block(1035, 400, 45, 30); A.block(1180, 375, 55, 25); A.block(1365, 415, 35, 40)   # 선돌 · 유적
+A.line([(1395, 445), (1430, 505), (1420, 580), (1385, 605)], 16, False)
+A.block(1150, 650, 55, 35); A.block(985, 620, 30, 22)
+A.line([(530, 620), (560, 660), (590, 700)], 16, False); A.line([(530, 770), (600, 810), (700, 830)], 16, False); A.line([(880, 830), (960, 780), (1000, 730)], 16, False)
+A.block(145, 470, 18, 45); A.block(240, 570, 15, 30); A.block(105, 630, 15, 30)       # 돌기둥
+A.block(390, 625, 60, 40); A.block(640, 512, 15, 10); A.block(350, 735, 20, 12)
+A.pt('start', 120, 620); A.pt('vnhub', 25, 620); A.pt('in_hub', 120, 620)
+A.line([(600, 150), (600, 230)], 90); A.pt('boarden', 600, 165); A.pt('in_field1', 600, 225)
+A.pt('vnfield2', 1570, 680); A.pt('in_field1b', 1480, 690)
+A.pt('freyjacat', 1200, 300)
+for t, u, v, r, n in [('barleyjelly', 420, 320, 3, 5), ('barleyjelly', 650, 650, 3, 4), ('goldboar', 870, 700, 3, 3), ('goldboar', 1250, 540, 3, 3),
+                      ('pollenfae', 1150, 230, 3, 4), ('pollenfae', 450, 560, 3, 4), ('vanirmage', 850, 800, 3, 3), ('vanirmage', 1300, 480, 2, 3), ('barleyjelly', 850, 420, 3, 4)]:
+    A.spawn(t, u, v, r, n)
+MAPS['vnfield1'] = A.export()
+
+# ===================== 4막 · 바람의 유적 해안 (Lv 61~68) =====================
+A = ArtD('vnfield2')
+A.poly([(0, 365), (180, 350), (300, 300), (300, 160), (560, 150), (860, 160), (900, 200), (905, 60), (1060, 40), (1065, 225), (1200, 255), (1210, 330), (1320, 345),
+        (1480, 290), (1560, 245), (1600, 275), (1500, 400), (1460, 455), (1600, 470), (1600, 600), (1420, 610), (1400, 700), (1600, 720), (1600, 895),
+        (1000, 895), (1000, 720), (900, 700), (560, 650), (540, 600), (330, 600), (200, 580), (0, 520)])
+A.block(340, 180, 15, 25); A.block(400, 200, 30, 10); A.block(432, 150, 15, 30); A.poly([(470, 230), (480, 110), (540, 100), (565, 230)], False)   # 아치
+A.line([(590, 320), (630, 250), (640, 200)], 22, False); A.block(240, 205, 40, 15); A.block(215, 225, 20, 12)
+A.block(170, 270, 14, 22); A.block(192, 380, 14, 22); A.block(250, 420, 25, 15); A.block(290, 560, 22, 12)
+A.block(400, 365, 14, 18); A.block(465, 340, 14, 20)
+A.poly([(495, 430), (560, 385), (612, 400), (612, 500), (560, 512), (500, 470)], False)
+A.line([(632, 340), (742, 270)], 30, False); A.block(770, 315, 12, 22); A.block(802, 308, 12, 22); A.block(835, 325, 12, 22)
+A.block(660, 520, 12, 22); A.line([(680, 545), (760, 572), (840, 545)], 20, False); A.block(830, 520, 12, 18); A.block(860, 510, 12, 18)
+A.poly([(905, 330), (980, 300), (1030, 400), (1020, 470), (930, 500), (905, 460)], False)
+A.poly([(905, 565), (990, 480), (1062, 480), (1062, 590), (960, 592)], False)
+A.block(1085, 435, 14, 30); A.line([(1120, 640), (1270, 660)], 30, False); A.block(1340, 625, 45, 15)
+A.block(1195, 360, 16, 45); A.block(1250, 335, 25, 20); A.block(1130, 275, 60, 22); A.block(1300, 315, 30, 15); A.block(1255, 805, 65, 25)
+A.pt('start', 90, 385); A.pt('vnfield1', 20, 385); A.pt('in_field2', 90, 385)
+A.pt('witchmarsh', 985, 80); A.pt('in_field2m', 975, 235)
+A.pt('valkyrie', 1530, 270); A.pt('in_field2v', 1390, 440)
+for t, u, v, r, n in [('mistraven', 380, 270, 3, 4), ('mistraven', 1150, 520, 3, 4), ('valkyriesquire', 780, 430, 3, 3), ('valkyriesquire', 1290, 500, 3, 3),
+                      ('vanirmage', 720, 630, 3, 3), ('vanirmage', 1250, 760, 3, 3), ('mistraven', 1450, 800, 2, 3), ('valkyriesquire', 400, 500, 2, 2)]:
+    A.spawn(t, u, v, r, n)
+MAPS['vnfield2'] = A.export()
+
+# ===================== 4막 인던 · 황금 멧돼지 굴 (끝방: 힐디스빈) =====================
+A = ArtD('boarden')
+for pts, w in [([(170, 190), (250, 290), (420, 300), (580, 250), (800, 180), (1000, 170), (1200, 220), (1420, 240), (1560, 320)], 110),
+               ([(80, 320), (250, 320)], 70),
+               ([(250, 330), (200, 420), (170, 520), (250, 620), (400, 640)], 110),
+               ([(100, 620), (300, 640), (470, 650)], 90),
+               ([(470, 650), (560, 720), (700, 720), (820, 700), (950, 780), (1050, 800)], 90),
+               ([(560, 300), (560, 420), (650, 470), (720, 520), (740, 570), (760, 640)], 80),
+               ([(650, 470), (900, 420), (1050, 430), (1150, 420), (1300, 380), (1450, 360), (1500, 320)], 80),
+               ([(1080, 440), (1100, 520), (1120, 620)], 90)]:
+    A.line(pts, w)
+A.poly([(1000, 610), (1150, 600), (1300, 580), (1480, 600), (1530, 700), (1500, 820), (1300, 860), (1050, 850), (1000, 760), (940, 700)])   # 보스 둥지
+A.block(650, 240, 55, 35); A.block(1040, 265, 45, 28); A.block(1170, 190, 25, 18); A.block(1225, 215, 20, 12)
+PIL4 = [(1110, 785), (1410, 770), (1035, 580), (1170, 570)]                       # 나무 그루터기 · 뿌리 기둥 (돌진 유도해 기절)
+for u, v in PIL4: A.block(u, v, 28, 18)
+A.pt('start', 230, 270); A.pt('vnfield1', 180, 205); A.pt('in_field1', 230, 270)
+A.pt('center', 1250, 700)
+for i, (u, v) in enumerate(PIL4): A.pt(f'pillar{i}', u, v)
+for t, u, v, r, n in [('barleyjelly', 450, 300, 2, 3), ('goldboar', 900, 190, 2, 3), ('pollenfae', 1350, 240, 2, 3), ('goldboar', 230, 520, 2, 3),
+                      ('vanirmage', 650, 700, 2, 3), ('pollenfae', 1000, 430, 2, 3), ('barleyjelly', 330, 640, 2, 3)]:
+    A.spawn(t, u, v, r, n)
+A.unique('hildisvini', 1260, 700)
+MAPS['boarden'] = A.export()
+
+# ===================== 4막 인던 · 쌍둥이 마녀의 늪 (끝방: 글로드 · 프로스타) =====================
+A = ArtD('witchmarsh')
+A.line([(100, 90), (220, 150), (290, 235)], 80)                                     # 계단 위 · 계단
+A.poly([(260, 210), (560, 220), (575, 300), (300, 305), (240, 265)])                # 계단 아래 섬
+A.line([(280, 300), (450, 335), (590, 385)], 60)                                     # 널다리 1
+A.poly([(500, 420), (600, 380), (780, 340), (880, 380), (890, 470), (800, 540), (600, 540), (500, 480)])   # 가운데 섬
+A.poly([(610, 170), (700, 100), (860, 110), (900, 200), (860, 260), (700, 270)])    # 위 섬
+A.line([(830, 230), (950, 260), (1080, 290), (1170, 260)], 50); A.line([(880, 390), (1000, 330), (1100, 290)], 50)
+A.poly([(1060, 210), (1150, 150), (1300, 120), (1420, 170), (1410, 250), (1300, 300), (1100, 290)])         # 오른쪽 위 섬
+A.poly([(70, 620), (150, 520), (300, 440), (420, 450), (480, 500), (470, 600), (350, 680), (100, 690)])     # 왼쪽 섬
+A.line([(380, 540), (500, 500), (590, 470)], 55); A.line([(380, 620), (470, 670), (590, 730)], 55)
+A.poly([(460, 770), (560, 690), (700, 650), (860, 680), (880, 780), (780, 830), (560, 830)])                # 아래 섬
+A.line([(830, 750), (950, 700), (1030, 650)], 55); A.line([(850, 470), (950, 500), (1020, 540)], 55)
+A.poly([(1000, 470), (1100, 440), (1180, 450), (1300, 560), (1550, 540), (1600, 600), (1560, 680), (1450, 740), (1250, 760), (1050, 730), (920, 700), (870, 620), (900, 540)])   # 마녀의 섬
+A.poly([(1230, 420), (1300, 320), (1460, 330), (1530, 470), (1480, 552), (1300, 560)], False); A.block(1200, 420, 30, 25)   # 오두막
+A.block(740, 368, 40, 22); A.block(690, 455, 45, 15); A.block(805, 352, 22, 14)
+A.block(800, 145, 45, 28); A.block(745, 210, 28, 15); A.block(1255, 165, 45, 28); A.block(1340, 220, 40, 15)
+A.block(310, 515, 40, 24); A.block(240, 640, 25, 15); A.block(670, 660, 45, 18); A.block(740, 690, 30, 18)
+A.pt('start', 300, 255); A.pt('vnfield2', 140, 95); A.pt('in_field2', 300, 255)
+A.pt('fire', 1120, 650); A.pt('frost', 1320, 620)
+for t, u, v, r, n in [('mistraven', 610, 490, 2, 3), ('vanirmage', 760, 190, 2, 3), ('mistraven', 1250, 240, 2, 3), ('vanirmage', 280, 580, 2, 3),
+                      ('valkyriesquire', 700, 760, 2, 2), ('pollenfae', 420, 260, 2, 3)]:
+    A.spawn(t, u, v, r, n)
+A.unique('witchfire', 1100, 650); A.unique('witchfrost', 1330, 640)
+MAPS['witchmarsh'] = A.export()
+
+# ===================== 4막 보스 · 발키리의 심판대 =====================
+A = ArtD('valkyrie')
+A.ell(800, 480, 590, 270)                                                             # 원형 바닥 (난간 안)
+A.poly([(690, 700), (900, 700), (900, 895), (690, 895)])                              # 아래 계단
+A.block(800, 140, 80, 70)                                                             # 문
+A.block(555, 190, 30, 15); A.block(1040, 190, 30, 15)                                 # 창 거치대
+A.pt('start', 795, 760); A.pt('vnfield2', 795, 875); A.pt('in_field2', 795, 760)
+A.pt('center', 800, 470)
+A.unique('brynhild', 800, 450)
+MAPS['valkyrie'] = A.export()
+
 # ---------- 연결 검사: 시작점에서 모든 지점·스폰에 걸어서 갈 수 있는지 ----------
 for key, M in MAPS.items():
     mk = M['mask']; a = np.zeros(mk['w'] * mk['h'], np.uint8); p = 0; v = 0
@@ -527,7 +692,7 @@ for key, M in MAPS.items():
     s0 = lab[cell(*M['pts']['start'])]
     bad = []
     for name, (x, y) in M['pts'].items():
-        if name.startswith('pillar'): continue   # 기둥 자리(막힌 곳)는 검사 안 함
+        if name.startswith('pillar') or name == 'ring': continue   # 기둥 자리(막힌 곳)는 검사 안 함
         r, c = cell(x, y)
         if not (0 <= r < mk['h'] and 0 <= c < mk['w']) or lab[r, c] != s0: bad.append(name)
     for s in M['spawns'] + M['uniques']:
