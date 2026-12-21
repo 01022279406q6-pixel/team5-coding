@@ -821,10 +821,11 @@ function migrateJobTree() {
 const GUARD_MIN = 0.3, GUARD_DECAY = 0.2, GUARD_HIT = 0.08;
 function guardPow() { const h = PS.guardHold; if (!h) return 1; const dec = GUARD_DECAY * (1 - 0.04 * (h.lv - 1)); return Math.max(GUARD_MIN, 1 - dec * Math.max(0, h.t - 0.3) - GUARD_HIT * h.blocks); }
 function updateGuard(dt) {
+  const r = PS.guardRest; if (r) { r.t = Math.max(0, r.t - dt * 1.5); r.blocks = Math.max(0, r.blocks - dt * 1.5); if (!(r.t > 0.3) && !(r.blocks > 0)) PS.guardRest = null; }   // v0.45 재사용 대기 없음: 떼었다 다시 들어도 약해진 정도는 초당 조금씩만 회복
   const h = PS.guardHold; if (!h) return;
   const held = h.key && Input.keys[h.key] && !PS.dead && !ccLocked();
   if (held) { h.t += dt; PS.guardT = Math.max(PS.guardT, 0.12); if (Math.floor((h.t - dt) * 4) !== Math.floor(h.t * 4)) addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: guardPow() > 0.65 ? '#9fd0ff' : '#ffb36b', max: 0.3 }); }
-  else if (!(PS.guardT > 0)) { PS.cds[h.id] = Math.max(PS.cds[h.id] || 0, h.cd); PS.guardHold = null; }   // 손을 떼면 그때부터 재사용 대기
+  else if (!(PS.guardT > 0)) { PS.cds[h.id] = Math.max(PS.cds[h.id] || 0, h.cd); PS.guardRest = { t: h.t, blocks: h.blocks }; PS.guardHold = null; }   // 손을 떼면 그때부터 재사용 대기
 }
 function guardSuccess(pow) {
   if (!(PS.blockFx > 0)) { addText(PS.x, PS.y - 0.6, pow != null && pow < 0.999 ? `막음 ${Math.round(pow * 100)}%` : '막음!', '#bfe0ff', true); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.4, col: '#fff3c0', max: 0.3 }); sfx('guard'); PS.blockFx = 0.15; }
@@ -1001,6 +1002,7 @@ function castSkill(slot, key) {
     case 'dash': {
       const hitSet = new Set(); const steps = Math.round(s.dist / 0.15); const sx = PS.x, sy = PS.y;
       for (let i = 0; i < steps; i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, stun: s.stun }); } }
+      if (s.openCounter && hitSet.size) { PS.counterT = 3; toast('⚔️ 반격 가능! (3초)', 'good', 1200); }   // v0.45 방패 돌격: 부딪히면 반격이 열림
       addFx({ k: 'trail', x1: sx, y1: sy, x2: PS.x, y2: PS.y, col: col, max: 0.35 }); snd('dash'); break;
     }
     case 'blink': {
@@ -1037,7 +1039,7 @@ function castSkill(slot, key) {
       PS.swing = s.shots * s.gap; break;
     }
     case 'summon': { summonAlly(s.ally, id, lv); snd('summon'); break; }
-    case 'guard': { PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardHold = { id, lv, t: 0, blocks: 0, key: G.castKey, cd: PS.cds[id] }; PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
+    case 'guard': { const gr = PS.guardHold || PS.guardRest; PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardHold = { id, lv, t: gr ? gr.t : 0, blocks: gr ? gr.blocks : 0, key: G.castKey, cd: PS.cds[id] }; PS.guardRest = null; PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
     case 'counter': {
       PS.counterT = 0; const a = PS.face;
       for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, stun: s.stun, bossMul: 1.5 });
