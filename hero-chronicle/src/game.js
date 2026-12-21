@@ -232,7 +232,7 @@ const BAG_SIZE = 48;   // v0.29: 장비 · 소비 · 기타 탭마다 따로 48�
 const BAG_TAB_NAME = { equip: '장비', cons: '소비', etc: '기타' };
 function bagTabOf(e) { return e.kind === 'equip' ? 'equip' : e.kind === 'cons' && !CONSUMABLES[e.id].mat ? 'cons' : 'etc'; }
 function bagUsed(tab) { let n = 0; for (const e of P.bag) if (bagTabOf(e) === tab) n++; return n; }
-function bagFree(tab) { return BAG_SIZE - bagUsed(tab); }
+function bagFree(tab) { return P && P.cheat ? Infinity : BAG_SIZE - bagUsed(tab); }   // v0.47: 제작자 모드는 가방 칸 무한
 function bagFullMsg(tab) { toast(`가방 「${BAG_TAB_NAME[tab]}」 칸이 가득 찼습니다!`, 'warn'); }
 function bagCount(id) { let n = 0; for (const e of P.bag) if (e.id === id) n += e.n; return n; }
 function addStack(kind, id, n) {
@@ -307,6 +307,10 @@ function useItem(idx) {
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
   if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서
   if (u.wconv) { UI.openWconv(); return; }   // v0.42 무기 변환권: 고른 뒤에 소모
+  if (u.apsp) { UI.confirmApsp(); return; }   // v0.47 캐시상점 상품: 고른 뒤에 소모
+  if (u.optRand) { UI.openOptChange('rand'); return; }
+  if (u.optPick) { UI.openOptChange('pick'); return; }
+  if (u.enh5) { UI.openOptChange('enh5'); return; }
   if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } removeStack(e.id, 1); UI.openJob(true); return; }
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
 }
@@ -334,6 +338,66 @@ function convertWeapon(uid) {
   recalc(); sfx('enh_ok');
   toast(`🔁 무기 변환 완료! ${itemLabel ? itemLabel(it) : it.name} — ${mk.toUpperCase()} · ${sk.toUpperCase()} 옵션(중급)`, 'good', 4200);
   UI.refresh(); saveGame(); return true;
+}
+// ---------- v0.47 캐시상점 (정식 출시 전까지는 골드) · 쿠폰 ----------
+function useCashTicket(id) { const i = P.bag.findIndex(e => e.kind === 'cons' && e.id === id); if (i < 0) { toast(`${CONSUMABLES[id].name}이(가) 없습니다`, 'warn'); return false; } P.bag[i].n--; if (P.bag[i].n <= 0) P.bag.splice(i, 1); return true; }
+function buyCash(id, n) {
+  const c = CASH_SHOP.find(q => q.id === id); if (!c) return; n = n || 1; const cost = c.gold * n;
+  if (!P.cheat && P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; }
+  if (!addStack('cons', id, n)) return;
+  if (!P.cheat) P.gold -= cost; sfx('coin'); toast(`💎 ${CONSUMABLES[id].icon} ${CONSUMABLES[id].name} x${n} 구매 (가방 · 소비)`, 'good', 2200); UI.refresh(); saveGame();
+}
+function apspBaseline() { const b = { b_power: 1 }; for (const c of classLine(P.cls)) { if (c === 'beginner') continue; const f = CLASSES[c].skills[0]; if (f) b[f] = 1; } return b; }
+function resetApSp() {
+  if (!useCashTicket('apsp_reset')) return false;
+  const tot = (P.stats.str + P.stats.dex + P.stats.int + P.stats.luk - 16) + P.stats.hp + P.stats.mp + P.ap;
+  const base = apspBaseline(); let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (base[k] || 0);
+  for (const k in base) if (!(k in P.skills)) sp -= base[k];   // 기본 1레벨을 안 가진 경우(예전 저장)는 공짜로 주지 않음
+  P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; P.ap = tot; P.skills = Object.assign({}, base); P.sp = Math.max(0, sp);
+  for (const id in P.buffs) if (SKILLS[id] && SKILLS[id].kind === 'aura') delete P.buffs[id];
+  P.hot = null; ensureHot(); G.allies = []; recalc(); P.hp = Math.min(P.hp, P.d.maxHp); P.mp = Math.min(P.mp, P.d.maxMp);
+  sfx('buff'); toast(`♻️ AP · SP 초기화 완료 — AP ${P.ap} · SP ${P.sp} (C · K 창에서 다시 찍으세요)`, 'good', 4000); UI.refresh(); saveGame(); return true;
+}
+function optTargets(mode) {
+  const all = [...SLOTS.map(sl => P.equip[sl]), ...P.bag].filter(it => it && it.kind === 'equip');
+  if (mode === 'enh5') return all.filter(it => (it.enh || 0) === 0 && (!it.noEnh || P.cheat));
+  return all.filter(it => (RARITY[it.rarity].opts || 0) > 0 || it.opts.length);
+}
+function optName(k) { return (OPT_POOL.find(q => q.k === k) || SPECIAL_OPTS.find(q => q.k === k) || { name: k }).name; }
+function rerollOpts(uid) {
+  const it = optTargets('rand').find(x => x.uid === uid); if (!it) return false; if (!useCashTicket('opt_rand')) return false;
+  syncGrow(it); it.opts = rollOpts(it.slot, Math.max(1, it.lv), it.rarity); if (isSpecialItem(it)) setFixedGrade(it); delete it.wconv;
+  it.growSynced = false; recalc(); sfx('enh_ok'); toast(`🎲 옵션을 새로 굴렸다! — ${it.opts.map(o => optName(o.k)).join(' / ')}`, 'good', 3600); UI.refresh(); saveGame(); return true;
+}
+function optPickCands(it, li) {   // 바꿀 수 있는 옵션: 같은 장비에 없는 일반 옵션 (+ 부위 전용 줄이면 이 부위 전용 옵션)
+  const o = it.opts[li]; const have = it.opts.filter((x, j) => j !== li).map(x => x.k);
+  const out = OPT_POOL.filter(q => !have.includes(q.k) && q.k !== o.k).map(q => ({ k: q.k, sp: false }));
+  if (o.sp) for (const q of SPECIAL_OPTS) if (q.slot === it.slot && q.k !== o.k && !have.includes(q.k)) out.unshift({ k: q.k, sp: true });
+  return out;
+}
+function optPickVal(it, o, k, sp) { if (sp) { const q = SPECIAL_OPTS.find(x => x.k === k); return q.v[o.g || 0]; } return optVal(OPT_POOL.find(q => q.k === k), Math.max(1, it.lv), it.rarity, o.r || 1, o.g); }
+function pickOpt(uid, li, k) {
+  const it = optTargets('pick').find(x => x.uid === uid); if (!it || !it.opts[li]) return false;
+  const c = optPickCands(it, li).find(q => q.k === k); if (!c) { toast('고를 수 없는 옵션입니다', 'warn'); return false; }
+  if (!useCashTicket('opt_pick')) return false;
+  syncGrow(it); const o = it.opts[li]; const old = optName(o.k); o.k = k; o.v = optPickVal(it, o, k, c.sp); if (c.sp) o.sp = true; else delete o.sp; if (!o.r && !c.sp) o.r = 1; delete o.lock;
+  it.growSynced = false; recalc(); sfx('enh_ok'); toast(`🎯 옵션 변경: ${old} → <b>${optName(k)}</b> (${OPT_GRADES[o.g || 0].name})`, 'good', 3600); UI.refresh(); saveGame(); return true;
+}
+function applyEnh5(uid) {
+  const it = optTargets('enh5').find(x => x.uid === uid); if (!it) { toast('0강인 장비에만 쓸 수 있습니다', 'warn'); sfx('nope'); return false; }
+  if (!useCashTicket('enh5')) return false;
+  it.enh = Math.min(5, maxEnh(it)); it.growSynced = false; recalc(); sfx('enh_ok'); toast(`⚒️ ${esc(itemLabel(it))} — +5 강화 완료!`, 'good', 3200); UI.refresh(); saveGame(); return true;
+}
+function redeemCoupon(code) {
+  if (!P) return '캐릭터로 접속한 뒤에 쓸 수 있습니다.';
+  const key = String(code || '').trim().toUpperCase(); const c = COUPONS[key];
+  if (!key) return '쿠폰 번호를 입력하세요.';
+  if (!c) { sfx('nope'); return '없는 쿠폰 번호입니다.'; }
+  P.coupons = P.coupons || {}; if (P.coupons[key]) { sfx('nope'); return '이미 사용한 쿠폰입니다.'; }
+  P.coupons[key] = true; if (c.gold) P.gold += c.gold;
+  for (const [id, n] of c.items || []) addStack('cons', id, n);
+  const got = [c.gold ? `골드 ${c.gold.toLocaleString()}` : null].concat((c.items || []).map(([id, n]) => `${CONSUMABLES[id].name} ${n}개`)).filter(Boolean).join(' · ');
+  sfx('quest'); toast(`🎟 ${c.name} 등록! ${got}`, 'good', 4000); UI.refresh(); saveGame(); return `✅ ${c.name} 등록 완료 — ${got}`;
 }
 function quickPotion(type) {
   const order = type === 'hp' ? ['hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
@@ -1728,8 +1792,9 @@ function questNeedsMob(type) {
   return false;
 }
 function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null; } const u = (m.uniques || []).find(q => ACT_EMBLEMS[q.type]); return u ? u.type : null; }
-function bossRoomLocked() { return !!(G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
-function p_req(p) { if (p.soon) return false; if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
+function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
+function p_req(p) { if (p.soon) return false; if (P && P.cheat) return true;   // v0.47: 제작자 모드는 퀘스트와 상관없이 모든 맵 입장
+  if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
 function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
 
 // ---------- 퀘스트 ----------

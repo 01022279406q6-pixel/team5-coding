@@ -105,7 +105,7 @@ window.addEventListener('keydown', e => {
   const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { if (e.repeat && PS.guardHold && PS.guardHold.key === e.code) return; castSkill(hk, e.code); return; }   // v0.42: 방패 막기를 누르고 있는 동안의 반복 입력은 무시
   switch (e.code) {
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
-    case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break;
+    case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break; case 'KeyP': UI.toggle('cash'); break;
     case 'KeyM': UI.toggleMinimap(); break;
     case 'Space': e.preventDefault(); playerDash(); break;
     case 'KeyG': talkNearest(); break;
@@ -336,6 +336,7 @@ const UI = {
     else if (n === 'smith') el.innerHTML = head(G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'craft') el.innerHTML = head('⚗️ 제작 <small>(N)</small>') + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
+    else if (n === 'cash') el.innerHTML = head('💎 캐시상점 <small>(P)</small>') + this.cashHtml();
     else if (n === 'showroom') el.innerHTML = head('🧪 쇼룸 — 몬스터 소환') + this.showroomHtml();
     el.scrollTop = sc; this.bindTips();
   },
@@ -366,7 +367,7 @@ const UI = {
       const rc = im === 'dis' ? ` oncontextmenu="toggleDis(${i});return false"` : im === 'lock' ? ` oncontextmenu="toggleLock(${i});return false"` : ' oncontextmenu="return false"';
       h += `<div class="cell ${cls}" data-bag="${i}" onclick="${click}"${rc}>${ic}${n}${e.locked ? '<span class="lk">🔒</span>' : ''}</div>`;
     }
-    return h + `</div><div class="bcap">「${BAG_TAB_NAME[tab]}」 ${cnt[tab]} / ${BAG_SIZE}칸 <small>(장비 · 소비 · 기타 탭마다 ${BAG_SIZE}칸)</small></div>`;
+    return h + `</div><div class="bcap">「${BAG_TAB_NAME[tab]}」 ${cnt[tab]} / ${P.cheat ? '∞' : BAG_SIZE}칸 <small>${P.cheat ? '(제작자 모드: 칸 제한 없음)' : `(장비 · 소비 · 기타 탭마다 ${BAG_SIZE}칸)`}</small></div>`;
   },
   statHtml() {
     const d = P.d; const c = CLASSES[P.cls];
@@ -568,6 +569,37 @@ const UI = {
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
     el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+  },
+  cashHtml() {   // v0.47 캐시상점: 정식 출시 전까지는 골드로 판매
+    let h = `<div class="qbox">💎 정식 출시 전까지는 <b>골드</b>로 살 수 있습니다. 산 상품은 가방 「소비」 칸에 들어가고, 가방에서 사용합니다.${P.cheat ? '<br>🛠 제작자 모드: 무료' : ''}</div>`;
+    for (const q of CASH_SHOP) { const c = CONSUMABLES[q.id]; const can = P.cheat || P.gold >= q.gold;
+      h += `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id: q.id }), c.icon)}</span><span class="nm" style="color:${c.color}">${c.name}<small>${c.desc} · 보유 ${bagCount(q.id)}개</small></span><span class="pr">💰 ${q.gold.toLocaleString()}</span><button class="btn sm" ${can ? '' : 'disabled'} onclick="buyCash('${q.id}',1)">구매</button><button class="btn sm alt" ${P.cheat || P.gold >= q.gold * 10 ? '' : 'disabled'} onclick="buyCash('${q.id}',10)">x10</button></div>`; }
+    return h + `<div class="sub">보유 골드 💰 ${P.cheat ? '∞' : P.gold.toLocaleString()}</div>`;
+  },
+  confirmApsp() {
+    const base = apspBaseline(); let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (base[k] || 0);
+    const ap = (P.stats.str + P.stats.dex + P.stats.int + P.stats.luk - 16) + P.stats.hp + P.stats.mp + P.ap;
+    this.dialog('♻️ AP / SP 초기화권', `직업(<b>${CLASSES[P.cls].name}</b>)은 그대로 두고 찍어 둔 능력치 · 스킬을 모두 되돌립니다.<div class="qbox">· 돌려받는 AP <b>${ap}</b> · SP <b>${Math.max(0, sp)}</b><br>· 패시브 스킬북으로 익힌 투자 상한은 그대로<br>· 켜 둔 오라는 꺼집니다</div>초기화할까요?`, [{ label: '초기화', fn: () => { UI.closeModal(); resetApSp(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+  },
+  openOptChange(mode, uid, li) {   // v0.47 옵션 변경권(랜덤 · 선택) · +5 강화 주문서: 장비 고르기 → (선택이면) 줄 고르기 → 옵션 고르기
+    const T = { rand: ['🎲 장비 옵션 변경권 (랜덤)', '옵션을 모두 새로 굴릴 장비를 고르세요. (옵션 개수 · 등급도 새로 정해집니다)'], pick: ['🎯 장비 옵션 변경권 (선택)', '옵션 한 줄을 바꿀 장비를 고르세요.'], enh5: ['⚒️ +5 강화 주문서', '+5 로 만들 장비를 고르세요. <b>0강인 장비에만</b> 쓸 수 있습니다.'] }[mode];
+    const optLine = (it, o) => `<span style="color:${OPT_GRADES[o.g || 0].color}">${optName(o.k)} +${o.v}${(OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || {}).pct ? '%' : ''}</span>`;
+    const itRow = (it, btn) => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm" style="color:${RARITY[it.rarity].color}">${esc(itemLabel(it))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${Object.values(P.equip).includes(it) ? ' · 장착 중' : ''}${it.opts.length ? ' · ' + it.opts.map(o => optLine(it, o)).join(' / ') : ''}</small></span>${btn}</div>`;
+    const it = uid != null ? optTargets(mode).find(x => x.uid === uid) : null;
+    let h;
+    if (mode === 'pick' && it && li != null) {
+      const o = it.opts[li]; h = `<b>${esc(itemLabel(it))}</b>의 「${optLine(it, o)}」 줄을 무엇으로 바꿀까요? <small>(등급 ${OPT_GRADES[o.g || 0].name} 그대로)</small><div class="optpick">`;
+      h += optPickCands(it, li).map(c => { const v = optPickVal(it, o, c.k, c.sp); const pct = (OPT_POOL.find(q => q.k === c.k) || SPECIAL_OPTS.find(q => q.k === c.k) || {}).pct; return `<button class="btn sm ${c.sp ? 'alt' : ''}" onclick="if(pickOpt(${it.uid},${li},'${c.k}'))UI.closeModal()">${optName(c.k)} +${v}${pct ? '%' : ''}</button>`; }).join('') + '</div>';
+      return this.dialog(T[0], h, [{ label: '뒤로', fn: () => UI.openOptChange('pick', it.uid) }, { label: '닫기', fn: () => UI.closeModal() }]);
+    }
+    if (mode === 'pick' && it) {
+      h = `<b>${esc(itemLabel(it))}</b> — 바꿀 줄을 고르세요.` + it.opts.map((o, j) => `<div class="shopi"><span class="nm">${j + 1}. ${optLine(it, o)}${o.sp ? ' <small>(부위 전용)</small>' : ''}</span><button class="btn sm" onclick="UI.openOptChange('pick',${it.uid},${j})">이 줄 바꾸기</button></div>`).join('');
+      return this.dialog(T[0], h, [{ label: '뒤로', fn: () => UI.openOptChange('pick') }, { label: '닫기', fn: () => UI.closeModal() }]);
+    }
+    const list = optTargets(mode); h = T[1];
+    if (!list.length) h += `<div class="sub">${mode === 'enh5' ? '0강인 장비가 없습니다.' : '옵션이 있는 장비가 없습니다.'}</div>`;
+    else h += list.map(x => itRow(x, mode === 'rand' ? `<button class="btn sm" onclick="if(rerollOpts(${x.uid}))UI.closeModal()">굴리기</button>` : mode === 'enh5' ? `<button class="btn sm" onclick="if(applyEnh5(${x.uid}))UI.closeModal()">+5 강화</button>` : `<button class="btn sm" onclick="UI.openOptChange('pick',${x.uid})">고르기</button>`)).join('');
+    this.dialog(T[0], h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   },
   openWconv() {   // v0.42 무기 변환권
     const w = CLASS_WEAPON[P.cls] || 'sword', [mk, sk] = clsStats(P.cls), list = wconvTargets();
@@ -856,6 +888,7 @@ $('#tSet').onclick = openSettings;
 // 설정창 탭 (소리 / UI 배치)
 const STABS = () => [...document.querySelectorAll('.stabs button')].map(b => b.dataset.st);
 function stabStep(d) { const L = STABS(), cur = document.querySelector('.stabs button.on'); const i = L.indexOf(cur ? cur.dataset.st : L[0]); sfx('click'); setTab(L[(i + d + L.length) % L.length]); }
+function couponSubmit() { const inp = $('#sCoupon'); const msg = redeemCoupon(inp.value); $('#sCouponMsg').innerHTML = msg; if (msg.startsWith('✅')) inp.value = ''; }   // v0.47 쿠폰 등록
 function setTab(t) { const dots = $('#stDots'); if (dots) dots.innerHTML = STABS().map(k => `<span class="${k === t ? 'on' : ''}" onclick="sfx('click');setTab('${k}')"></span>`).join(''); if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); }
 document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
 $('#stPrev').onclick = () => stabStep(-1); $('#stNext').onclick = () => stabStep(1);   // v0.44: ◀ ▶ 로 설정 탭 넘기기

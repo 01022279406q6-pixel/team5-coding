@@ -31,6 +31,7 @@
     <button onclick="UI.toggle('skill')" title="스킬 (K)">📘<small>K</small></button>
     <button onclick="UI.toggle('quest')" title="퀘스트 (J)">📜<small>J</small></button>
     <button onclick="UI.toggle('craft')" title="제작 (N)">⚗️<small>N</small></button>
+    <button onclick="UI.toggle('cash')" title="캐시상점 (P)">💎<small>P</small></button>
     <button onclick="UI.toggle('menu')" title="메뉴 (Esc)">⚙️<small>Esc</small></button>
   </div>
 </div>
@@ -64,11 +65,16 @@
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
-    <div class="stabnav"><button class="starr" id="stPrev" title="이전 탭">◀</button><div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button><button data-st="cur">🖱 커서</button><button data-st="wp">🧭 이정표</button></div><button class="starr" id="stNext" title="다음 탭">▶</button></div><div class="stdots" id="stDots"></div>
+    <div class="stabnav"><button class="starr" id="stPrev" title="이전 탭">◀</button><div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button><button data-st="cur">🖱 커서</button><button data-st="wp">🧭 이정표</button><button data-st="coupon">🎟 쿠폰</button></div><button class="starr" id="stNext" title="다음 탭">▶</button></div><div class="stdots" id="stDots"></div>
     <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
     <label class="srow chk2"><input type="checkbox" id="sMute"> <span>전체 음소거</span></label>
+    </div>
+    <div class="spage" data-sp="coupon" style="display:none">
+      <div class="snote big">쿠폰 번호를 입력하고 등록하세요. (대소문자는 가리지 않습니다 · 캐릭터마다 한 번)</div>
+      <div class="srow coupon"><input type="text" id="sCoupon" maxlength="32" placeholder="쿠폰 번호" onkeydown="event.stopPropagation();if(event.key==='Enter')couponSubmit()"><button class="btn sm" onclick="couponSubmit()">등록</button></div>
+      <div class="snote" id="sCouponMsg"></div>
     </div>
     <div class="spage" data-sp="ui" style="display:none">
       <div class="snote big">HP·MP 바, 스킬창, 미니맵, 퀘스트 알림, 캐릭터 정보, 메뉴 버튼, 보스 체력바를 원하는 곳으로 끌어다 놓을 수 있습니다.</div>
