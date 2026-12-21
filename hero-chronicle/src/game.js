@@ -310,7 +310,7 @@ function useItem(idx) {
   if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } removeStack(e.id, 1); UI.openJob(true); return; }
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
 }
-// v0.42 무기 변환권: 영웅 등급 이상 무기 → 지금 직업 무기. 레벨 · 등급 · 강화는 그대로, 옵션 두 줄을 주스탯 · 부스탯 「고정」 옵션으로
+// v0.42 무기 변환권: 영웅 등급 이상 무기 → 지금 직업 무기. 레벨 · 등급 · 강화는 그대로, 옵션 중 2종은 무조건 주스탯 · 부스탯 옵션(중급 등급)으로
 function wconvTargets() {
   const w = CLASS_WEAPON[P.cls] || 'sword'; const all = [P.equip.weapon, ...P.bag].filter(Boolean);
   return all.filter(it => it.kind === 'equip' && it.slot === 'weapon' && it.rarity >= 3 && !it.allCls && !it.grow && it.wtype !== w);
@@ -323,7 +323,7 @@ function convertWeapon(uid) {
   it.wtype = w; it.base = equipBase('weapon', L, RARITY[it.rarity].mult, w);
   it.name = it.name.includes(oldName) ? it.name.split(oldName).join(WEAPON_TYPES[w].name) : `${tierName(L)} ${WEAPON_TYPES[w].name}`;
   const [mk, sk] = clsStats(P.cls); const STAT = ['str', 'dex', 'int', 'luk'];
-  const fixOpt = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, it.rarity, 1.15, 3), r: 1.15, g: 3, lock: true }; };
+  const fixOpt = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, it.rarity, 1, 1), r: 1, g: 1, lock: true }; };
   let opts = it.opts.filter(o => o.k !== mk && o.k !== sk);
   const n = Math.max(2, it.opts.length);
   // 남길 줄: 부위 전용 → 등급 높은 순, 다른 능력치 옵션은 먼저 뺀다
@@ -332,7 +332,7 @@ function convertWeapon(uid) {
   it.wconv = P.cls; it.growSynced = false;
   P.bag[i].n--; if (P.bag[i].n <= 0) P.bag.splice(i, 1);
   recalc(); sfx('enh_ok');
-  toast(`🔁 무기 변환 완료! ${itemLabel ? itemLabel(it) : it.name} — ${mk.toUpperCase()} · ${sk.toUpperCase()} 「고정」 옵션`, 'good', 4200);
+  toast(`🔁 무기 변환 완료! ${itemLabel ? itemLabel(it) : it.name} — ${mk.toUpperCase()} · ${sk.toUpperCase()} 옵션(중급)`, 'good', 4200);
   UI.refresh(); saveGame(); return true;
 }
 function quickPotion(type) {

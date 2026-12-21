@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.42';
+const GAME_VERSION = 'v0.42.1';
 const LEVEL_CAP = 100; // 노말 회차 상한
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
@@ -331,7 +331,7 @@ const CONSUMABLES = {
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
   elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.5, mpP: 0.5 }, desc: 'HP · MP 를 각각 최대치의 50% 만큼 동시에 회복' },
   dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
-  wconv: { name: '무기 변환권', icon: '🔁', color: '#ffd84d', price: 0, use: { wconv: 1 }, desc: '영웅 등급 이상 무기 하나를 지금 직업이 쓰는 무기로 바꾼다. 레벨 · 등급 · 강화 단계는 그대로, 옵션 두 줄은 지금 직업의 주스탯 · 부스탯 「고정」 옵션으로 바뀐다 (전직 스크롤로 직업을 바꾸면 받음)' },
+  wconv: { name: '무기 변환권', icon: '🔁', color: '#ffd84d', price: 0, use: { wconv: 1 }, desc: '영웅 등급 이상 무기 하나를 지금 직업이 쓰는 무기로 바꾼다. 레벨 · 등급 · 강화 단계는 그대로, 옵션 중 2종은 무조건 지금 직업의 주스탯 · 부스탯 옵션(중급 등급)으로 바뀐다 (전직 스크롤로 직업을 바꾸면 받음)' },
 };
 // v0.42 지역 귀환서: 각 막 마을 상점에서만 판다. 어느 막에서 써도 그 막의 마을로 바로 이동
 const RECALL_HUBS = { town: '새싹 마을', alfhub: '요정 마을 리오스', svhub: '니다벨리르', jthub: '스림헤임', vnhub: '노아툰', mshub: '엘드보르' };

@@ -558,7 +558,7 @@ const UI = {
   },
   openWconv() {   // v0.42 무기 변환권
     const w = CLASS_WEAPON[P.cls] || 'sword', [mk, sk] = clsStats(P.cls), list = wconvTargets();
-    let h = `지금 직업 <b>${CLASSES[P.cls].name}</b>의 무기 <b>${WEAPON_TYPES[w].icon} ${WEAPON_TYPES[w].name}</b>(으)로 바꿉니다.<div class="qbox">· 영웅 등급 이상 무기만 · 레벨 · 등급 · 강화 단계는 그대로<br>· 옵션 두 줄이 <b>${mk.toUpperCase()}(주스탯) · ${sk.toUpperCase()}(부스탯) 「고정」 옵션</b>으로 바뀝니다 (나머지 옵션은 부위 전용 · 높은 등급 순으로 남김)</div>`;
+    let h = `지금 직업 <b>${CLASSES[P.cls].name}</b>의 무기 <b>${WEAPON_TYPES[w].icon} ${WEAPON_TYPES[w].name}</b>(으)로 바꿉니다.<div class="qbox">· 영웅 등급 이상 무기만 · 레벨 · 등급 · 강화 단계는 그대로<br>· 옵션 중 2종은 무조건 <b>${mk.toUpperCase()}(주스탯) · ${sk.toUpperCase()}(부스탯) 옵션(중급 등급)</b>이 됩니다 (나머지 옵션은 부위 전용 · 높은 등급 순으로 남김)</div>`;
     if (!list.length) h += '<div class="sub">바꿀 수 있는 무기가 없습니다. (가방 · 장착 중인 영웅 등급 이상의 다른 직업 무기)</div>';
     else h += list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm" style="color:${RARITY[it.rarity].color}">${esc(itemLabel(it))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('');
     this.dialog('🔁 무기 변환권', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
