@@ -147,7 +147,8 @@ function drawMob(m) {
 function drawMob0(m) {
   const [sx, sy0] = W2S(m.x, m.y); const s = m.size * (G.map.mobScale || 1); const d = m.d;
   let sy = sy0; if (m.jump) { const k = 1 - m.wind / 1.1; const jx = m.jump.sx + (m.jump.tx - m.jump.sx) * k, jy = m.jump.sy + (m.jump.ty - m.jump.sy) * k; const [a, b] = W2S(jx, jy); shadow(a, b, 20 * s); ctx.save(); ctx.translate(a - sx, b - sy - Math.sin(k * Math.PI) * 90); drawMobBody(m, sx, sy, s, d); ctx.restore(); return drawMobUI(m, sx, sy, s); }
-  shadow(sx, sy, (d.shape === 'bat' ? 9 : 14) * s);
+  if (!d.mistclone) shadow(sx, sy, (d.shape === 'bat' ? 9 : 14) * s);   // v0.43 무르크의 안개 분신은 그림자가 없음
+  if (m.mistOn) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, 22 * s, 9 * s, 0, 0, 7); ctx.fill(); }
   drawMobBody(m, sx, sy, s, d); drawMobUI(m, sx, sy, s);
 }
 // --- v0.10: 원화 스프라이트 (art/cut_mobs.py → MOB_ART). 없으면 아래 도형 그리기로 대체 ---
@@ -173,10 +174,13 @@ const MOB_SPR = {
   // v0.41 5막 몬스터 · 네임드 · 보스
   magmajelly: { h: 36 }, magmalizard: { h: 40 }, firewolf: { h: 48 }, flamesprite: { h: 54, hover: 12 }, obsidiangolem: { h: 88 }, muspelwarrior: { h: 88 }, cinderbird: { h: 50, hover: 16 },
   skoll: { h: 48 }, svartormr: { h: 46 }, laevateinn: { h: 58, hover: 10 },
+  // v0.43 6막 몬스터 · 네임드 · 보스
+  frostjelly: { h: 36 }, frostserpent: { h: 50 }, iciclewisp: { h: 54, hover: 12 }, misthunter: { h: 88 }, mistgiant: { h: 104 }, draugr: { h: 90 }, icecrow: { h: 50, hover: 16 },
+  hvera: { h: 54 }, murkr: { h: 50 }, nidhogg: { h: 56 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -558,6 +562,35 @@ function drawMsFloor() {
   if (E && E.ph === 'cores') strokeText(`불씨 핵 ${E.cores.filter(c => c.dead).length} / ${E.cores.length} · 남은 시간 ${Math.max(0, E.t).toFixed(1)}초`, CW / 2, 120, '#ffb15a', 4);
   else if (L && L.ph === 'warn') strokeText(`용암이 차오른다! 검은 섬으로 ${Math.max(0, L.t).toFixed(1)}초`, CW / 2, 120, '#ff8a3c', 4);
 }
+// v0.43 6막 바닥 기믹: 흐베라의 샘(보라 = 숨은 샘) · 니드호그의 얼음 등불
+function drawNfFloor() {
+  const hv = G.mobs.find(o => o.d.gimmick === 'spring' && !o.dead), O = G.fog;
+  if (!hv && !O) return;
+  worldTransform();
+  if (hv) for (let i = 0; i < 3; i++) {
+    const q = AP(G.map.id, 'spring' + i); if (!q) continue; const S = hv.spring, on = S && S.i === i;
+    ctx.globalAlpha = on ? 0.55 + 0.2 * Math.sin(G.time * 8) : 0.28;
+    ctx.fillStyle = on ? '#6a2aa8' : '#2a6a9a'; ctx.beginPath(); ctx.arc(q[0], q[1], SPRING_R, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = on ? '#1a0a2a' : '#0a2030'; ctx.lineWidth = 0.1; ctx.stroke();
+    if (on && S.stand > 0) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 0.16; ctx.beginPath(); ctx.arc(q[0], q[1], SPRING_R + 0.15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, S.stand / SPRING_KICK)); ctx.stroke(); }
+  }
+  if (O && O.lamps) for (const L of O.lamps) {
+    if (L.lit) { const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, LAMP_CLEAR); g.addColorStop(0, 'rgba(160,230,255,.55)'); g.addColorStop(1, 'rgba(90,180,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(L.x, L.y, LAMP_CLEAR, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = L.lit ? 0.9 : 0.5 + 0.2 * Math.sin(G.time * 6); ctx.strokeStyle = L.lit ? '#bff3ff' : '#6a2aa8'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(L.x, L.y, LAMP_R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    if (!L.lit && L.p > 0) { ctx.strokeStyle = '#9fe3ff'; ctx.lineWidth = 0.22; ctx.beginPath(); ctx.arc(L.x, L.y, LAMP_R + 0.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, L.p / LAMP_T)); ctx.stroke(); }
+  }
+  screenTransform();
+}
+function drawNfFog() {
+  const O = G.fog; if (!O || O.ph !== 'fog') return;
+  const lit = O.lamps.filter(q => q.lit).length, [sx, sy] = W2S(PS.x, PS.y);
+  const r0 = 90 + lit * 40, r1 = 230 + lit * 70;
+  const g = ctx.createRadialGradient(sx, sy - 20, r0, sx, sy - 20, r1); g.addColorStop(0, 'rgba(200,215,235,0)'); g.addColorStop(1, 'rgba(178,190,214,.93)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  for (const L of O.lamps) { const [lx, ly] = W2S(L.x, L.y); ctx.fillStyle = L.lit ? '#bff3ff' : '#8a5ad8'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(lx, ly - 30, L.lit ? 9 : 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
+  strokeText(`망각의 안개 — 얼음 등불 ${lit} / ${O.lamps.length} · 남은 시간 ${Math.max(0, O.t).toFixed(1)}초`, CW / 2, 120, '#bfe8ff', 4);
+}
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
   if (f.k === 'slash') { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.55; const half = f.arc * Math.PI / 360; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), f.a - half, f.a + half); ctx.closePath(); ctx.fill(); }
@@ -654,6 +687,7 @@ function render() {
   for (const mb of G.mobs) if (mb.gim) drawGim(mb);
   for (const mb of G.mobs) if (mb.judg) drawJudg(mb);
   drawMsFloor();   // v0.41
+  drawNfFloor();   // v0.43
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];
@@ -677,6 +711,7 @@ function render() {
   for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  drawNfFog();   // v0.43 니드호그 「망각의 안개」
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();

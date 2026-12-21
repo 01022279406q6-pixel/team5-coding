@@ -211,7 +211,7 @@ function syncGrow(it) {
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
 // v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
-const ACT_EMBLEMS = { grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자' };
+const ACT_EMBLEMS = { grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
 function makeActEmblem(type) {
   const d = MONSTERS[type]; const L = d.lv; const it = makeEquip('emblem', L, 4);
   const fx = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, 4, 1.15, 3), r: 1.15, g: 3 }; };
@@ -408,7 +408,7 @@ function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Ma
 function loadMap(id, x, y) {
   const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
-  G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
+  G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
@@ -431,6 +431,7 @@ function mobRadius(m) { return 0.35 * m.size; }
 function damageMob(mob, mult, opts) {
   if (mob.hp <= 0 || mob.gim || mob.judg || mob.hidden || (mob.ember && mob.ember.ph !== 'down')) return;   // v0.41 스바르트오름 잠수 · 레바테인 솟구침 중 무적   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
   opts = opts || {};
+  if (mob.mistOn && !mob.d.mistclone) mistReveal(mob);   // v0.43 무르크: 분신 사이에서 진짜를 때림 → 3초 경직
   const type = opts.type || CLASSES[P.cls].type;
   let dmg = (type === 'mag' ? P.d.matk : P.d.atk) * mult * rand(0.9, 1.1);
   const isBoss = !!mob.d.boss;
@@ -486,6 +487,7 @@ function applyRune(it, kind) {
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
+  if (d.mistclone) { mistCounter(mob); return; }   // v0.43 무르크의 안개 분신: 가짜를 때리면 안개 주먹 반격
   if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
   if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
@@ -534,7 +536,8 @@ function killMob(mob) {
     if (L.quest) {
       if (l === 'bronzegear' && questActive('b2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'cursedcoin' && questActive('b_s2') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'rune2' || l === 'rune3') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      if (l === 'rune2' || l === 'rune3' || l === 'rune4' || l === 'rune5' || l === 'rune6') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });   // v0.43: 4 · 5막 룬 조각이 빠져 있던 것 고침
+      if (l === 'lampglass' && questActive('f_s1') && bagCount('lampglass') < 6 && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'goathorn' && questActive('c2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'flag' && questActive('m2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
       if (l === 'gear' && questActive('s1') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
@@ -1083,6 +1086,8 @@ function gimCheck(m) {
   if (m.d.gimmick === 'judgment') return judgCheck(m);
   if (m.d.gimmick === 'lava') return lavaCheck(m);
   if (m.d.gimmick === 'ember') return emberCheck(m);
+  if (m.d.gimmick === 'spring') return springCheck(m);
+  if (m.d.gimmick === 'oblivion') return oblCheck(m);
   if (m.d.gimmick !== 'breath' || m.gim) return false;
   const L = bossLines(m).left; m.gimN = m.gimN || 0;
   const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
@@ -1172,6 +1177,8 @@ function updateMob(m, dt) {
   if (m.vuln > 0) m.vuln -= dt;
   if (m.d.core) return;   // v0.41 불씨 핵은 움직이지 않음
   if (m.ember) { updateEmber(m, dt); return; }
+  if (m.spring) { updateSpring(m, dt); return; }
+  if (m.obl) { updateObl(m, dt); return; }
   if (m.judg) { updateJudg(m, dt); return; }
   if (m.gim) { updateGim(m, dt); return; }
   if (m.roar) { updateRoar(m, dt); return; }
@@ -1322,6 +1329,17 @@ function doPattern(m, p, ang) {
     tele({ tk: 'red', shape: 'circle', x: h[0], y: h[1], r: 2.6, delay: 1.6, dmg: A * 2.1, onHit: (q) => { m.hidden = false; m.x = q.x; m.y = q.y; addPx('quake', q.x, q.y, { sc: 1.8 }); G.shake = Math.max(G.shake, 9); sfx('lava_burst'); sfx('boom'); } });
     G.delayed.push({ t: 2.0, fn: () => { if (m.hidden && !m.dead) { m.hidden = false; m.x = h[0]; m.y = h[1]; } } });   // 장판이 지워져도 반드시 다시 나타남
     toast('🐍 스바르트오름이 용암 속으로 사라졌다… 경고 원을 피하라!', 'warn', 1600);
+  } else if (p === 'mistclone') {   // v0.43 무르크: 안개로 흩어졌다가 분신 3과 함께 나타남 (진짜만 발밑 그림자)
+    for (const o of G.mobs) if (o.d.mistclone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.4 }); }
+    addPx('poof', m.x, m.y, { sc: 2 }); sfx('mist_shift'); m.wind = 0.9;
+    m.onWind = () => {
+      const spots = []; for (let i = 0; i < 4; i++) { let q, k = 0; do { q = randomFloor(G.map, PS.x, PS.y, 6); k++; } while (k < 12 && spots.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 2.6)); spots.push(q); }
+      spots.sort(() => Math.random() - 0.5);
+      m.x = spots[0][0]; m.y = spots[0][1]; m.mistOn = true; m.mistWave = (m.mistWave || 0) + 1; const wave = m.mistWave;
+      for (let i = 1; i < 4; i++) { const c = spawnMob('murkrClone', spots[i][0], spots[i][1], null, false); c.aggro = true; c.summoned = true; c.face = m.face; addPx('poof', c.x, c.y, { sc: 1.6 }); }
+      G.delayed.push({ t: 12, fn: () => { if (m.mistWave !== wave) return; m.mistOn = false; for (const o of G.mobs) if (o.d.mistclone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.4 }); } } });
+      toast(faceTag(m.d.face) + '무르크: "안개는 그림자를 남기지 않는다." (발밑 그림자가 있는 것이 진짜!)', 'boss', 2200);
+    };
   } else if (p === 'multi') {
     for (let i = 0; i < 4; i++) { const k = (1.6 + i * 2.1) * S; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6 * S, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
@@ -1414,6 +1432,102 @@ function coreKill() {
   const b = G.mobs.find(o => o.ember && o.ember.cores); if (!b) return;
   const left = b.ember.cores.filter(c => !c.dead).length; sfx('obsidian');
   if (left > 0) toast(`🔥 불씨 핵 ${4 - left} / 4`, 'good', 1200);
+}
+// ---------- v0.43 6막 니플헤임 기믹 ----------
+// 무르크: 진짜를 때리면 3초 경직(받는 피해 +50%) · 분신이 모두 흩어짐 / 분신을 때리면 그 자리에서 안개 주먹 반격
+function mistReveal(m) {
+  m.mistOn = false; m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 3; m.vuln = 3;
+  for (const o of G.mobs) if (o.d.mistclone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.4 }); }
+  addText(m.x, m.y - 1.6, '진짜다!', '#ffe27a', true); toast('🌫 진짜 무르크를 찾았다! 3초 경직 · 받는 피해 +50%', 'good', 2200); sfx('ice_shatter');
+}
+function mistCounter(c) {
+  addPx('poof', c.x, c.y, { sc: 1.6 }); addText(c.x, c.y - 1.2, '가짜다!', '#b9c8ff', true); sfx('mist_shift');
+  tele({ tk: 'red', shape: 'circle', x: PS.x, y: PS.y, r: 1.7, delay: 0.55, dmg: (c.atk || 280) * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.2 }); G.shake = Math.max(G.shake, 6); sfx('boom'); } });
+}
+// 흐베라: HP 90% 아래에서 16초마다 샘 3곳 중 하나로 숨어 회복(보라 장판). 그 샘 위에 서 있으면 회복이 멈추고, 2초 서 있으면 끌려 나와 2.5초 기절
+//          HP 50% 아래에서는 9초마다 파랑 결빙 장판 (밟으면 동상 → 2초 뒤에도 동상이면 1.5초 빙결)
+const SPRING_CD = 16, SPRING_T = 6, SPRING_R = 1.6, SPRING_HEAL = 0.015, SPRING_KICK = 2, SPRING_STUN = 2.5, FROSTTILE_CD = 9;
+function springCheck(m) {
+  const hp = m.hp / m.maxHp;
+  if (hp < 0.5 && G.time > (m.frostCd || 0)) {
+    m.frostCd = G.time + FROSTTILE_CD; const st = { k: 'slow', t: 2.2, v: 0.5, name: '동상' };
+    for (let i = 0; i < 6; i++) { const q = i ? randomFloor(G.map, PS.x, PS.y, 5) : [PS.x, PS.y]; tele({ tk: 'blue', status: st, shape: 'circle', x: q[0], y: q[1], r: 1.4, delay: 1.3 + i * 0.1, dmg: m.atk * 1.2, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1 }); sfx('ice_shatter'); } }); }
+    G.delayed.push({ t: 3.6, fn: () => { if (!PS.dead && PS.status && PS.status.name === '동상' && !ccImmune('status')) { PS.status = { k: 'root', t: 1.5, max: 1.5, v: 0, name: '빙결' }; addText(PS.x, PS.y - 0.9, '빙결!', '#7fb6ff', true); sfx('ice'); } } });
+    toast(faceTag(m.d.face) + '⚠ 바닥이 얼어붙는다! 파란 장판을 피하라 (동상 → 빙결)', 'boss', 1800);
+  }
+  if (hp >= 0.9 || G.time < (m.springCd || 0)) return false;
+  const sp = [0, 1, 2].map(i => AP(G.map.id, 'spring' + i)).filter(Boolean); if (!sp.length) return false;
+  const i = Math.floor(Math.random() * sp.length);
+  m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m; addPx('poof', m.x, m.y, { sc: 1.8 }); sfx('spring_surge');
+  m.spring = { i, x: sp[i][0], y: sp[i][1], t: SPRING_T, stand: 0, healT: 0 }; m.hidden = true; m.x = sp[i][0]; m.y = sp[i][1];
+  toast(faceTag(m.d.face) + '💧 흐베라가 샘 속으로 숨었다! 보라 장판(숨은 샘) 위에 서서 회복을 막아라', 'boss', 2600);
+  return true;
+}
+function updateSpring(m, dt) {
+  const S = m.spring; S.t -= dt;
+  const on = !PS.dead && Math.hypot(PS.x - S.x, PS.y - S.y) < SPRING_R;
+  if (on) { S.stand += dt; if (S.stand >= SPRING_KICK) { springOut(m, true); return; } }
+  else { m.hp = Math.min(m.maxHp, m.hp + m.maxHp * SPRING_HEAL * dt); S.healT -= dt; if (S.healT <= 0) { S.healT = 0.8; addText(S.x, S.y - 1.2, '+샘의 회복', '#8fe8ff'); } }
+  if (S.t <= 0) springOut(m, false);
+}
+function springOut(m, ok) {
+  m.spring = null; m.hidden = false; m.springCd = G.time + SPRING_CD; m.patCd = 1.5;
+  addPx('poof', m.x, m.y, { sc: 1.8 }); sfx('spring_surge');
+  if (ok) { m.stun = SPRING_STUN; m.vuln = SPRING_STUN; addText(m.x, m.y - 1.6, '끌려 나왔다!', '#ffe27a', true); toast(`💧 흐베라를 샘에서 끌어냈다! (${SPRING_STUN}초 기절 · 받는 피해 +50%)`, 'good', 2400); }
+  else toast(faceTag(m.d.face) + '흐베라가 샘물을 두르고 다시 솟아오른다…', 'boss', 1800);
+}
+// 니드호그 「망각의 안개」: 160줄에 안개 속으로 사라짐 → 얼음 등불 4개 옆에 2초씩 서서 20초 안에 모두 켜면 5초 기절(받는 피해 +50%)
+//   못 켜면 최대 HP 50% + 꺼진 등불 1개마다 10%. 안개 속(켜진 등불 곁 밖)에 있으면 2초마다 최대 HP 5% 서리 피해 · 시야가 좁아짐
+//   70줄 · 30줄: 파랑 부채꼴 장판 뒤 서리 브레스(맞으면 2초 빙결)
+const OBL_AT = 160, OBL_T = 20, OBL_RISE = 1.2, LAMP_T = 2, LAMP_R = 2.4, LAMP_CLEAR = 3.4, OBL_TICK = 2, OBL_DMG = 0.05, OBL_STUN = 5, NBREATH_AT = [70, 30];
+function oblCheck(m) {
+  const left = bossLines(m).left; m.brN = m.brN || 0;
+  if (m.brN < NBREATH_AT.length && left <= NBREATH_AT[m.brN] && !m.obl) {
+    m.brN++; const a0 = Math.atan2(PS.y - m.y, PS.x - m.x), st = { k: 'root', t: 2, v: 0, name: '빙결' };
+    for (const k of [-0.44, -0.22, 0, 0.22, 0.44]) tele({ tk: 'blue', status: st, shape: 'line', x: m.x, y: m.y, a: a0 + k, len: 12, w: 1.7, delay: 1.8, dmg: m.atk * 1.8 });
+    m.curPat = 'breath'; m.wind = 1.8; m.onWind = () => { sfx('frost_breath'); addFx({ k: 'ring', x: m.x, y: m.y, r: 4, col: '#b9a8ff', max: 0.6 }); };
+    toast(faceTag(m.d.face) + '⚠ 니드호그가 숨을 들이마신다… 파란 부채꼴 밖으로! (서리 브레스 · 빙결)', 'boss', 2200); sfx('dragon_roar_deep');
+    return true;
+  }
+  if (m.oblDone || left > OBL_AT) return false;
+  m.oblDone = true; m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 0; G.bossTarget = m;
+  const c = AP(G.map.id, 'center') || [m.x, m.y];
+  m.obl = { ph: 'rise', t: OBL_RISE, cx: c[0], cy: c[1] };
+  toast(faceTag(m.d.face) + '⚠ 니드호그가 「망각의 안개」를 토해 낸다! 얼음 등불 4개를 켜라', 'boss', 2800); sfx('dragon_roar_deep'); sfx('mist_shift');
+  return true;
+}
+function updateObl(m, dt) {
+  const O = m.obl; O.t -= dt;
+  if (O.ph === 'rise') {
+    if (O.t > 0) return;
+    m.hidden = true; O.ph = 'fog'; O.t = OBL_T; O.tick = OBL_TICK;
+    O.lamps = [0, 1, 2, 3].map(i => AP(G.map.id, 'lamp' + i)).filter(Boolean).map(q => ({ x: q[0], y: q[1], p: 0, lit: false }));
+    G.fog = O; toast(`🌫 안개가 결투장을 덮었다! ${OBL_T}초 안에 얼음 등불 ${O.lamps.length}개 옆에 ${LAMP_T}초씩 서 있자`, 'warn', 2800); return;
+  }
+  if (O.ph !== 'fog') return;
+  for (const L of O.lamps) {
+    if (L.lit) continue;
+    if (!PS.dead && Math.hypot(PS.x - L.x, PS.y - L.y) < LAMP_R) { L.p += dt; if (L.p >= LAMP_T) { L.lit = true; sfx('lantern_light'); addText(L.x, L.y - 1.2, '등불이 켜졌다!', '#9fe3ff', true); toast(`🏮 얼음 등불 ${O.lamps.filter(q => q.lit).length} / ${O.lamps.length}`, 'good', 1200); } }
+    else L.p = Math.max(0, L.p - dt * 0.5);
+  }
+  if (O.lamps.every(q => q.lit)) { oblLand(m, true); return; }
+  if (O.t <= 0) {
+    const left = O.lamps.filter(q => !q.lit).length;
+    if (!PS.dead) { trueHurt(P.d.maxHp * (0.5 + 0.1 * left), '#b9a8ff'); addText(PS.x, PS.y - 0.9, '망각!', '#b9a8ff', true); }
+    G.shake = Math.max(G.shake, 12); sfx('ice_shatter'); oblLand(m, false);
+  }
+}
+function oblLand(m, ok) {
+  const O = m.obl; m.obl = null; G.fog = null; m.hidden = false; m.x = O.cx; m.y = O.cy; m.patCd = 2;
+  addFx({ k: 'ring', x: m.x, y: m.y, r: 3.8, col: '#b9a8ff', max: 0.7 }); addPx('quake', m.x, m.y, { sc: 2 }); G.shake = Math.max(G.shake, 8); sfx('dragon_roar_deep');
+  if (ok) { m.stun = OBL_STUN; m.vuln = OBL_STUN; addText(m.x, m.y - 1.6, '안개가 걷혔다!', '#9fe3ff', true); toast(`✨ 얼음 등불이 모두 켜졌다! 안개가 걷히고 니드호그가 휘청인다 (${OBL_STUN}초 · 받는 피해 +50%)`, 'good', 3000); }
+  else toast(faceTag(m.d.face) + '니드호그가 안개 속에서 다시 모습을 드러낸다…', 'boss', 2200);
+}
+function nfTick(dt) {
+  const O = G.fog; if (!O || O.ph !== 'fog' || PS.dead) return;
+  O.tick -= dt; if (O.tick > 0) return; O.tick = OBL_TICK;
+  if (O.lamps.some(L => L.lit && Math.hypot(PS.x - L.x, PS.y - L.y) < LAMP_CLEAR)) return;
+  trueHurt(P.d.maxHp * OBL_DMG, '#b9c8ff'); addText(PS.x, PS.y - 0.9, '서리 안개!', '#b9c8ff');
 }
 function summon(m, types) { for (const t of types) { const [x, y] = randomFloor(G.map, m.x, m.y, 3); const s = spawnMob(t, x, y, null, false); s.aggro = true; s.summoned = true; addFx({ k: 'poof', x, y, col: '#c8ffb0', s: 1, max: 0.5 }); } }
 
@@ -1540,8 +1654,8 @@ function update(dt) {
   let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
-    const msPass = G.map.id === 'valkyrie' && onPortal.to === 'mshub' && p_req(onPortal);   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
-    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
+    const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
+    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
     else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
@@ -1566,6 +1680,7 @@ function update(dt) {
   }
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
+  nfTick(dt);   // v0.43 6막 망각의 안개
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1645,6 +1760,7 @@ function completeQuest(id) {
   if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
   if (id === 'c5') setTimeout(() => UI.showActClear(3), 800);   // v0.35
   if (id === 'd5') setTimeout(() => UI.showActClear(4), 800);   // v0.40
+  if (id === 'f5') { setTimeout(() => UI.showActClear(6), 800); const tm = MAP_CACHE.nidroot; if (tm && !tm.npcs.some(n => n.id === 'nidhogg_rest')) tm.npcs.push({ id: 'nidhogg_rest', x: AP('nidroot', 'nidhogg_rest')[0], y: AP('nidroot', 'nidhogg_rest')[1] }); }   // v0.43: 니드호그의 족쇄가 깨짐
   if (id === 'e5') { setTimeout(() => UI.showActClear(5), 800); const tm = MAP_CACHE.surtthrone; if (tm && !tm.npcs.some(n => n.id === 'surtr')) tm.npcs.push({ id: 'surtr', x: AP('surtthrone', 'surtr')[0], y: AP('surtthrone', 'surtr')[1] }); }   // v0.41: 수르트가 깨어남
   UI.refresh(); saveGame();
 }

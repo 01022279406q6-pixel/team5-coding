@@ -65,6 +65,9 @@ TILES = {
     'skills2x_mage':     ['el_flame', 'el_icelance', 'el_bolt', 'su_salamander', 'su_pact', 'su_tele'],
     'skills2x_ranged':   ['hg_gatling', 'hg_rocket', 'hg_flame', 'nj_shuriken', 'nj_clone', 'nj_fire'],
     'icons_passive3':   ['c_vigor', 'c_wisdom', 'c_regen', 'c_hunter', 'c_swift', 'c_slayer', 'c_learn', 'c_keen'],
+    # v0.43: v0.42 새 패시브 시트 (아트요청서 5-B #421~#433, 받은 것만)
+    'skills_p1':  ['c_might', 'c_arcana', 'c_guard', 'c_focus', 'c_haste', 'c_vamp', 'c_mind', 'c_herb'],
+    'skills_p12': ['br_p_chin', 'br_p_heal', 'mk_p_calm', 'mk_p_palm', 'mk_p_body', 'mk_p_qi', 'mk_p_light', 'nj_p_blade'],
 }
 def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
     m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4
@@ -74,6 +77,7 @@ def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
 for sheet, keys in TILES.items():
     im = np.array(Image.open(os.path.join(HERE, 'icons', 'src', sheet + '.webp')).convert('RGB'))
     H, W = im.shape[:2]   # ✦ 워터마크는 작은 덩어리라 넓이 순으로 걸러짐
+    if sheet.startswith('skills_p'): im[int(H * .9):, int(W * .95):] = 0   # v0.43: 타일 바로 옆에 붙은 ✦
     m = cv2.morphologyEx((im.max(axis=2) > 8).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
     nn, lab, st, cen = cv2.connectedComponentsWithStats(m, 8)

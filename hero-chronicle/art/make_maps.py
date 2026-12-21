@@ -805,7 +805,36 @@ A.pt('start', 800, 770); A.pt('msfield2', 800, 880); A.pt('in_field2', 800, 770)
 A.pt('center', 800, 465); A.pt('surtr', 690, 300)
 for i, (u, v) in enumerate(BRZ): A.pt(f'pillar{i}', u, v)
 A.unique('laevateinn', 800, 440)
+A.pt('nfhub', 1250, 290); A.pt('in_nf', 1160, 335)   # v0.43: 옥좌 뒤 김 서린 동굴 길 → 6막 엘리바가르 나루
 MAPS['surtthrone'] = A.export()
+
+# ===================== 6막 · 니플헤임 (v0.43) — 보스방(세계수의 세 번째 뿌리)만 원화, 나머지는 원화가 오기 전까지 3막 눈 맵을 빌려 씀 =====================
+borrow('jthub', 'nfhub', {'start': 'start', 'surtthrone': 'svhub', 'in_surt': 'in_sv', 'nffield1': 'jtfield1', 'in_field': 'in_field',
+                          'modgudr': 'skadi', 'frosti': 'grid', 'signy': 'mokk'}, {})
+borrow('jtfield1', 'nffield1', {'start': 'start', 'nfhub': 'jthub', 'in_hub': 'in_hub', 'hvergelmir': 'mtcave', 'in_field1': 'in_field1', 'nffield2': 'jtfield2', 'in_field1b': 'in_field1b'},
+       {'snowjelly': 'frostjelly', 'frostwolf': 'frostserpent', 'icewisp': 'iciclewisp', 'goatrider': 'misthunter'})
+borrow('jtfield2', 'nffield2', {'start': 'start', 'nffield1': 'jtfield1', 'in_field1': 'in_field1', 'mistvale': 'utgard', 'in_mist': 'in_utgard', 'nidroot': 'hrungnir', 'in_nid': 'in_hrung'},
+       {'icetroll': 'draugr', 'frostgiant': 'mistgiant', 'icewyvern': 'icecrow'})
+def springs(M):   # 흐베라가 숨는 샘 3곳: 끝방 둘레에서 걸을 수 있는 칸
+    holes(M)
+    for i in range(3): M['pts'][f'spring{i}'] = M['pts'].pop(f'hole{i * 2 % 5}') if f'hole{i * 2 % 5}' in M['pts'] else M['pts']['center']
+    for i in range(5): M['pts'].pop(f'hole{i}', None)
+borrow('mtcave', 'hvergelmir', {'start': 'start', 'nffield1': 'jtfield1', 'in_field1': 'in_field1'},
+       {'snowjelly': 'frostjelly', 'frostwolf': 'frostserpent', 'icewisp': 'iciclewisp', 'goatrider': 'misthunter'}, ['hvera'], springs)
+borrow('utgard', 'mistvale', {'start': 'start', 'nffield2': 'jtfield2', 'in_field2': 'in_field2'},
+       {'icetroll': 'draugr', 'frostgiant': 'mistgiant', 'icewyvern': 'icecrow'}, ['murkr'], lambda M: M['pts'].update(center=[M['uniques'][0]['x'], M['uniques'][0]['y']]))
+
+A = ArtE('nidroot')
+A.ell(800, 465, 600, 285)                                                                         # 얼음 원형 단 (난간 안)
+A.poly([(700, 700), (900, 700), (900, 895), (700, 895)])                                          # 아래 계단
+A.poly([(620, 0), (980, 0), (960, 215), (860, 240), (740, 240), (640, 215)], False)                 # 세계수 뿌리 · 금빛 사슬
+LAMP = [(800, 262), (1190, 440), (800, 655), (410, 440)]                                           # 북 · 동 · 남 · 서 얼음 등불
+for u, v in LAMP: A.block(u, v, 40, 26)
+A.pt('start', 800, 770); A.pt('nffield2', 800, 880); A.pt('in_field2', 800, 770)
+A.pt('center', 800, 465); A.pt('nidhogg_rest', 600, 300)
+for i, (u, v) in enumerate(LAMP): A.pt(f'lamp{i}', u, v)
+A.unique('nidhogg', 800, 420)
+MAPS['nidroot'] = A.export()
 
 # ---------- 연결 검사: 시작점에서 모든 지점·스폰에 걸어서 갈 수 있는지 ----------
 for key, M in MAPS.items():
@@ -821,7 +850,7 @@ for key, M in MAPS.items():
     s0 = lab[cell(*M['pts']['start'])]
     bad = []
     for name, (x, y) in M['pts'].items():
-        if name.startswith('pillar') or name == 'ring': continue   # 기둥 자리(막힌 곳)는 검사 안 함
+        if name.startswith('pillar') or name.startswith('lamp') or name == 'ring': continue   # 기둥 자리(막힌 곳)는 검사 안 함
         r, c = cell(x, y)
         if not (0 <= r < mk['h'] and 0 <= c < mk['w']) or lab[r, c] != s0: bad.append(name)
     for s in M['spawns'] + M['uniques']:

@@ -314,6 +314,52 @@ function buildSurtThrone() {
   m.exit = ['msfield2', ...AP('msfield2', 'in_throne')];
   m.bossMsg = '⚔️ 사슬에 묶인 수르트의 손에서 검 레바테인이 홀로 뽑혀 나온다…'; m.bossFace = 'surtr';
   if (P && P.quests && P.quests.e5 && P.quests.e5.state === 'done') m.npcs = [{ id: 'surtr', x: AP('surtthrone', 'surtr')[0], y: AP('surtthrone', 'surtr')[1] }];
+  portalTo(m, 'nfhub', 'nfhub', 'in_surt', '니플헤임 (옥좌 뒤 김 서린 동굴 길)', { rainbow: true, reqDone: 'e5', lockMsg: '🔒 옥좌 뒤 동굴 길이 불길에 막혀 있다… (5막 「수르트의 옥좌」 완료 후 열림)' });   // v0.43
+  return m;
+}
+
+// ===== 6막 · 니플헤임 (v0.43) — 보스방만 원화. 나루 · 필드 2 · 인던 2 는 원화가 오기 전까지 3막 눈 맵을 빌려 씀 =====
+function buildNfHub() {
+  const m = artMap('nfhub', '엘리바가르 나루', { theme: 'nf', bg: '#1c2634', safe: true, home: 'nfhub', snow: true });
+  m.npcs = ['modgudr', 'frosti', 'signy'].map(id => ({ id, x: AP('nfhub', id)[0], y: AP('nfhub', id)[1] }));
+  portalTo(m, 'surtthrone', 'surtthrone', 'in_nf', '수르트의 옥좌 (김 서린 동굴 길)', { rainbow: true });
+  portalTo(m, 'nffield1', 'nffield1', 'in_hub', '서리 안개 숲');
+  return m;
+}
+function buildNfField1() {
+  const m = artMap('nffield1', '서리 안개 숲', { theme: 'nf', bg: '#1a2430', home: 'nfhub', snow: true });
+  portalTo(m, 'nfhub', 'nfhub', 'in_field', '엘리바가르 나루');
+  portalTo(m, 'hvergelmir', 'hvergelmir', 'in_field1', '얼어붙은 샘 흐베르겔미르', { red: true, req: 'f3', lockMsg: '🔒 샘으로 내려가는 길이 얼음벽으로 막혀 있다. (메인 퀘스트 「얼어붙은 샘」 진행 시 열림)' });
+  portalTo(m, 'nffield2', 'nffield2', 'in_field1', '엘리바가르 얼음 강');
+  return m;
+}
+function buildNfField2() {
+  const m = artMap('nffield2', '엘리바가르 얼음 강', { theme: 'nf', bg: '#182230', home: 'nfhub', snow: true });
+  portalTo(m, 'nffield1', 'nffield1', 'in_field1b', '서리 안개 숲');
+  portalTo(m, 'mistvale', 'mistvale', 'in_field2', '안개 거인의 골짜기', { red: true, req: 'f4', lockMsg: '🔒 골짜기 입구에 짙은 안개가 벽처럼 서 있다. (메인 퀘스트 「안개 거인의 골짜기」 진행 시 열림)' });
+  portalTo(m, 'nidroot', 'nidroot', 'in_field2', '세계수의 세 번째 뿌리', { red: true, req: 'f5', lockMsg: '🔒 뿌리로 내려가는 얼음 계단에 금빛 사슬이 걸려 있다. (메인 퀘스트 「세 번째 뿌리」 진행 시 열림)' });
+  return m;
+}
+function buildHvergelmir() {
+  const m = artMap('hvergelmir', '얼어붙은 샘 흐베르겔미르', { theme: 'nf', bg: '#121c28', home: 'nfhub', bossRoom: true, snow: true });
+  portalTo(m, 'nffield1', 'nffield1', 'in_field1', '서리 안개 숲');
+  m.exit = ['nffield1', ...AP('nffield1', 'in_field1')];
+  m.bossMsg = '⚔️ 흐베라: "샘은 기억해. 너 같은 손님은… 처음이야." (보라 장판 = 흐베라가 숨은 샘! 그 위에 서면 회복이 멈춘다)';
+  return m;
+}
+function buildMistvale() {
+  const m = artMap('mistvale', '안개 거인의 골짜기', { theme: 'nf', bg: '#141c26', home: 'nfhub', bossRoom: true, snow: true });
+  portalTo(m, 'nffield2', 'nffield2', 'in_mist', '엘리바가르 얼음 강');
+  m.exit = ['nffield2', ...AP('nffield2', 'in_mist')];
+  m.bossMsg = '⚔️ 무르크: "안개는 그림자를 남기지 않는다… 진짜만 빼고." (발밑 그림자가 있는 것이 진짜!)';
+  return m;
+}
+function buildNidRoot() {
+  const m = artMap('nidroot', '세계수의 세 번째 뿌리', { theme: 'nf', bg: '#0e1622', home: 'nfhub', bossRoom: true });
+  portalTo(m, 'nffield2', 'nffield2', 'in_nid', '엘리바가르 얼음 강');
+  m.exit = ['nffield2', ...AP('nffield2', 'in_nid')];
+  m.bossMsg = '⚔️ 니드호그: "실 없는 자… 너도 오딘의 사슬을 들고 왔느냐." (안개가 덮이면 얼음 등불 4개를 켜라!)'; m.bossFace = 'nidhogg';
+  if (P && P.quests && P.quests.f5 && P.quests.f5.state === 'done') m.npcs = [{ id: 'nidhogg_rest', x: AP('nidroot', 'nidhogg_rest')[0], y: AP('nidroot', 'nidhogg_rest')[1] }];
   return m;
 }
 
@@ -321,7 +367,8 @@ const MAP_BUILDERS = { showroom: buildShowroom, town: buildTown, field: buildFie
   svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub,
   jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir,
   vnhub: buildVnHub, vnfield1: buildVnField1, vnfield2: buildVnField2, boarden: buildBoarDen, witchmarsh: buildWitchMarsh, valkyrie: buildValkyrie,
-  mshub: buildMsHub, msfield1: buildMsField1, msfield2: buildMsField2, skolden: buildSkolDen, serpentpit: buildSerpentPit, surtthrone: buildSurtThrone };
+  mshub: buildMsHub, msfield1: buildMsField1, msfield2: buildMsField2, skolden: buildSkolDen, serpentpit: buildSerpentPit, surtthrone: buildSurtThrone,
+  nfhub: buildNfHub, nffield1: buildNfField1, nffield2: buildNfField2, hvergelmir: buildHvergelmir, mistvale: buildMistvale, nidroot: buildNidRoot };
 const MAP_CACHE = {};
 // v0.40: 포탈(게이트 · 비프로스트 포함)을 작은 원 대신 길쭉한 선으로 — 걸어 들어오는 쪽(안쪽)에 수직으로 눕힘
 const PORTAL_HALF = 1.8, PORTAL_HIT = 0.75;

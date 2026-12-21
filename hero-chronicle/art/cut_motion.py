@@ -192,7 +192,11 @@ SIDES = {'mob_barleyjelly': 'LL', 'mob_goldboar': 'LL', 'mob_pollenfae': 'LL', '
          'npc_freyja': 'LL', 'npc_njord': 'LL', 'npc_solbi': 'RL', 'npc_freyjacat': 'LL',
          # v0.41 5막
          'boss_skoll': 'LR', 'mob_firewolf': 'LR', 'mob_magmalizard': 'LR', 'boss_svartormr': 'LR', 'mob_muspelwarrior': 'LL', 'mob_magmajelly': 'LL',
-         'mob_cinderbird': 'LL', 'mob_flamesprite_atk': 'RL', 'npc_iska': 'RR', 'npc_logi': 'RR', 'npc_sinmara': 'RR'}
+         'mob_cinderbird': 'LL', 'mob_flamesprite_atk': 'RL', 'npc_iska': 'RR', 'npc_logi': 'RR', 'npc_sinmara': 'RR',
+         # v0.43 6막
+         'boss_hvera_atk': 'LR', 'boss_hvera_idle': 'RR', 'boss_hvera_sp': 'LL', 'boss_murkr_atk': 'LL', 'boss_murkr_idle': 'RR', 'boss_murkr_sp': 'RR',
+         'boss_nidhogg': 'LL', 'mob_draugr': 'RR', 'mob_iciclewisp': 'LL', 'mob_mistgiant': 'LR', 'mob_frostjelly': 'LL', 'mob_frostserpent': 'LR', 'mob_icecrow': 'LL',
+         'mob_misthunter': 'RR', 'npc_frostiside': 'LR', 'npc_modgudr': 'RR', 'npc_nidhogg_rest': 'LR', 'npc_signy': 'LR', 'npc_frosti': 'LL'}
 
 def run_anims(filt):
     """v0.32 2막: 몬스터·보스·NPC 의 대기·공격·특수기가 모두 움직이는 GIF (art/mobs/anim/{mob|boss}_<종류>_<동작>.gif, npc_<id>.gif)
@@ -213,7 +217,7 @@ def run_anims(filt):
         HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk',
                                  'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk',
                                  'boss_hildisvini_sp', 'boss_witchfire_atk', 'boss_witchfire_sp', 'boss_witchfrost_atk', 'boss_witchfrost_sp', 'boss_brynhild_atk', 'boss_brynhild_sp', 'mob_pollenfae_atk', 'mob_vanirmage_atk', 'mob_mistraven_atk', 'mob_barleyjelly_atk',
-                                 'mob_flamesprite_atk', 'mob_flamesprite_idle', 'boss_laevateinn_atk', 'boss_laevateinn_sp', 'boss_laevateinn_idle', 'boss_skoll_sp', 'boss_skoll_atk', 'mob_cinderbird_atk', 'mob_magmalizard_atk', 'mob_muspelwarrior_atk', 'boss_svartormr_sp') else None   # v0.35: 3막 효과 동작
+                                 'mob_flamesprite_atk', 'mob_flamesprite_idle', 'boss_laevateinn_atk', 'boss_laevateinn_sp', 'boss_laevateinn_idle', 'boss_skoll_sp', 'boss_skoll_atk', 'mob_cinderbird_atk', 'mob_magmalizard_atk', 'mob_muspelwarrior_atk', 'boss_svartormr_sp', 'boss_hvera_atk', 'boss_hvera_sp', 'boss_murkr_sp', 'boss_nidhogg_sp', 'boss_nidhogg_atk', 'mob_iciclewisp_atk', 'mob_iciclewisp_idle', 'mob_frostserpent_atk', 'mob_icecrow_atk') else None   # v0.35: 3막 효과 동작
         fr = devignette(frames_of(f))
         if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
         else: idx = list(range(1, len(fr), 2))
