@@ -17,6 +17,7 @@ def save(meta):
     with open(HP, 'w', encoding='utf-8') as fo:
         fo.write('// 자동 생성: art/cut_hero.py + art/cut_hero_move.py + art/cut_jobs.py + art/cut_motion.py + art/cut_job2.py\nconst HERO_ART = ' + json.dumps(meta) + ';\n')
 filt = sys.argv[1:]
+ONLY = set(x for x in os.environ.get('J2_ONLY', '').split(',') if x)   # v0.42.2: 이 이름만 저장(나머지는 크기 기준만 잡음)
 files = sorted(glob.glob(os.path.join(HERE, 'jobs', 'anim2', 'job2_*.gif')), key=lambda f: ('_idle' not in f, f))
 kmap = {}
 for f in files:
@@ -43,6 +44,7 @@ for f in files:
         else:   # 대기 GIF 가 없으면(아직 못 받음) 이 동작으로 직접 맞춤
             kmap[key] = ref * (0.97 if pose == 'run' else 1.0) / strips['front'][3]
     k = kmap[key]
+    if ONLY and b not in ONLY: print('  scale only', b, flush=True); continue
     for d, (cells, ax, ay, _) in strips.items():
         nm = f'{cls}_{g}_{pose}_{d}'
         w, h = save_strip(cells, k, os.path.join(ROOT, 'media', 'hero', nm + '.webp'))
