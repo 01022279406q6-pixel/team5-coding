@@ -698,6 +698,18 @@ function drawWaypoint() {
     const sz = SET.wpSize || 1; strokeText(t.portal ? '→ ' + t.portal.label : t.label, px + Math.cos(a) * (92 + 30 * (sz - 1)), py + Math.sin(a) * (74 + 24 * (sz - 1)) + 4, '#ffe27a', 3);
   }
 }
+// v0.50 하드(2번째 루프): 해질녘 빛 + 떠다니는 금빛 실 — 같은 맵이 다른 루프임을 보여 준다
+function drawLoopTint() {
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';   // 해질녘: 위는 주황, 아래는 보랏빛으로 눌러 어둡게
+  const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgb(255,196,150)'); g.addColorStop(0.5, 'rgb(225,180,205)'); g.addColorStop(1, 'rgb(160,140,205)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); ctx.restore();
+  const h = ctx.createRadialGradient(CW * 0.5, -CH * 0.1, 0, CW * 0.5, -CH * 0.1, CH * 0.9); h.addColorStop(0, 'rgba(255,170,90,.18)'); h.addColorStop(1, 'rgba(255,170,90,0)');
+  ctx.fillStyle = h; ctx.fillRect(0, 0, CW, CH);
+  ctx.strokeStyle = 'rgba(255,215,120,.45)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 16; i++) { const t = G.time * (0.25 + (i % 5) * 0.04) + i * 1.7, x = ((i * 131.7 + t * 40) % (CW + 80)) - 40, y = ((i * 89.3 + t * 18) % (CH + 60)) - 30;
+    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 14, y + 8 * Math.sin(t), x + 30, y + 3); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
 function render() {
   screenTransform(); const m = G.map; if (!m) return;
   ctx.fillStyle = m.bg || (m.dark ? '#1e1a22' : '#2f6b3a'); ctx.fillRect(0, 0, CW, CH);
@@ -740,6 +752,7 @@ function render() {
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
+  if (P && P.mode === 'hard') drawLoopTint();   // v0.50 하드 「황혼 필터」
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();

@@ -208,12 +208,12 @@ function syncGrow(it) {
   if (it.allCls && it.base.atk && it.wtype !== 'staff') it.base.matk = it.base.atk;
   fixXpOpt(it); for (const o of it.opts) { if (o.sp) continue; const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optVal(d, L, it.rarity, o.r, o.g); }
 }
-function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
+function rollRarity(bonus) { const r = Math.random() * 100; const b = (bonus || 0) + (P ? curLoop().rarB : 0); if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
 // v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
 const ACT_EMBLEMS = { hel: '루프를 본 자', grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
-function makeActEmblem(type) {
-  const d = MONSTERS[type]; const L = d.lv; const it = makeEquip('emblem', L, 4);
+function makeActEmblem(type, lvOver) {
+  const d = MONSTERS[type]; const L = lvOver || d.lv; const it = makeEquip('emblem', L, 4);
   const fx = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, 4, 1.15, 3), r: 1.15, g: 3 }; };
   it.opts = [{ k: 'bossDmg', v: SPECIAL_OPTS.find(q => q.k === 'bossDmg').v[3], g: 3, sp: true }, fx('atkP'), fx('pen'), fx('hpMax')];
   it.name = `${ACT_EMBLEMS[type]}의 엠블럼`; it.actEmblem = type; return it;
@@ -456,8 +456,84 @@ function renderGround(m) {
   GROUND[m.id] = { c, ox, oy };
 }
 
+// ---------- v0.50 회차(루프) ----------
+function loopIdx() { return P && P.mode === 'hard' ? 1 : 0; }
+function curLoop() { return RUN_LOOPS[loopIdx()]; }
+function lvCap() { return P && P.loopMax ? RUN_LOOPS[Math.min(P.loopMax, RUN_LOOPS.length - 1)].cap : LEVEL_CAP; }
+function loopLv(L) { const t = curLoop().lv; if (!t || L == null) return L; for (let i = 1; i < t.length; i++) if (L <= t[i][0]) { const [a, A] = t[i - 1], [b, B] = t[i]; return Math.round(A + (Math.max(L, a) - a) / (b - a) * (B - A)); } return t[t.length - 1][1] + (L - t[t.length - 1][0]); }
+// 노말 몬스터 수치 곡선 (Lv 30 이상 몬스터로 맞춘 거듭제곱 [지수, ln 계수]) — 회차 몬스터는 「노말 Lv 95 같은 종류」 값에서 출발해 레벨 비율로 늘린다
+const MCURVE = { mob: { hp: [2.377, -0.669], atk: [1.001, 1.115], def: [1.127, -0.394], xp: [1.034, 3.602] },
+  named: { hp: [3.336, -1.623], atk: [1.231, 0.305], def: [1.052, 0.009], xp: [1.448, 3.882] },
+  boss: { hp: [4.295, -5.177], atk: [1.284, 0.082], def: [1.134, -0.289], xp: [1.448, 4.574] } };
+const LOOP_EXP = { hp: 2.0, atk: 1.0, def: 1.0, xp: 1.7 };   // 회차 안에서 레벨이 오를 때 늘어나는 정도 (경험치 1.7 = 레벨업 필요 경험치와 같은 비율 → 레벨마다 잡는 수 일정)
+const LOOP_MON = {}, ACT_MEAN = {};
+function monKind(d) { return d.boss ? 'boss' : d.named ? 'named' : 'mob'; }
+function actMean(k, act, st) {
+  const key = k + act + st; if (ACT_MEAN[key] != null) return ACT_MEAN[key];
+  const xs = Object.values(MONSTERS).filter(d => monKind(d) === k && (d.act || 0) === act && d[st] > 3 && !d.core && !d.pile && !d.clone && !d.phantom && !d.noSpawn).map(d => d[st]);
+  return ACT_MEAN[key] = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+}
+function loopMon(type) {
+  const d = MONSTERS[type]; if (!d || !P || !loopIdx()) return d;
+  const key = P.mode + ':' + type; if (LOOP_MON[key]) return LOOP_MON[key];
+  const k = monKind(d), Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
+  const special = d.core || d.pile || d.clone || d.phantom;
+  const actF = k === 'mob' ? 1 : 0.6 + 0.4 * Math.min(7, d.act || 0) / 7;   // 이른 막 보스는 조금 덜 단단하게
+  for (const st of ['hp', 'atk', 'def', 'xp']) {
+    if (d[st] == null) continue;
+    if (special || d[st] <= 3) { o[st] = st === 'hp' && d[st] <= 3 ? d[st] : Math.round(d[st] * (st === 'xp' ? 1 : Lh / Math.max(1, d.lv))); continue; }   // 분신 · 기믹 오브젝트: 레벨 비율만
+    const mean = actMean(k, d.act || 0, st); const ratio = mean ? clamp(d[st] / mean, 0.6, 1.6) : 1;
+    const c = MCURVE[k][st]; const ref = Math.exp(c[1]) * Math.pow(95, c[0]);
+    o[st] = Math.max(1, Math.round(ref * ratio * Math.pow(Lh / 95, LOOP_EXP[st]) * (st === 'hp' ? actF : 1)));
+  }
+  return LOOP_MON[key] = o;
+}
+// 퀘스트 보상도 회차 레벨에 맞춰 (경험치 = 그 레벨 필요 경험치 비율, 골드 = 레벨 비율)
+const QUEST_ACT_LV = { m: 1, s: 3, a: 10, b: 25, c: 40, d: 55, e: 68, f: 80, g: 90 };
+function questLv(id) { const q = QUESTS[id]; return q.minLv || (q.goal && q.goal.kill && MONSTERS[q.goal.kill] && MONSTERS[q.goal.kill].lv) || QUEST_ACT_LV[id[0]] || 1; }
+function questReward(id) {
+  const r = QUESTS[id].reward; if (!loopIdx()) return { gold: r.gold, xp: r.xp || 0 };
+  const L = questLv(id), Lh = loopLv(L);
+  return { gold: Math.round((r.gold || 0) * Lh / L), xp: Math.round((r.xp || 0) * xpToNext(Lh) / xpToNext(L)) };
+}
+// 회차마다 따로 저장하는 것: 막 메인 · 서브 퀘스트, 대화 · 방문 기록
+const LOOP_Q = id => /^([mabcdefg]\d+|[a-g]_s\d+|s\d+)$/.test(id);
+const LOOP_F = k => /^(talk_|visit_)/.test(k);
+function switchLoop(mode) {
+  if (!P) return; const cur = P.mode || 'normal'; if (mode === cur) return;
+  P.loops = P.loops || {}; const q = {}, fl = {};
+  for (const id in P.quests) if (LOOP_Q(id)) { q[id] = P.quests[id]; delete P.quests[id]; }
+  for (const k in P.flags) if (LOOP_F(k)) { fl[k] = P.flags[k]; delete P.flags[k]; }
+  P.loops[cur] = { quests: q, flags: fl };
+  const nx = P.loops[mode] || { quests: {}, flags: {} };
+  Object.assign(P.quests, nx.quests); Object.assign(P.flags, nx.flags);
+  P.mode = mode; P.loopSeen = P.loopSeen || {}; const first = !P.loopSeen[mode]; P.loopSeen[mode] = true;
+  for (const k in MAP_CACHE) delete MAP_CACHE[k];   // 퀘스트에 따라 달라지는 NPC · 포탈을 다시 만든다
+  G.ending = null; G.storyBgm = null; G.allies = [];
+  questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
+  jingle('rewind'); loadMap('town'); recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
+  const L = curLoop();
+  toast(first && mode === 'hard' ? '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.' : `📜 ${L.name} 회차로 돌아왔다. (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
+  saveGame(); UI.refresh(); UI.questTracker();
+}
+// 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (보상 없이 진행만)
+const SKIP_ACTS = { 0: ['m1', 'm2', 'm3', 'm4', 'm5'], 1: ['a0', 'a1', 'a2', 'a3', 'a4'] };
+function canSkipAct(a) { if (!loopIdx()) return false; const ids = SKIP_ACTS[a]; if (!ids || ids.every(id => P.quests[id] && P.quests[id].state === 'done')) return false; return a === 0 || SKIP_ACTS[a - 1].every(id => P.quests[id] && P.quests[id].state === 'done'); }
+function skipAct(a) {
+  if (!canSkipAct(a)) return;
+  for (const id of SKIP_ACTS[a]) P.quests[id] = { state: 'done', prog: 0, skipped: true };
+  for (const k in MAP_CACHE) delete MAP_CACHE[k];
+  sfx('thread_unravel'); toast(`🧵 ${a === 0 ? '서막' : '1막'}의 기억이 되살아났다 — 메인 퀘스트를 건너뛰었다. (보상 없음)`, 'good', 3600);
+  saveGame(); UI.questTracker(); UI.refresh();
+}
+// 다음 회차가 열릴 때: 레벨 상한이 오르고 보관 경험치가 한꺼번에 들어온다
+function unlockLoop(i) {
+  if ((P.loopMax || 0) >= i) return; P.loopMax = i;
+  if (P.xpBank > 0) { const b = P.xpBank; P.xpBank = 0; gainXp(b, 'bank'); toast(`📦 보관 경험치 ${b.toLocaleString()} 가 반영되었다`, 'good', 3200); }
+}
+function makeLoopEmblem(name, L) { const it = makeActEmblem('hel', L); it.name = `${name}의 엠블럼`; return it; }
 function spawnMob(type, x, y, spawn, elite) {
-  const d = MONSTERS[type]; const e = elite ? 1 : 0;
+  const d = loopMon(type); const e = elite ? 1 : 0;
   const mob = {
     id: UID++, type, d, x, y, sp: spawn, elite: !!elite,
     maxHp: Math.round(d.hp * (e ? 2.6 : 1)), atk: Math.round(d.atk * (e ? 1.35 : 1)), def: d.def, mdef: Math.round(d.def * 0.7),
@@ -473,7 +549,7 @@ function loadMap(id, x, y) {
   const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
   G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
-  for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
+  for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < curLoop().elite); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
@@ -571,7 +647,7 @@ function killMob(mob) {
   // 드랍
   const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')));
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
-  const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, 100);
+  const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, lvCap());
   if (d.boss) {
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, 3) });
     for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) });
@@ -619,15 +695,19 @@ function killMob(mob) {
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
 // v0.30.1: 경험치는 이 세 곳에서만 들어온다 — kill(몬스터 처치) · quest(퀘스트 보상) · boss(보스 · 네임드 클리어 보상). 다른 출처는 무시
-const XP_SOURCES = ['kill', 'quest', 'boss'];
+const XP_SOURCES = ['kill', 'quest', 'boss', 'bank'];
 function gainXp(n, src) {
   if (!XP_SOURCES.includes(src)) { console.warn('gainXp: 허용되지 않은 경험치 출처', src); return; }
-  if (P.lv >= LEVEL_CAP || !(n > 0)) return;
+  if (!(n > 0)) return;
+  if (P.lv >= lvCap()) {   // v0.50 상한에서는 다음 회차용 「보관 경험치」로 (최대 1레벨분)
+    const mx = xpToNext(lvCap()); if ((P.xpBank || 0) < mx) { const add = Math.min(n, mx - (P.xpBank || 0)); P.xpBank = (P.xpBank || 0) + add; addText(PS.x, PS.y - 0.4, `+${add} 보관`, '#9fb6c8'); }
+    return;
+  }
   P.xp += n; addText(PS.x, PS.y - 0.4, `+${n} EXP`, '#b6f0ff');
   if (src === 'boss') toast(`👑 보스 클리어 보상: 경험치 +${n.toLocaleString()}`, 'good', 3000);
   let up = false;
-  while (P.lv < LEVEL_CAP && P.xp >= xpToNext(P.lv)) { P.xp -= xpToNext(P.lv); P.lv++; P.ap += 5; P.sp += 3; up = true; }
-  if (P.lv >= LEVEL_CAP) P.xp = 0;
+  while (P.lv < lvCap() && P.xp >= xpToNext(P.lv)) { P.xp -= xpToNext(P.lv); P.lv++; P.ap += 5; P.sp += 3; up = true; }
+  if (P.lv >= lvCap()) P.xp = 0;
   if (up) {
     if (P.autoAP) autoDistribute(true);
     recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
@@ -1670,7 +1750,7 @@ function serpentCheck(m) {
 function scaleCheck(m) {
   const L = bossLines(m).left;
   if (!m.wrath && L <= WRATH_AT) {   // 헬 → 헬(분노)
-    m.wrath = true; m.d = MONSTERS.helwrath; m.atk = Math.round(m.atk * 1.15); m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 2; m.patCd = 2.5;
+    m.wrath = true; m.d = loopMon('helwrath'); m.atk = Math.round(m.atk * 1.15); m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 2; m.patCd = 2.5;
     addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ff4d4d', max: 1 }); addPx('quake', m.x, m.y, { sc: 2.2 }); G.shake = Math.max(G.shake, 14); sfx('bone_hand'); sfx('roar');
     toast(faceTag('hel_2') + '헬: "그만. 이번만큼은… 진심으로 상대해 주지." — 헬이 분노했다!', 'boss', 4000);
     return true;
@@ -1763,7 +1843,11 @@ function endingTick(dt) {
   const E = G.ending; if (!E || E.ph !== 'bifrost' || !G.map || G.map.id !== 'bifrost') return;
   E.t += dt; if (Math.random() < dt * 3) { const [x, y] = randomFloor(G.map, PS.x, PS.y, 7); addPx('poof', x, y, { sc: 0.8 }); }
   const e = AP('bifrost', 'end');
-  if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); P.flags.normalClear = true; saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
+  if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); loopClear(); saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
+}
+function loopClear() {   // v0.50 회차 종막 클리어
+  if (P.mode === 'hard') { P.flags.hardClear = true; if (!P.flags.emb_loop_hard) { P.flags.emb_loop_hard = true; addEquip(makeLoopEmblem('되감기를 거스른 자', 180)); } }
+  else { P.flags.normalClear = true; unlockLoop(1); }
 }
 function endingRewind() {
   G.ending = null; G.storyBgm = null; jingle('rewind');
@@ -1993,9 +2077,9 @@ function questCheck() { for (const id in P.quests) if (questActive(id) && questD
 function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questReadyNotified[id] = false; toast(`📜 퀘스트 수락: ${QUESTS[id].name}`, 'good'); sfx('quest'); questCheck(); saveGame(); }
 function completeQuest(id) {
   const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
-  P.quests[id].state = 'done'; P.gold += q.reward.gold; for (const it of q.reward.items) giveReward(it);
-  toast(`🏆 퀘스트 완료: ${q.name}  (+${q.reward.gold} G)`, 'good', 3200); jingle('quest');
-  if (q.reward.xp) gainXp(q.reward.xp, 'quest');
+  const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(it);
+  toast(`🏆 퀘스트 완료: ${q.name}  (+${rw.gold.toLocaleString()} G)`, 'good', 3200); jingle('quest');
+  if (rw.xp) gainXp(rw.xp, 'quest');
   if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
   if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
   tryGivePendant();
@@ -2013,7 +2097,7 @@ function availableQuests(npc) {
     const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
     if (q.devEvent && !evOn()) continue;
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
-    if (q.minLv && P.lv < q.minLv) continue;
+    if (q.minLv && P.lv < loopLv(q.minLv)) continue;
     if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음
     out.push(id);
   }
@@ -2072,6 +2156,7 @@ const MAP_VER = 2;
 function startGame(p) {
   P = p; PS.target = null; G.allies = []; migrateJobTree(); ensureHot();
   PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  if (P.flags.normalClear && !P.loopMax) P.loopMax = 1;   // v0.50: v0.49에서 노말을 깬 저장 → 하드 열기
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');

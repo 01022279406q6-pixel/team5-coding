@@ -1,6 +1,14 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.49';
-const LEVEL_CAP = 100; // 노말 회차 상한
+const GAME_VERSION = 'v0.50';
+const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
+// ===== v0.50 회차(루프) =====
+// lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
+const RUN_LOOPS = [
+  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8' },
+  { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c',
+    lv: [[1, 100], [10, 110], [25, 120], [40, 130], [55, 140], [68, 150], [80, 160], [90, 170], [100, 180]] },
+];
+const LOOP_OPEN_NEXT = { nightmare: '나이트메어', hell: '헬' };   // 아직 열리지 않은 회차 (다음 업데이트)
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 
