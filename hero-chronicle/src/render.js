@@ -139,6 +139,7 @@ function drawMob(m) {
   const g = m.gim; let fly = 0;   // v0.32: 파프니르가 날아오르고(fly) 내려앉는(land) 높이
   if (g && g.ph === 'fly') fly = 1 - g.t / g.flyMax; else if (g && g.ph === 'land') fly = Math.max(0, g.t / g.landMax);
   const J = m.judg; if (J && J.ph === 'rise') fly = 1 - Math.max(0, J.t) / JUDG_RISE; else if (J && J.ph === 'land') fly = Math.max(0, J.t / JUDG_LAND);   // v0.40 브륀힐드
+  if (m.ember && m.ember.ph === 'rise') fly = 1 - Math.max(0, m.ember.t) / EMBER_RISE;   // v0.41 레바테인
   if (m.d.phantom && fly <= 0) { ctx.save(); ctx.globalAlpha = 0.62 + 0.12 * Math.sin(G.time * 5 + m.id); drawMob0(m); ctx.restore(); return; }
   if (fly > 0) { ctx.save(); ctx.globalAlpha = 1 - fly * 0.85; ctx.translate(0, -fly * fly * 520); drawMob0(m); ctx.restore(); return; }
   drawMob0(m);
@@ -169,10 +170,13 @@ const MOB_SPR = {
   // v0.40 4막 몬스터 · 네임드 · 보스
   barleyjelly: { h: 34 }, goldboar: { h: 46 }, pollenfae: { h: 46, hover: 12 }, vanirmage: { h: 80 }, mistraven: { h: 46, hover: 14 }, valkyriesquire: { h: 86 },
   hildisvini: { h: 44 }, witchfire: { h: 56 }, witchfrost: { h: 56 }, brynhild: { h: 52 },
+  // v0.41 5막 몬스터 · 네임드 · 보스
+  magmajelly: { h: 36 }, magmalizard: { h: 40 }, firewolf: { h: 48 }, flamesprite: { h: 54, hover: 12 }, obsidiangolem: { h: 88 }, muspelwarrior: { h: 88 }, cinderbird: { h: 50, hover: 16 },
+  skoll: { h: 48 }, svartormr: { h: 46 }, laevateinn: { h: 58, hover: 10 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -521,6 +525,35 @@ function drawJudg(m) {
   }
   if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES}`, CW / 2, 120, '#ffe27a', 4); }
 }
+// v0.41 5막 바닥 기믹: 스콜의 불길 · 스바르트오름의 용암(식은 섬) · 레바테인의 회전 불꽃 줄기 · 불씨 핵 남은 시간
+function drawMsFloor() {
+  const tr = G.fireTrail, L = G.lava, F = G.flameLines; const E = (G.mobs.find(o => o.ember) || {}).ember;
+  if ((!tr || !tr.length) && !L && !F && !E) return;
+  worldTransform();
+  if (tr) for (const f of tr) { const a = Math.min(1, f.t / 0.8) * (0.75 + 0.25 * Math.sin(G.time * 20 + f.x * 3)); const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, FIRE_TRAIL_R); g.addColorStop(0, `rgba(255,220,120,${0.8 * a})`); g.addColorStop(0.5, `rgba(255,120,30,${0.6 * a})`); g.addColorStop(1, 'rgba(200,40,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, FIRE_TRAIL_R, 0, 7); ctx.fill(); }
+  if (L) {
+    const warn = L.ph === 'warn', k = warn ? 1 - L.t / LAVA_WARN : 1;
+    ctx.globalAlpha = warn ? 0.12 + 0.28 * k * (0.6 + 0.4 * Math.sin(G.time * 12)) : 0.62 + 0.08 * Math.sin(G.time * 6);
+    const g = ctx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, LAVA_AREA); g.addColorStop(0, '#ff8a2a'); g.addColorStop(0.85, '#e0400a'); g.addColorStop(1, 'rgba(160,20,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(L.cx, L.cy, LAVA_AREA, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    for (const s of L.safe) { ctx.fillStyle = '#1c1618'; ctx.beginPath(); ctx.arc(s[0], s[1], LAVA_R, 0, 7); ctx.fill(); ctx.strokeStyle = warn ? '#9ab0c8' : '#5a5a66'; ctx.lineWidth = 0.12; ctx.stroke(); }
+  }
+  if (F) {
+    const warn = F.warn > 0;
+    for (let i = 0; i < 3; i++) {
+      const a = F.a + i * Math.PI * 2 / 3, x2 = F.cx + Math.cos(a) * FLAME_LEN, y2 = F.cy + Math.sin(a) * FLAME_LEN;
+      ctx.lineCap = 'round';
+      if (warn) { ctx.globalAlpha = 0.35 + 0.3 * Math.sin(G.time * 18); ctx.strokeStyle = '#ff4d2a'; ctx.lineWidth = FLAME_W; ctx.setLineDash([0.5, 0.35]); ctx.beginPath(); ctx.moveTo(F.cx, F.cy); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
+      else { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = FLAME_W; ctx.beginPath(); ctx.moveTo(F.cx, F.cy); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = FLAME_W * 0.4; ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  screenTransform();
+  ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
+  if (E && E.ph === 'cores') strokeText(`불씨 핵 ${E.cores.filter(c => c.dead).length} / ${E.cores.length} · 남은 시간 ${Math.max(0, E.t).toFixed(1)}초`, CW / 2, 120, '#ffb15a', 4);
+  else if (L && L.ph === 'warn') strokeText(`용암이 차오른다! 검은 섬으로 ${Math.max(0, L.t).toFixed(1)}초`, CW / 2, 120, '#ff8a3c', 4);
+}
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
   if (f.k === 'slash') { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.55; const half = f.arc * Math.PI / 360; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), f.a - half, f.a + half); ctx.closePath(); ctx.fill(); }
@@ -616,6 +649,7 @@ function render() {
   for (const t of G.tele) drawTele(t);
   for (const mb of G.mobs) if (mb.gim) drawGim(mb);
   for (const mb of G.mobs) if (mb.judg) drawJudg(mb);
+  drawMsFloor();   // v0.41
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];

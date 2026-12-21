@@ -675,8 +675,137 @@ A.block(800, 140, 80, 70)                                                       
 A.block(555, 190, 30, 15); A.block(1040, 190, 30, 15)                                 # 창 거치대
 A.pt('start', 795, 760); A.pt('vnfield2', 795, 875); A.pt('in_field2', 795, 760)
 A.pt('center', 800, 470)
+A.pt('mshub', 1330, 480); A.pt('in_ms', 1230, 480)   # v0.41: 비프로스트 → 무스펠헤임
 A.unique('brynhild', 800, 450)
 MAPS['valkyrie'] = A.export()
+
+# ===================== 5막 · 무스펠헤임 (v0.41) — 좌표는 1600×900 확인용 그림 기준(×1.68 = 원본 px) =====================
+class ArtE(ArtD):
+    K = 2688 / 1600
+
+A = ArtE('mshub')
+A.poly([(100, 330), (140, 245), (230, 195), (330, 185), (420, 130), (600, 88), (720, 82), (830, 165), (870, 125), (905, 55), (990, 55), (975, 140),
+        (1045, 168), (1290, 178), (1305, 330), (1375, 395), (1595, 395), (1595, 492), (1310, 492), (1285, 560), (1250, 620), (1105, 700), (985, 715),
+        (905, 760), (905, 895), (705, 895), (705, 760), (600, 772), (440, 790), (300, 735), (200, 665), (160, 600), (210, 505), (105, 445)])
+A.block(790, 432, 62, 36)                                                                         # 큰 화로
+for pts, w in [([(450, 440), (470, 500), (495, 565)], 32), ([(530, 355), (600, 330), (640, 318)], 26), ([(748, 292), (822, 292)], 20),
+               ([(885, 302), (930, 316), (962, 332)], 24), ([(1048, 365), (1100, 392), (1138, 422)], 30), ([(1152, 508), (1132, 550), (1108, 582)], 32),
+               ([(590, 622), (650, 650), (688, 690), (690, 742)], 36), ([(1022, 635), (952, 660), (920, 700), (918, 742)], 36)]:
+    A.line(pts, w, False)                                                                         # 용암 도랑
+for u, v in [(240, 182), (140, 236), (420, 306), (350, 382), (527, 426), (1060, 402), (1068, 487), (718, 592), (878, 592), (707, 672), (892, 672),
+             (1365, 467), (1545, 467), (1355, 392), (1525, 392), (645, 852), (952, 852), (778, 296), (925, 322), (590, 330)]:
+    A.block(u, v, 14, 9)                                                                          # 화로 받침 · 등불
+A.line([(690, 760), (690, 895)], 22, False); A.line([(912, 760), (912, 895)], 22, False)        # 아치 기둥
+PLOTS = {
+    'palace': [(425, 150), (700, 88), (822, 235), (545, 292)],
+    'shop': [(930, 262), (1130, 160), (1302, 240), (1085, 372)],
+    'house': [(192, 640), (420, 590), (640, 690), (420, 782)],
+}
+for p_ in PLOTS.values(): Art.poly(A, [(x * A.K, y * A.K) for x, y in p_], False)
+A.pt('start', 805, 800); A.pt('valkyrie', 805, 885); A.pt('in_valk', 805, 800)
+A.pt('msfield1', 1585, 443); A.pt('in_field', 1480, 443)
+A.pt('sinmara', 720, 345); A.pt('logi', 965, 430); A.pt('iska', 330, 545)
+sheet = Image.open(os.path.join(SRC, 'src_bld_ms.webp')).convert('RGB'); sa = np.array(sheet)
+sa[int(sa.shape[0] * 0.85):, int(sa.shape[1] * 0.93):] = 0                                         # ✦ 워터마크
+fg = cv2.morphologyEx((sa.max(axis=2) > 22).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+comps = sorted(sorted(range(1, n), key=lambda i: -st[i, cv2.CC_STAT_AREA])[:3], key=lambda i: st[i, cv2.CC_STAT_LEFT])
+for key, ci in zip(['palace', 'shop', 'house'], comps):
+    x, y, w, h = st[ci, :4]
+    sub = sa[y:y + h, x:x + w]; al = (lab[y:y + h, x:x + w] == ci)
+    al = cv2.dilate(al.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & (sub.max(axis=2) > 10)
+    alpha = cv2.GaussianBlur((al * 255).astype(np.uint8), (3, 3), 0)
+    spr = Image.fromarray(np.dstack([sub, alpha]), 'RGBA')
+    ys, xs = np.where(al); low = ys > h * 0.6
+    sl, sr = xs[low].min(), xs[low].max(); by = ys.max(); bx = xs[ys > by - 6].mean()
+    L, T_, R, B = [(px * A.K, py * A.K) for px, py in PLOTS[key]]
+    k = (R[0] - L[0]) / (sr - sl) * 0.96
+    u = B[0] - bx * k; v = B[1] + 10 - by * k
+    spr.save(os.path.join(OUT_IMG, f'b_ms_{key}.webp'), quality=88, method=6)
+    cx = sum(p_[0] for p_ in PLOTS[key]) / 4 * A.K; cy = sum(p_[1] for p_ in PLOTS[key]) / 4 * A.K
+    wx, wy = Art.W(A, cx, cy)
+    A.bld.append({'key': f'media/maps/b_ms_{key}.webp', 'u': round(float(u), 1), 'v': round(float(v), 1), 'k': round(float(k), 4), 'sort': round(wx + wy, 2), 'smoke': [], 'sign': None})
+    print('bld', key, (w, h), 'k=%.3f' % k)
+MAPS['mshub'] = A.export()
+
+# ---- 필드 2장 · 마그마 굴: 그림이 아직 없어 2막 그림(니다벨리르)을 빌려 씀. 새 그림이 오면 이 부분만 바꾸면 됨 ----
+import copy
+def borrow(src, key, pts, types, uniques=(), extra=None):
+    M = copy.deepcopy(MAPS[src]); old = MAPS[src]['pts']
+    M['pts'] = {new: old[o] for new, o in pts.items()}
+    sp = []
+    for s in MAPS[src]['spawns']:
+        if s['type'] in types: s2 = dict(s); s2['type'] = types[s['type']]; sp.append(s2)
+    M['spawns'] = sp; M['uniques'] = [{'type': t2, 'x': MAPS[src]['uniques'][0]['x'], 'y': MAPS[src]['uniques'][0]['y']} for t2 in uniques]
+    if extra: extra(M)
+    MAPS[key] = M
+borrow('svfield1', 'msfield1', {'start': 'start', 'mshub': 'svhub', 'in_hub': 'in_hub', 'skolden': 'forge', 'in_skolden': 'in_forge', 'msfield2': 'svfield2', 'in_field2': 'in_field2'},
+       {'cinder': 'magmajelly', 'emberbat': 'flamesprite', 'automaton': 'magmalizard', 'beetle': 'firewolf', 'lavalizard': 'magmalizard'})
+borrow('svfield2', 'msfield2', {'start': 'start', 'msfield1': 'svfield1', 'in_field1': 'in_field1', 'serpentpit': 'smithy', 'in_serpent': 'in_smithy', 'surtthrone': 'hoard', 'in_throne': 'in_hoard'},
+       {'lavalizard': 'obsidiangolem', 'greedghost': 'cinderbird', 'automaton': 'muspelwarrior', 'beetle': 'muspelwarrior', 'cinder': 'cinderbird', 'emberbat': 'cinderbird'})
+def holes(M):   # 스바르트오름이 숨는 용암 구멍 5곳: 끝방 둘레에서 걸을 수 있는 칸을 고름
+    mk = M['mask']; a = np.zeros(mk['w'] * mk['h'], np.uint8); p = 0; v = 0
+    for n_ in mk['rle']:
+        if v: a[p:p + n_] = 1
+        p += n_; v ^= 1
+    bl = a.reshape(mk['h'], mk['w']); ux, uy = M['uniques'][0]['x'], M['uniques'][0]['y']
+    def ok(x, y):
+        u = M['U0'] + (x - y) * 32; vv = M['V0'] + (x + y) * 16; r, c = int(vv // CELL), int(u // CELL)
+        return 0 <= r < mk['h'] and 0 <= c < mk['w'] and not bl[max(0, r - 3):r + 4, max(0, c - 5):c + 6].any()
+    got = []
+    for i in range(5):
+        ang = i * 2 * np.pi / 5 + 0.3
+        for rad in (5, 4.5, 4, 3.5, 3, 2.5, 2):
+            x, y = ux + np.cos(ang) * rad, uy + np.sin(ang) * rad
+            if ok(x, y): got.append([round(float(x), 2), round(float(y), 2)]); break
+        else: got.append([round(float(ux + np.cos(ang) * 1.5), 2), round(float(uy + np.sin(ang) * 1.5), 2)])
+    for i, g_ in enumerate(got): M['pts'][f'hole{i}'] = g_
+    M['pts']['center'] = [ux, uy]
+borrow('forge', 'serpentpit', {'start': 'start', 'msfield2': 'svfield1', 'in_field2': 'in_field1'},
+       {'automaton': 'muspelwarrior', 'cinder': 'magmajelly', 'beetle': 'obsidiangolem', 'emberbat': 'flamesprite'}, ['svartormr'], holes)
+
+A = ArtE('skolden')
+A.poly([(480, 215), (560, 140), (700, 100), (900, 95), (1060, 130), (1120, 200), (1140, 290), (1095, 372), (1000, 402), (900, 412), (760, 420), (650, 402), (560, 362), (500, 300)])   # 해 무늬 단
+A.poly([(310, 215), (480, 205), (500, 300), (400, 302), (300, 332), (175, 332), (160, 292), (240, 252)])                                    # 왼쪽 위 턱
+A.poly([(1080, 352), (1140, 300), (1210, 392), (1110, 440)])                                                                                 # 오른쪽 비탈
+A.poly([(940, 470), (1050, 420), (1200, 400), (1300, 420), (1400, 442), (1450, 500), (1400, 560), (1300, 562), (1200, 620), (1100, 640), (1000, 600), (940, 560)])   # 오른쪽 바닥
+A.poly([(420, 520), (520, 480), (640, 470), (800, 480), (900, 500), (945, 560), (900, 602), (760, 602), (700, 622), (560, 582), (420, 592), (380, 560)])   # 가운데 바닥
+A.poly([(330, 620), (420, 590), (600, 580), (700, 620), (700, 700), (640, 742), (480, 742), (340, 722), (300, 680)])                       # 왼쪽 아래 바닥
+A.poly([(650, 900), (930, 900), (880, 800), (820, 742), (700, 700), (640, 722), (620, 800)])                                               # 입구
+A.poly([(0, 420), (120, 400), (250, 420), (300, 470), (260, 520), (120, 522), (0, 502)]); A.line([(260, 505), (330, 610)], 50)               # 왼쪽 끝 턱
+# v0.41: 사용자가 파란 선으로 표시한 바닥 끝까지 넓힘 (확인용 그림 _ov 좌표 - (151, 75) → ×1.1905 = 1600 기준)
+def _C(pts): return [((x + 151) * 1.1905, (y + 75) * 1.1905) for x, y in pts]
+for _p in [[(0, 200), (240, 165), (240, 180), (180, 195), (145, 225), (150, 240), (195, 250), (190, 268), (140, 265), (80, 262), (60, 240), (0, 228)],   # 왼쪽 돌다리 위
+           [(95, 330), (185, 330), (165, 400), (130, 412), (95, 400)],                                                                                  # 왼쪽 턱 ↔ 가운데 바닥
+           [(590, 300), (650, 270), (745, 243), (860, 258), (820, 320), (700, 300), (660, 320), (650, 360), (680, 395), (640, 392), (600, 380)],            # 해 무늬 단 ↔ 가운데 ↔ 오른쪽 바닥
+           [(440, 400), (790, 440), (790, 465), (650, 490), (560, 460), (515, 435), (440, 430)],                                                          # 가운데 · 오른쪽 바닥 아래 끝
+           [(560, 375), (705, 392), (700, 435), (575, 425)],                                                                                            # 가운데 ↔ 오른쪽 바닥 이음
+           [(110, 470), (440, 500), (380, 580), (140, 562), (120, 540)]]:                                                                                # 왼쪽 아래 바닥 아래 끝
+    Art.poly(A, [(x * A.K, y * A.K) for x, y in _C(_p)])
+Art.poly(A, [(x * A.K, y * A.K) for x, y in _C([(565, 300), (640, 288), (655, 320), (650, 360), (668, 388), (640, 396), (600, 388), (578, 350)])], False)   # 가운데 용암 웅덩이
+for u, v, r in [(522, 182, 22), (1068, 170, 22), (870, 88, 18), (640, 598, 20), (792, 712, 20), (1002, 452, 18), (1272, 540, 25), (372, 690, 22)]: A.block(u, v, r, r * 0.6)   # 바위
+PIL4 = [(632, 140), (966, 140), (606, 300), (993, 290)]                                                                                      # 불타는 돌기둥
+for u, v in PIL4: A.block(u, v, 26, 18)
+A.pt('start', 790, 845); A.pt('msfield1', 790, 893); A.pt('in_field1', 790, 845)
+A.pt('center', 800, 245)
+for t, u, v, r, n in [('firewolf', 560, 660, 2, 3), ('flamesprite', 700, 530, 2, 3), ('magmajelly', 1200, 500, 2, 3), ('firewolf', 1350, 480, 2, 2),
+                      ('magmalizard', 380, 270, 2, 2), ('flamesprite', 150, 460, 2, 2), ('magmajelly', 450, 650, 2, 3)]:
+    A.spawn(t, u, v, r, n)
+A.unique('skoll', 800, 250)
+MAPS['skolden'] = A.export()
+
+A = ArtE('surtthrone')
+A.ell(800, 465, 600, 285)                                                                         # 원형 단 (난간 안)
+A.poly([(700, 700), (900, 700), (900, 895), (700, 895)])                                          # 아래 계단
+A.poly([(600, 80), (1000, 80), (960, 245), (850, 262), (750, 262), (640, 245)], False)              # 옥좌 · 수르트
+A.ell(1380, 420, 30, 120, False); A.ell(220, 420, 30, 120, False)                                 # 좌우 난간 기둥
+BRZ = [(800, 268), (1188, 425), (800, 642), (410, 425)]                                            # 북 · 동 · 남 · 서 화로
+for u, v in BRZ: A.block(u, v, 42, 26)
+A.pt('start', 800, 770); A.pt('msfield2', 800, 880); A.pt('in_field2', 800, 770)
+A.pt('center', 800, 465); A.pt('surtr', 690, 300)
+for i, (u, v) in enumerate(BRZ): A.pt(f'pillar{i}', u, v)
+A.unique('laevateinn', 800, 440)
+MAPS['surtthrone'] = A.export()
 
 # ---------- 연결 검사: 시작점에서 모든 지점·스폰에 걸어서 갈 수 있는지 ----------
 for key, M in MAPS.items():

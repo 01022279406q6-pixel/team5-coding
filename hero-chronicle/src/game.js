@@ -367,7 +367,7 @@ function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Ma
 function loadMap(id, x, y) {
   const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
-  G.twinT = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
+  G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
@@ -388,7 +388,7 @@ function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]
 function mobRadius(m) { return 0.35 * m.size; }
 
 function damageMob(mob, mult, opts) {
-  if (mob.hp <= 0 || mob.gim || mob.judg) return;   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
+  if (mob.hp <= 0 || mob.gim || mob.judg || mob.hidden || (mob.ember && mob.ember.ph !== 'down')) return;   // v0.41 스바르트오름 잠수 · 레바테인 솟구침 중 무적   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
   opts = opts || {};
   const type = opts.type || CLASSES[P.cls].type;
   let dmg = (type === 'mag' ? P.d.matk : P.d.atk) * mult * rand(0.9, 1.1);
@@ -446,7 +446,8 @@ function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
   if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
-  if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }   // v0.40 발키리의 환영: 경험치 · 전리품 없음
+  if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
+  if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
@@ -1013,6 +1014,8 @@ function gimDanger(tile, sx, sy) {
 function gimCheck(m) {
   if (m.d.gimmick === 'roar') return roarCheck(m);
   if (m.d.gimmick === 'judgment') return judgCheck(m);
+  if (m.d.gimmick === 'lava') return lavaCheck(m);
+  if (m.d.gimmick === 'ember') return emberCheck(m);
   if (m.d.gimmick !== 'breath' || m.gim) return false;
   const L = bossLines(m).left; m.gimN = m.gimN || 0;
   const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
@@ -1100,6 +1103,8 @@ function updateMob(m, dt) {
   if (m.dead) return;
   if (G.twinT && m.d.twin === G.twinT.type) twinTick(m, dt);
   if (m.vuln > 0) m.vuln -= dt;
+  if (m.d.core) return;   // v0.41 불씨 핵은 움직이지 않음
+  if (m.ember) { updateEmber(m, dt); return; }
   if (m.judg) { updateJudg(m, dt); return; }
   if (m.gim) { updateGim(m, dt); return; }
   if (m.roar) { updateRoar(m, dt); return; }
@@ -1233,10 +1238,115 @@ function doPattern(m, p, ang) {
         for (const q of pil) if (Math.hypot(q[0] - m.x, q[1] - m.y) < BOAR_HIT + mobRadius(m) * 0.5) { boarStun(m, q); return; }
       } });
     };
+  } else if (p === 'firedash') {   // v0.41 스콜: 불길 돌진 — 지나간 자리에 4초 불길, 3번 달리면 2초 숨 고르기(받는 피해 +50%)
+    const len = 11; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.7, delay: 0.85, dmg: A * 1.9 });
+    m.wind = 0.85; m.onWind = () => {
+      sfx('dash'); sfx('fire');
+      for (let i = 0; i < 40; i++) G.delayed.push({ t: i * 0.009, fn: () => { if (m.dead) return; tryMove(m, Math.cos(ang) * len / 40, Math.sin(ang) * len / 40, mobRadius(m) * 0.6); if (i % 3 === 0) (G.fireTrail = G.fireTrail || []).push({ x: m.x, y: m.y, t: FIRE_TRAIL_T }); } });
+      m.dashN = (m.dashN || 0) + 1;
+      if (m.dashN % 3 === 0) G.delayed.push({ t: 0.45, fn: () => { if (m.dead) return; m.stun = 2; m.vuln = 2; m.wind = 0; m.onWind = null; addText(m.x, m.y - 1.2, '헉헉…', '#ffd27a', true); toast('🐺 스콜이 숨을 고른다! (2초 · 받는 피해 +50%)', 'good', 2200); } });
+    };
+  } else if (p === 'dive') {   // v0.41 스바르트오름: 용암 구멍 속으로 숨었다가 경고 원 자리(구멍)로 솟구침
+    const holes = [0, 1, 2, 3, 4].map(i => AP(G.map.id, 'hole' + i)).filter(Boolean);
+    if (!holes.length) { m.curPat = null; return; }
+    holes.sort((a, b) => Math.hypot(a[0] - PS.x, a[1] - PS.y) - Math.hypot(b[0] - PS.x, b[1] - PS.y));
+    const h = Math.random() < 0.7 ? holes[0] : holes[1 + Math.floor(Math.random() * (holes.length - 1))] || holes[0];
+    addPx('poof', m.x, m.y, { sc: 1.8 }); sfx('lava_burst'); m.hidden = true; m.wind = 1.7; m.onWind = () => {};
+    tele({ tk: 'red', shape: 'circle', x: h[0], y: h[1], r: 2.6, delay: 1.6, dmg: A * 2.1, onHit: (q) => { m.hidden = false; m.x = q.x; m.y = q.y; addPx('quake', q.x, q.y, { sc: 1.8 }); G.shake = Math.max(G.shake, 9); sfx('lava_burst'); sfx('boom'); } });
+    G.delayed.push({ t: 2.0, fn: () => { if (m.hidden && !m.dead) { m.hidden = false; m.x = h[0]; m.y = h[1]; } } });   // 장판이 지워져도 반드시 다시 나타남
+    toast('🐍 스바르트오름이 용암 속으로 사라졌다… 경고 원을 피하라!', 'warn', 1600);
   } else if (p === 'multi') {
     for (let i = 0; i < 4; i++) { const k = (1.6 + i * 2.1) * S; tele({ tk: 'yellow', shape: 'circle', x: m.x + Math.cos(ang) * k, y: m.y + Math.sin(ang) * k, r: 1.6 * S, delay: 0.75 + i * 0.22, dmg: A * 1.6, onHit: boomFx }); }
     m.wind = 0.8; m.onWind = () => {};
   }
+}
+// ---------- v0.41 5막 무스펠헤임 기믹 ----------
+const FIRE_TRAIL_T = 4, FIRE_TRAIL_R = 0.95, FIRE_TRAIL_DMG = 0.05;
+const LAVA_WARN = 3.2, LAVA_FLOOD = 4, LAVA_DMG = 0.1, LAVA_CD = 18, LAVA_R = 1.9, LAVA_AREA = 13;
+const EMBER_AT = 150, EMBER_T = 15, EMBER_RISE = 1.4, EMBER_STUN = 5, FLAME_AT = [70, 30], FLAME_T = 8, FLAME_WARN = 1.6, FLAME_LEN = 13, FLAME_W = 1.1, FLAME_DMG = 0.12;
+function burnPlayer(v) { if (ccImmune('status')) return; PS.status = { k: 'burn', t: 3, max: 3, v: v || 0.03, name: '화상' }; }
+function msTick(dt) {
+  if (G.fireTrail && G.fireTrail.length) {
+    for (const f of G.fireTrail) f.t -= dt; G.fireTrail = G.fireTrail.filter(f => f.t > 0);
+    G.trailCd = (G.trailCd || 0) - dt;
+    if (!PS.dead && G.trailCd <= 0 && PS.dashT <= 0 && G.fireTrail.some(f => Math.hypot(f.x - PS.x, f.y - PS.y) < FIRE_TRAIL_R)) { G.trailCd = 0.5; trueHurt(P.d.maxHp * FIRE_TRAIL_DMG, '#ff8a2a'); burnPlayer(); addText(PS.x, PS.y - 0.9, '불길!', '#ff8a2a'); }
+  }
+  const L = G.lava;
+  if (L) {
+    L.t -= dt;
+    if (L.ph === 'warn' && L.t <= 0) { L.ph = 'flood'; L.t = LAVA_FLOOD; L.tick = 0; sfx('eruption'); G.shake = Math.max(G.shake, 8); toast('🌋 용암이 차올랐다! 검은 섬 위에만 서라', 'warn', 2000); }
+    else if (L.ph === 'flood') {
+      L.tick -= dt;
+      if (L.tick <= 0) { L.tick = 0.5; if (!PS.dead && Math.hypot(PS.x - L.cx, PS.y - L.cy) < LAVA_AREA && !L.safe.some(s => Math.hypot(PS.x - s[0], PS.y - s[1]) < LAVA_R)) { trueHurt(P.d.maxHp * LAVA_DMG, '#ff6a2a'); burnPlayer(0.04); addText(PS.x, PS.y - 0.9, '용암!', '#ff6a2a', true); } }
+      if (L.t <= 0) { G.lava = null; toast('용암이 다시 가라앉는다…', 'good', 1600); }
+    }
+  }
+  const F = G.flameLines;
+  if (F) {
+    F.t -= dt; if (F.warn > 0) F.warn -= dt; else F.a += F.spd * dt;
+    F.cd = (F.cd || 0) - dt;
+    if (F.warn <= 0 && !PS.dead && F.cd <= 0 && PS.dashT <= 0) {
+      const rx = PS.x - F.cx, ry = PS.y - F.cy, r = Math.hypot(rx, ry);
+      if (r < FLAME_LEN && r > 0.6) for (let i = 0; i < 3; i++) { const a = F.a + i * Math.PI * 2 / 3; const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { F.cd = 0.5; trueHurt(P.d.maxHp * FLAME_DMG, '#ff8a2a'); burnPlayer(0.04); addText(PS.x, PS.y - 0.9, '회전 불꽃!', '#ff8a2a', true); break; } }
+    }
+    if (F.t <= 0) G.flameLines = null;
+  }
+}
+// 스바르트오름: 체력 50% 아래에서 18초마다 용암이 차오름 (3.2초 경고 동안 식은 검은 섬 3곳 표시)
+function lavaCheck(m) {
+  if (m.hp / m.maxHp >= 0.5 || G.lava) return false;
+  m.lavaCd = (m.lavaCd == null ? 0 : m.lavaCd); if (m.lavaCd > G.time) return false;
+  m.lavaCd = G.time + LAVA_CD;
+  const c = AP(G.map.id, 'center') || [m.x, m.y]; const safe = [];
+  for (let i = 0; i < 3; i++) { let best = null; for (let k = 0; k < 12; k++) { const q = randomFloor(G.map, c[0], c[1], 7); if (!best || safe.every(s => Math.hypot(s[0] - q[0], s[1] - q[1]) > 4)) { best = q; if (safe.every(s => Math.hypot(s[0] - q[0], s[1] - q[1]) > 4)) break; } } safe.push(best); }
+  G.lava = { ph: 'warn', t: LAVA_WARN, cx: c[0], cy: c[1], safe };
+  toast(faceTag(m.d.face) + '⚠ 굴이 흔들린다… 용암이 차오른다! 식은 검은 섬으로!', 'boss', 2600); sfx('warn'); sfx('lava_burst');
+  return false;
+}
+// 레바테인: 150줄에 솟구쳐 무적 → 네 화로에 불씨 핵. 15초 안에 다 부수면 5초 기절(받는 피해 +50%), 못 부수면 최대 HP 60% + 남은 핵 하나당 10%
+//          70줄 · 30줄에 회전하는 불꽃 줄기 3개 (8초)
+function emberCheck(m) {
+  const left = bossLines(m).left; m.flN = m.flN || 0;
+  if (m.flN < FLAME_AT.length && left <= FLAME_AT[m.flN] && !G.flameLines && !m.ember) {
+    m.flN++; const c = AP(G.map.id, 'center') || [m.x, m.y];
+    G.flameLines = { cx: c[0], cy: c[1], a: Math.random() * 6.283, spd: (Math.random() < 0.5 ? -1 : 1) * 0.55, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN };
+    toast(faceTag(m.d.face) + '⚠ 레바테인이 바닥에 꽂히며 불꽃 줄기가 돌기 시작한다!', 'boss', 2400); sfx('sword_ring');
+  }
+  if (m.emberDone || left > EMBER_AT) return false;
+  m.emberDone = true; m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 0; G.bossTarget = m;
+  const c = AP(G.map.id, 'center') || [m.x, m.y];
+  m.ember = { ph: 'rise', t: EMBER_RISE, cx: c[0], cy: c[1] };
+  toast(faceTag(m.d.face) + '⚠ 레바테인이 하늘로 솟구친다! 네 화로에 불씨 핵이 맺힌다', 'boss', 2600); sfx('sword_ring');
+  return true;
+}
+function updateEmber(m, dt) {
+  const E = m.ember; E.t -= dt;
+  if (E.ph === 'rise') {
+    if (E.t > 0) return;
+    m.hidden = true; m.x = -1000; m.y = -1000; E.ph = 'cores'; E.t = EMBER_T; E.cores = [];
+    for (let i = 0; i < 4; i++) { const q = AP(G.map.id, 'pillar' + i); if (!q) continue; const dx = E.cx - q[0], dy = E.cy - q[1], l = Math.hypot(dx, dy) || 1; const c = spawnMob('embercore', q[0] + dx / l * 1.5, q[1] + dy / l * 1.5, null, false); c.summoned = true; E.cores.push(c); addPx('poof', c.x, c.y, { sc: 1.4 }); }
+    sfx('lava_burst'); toast(`🔥 불씨 핵 ${E.cores.length}개! ${EMBER_T}초 안에 모두 부숴라`, 'warn', 2600); return;
+  }
+  if (E.ph === 'cores') {
+    const left = E.cores.filter(c => !c.dead).length;
+    if (left === 0) { emberLand(m, true); return; }
+    if (E.t <= 0) {
+      for (const c of E.cores) if (!c.dead) { c.dead = true; addPx('quake', c.x, c.y, { sc: 1.6 }); }
+      if (!PS.dead) { trueHurt(P.d.maxHp * (0.6 + 0.1 * left), '#ff6a2a'); burnPlayer(0.04); addText(PS.x, PS.y - 0.9, '불씨 폭발!', '#ff6a2a', true); }
+      G.shake = Math.max(G.shake, 12); sfx('eruption'); emberLand(m, false);
+    }
+  }
+}
+function emberLand(m, ok) {
+  const E = m.ember; m.ember = null; m.hidden = false; m.x = E.cx; m.y = E.cy; m.patCd = 2;
+  addFx({ k: 'ring', x: m.x, y: m.y, r: 3.5, col: '#ffb15a', max: 0.7 }); addPx('quake', m.x, m.y, { sc: 2 }); G.shake = Math.max(G.shake, 8); sfx('boom');
+  if (ok) { m.stun = EMBER_STUN; m.vuln = EMBER_STUN; addText(m.x, m.y - 1.4, '불꽃이 꺼졌다!', '#ffd27a', true); toast(`✨ 불씨 핵을 모두 부쉈다! 레바테인이 땅에 박혀 꼼짝 못 한다 (${EMBER_STUN}초 · 받는 피해 +50%)`, 'good', 3000); }
+  else toast(faceTag(m.d.face) + '레바테인이 불길을 두르고 다시 내려앉는다…', 'boss', 2200);
+}
+function coreKill() {
+  const b = G.mobs.find(o => o.ember && o.ember.cores); if (!b) return;
+  const left = b.ember.cores.filter(c => !c.dead).length; sfx('obsidian');
+  if (left > 0) toast(`🔥 불씨 핵 ${4 - left} / 4`, 'good', 1200);
 }
 function summon(m, types) { for (const t of types) { const [x, y] = randomFloor(G.map, m.x, m.y, 3); const s = spawnMob(t, x, y, null, false); s.aggro = true; s.summoned = true; addFx({ k: 'poof', x, y, col: '#c8ffb0', s: 1, max: 0.5 }); } }
 
@@ -1387,6 +1497,7 @@ function update(dt) {
     }
   }
   G.projs = G.projs.filter(p => p.ttl > 0);
+  msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1458,6 +1569,7 @@ function completeQuest(id) {
   if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
   if (id === 'c5') setTimeout(() => UI.showActClear(3), 800);   // v0.35
   if (id === 'd5') setTimeout(() => UI.showActClear(4), 800);   // v0.40
+  if (id === 'e5') { setTimeout(() => UI.showActClear(5), 800); const tm = MAP_CACHE.surtthrone; if (tm && !tm.npcs.some(n => n.id === 'surtr')) tm.npcs.push({ id: 'surtr', x: AP('surtthrone', 'surtr')[0], y: AP('surtthrone', 'surtr')[1] }); }   // v0.41: 수르트가 깨어남
   UI.refresh(); saveGame();
 }
 function availableQuests(npc) {

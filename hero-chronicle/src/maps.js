@@ -267,13 +267,61 @@ function buildValkyrie() {
   portalTo(m, 'vnfield2', 'vnfield2', 'in_field2', '안개 해안 절벽');
   m.exit = ['vnfield2', ...AP('vnfield2', 'in_field2v')];
   m.bossMsg = '⚔️ 브륀힐드: "실 없는 자… 오딘께서 너를 데려오라 하셨다."'; m.bossFace = 'brynhild_1';
+  portalTo(m, 'mshub', 'mshub', 'in_valk', '무스펠헤임 (불꽃 비프로스트)', { rainbow: true, reqDone: 'd5', lockMsg: '🔒 무지개 조각이 아직 식어 있다… (4막 「발키리의 심판」 완료 후 열림)' });   // v0.41
+  return m;
+}
+
+// ===== 5막 · 무스펠헤임 (v0.41) — 용암 강 협곡 · 흑요석 사막 · 마그마 굴은 원화가 오기 전까지 2막 그림을 빌려 씀 =====
+function buildMsHub() {
+  const m = artMap('mshub', '불꽃 성채 엘드보르', { theme: 'ms', bg: '#2a1410', safe: true, home: 'mshub' });
+  m.npcs = ['sinmara', 'logi', 'iska'].map(id => ({ id, x: AP('mshub', id)[0], y: AP('mshub', id)[1] }));
+  portalTo(m, 'valkyrie', 'valkyrie', 'in_ms', '발키리의 구름 결투장 (불꽃 비프로스트)', { rainbow: true });
+  portalTo(m, 'msfield1', 'msfield1', 'in_hub', '용암 강 협곡');
+  return m;
+}
+function buildMsField1() {
+  const m = artMap('msfield1', '용암 강 협곡', { theme: 'ms', bg: '#2a140c', home: 'mshub' });
+  portalTo(m, 'mshub', 'mshub', 'in_field', '불꽃 성채 엘드보르');
+  portalTo(m, 'skolden', 'skolden', 'in_field1', '스콜의 불타는 굴', { red: true, req: 'e3', lockMsg: '🔒 굴 입구에 불길이 벽처럼 서 있다. (메인 퀘스트 「해를 쫓는 늑대」 진행 시 열림)' });
+  portalTo(m, 'msfield2', 'msfield2', 'in_field1', '재의 흑요석 사막');
+  return m;
+}
+function buildMsField2() {
+  const m = artMap('msfield2', '재의 흑요석 사막', { theme: 'ms', bg: '#221a18', home: 'mshub' });
+  portalTo(m, 'msfield1', 'msfield1', 'in_field2', '용암 강 협곡');
+  portalTo(m, 'serpentpit', 'serpentpit', 'in_field2', '용암 뱀의 마그마 굴', { red: true, req: 'e4', lockMsg: '🔒 굴 입구가 굳은 용암으로 막혀 있다. (메인 퀘스트 「마그마 굴의 뱀」 진행 시 열림)' });
+  portalTo(m, 'surtthrone', 'surtthrone', 'in_field2', '수르트의 옥좌', { red: true, req: 'e5', lockMsg: '🔒 옥좌로 가는 계단에 불꽃 사슬이 걸려 있다. (메인 퀘스트 「수르트의 옥좌」 진행 시 열림)' });
+  return m;
+}
+function buildSkolDen() {
+  const m = artMap('skolden', '스콜의 불타는 굴', { theme: 'ms', bg: '#1e0e08', home: 'mshub', bossRoom: true });
+  portalTo(m, 'msfield1', 'msfield1', 'in_skolden', '용암 강 협곡');
+  m.start = { x: AP('skolden', 'in_field1')[0], y: AP('skolden', 'in_field1')[1] };
+  m.exit = ['msfield1', ...AP('msfield1', 'in_skolden')];
+  m.bossMsg = '⚔️ 스콜: "또 너냐. 해는 오늘도 도망치겠지." (돌진이 남긴 불길을 피하라! 세 번 달리면 숨을 고른다)';
+  return m;
+}
+function buildSerpentPit() {
+  const m = artMap('serpentpit', '용암 뱀의 마그마 굴', { theme: 'ms', bg: '#1a0c08', home: 'mshub', bossRoom: true });
+  portalTo(m, 'msfield2', 'msfield2', 'in_serpent', '재의 흑요석 사막');
+  m.exit = ['msfield2', ...AP('msfield2', 'in_serpent')];
+  m.bossMsg = '⚔️ 스바르트오름이 용암 구멍 속으로 미끄러져 들어간다… (경고 원을 피하라! 용암이 차오르면 식은 검은 섬 위로)';
+  return m;
+}
+function buildSurtThrone() {
+  const m = artMap('surtthrone', '수르트의 옥좌', { theme: 'ms', bg: '#2a0e08', home: 'mshub', bossRoom: true });
+  portalTo(m, 'msfield2', 'msfield2', 'in_throne', '재의 흑요석 사막');
+  m.exit = ['msfield2', ...AP('msfield2', 'in_throne')];
+  m.bossMsg = '⚔️ 사슬에 묶인 수르트의 손에서 검 레바테인이 홀로 뽑혀 나온다…'; m.bossFace = 'surtr';
+  if (P && P.quests && P.quests.e5 && P.quests.e5.state === 'done') m.npcs = [{ id: 'surtr', x: AP('surtthrone', 'surtr')[0], y: AP('surtthrone', 'surtr')[1] }];
   return m;
 }
 
 const MAP_BUILDERS = { showroom: buildShowroom, town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
   svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub,
   jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir,
-  vnhub: buildVnHub, vnfield1: buildVnField1, vnfield2: buildVnField2, boarden: buildBoarDen, witchmarsh: buildWitchMarsh, valkyrie: buildValkyrie };
+  vnhub: buildVnHub, vnfield1: buildVnField1, vnfield2: buildVnField2, boarden: buildBoarDen, witchmarsh: buildWitchMarsh, valkyrie: buildValkyrie,
+  mshub: buildMsHub, msfield1: buildMsField1, msfield2: buildMsField2, skolden: buildSkolDen, serpentpit: buildSerpentPit, surtthrone: buildSurtThrone };
 const MAP_CACHE = {};
 // v0.40: 포탈(게이트 · 비프로스트 포함)을 작은 원 대신 길쭉한 선으로 — 걸어 들어오는 쪽(안쪽)에 수직으로 눕힘
 const PORTAL_HALF = 1.8, PORTAL_HIT = 0.75;

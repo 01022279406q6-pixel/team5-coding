@@ -10,8 +10,8 @@ const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { retu
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 // v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
-const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','raven','loom','cat','seal'];
-const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest'];
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','raven','loom','cat','seal','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake'];
+const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken'];
 const AMB_FILES = ['cave','forest','forge','snow','sea','marsh','meadow','sky'];
 const SFXBUF = {}; let sfxLoading = false;
 const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
@@ -63,6 +63,7 @@ function ambKey(m) {
   if (id === 'cave' || id === 'mtcave') return 'amb_cave';
   if (m.theme === 'sv') return 'amb_forge';
   if (m.theme === 'jt') return 'amb_snow';
+  if (m.theme === 'ms') return id === 'skolden' || id === 'serpentpit' ? 'amb_cave' : 'amb_forge';   // v0.41 5막 (전용 환경음 A09~A11 이 오기 전까지 빌려 씀)
   if (m.theme === 'vn') return id === 'vnhub' || id === 'vnfield2' ? 'amb_sea' : id === 'witchmarsh' ? 'amb_marsh' : id === 'valkyrie' ? 'amb_sky' : id === 'boarden' ? 'amb_cave' : 'amb_meadow';   // v0.40 4막
   if (m.theme === 'alf' || m.theme === 'thorn' || id === 'field') return 'amb_forest';
   return null;
@@ -159,6 +160,10 @@ const TALK = {
   freyja: ['어서 와요, 먼 데서 온 손님. 노아툰의 꽃은 지는 법이 없답니다. …정말이에요. 한 번도.', '바니르는 풍요의 신이에요. 씨를 뿌리면 거두고, 거두면 다시 뿌리죠. 그런데 요즘은 매번 같은 씨앗이 나와요.', '당신에게선 실 냄새가 나지 않아요. 신기하죠? 아홉 세계 누구에게나 노르니르의 실이 붙어 있는데.'],
   njord: ['스카디의 편지를 들고 온 녀석이 너냐. …그 여자는 아직도 산이 좋다더냐.', '바다는 거짓말을 안 해. 밀물은 밀물이고 썰물은 썰물이지. 그런데 요즘 파도가 매번 같은 모양으로 부서진다.', '물건은 넉넉히 실어 왔다. 사 가든 팔든 마음대로 해.'],
   solbi: ['쉿! 고양이들 자고 있어. 프레이야 님 수레를 끄는 고양이들이야. 엄청 크지?', '한 마리가 안 돌아왔어… 보리밭에 나비 쫓으러 갔다가 길을 잃었나 봐.', '고양이는 꿈을 잘 기억한대. 우리 고양이들은 매일 같은 꿈을 꾸는 것 같아.'],
+  sinmara: ['불꽃 성채 엘드보르에 온 걸 환영하지, 실 없는 자. …브륀힐드가 너를 보냈다고? 그 아이도 드디어 맹세에서 풀렸구나.', '나는 수르트의 아내, 이 성채의 불을 지키는 자. 그이는 천 번째 라그나로크 뒤로 한 번도 눈을 뜨지 않았다.', '불은 거짓말을 안 해. 타는 건 타고 꺼지는 건 꺼지지. 그런데 이 땅의 불은 매번 같은 모양으로 탄다.'],
+  logi: ['어서 와! 불 붙는 건 뭐든 팔고 불에 녹는 건 뭐든 고쳐 주지. 로기의 불꽃 상점이야!', '나? 로키랑 이름이 비슷하다고? 하하, 먹기 내기에서 그 녀석한테 이긴 적도 있다고.', '흑요석 조각은 비싸게 쳐 줄게. 화로 바닥에 깔면 불이 세 배는 오래 가거든.'],
+  iska: ['쉿… 이 등잔불 꺼지면 안 돼. 엄마가 남겨 준 불씨야.', '잿불새 깃털을 넣으면 불이 다시 살아난대. 근데 사막은 너무 무서워…', '용사님도 꿈에서 같은 아침을 봐? 나는 매일 이 불이 꺼지는 꿈을 꿔.'],
+  surtr: ['…눈을 뜬 것은 몇 번째 라그나로크 이후인가. 고맙다, 실 없는 자.', '오딘은 매번 같은 날 나에게 세상에 불을 지르라 명했다. 레바테인은 내 손을 떠나 홀로 그 명령을 기억하고 있었지.', '마지막 남은 길은 오딘의 땅 아스가르드다. 그곳에서 베틀의 실이 감긴다.'],
   freyjacat: ['(커다란 고양이가 그르릉거리며 머리를 비빈다)', '냐아앙… (수레 끄는 끈이 보리 이삭에 엉켜 있다)', '(고양이가 노아툰 쪽을 바라보며 꼬리를 흔든다)'],
   stone: ['오래된 석판에 글씨가 새겨져 있다. "영웅의 연대기는 반복된다—"', '(회차 선택: 하드 · 나이트메어 · 헬은 다음 업데이트에서 열립니다)', '석판 아래쪽 룬이 거꾸로 새겨져 있다. 마치 누군가 시간을 되감은 것처럼…'],
 };
@@ -194,6 +199,13 @@ const QUEST_TEXT = {
   d3: { offer: '내 황금 멧돼지 <b>힐디스빈</b>이 평원 북쪽 굴에서 날뛰고 있어요. 원래 순한 아이인데… 누가 눈에 룬을 새겼나 봐요. 그 아이는 <b>곧게 돌진</b>해요. 굴의 <b>그루터기와 뿌리 기둥</b>에 부딪히게 하면 잠깐 기절할 거예요. 그때 진정시켜 줘요.', done: '힐디스빈이 돌아왔어요. 눈의 룬은… 오딘의 것이었어요. 그분이 왜 바나헤임에까지 손을 뻗었을까요.' },
   d4: { offer: '안개 해안 절벽 위 <b>갈대 늪</b>에 쌍둥이 마녀 <b>글로드</b>와 <b>프로스타</b>가 살아요. 불과 서리, 서로를 되살리는 자매죠. 한 명만 쓰러뜨리면 다른 하나가 <b>10초 뒤 되살려요.</b> 둘을 거의 동시에 쓰러뜨려야 해요.', done: '둘이 마지막에 이렇게 말했다고요? "언니, 이번엔 처음으로 끝났어." …처음으로. 그 말이 마음에 걸려요.' },
   d5: { offer: '안개 해안 절벽 동쪽 큰 계단 위, <b>발키리의 구름 결투장</b>. 브륀힐드는 오딘의 맹세 룬에 묶여 "<b>실 없는 자</b>"를 찾고 있어요. …당신을요. 그녀가 하늘로 솟구치면 결투장 바닥의 <b>빛나는 조각</b>에 창이 떨어져요. 빛나지 않는 조각으로 피해요. 그녀를 풀어 줘요.', done: '…이제 말해야겠군요. 우르드의 샘 곁에는 <b>운명의 베틀</b>이 있어요. 노르니르가 아홉 세계의 실을 짜는 베틀. 그리고 오딘은 라그나로크가 올 때마다 그 베틀을 <b>되감아</b> 세상을 같은 날로 돌려놓아요.<br><br>당신은 베틀에서 짜이지 않은 아이 — <b>실 없는 아이</b>예요. 그래서 되감겨도 기억이 남는 거예요. 오딘이 당신을 찾는 이유도.' },
+  e0: { offer: '브륀힐드가 풀려나며 결투장 <b>동쪽 끝</b>에 무지개 조각 하나가 열렸어요. 붉게 타오르는 비프로스트… 불의 땅 <b>무스펠헤임</b>으로 이어져요. 그곳 <b>불꽃 성채 엘드보르</b>의 안주인 <b>신마라</b>를 찾아가요. 수르트의 아내예요. 오딘의 베틀 이야기를 하면 문을 열어 줄 거예요.', done: '…프레이야의 손님이로군. 실 없는 자라. 그이가 잠들기 전에 한 말이 있다. "언젠가 짜이지 않은 실이 이 문을 두드릴 것이다." 들어와라.' },
+  e1: { offer: '성채 <b>동쪽 다리</b> 너머 <b>용암 강 협곡</b>에 용암 젤리가 끓어 넘쳐 다리를 녹이고 있다. 25마리만 식혀 다오(처치). 그래야 사막으로 가는 길이 열린다.', done: '다리가 버텼군. 이상하지. 저 젤리들은 매번 같은 날 같은 바위틈에서 끓어오른다. 불이 기억을 갖고 있는 것처럼.' },
+  e2: { offer: '협곡의 <b>화염 정령</b>들이 지닌 <b>불씨</b> 8개를 모아 다오. 그이가 잠든 뒤에도 이 땅의 불씨는 꺼지지 않고, 매번 <b>같은 모양</b>으로 탄다. 직접 보면 알 거다.', done: '…보아라. 불씨 여덟 개가 모두 같은 춤을 춘다. 같은 순간에 튀고, 같은 순간에 숨는다. 이건 불이 아니라 <b>되감긴 실</b>이다.' },
+  e3: { offer: '협곡 북동쪽 <b>스콜의 불타는 굴</b>. 해를 쫓는 늑대 <b>스콜</b>이 매일 같은 날 해를 삼키려 달린다. 놈이 <b>달린 자리엔 4초 동안 불길</b>이 남는다. 세 번 달리고 나면 숨을 고르니, 그때 몰아쳐라.', done: '스콜이 쓰러지며 "해가… 처음으로 도망치지 않았다"고 했다고? 그 늑대도 같은 날에 갇혀 있었던 거다.' },
+  e4: { offer: '<b>재의 흑요석 사막</b> 북쪽 <b>마그마 굴</b>. 용암 뱀 <b>스바르트오름</b>이 다섯 용암 구멍을 오가며 숨는다. 바닥의 <b>경고 원</b>에서 솟구치니 피하고, 반쯤 다치면 <b>용암이 차오른다</b>. 그때는 <b>식은 검은 섬</b> 위만 안전하다.', done: '뱀의 비늘에 룬이 새겨져 있었다고? 오딘의 손길이 무스펠헤임의 바닥까지 닿아 있었군.' },
+  e5: { offer: '사막 남쪽 끝 <b>수르트의 옥좌</b>. 그이는 사슬에 묶여 잠들어 있고, 그 손의 검 <b>레바테인</b>만 홀로 깨어 같은 명령을 되풀이한다. 검이 <b>하늘로 솟구치면 네 화로에 불씨 핵</b>이 맺힌다. <b>15초 안에 모두 부숴라.</b> 못 부수면 성채까지 불바다가 될 거다. 검이 바닥에 꽂혀 <b>불꽃 줄기</b>를 돌리면 줄기 사이로 피해라.', done: '…그이가 눈을 떴다. 천 번의 불바다 끝에, 처음으로. 고맙다, 실 없는 자. 이제 남은 건 <b>아스가르드</b>뿐이다.' },
+  e_s1: { offer: '저기… 엄마가 남겨 준 이 등잔불이 자꾸 작아져. 사막의 <b>잿불새</b>가 떨어뜨리는 <b>불새 깃털</b> 6개를 넣으면 다시 살아난대. 대신 가져다줄 수 있어?', done: '불이… 커졌어! 봐, 춤추는 모양이 어제랑 달라! 고마워, 용사님. 이건 엄마가 모아 둔 <b>주황 불꽃 룬</b>이야. 반짝여서 좋아했었어.' },
   d_s1: { offer: '저기… 프레이야 님 수레를 끄는 큰 고양이 한 마리가 안 돌아왔어. 보리 평원 <b>풍차 근처</b>에서 나비 쫓는 걸 봤다는데… 찾아서 말 좀 걸어 줄래? 그러면 냄새 맡고 집으로 올 거야.', done: '왔다! 우리 큰 고양이! 고마워, 고마워! 이건 프레이야 님이 고양이 찾아 준 사람한테 주라던 거야. 초록색 룬이래.' },
   c_s1: { offer: '나도 사냥하고 싶어! 근데 스카디 누나가 아직 안 된대… 대신 용사님이 <b>서리 늑대</b> 15마리를 사냥하고 와서 얘기해 줄래? 어떻게 싸웠는지 전부!', done: '우와아! 늑대가 그렇게 빨라? 나도 크면 용사님처럼 할 거야! 이거, 내가 주운 <b>푸른 서리 룬</b>이야. 반짝여서 모아 뒀는데, 용사님 줄게!' },
   b_s1: { offer: '용광로 기사들이 아버지의 <b>불꽃 투구</b>를 녹여 쓰고 있어요. 투구 조각 5개만 찾아 주세요. 붙이면 다시 아버지 것이 될 거예요.', done: '…아버지 냄새가 나요. 쇠와 숯 냄새. 고마워요. 이건 아버지가 남긴 <b>붉은 룬</b>이에요. 에이트리 님께 가져가면 장신구에 새겨 줄 거예요.' },
@@ -202,7 +214,7 @@ const QUEST_TEXT = {
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi'];
+const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr'];
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -307,8 +319,8 @@ const UI = {
     else if (n === 'stat') el.innerHTML = head('📊 능력치 <small>(C)</small>') + this.statHtml();
     else if (n === 'skill') el.innerHTML = head('📘 스킬 <small>(K)</small>') + this.skillHtml();
     else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
-    else if (n === 'shop') el.innerHTML = head(G.map.home === 'vnhub' ? '⚓ 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🏔 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '⚒ 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
-    else if (n === 'smith') el.innerHTML = head(G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
+    else if (n === 'shop') el.innerHTML = head(G.map.home === 'mshub' ? '🔥 불꽃 상점 — 로기' : G.map.home === 'vnhub' ? '⚓ 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🏔 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '⚒ 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
+    else if (n === 'smith') el.innerHTML = head(G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'craft') el.innerHTML = head('⚗️ 제작 <small>(N)</small>') + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
     else if (n === 'showroom') el.innerHTML = head('🧪 쇼룸 — 몬스터 소환') + this.showroomHtml();
@@ -517,7 +529,7 @@ const UI = {
     el.querySelectorAll('button').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });
     this._opts = opts;
   },
-  closeModal() { this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
+  closeModal() { if (this.modal === 'clear') G.storyBgm = null; this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
   modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') this.closeModal(); else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape' && !G.deathGate) { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
@@ -544,7 +556,7 @@ const UI = {
       ? `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>${lossTxt}<br>어디에서 일어날까?</p><div class="drow"><button class="btn big" onclick="UI.closeModal();respawn('gate')">⚔️ 보스 포탈 앞에서 일어나기<br><small>${esc(gate.name)}</small></button><button class="btn big" onclick="UI.closeModal();respawn()">🏠 마을에서 일어나기</button></div></div>`
       : `<div class="dbox center"><h2>💫 쓰러졌다…</h2><p>정신을 차려 보니 가까운 마을이다.<br>${lossTxt}</p><button class="btn big" onclick="UI.closeModal();respawn()">마을에서 일어나기</button></div>`; },
   showPrologueClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; el.innerHTML = `<div class="dbox center clear"><h1>🏆 서막 클리어!</h1><p>헬의 선봉장 트롤 대장 그롬을 물리치고 <b>오딘의 룬이 새겨진 조각</b>을 손에 넣었다.<br>그 순간, 하늘의 별자리가 아주 잠깐 거꾸로 돌았다…</p><p class="sd"><b>1막 「알프헤임」이 열렸습니다!</b> 촌장 호빈에게 말을 걸고, 마을 북쪽 비프로스트 조각으로 가 보세요.<br>그롬 진영은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
-  showActClear(n) { jingle('actclear'); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 4) { sfx('loom'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brynhild_2.webp" alt=""><p class="cquote">브륀힐드: "맹세가 풀렸다… 실 없는 자여, 이제 내 창은 너와 함께 간다."</p><h1>🏆 4막 「바나헤임」 클리어!</h1><p>오딘의 맹세 룬에 묶여 있던 발키리 <b>브륀힐드</b>를 풀어 주고, 네 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>프레이야가 털어놓았다 — 우르드의 샘 곁 <b>운명의 베틀</b>, 라그나로크마다 그것을 <b>되감는 오딘</b>,<br>그리고 베틀에서 짜이지 않은 <b>실 없는 아이</b>, 바로 너.</p><p class="sd">처음으로 오딘을 의심하게 되었다. 5막은 다음 업데이트에서 열립니다.<br>발키리의 구름 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막 「바나헤임」이 스림헤임 북서쪽 나루터에서 이어집니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  showActClear(n) { jingle('actclear'); G.storyBgm = n === 5 ? 'story_surtr' : n === 4 ? 'story_loom' : null; if (n === 5) setTimeout(() => jingle('awaken'), 1600); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 5) { sfx('giant_wake'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/surtr.webp" alt=""><p class="cquote">수르트: "…천 번의 불바다 끝에, 처음으로 눈을 떴다. 실 없는 자여, 내 검은 이제 오딘을 향한다."</p><h1>🏆 5막 「무스펠헤임」 클리어!</h1><p>오딘의 명령을 홀로 되풀이하던 수르트의 검 <b>레바테인</b>을 꺾고, 다섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>사슬에 묶여 잠들어 있던 불의 거인 <b>수르트</b>가 깨어났다.<br>이제 남은 길은 단 하나 — 오딘의 땅 <b>아스가르드</b>.</p><p class="sd">6막은 다음 업데이트에서 열립니다.<br>수르트의 옥좌는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 4) { sfx('loom'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brynhild_2.webp" alt=""><p class="cquote">브륀힐드: "맹세가 풀렸다… 실 없는 자여, 이제 내 창은 너와 함께 간다."</p><h1>🏆 4막 「바나헤임」 클리어!</h1><p>오딘의 맹세 룬에 묶여 있던 발키리 <b>브륀힐드</b>를 풀어 주고, 네 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>프레이야가 털어놓았다 — 우르드의 샘 곁 <b>운명의 베틀</b>, 라그나로크마다 그것을 <b>되감는 오딘</b>,<br>그리고 베틀에서 짜이지 않은 <b>실 없는 아이</b>, 바로 너.</p><p class="sd">처음으로 오딘을 의심하게 되었다. 결투장 동쪽 끝에 <b>불꽃 비프로스트</b>가 열렸다 — 5막 「무스펠헤임」으로!<br>발키리의 구름 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막 「바나헤임」이 스림헤임 북서쪽 나루터에서 이어집니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
@@ -735,6 +747,35 @@ function bgmFadeOut(ms) {
     if (k >= 1) { clearInterval(bgmFade); BGM.pause(); }
   }, 40);
 }
+// ---------- v0.41 맵 배경음악 (media/bgm/bgm_<키>.mp3) — 맵마다 · 보스/네임드와 싸울 때 · 막 클리어 이야기 장면. 바뀔 때 1.5초 교차 페이드 ----------
+const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field', cave: 'cave', alfhub: 'alfhub', alffield: 'alffield', alfarena: 'alffield', thorn: 'thorn',
+  svhub: 'svhub', svfield1: 'svfield', svfield2: 'svfield', forge: 'sv_dungeon', smithy: 'sv_dungeon', hoard: 'sv_dungeon',
+  jthub: 'jthub', jtfield1: 'jtfield', jtfield2: 'jtfield', mtcave: 'jt_dungeon', utgard: 'jt_dungeon', hrungnir: 'jt_dungeon',
+  vnhub: 'vnhub', vnfield1: 'vnfield', vnfield2: 'vnfield', boarden: 'vn_dungeon', witchmarsh: 'vn_dungeon', valkyrie: 'vn_dungeon',
+  mshub: 'mshub', msfield1: 'msfield', msfield2: 'msfield', skolden: 'ms_dungeon', serpentpit: 'ms_dungeon', surtthrone: 'ms_dungeon' };
+// 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
+const BGM_BOSS = { grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn' };
+const MBGM = { cur: null, a: null };
+function mbgmVol() { return muted ? 0 : SET.bgm / 100 * 0.8; }
+function bgmFight() {
+  if (!G.map || PS.dead) return null;
+  for (const o of G.mobs) if (!o.dead && (o.unique || o.d.boss || o.d.named) && (o.d.boss || o.d.named) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) return BGM_BOSS[o.type] || 'named';
+  return null;
+}
+function bgmWant() { if (!G.running || !G.map) return null; return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.home && BGM_MAP[G.map.home]) || null; }
+function audioFade(a, to, ms, stop) {
+  clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
+  a._fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k >= 1) { clearInterval(a._fade); a._fade = null; if (stop) a.pause(); } }, 50);
+}
+function bgmSync() {
+  const want = bgmWant();
+  if (want === MBGM.cur) { const a = MBGM.a; if (a && !a._fade) { a.volume = mbgmVol(); if (a.paused && want && !muted) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } return; }
+  if (MBGM.a) audioFade(MBGM.a, 0, 1500, true);
+  MBGM.cur = want; MBGM.a = null; if (!want) return;
+  const a = new Audio('media/bgm/bgm_' + want + '.mp3'); a.loop = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { });
+  MBGM.a = a; audioFade(a, mbgmVol(), 1500);
+}
+setInterval(bgmSync, 400);
 function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); ambSync(); if (muted) stepSync(false); }
 function syncSettings() {
   $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
