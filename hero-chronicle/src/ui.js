@@ -226,7 +226,7 @@ const QUEST_TEXT = {
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest'];
+const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy'];
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -854,8 +854,11 @@ $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'setti
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
 $('#tSet').onclick = openSettings;
 // 설정창 탭 (소리 / UI 배치)
-function setTab(t) { if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); }
+const STABS = () => [...document.querySelectorAll('.stabs button')].map(b => b.dataset.st);
+function stabStep(d) { const L = STABS(), cur = document.querySelector('.stabs button.on'); const i = L.indexOf(cur ? cur.dataset.st : L[0]); sfx('click'); setTab(L[(i + d + L.length) % L.length]); }
+function setTab(t) { const dots = $('#stDots'); if (dots) dots.innerHTML = STABS().map(k => `<span class="${k === t ? 'on' : ''}" onclick="sfx('click');setTab('${k}')"></span>`).join(''); if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); }
 document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
+$('#stPrev').onclick = () => stabStep(-1); $('#stNext').onclick = () => stabStep(1);   // v0.44: ◀ ▶ 로 설정 탭 넘기기
 
 // ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
 SET.ui = SET.ui || {}; SET.uiScale = SET.uiScale || 100;

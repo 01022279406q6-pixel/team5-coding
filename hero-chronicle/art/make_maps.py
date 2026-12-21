@@ -808,21 +808,133 @@ A.unique('laevateinn', 800, 440)
 A.pt('nfhub', 1250, 290); A.pt('in_nf', 1160, 335)   # v0.43: 옥좌 뒤 김 서린 동굴 길 → 6막 엘리바가르 나루
 MAPS['surtthrone'] = A.export()
 
-# ===================== 6막 · 니플헤임 (v0.43) — 보스방(세계수의 세 번째 뿌리)만 원화, 나머지는 원화가 오기 전까지 3막 눈 맵을 빌려 씀 =====================
-borrow('jthub', 'nfhub', {'start': 'start', 'surtthrone': 'svhub', 'in_surt': 'in_sv', 'nffield1': 'jtfield1', 'in_field': 'in_field',
-                          'modgudr': 'skadi', 'frosti': 'grid', 'signy': 'mokk'}, {})
-borrow('jtfield1', 'nffield1', {'start': 'start', 'nfhub': 'jthub', 'in_hub': 'in_hub', 'hvergelmir': 'mtcave', 'in_field1': 'in_field1', 'nffield2': 'jtfield2', 'in_field1b': 'in_field1b'},
-       {'snowjelly': 'frostjelly', 'frostwolf': 'frostserpent', 'icewisp': 'iciclewisp', 'goatrider': 'misthunter'})
-borrow('jtfield2', 'nffield2', {'start': 'start', 'nffield1': 'jtfield1', 'in_field1': 'in_field1', 'mistvale': 'utgard', 'in_mist': 'in_utgard', 'nidroot': 'hrungnir', 'in_nid': 'in_hrung'},
-       {'icetroll': 'draugr', 'frostgiant': 'mistgiant', 'icewyvern': 'icecrow'})
-def springs(M):   # 흐베라가 숨는 샘 3곳: 끝방 둘레에서 걸을 수 있는 칸
-    holes(M)
-    for i in range(3): M['pts'][f'spring{i}'] = M['pts'].pop(f'hole{i * 2 % 5}') if f'hole{i * 2 % 5}' in M['pts'] else M['pts']['center']
-    for i in range(5): M['pts'].pop(f'hole{i}', None)
-borrow('mtcave', 'hvergelmir', {'start': 'start', 'nffield1': 'jtfield1', 'in_field1': 'in_field1'},
-       {'snowjelly': 'frostjelly', 'frostwolf': 'frostserpent', 'icewisp': 'iciclewisp', 'goatrider': 'misthunter'}, ['hvera'], springs)
-borrow('utgard', 'mistvale', {'start': 'start', 'nffield2': 'jtfield2', 'in_field2': 'in_field2'},
-       {'icetroll': 'draugr', 'frostgiant': 'mistgiant', 'icewyvern': 'icecrow'}, ['murkr'], lambda M: M['pts'].update(center=[M['uniques'][0]['x'], M['uniques'][0]['y']]))
+# ===================== 6막 · 니플헤임 (v0.44) — 원화 6장. 좌표는 1600×900 확인용 그림 기준(×1.68 = 원본 px) =====================
+A = ArtE('nfhub')
+A.poly([(30, 140), (200, 120), (330, 70), (650, 55), (830, 110), (900, 150), (1000, 150), (1150, 140), (1320, 200), (1345, 300), (1310, 405),
+        (1600, 410), (1600, 505), (1345, 510), (1310, 580), (1290, 700), (1150, 700), (1000, 690), (930, 640), (870, 640), (860, 780), (700, 780),
+        (690, 650), (630, 655), (430, 800), (200, 660), (110, 560), (60, 470), (90, 300), (30, 250)])
+A.block(780, 425, 62, 48)                                                                         # 얼음 등불탑
+A.block(1130, 760, 85, 55); A.block(1250, 640, 40, 30)                                            # 얼음 바위
+for u, v in [(590, 330), (520, 440), (660, 562), (780, 272), (930, 292), (1045, 378), (1072, 472), (935, 552), (1325, 382)]:
+    A.block(u, v, 12, 8)                                                                          # 등불 기둥
+PLOTS = {
+    'hall': [(420, 150), (650, 75), (815, 228), (575, 305)],
+    'shop': [(905, 262), (1145, 158), (1300, 245), (1080, 385)],
+    'house': [(190, 632), (400, 520), (625, 640), (410, 778)],
+}
+for p_ in PLOTS.values(): Art.poly(A, [(x * A.K, y * A.K) for x, y in p_], False)
+A.pt('start', 780, 560); A.pt('surtthrone', 775, 760); A.pt('in_surt', 780, 660)
+A.pt('nffield1', 1585, 458); A.pt('in_field', 1470, 458)
+A.pt('modgudr', 885, 190); A.pt('frosti', 1010, 430); A.pt('signy', 660, 500)
+sheet = Image.open(os.path.join(SRC, 'src_bld_nf.webp')).convert('RGB'); sa = np.array(sheet)
+sa[int(sa.shape[0] * 0.85):, int(sa.shape[1] * 0.93):] = 0                                         # ✦ 워터마크
+fg = cv2.morphologyEx((sa.max(axis=2) > 22).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+n, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)
+comps = sorted(sorted(range(1, n), key=lambda i: -st[i, cv2.CC_STAT_AREA])[:3], key=lambda i: st[i, cv2.CC_STAT_LEFT])
+for key, ci in zip(['hall', 'shop', 'house'], comps):
+    x, y, w, h = st[ci, :4]
+    sub = sa[y:y + h, x:x + w]; al = (lab[y:y + h, x:x + w] == ci)
+    al = cv2.dilate(al.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & (sub.max(axis=2) > 10)
+    alpha = cv2.GaussianBlur((al * 255).astype(np.uint8), (3, 3), 0)
+    spr = Image.fromarray(np.dstack([sub, alpha]), 'RGBA')
+    ys, xs = np.where(al); low = ys > h * 0.6
+    sl, sr = xs[low].min(), xs[low].max(); by = ys.max(); bx = xs[ys > by - 6].mean()
+    L, T_, R, B = [(px * A.K, py * A.K) for px, py in PLOTS[key]]
+    k = (R[0] - L[0]) / (sr - sl) * 0.96
+    u = B[0] - bx * k; v = B[1] + 10 - by * k
+    spr.save(os.path.join(OUT_IMG, f'b_nf_{key}.webp'), quality=88, method=6)
+    cx = sum(p_[0] for p_ in PLOTS[key]) / 4 * A.K; cy = sum(p_[1] for p_ in PLOTS[key]) / 4 * A.K
+    wx, wy = Art.W(A, cx, cy)
+    A.bld.append({'key': f'media/maps/b_nf_{key}.webp', 'u': round(float(u), 1), 'v': round(float(v), 1), 'k': round(float(k), 4), 'sort': round(wx + wy, 2), 'smoke': [], 'sign': None})
+    print('bld', key, (w, h), 'k=%.3f' % k)
+MAPS['nfhub'] = A.export()
+
+A = ArtE('nffield1')
+A.poly([(195, 205), (330, 200), (480, 200), (520, 175), (700, 175), (800, 210), (880, 200), (1000, 200), (1130, 190), (1300, 195), (1440, 200),
+        (1450, 400), (1600, 420), (1600, 530), (1460, 560), (1420, 640), (1260, 650), (1200, 700), (1120, 880), (880, 885), (700, 885),
+        (560, 880), (450, 880), (0, 880), (0, 710), (240, 700), (300, 640), (250, 590), (0, 590), (0, 505), (220, 500), (230, 420), (195, 330)])
+A.line([(1050, 100), (1060, 200), (1020, 290), (950, 360), (890, 430), (870, 490), (900, 560), (980, 615), (1060, 680), (1110, 780), (1130, 900)], 100, False)   # 얼음 강
+A.line([(780, 472), (955, 440)], 58); A.line([(940, 660), (1105, 598)], 58)                       # 다리 2개
+A.line([(560, 180), (600, 120), (650, 120)], 70)                                                   # 동굴 계단
+for u, v, r in [(380, 240, 30), (560, 300, 22), (450, 460, 55), (730, 330, 35), (750, 560, 40), (540, 650, 40), (420, 610, 25), (1130, 350, 45),
+                (1240, 360, 30), (1225, 650, 40), (1360, 420, 25), (900, 820, 35), (580, 800, 40), (220, 360, 18)]:
+    A.block(u, v, r, r * 0.6)                                                                     # 나무 · 바위 · 돌담
+A.pt('start', 320, 545); A.pt('nfhub', 30, 552); A.pt('in_hub', 150, 552)
+A.pt('hvergelmir', 610, 140); A.pt('in_field1', 610, 240)
+A.pt('nffield2', 1580, 475); A.pt('in_field1b', 1470, 475)
+for t, u, v, r, n in [('frostjelly', 400, 360, 3, 5), ('frostjelly', 650, 450, 3, 5), ('frostjelly', 300, 800, 3, 4), ('frostjelly', 680, 720, 3, 4),
+                      ('frostserpent', 1200, 500, 3, 4), ('frostserpent', 1300, 280, 3, 3), ('iciclewisp', 800, 260, 3, 3), ('iciclewisp', 1000, 470, 3, 3),
+                      ('misthunter', 1300, 560, 3, 3), ('misthunter', 920, 760, 3, 2)]:
+    A.spawn(t, u, v, r, n)
+MAPS['nffield1'] = A.export()
+
+A = ArtE('nffield2')
+A.poly([(20, 100), (120, 95), (300, 175), (420, 190), (700, 195), (1150, 200), (1160, 210), (1100, 330), (1300, 330), (1330, 440),
+        (1450, 450), (1600, 470), (1600, 650), (1450, 650), (1300, 700), (1300, 860), (1050, 870), (200, 880), (200, 600), (220, 430),
+        (100, 430), (40, 300), (20, 220)])
+A.line([(1330, 440), (1420, 400), (1500, 300), (1540, 230)], 110)                                 # 세계수 뿌리로 오르는 계단
+A.poly([(380, 205), (470, 198), (640, 210), (710, 255), (650, 292), (470, 292), (400, 262)], False)   # 물 (부서진 배)
+A.poly([(100, 330), (300, 310), (320, 380), (270, 440), (130, 440), (90, 400)], False)
+A.poly([(230, 505), (400, 505), (390, 580), (260, 585)], False)
+A.block(320, 450, 80, 48)                                                                         # 부서진 배
+A.poly([(450, 560), (520, 520), (760, 520), (830, 560), (860, 700), (1050, 760), (1100, 900), (400, 900), (480, 760), (470, 650)], False)
+A.poly([(740, 340), (850, 320), (1000, 350), (1150, 330), (1150, 300), (1320, 300), (1290, 360), (1200, 400), (1150, 470), (980, 470), (860, 450), (760, 450)], False)
+A.block(1270, 650, 70, 40)                                                                        # 부서진 배
+A.block(950, 640, 55, 30)
+A.block(220, 180, 28, 20); A.block(140, 240, 18, 18)                                              # 아치 기둥 · 룬돌
+A.pt('start', 300, 300); A.pt('nffield1', 40, 140); A.pt('in_field1', 220, 260)
+A.pt('mistvale', 1585, 560); A.pt('in_mist', 1470, 560)
+A.pt('nidroot', 1535, 235); A.pt('in_nid', 1400, 420)
+for t, u, v, r, n in [('draugr', 400, 320, 3, 4), ('draugr', 600, 420, 3, 4), ('draugr', 330, 700, 3, 3), ('mistgiant', 900, 520, 3, 3),
+                      ('mistgiant', 1150, 560, 3, 3), ('icecrow', 1000, 250, 3, 3), ('icecrow', 800, 250, 3, 3), ('draugr', 1200, 780, 3, 3)]:
+    A.spawn(t, u, v, r, n)
+MAPS['nffield2'] = A.export()
+
+A = ArtE('hvergelmir')
+A.poly([(40, 390), (60, 280), (200, 270), (300, 350), (350, 210), (420, 170), (600, 130), (800, 110), (950, 110), (1100, 150), (1300, 130),
+        (1320, 220), (1360, 300), (1500, 330), (1580, 400), (1550, 480), (1400, 520), (1330, 600), (1300, 700), (1250, 800), (1200, 860),
+        (900, 860), (800, 820), (700, 820), (500, 840), (330, 800), (310, 640), (300, 540), (200, 505), (40, 500)])
+A.poly([(370, 350), (560, 340), (700, 380), (620, 440), (600, 560), (440, 580), (360, 560), (340, 430)], False)   # 검푸른 물
+A.poly([(650, 610), (760, 580), (900, 610), (910, 700), (700, 700), (640, 670)], False)
+A.poly([(700, 700), (900, 700), (920, 860), (700, 860)], False)
+A.poly([(950, 520), (1060, 510), (1110, 560), (1080, 620), (970, 610)], False)
+A.poly([(738, 200), (840, 190), (952, 215), (940, 286), (780, 290), (735, 260)], False)
+A.poly([(670, 385), (760, 370), (870, 385), (880, 440), (760, 455), (680, 445)], False)
+A.block(1390, 335, 110, 45)                                                                       # 폭포 아래 웅덩이
+A.poly([(1300, 90), (1460, 90), (1460, 290), (1340, 290)], False)                                 # 폭포
+for u, v, r in [(410, 190, 30), (710, 460, 22), (440, 580, 25), (1500, 520, 45), (1180, 690, 30), (330, 650, 25)]: A.block(u, v, r, r * 0.6)   # 얼음 결정
+SPR = [(925, 335), (1200, 230), (1240, 570)]                                                       # 흐베라가 숨는 샘 3곳
+for u, v in SPR: A.ell(u, v, 80, 42)
+A.pt('start', 230, 440); A.pt('nffield1', 110, 330); A.pt('in_field1', 230, 440)
+A.pt('center', 1100, 390)
+for i, (u, v) in enumerate(SPR): A.pt(f'spring{i}', u, v)
+for t, u, v, r, n in [('frostjelly', 500, 250, 2, 3), ('frostserpent', 700, 220, 2, 3), ('iciclewisp', 480, 700, 2, 3), ('misthunter', 600, 750, 2, 2),
+                      ('frostserpent', 1000, 760, 2, 3), ('iciclewisp', 750, 500, 2, 2), ('frostjelly', 420, 660, 2, 3)]:
+    A.spawn(t, u, v, r, n)
+A.unique('hvera', 1100, 400)
+MAPS['hvergelmir'] = A.export()
+
+A = ArtE('mistvale')
+A.line([(20, 455), (200, 450), (330, 410), (450, 350)], 100)                                     # 왼쪽 돌길
+A.ell(560, 280, 175, 98)                                                                          # 첫 번째 원형 단
+A.line([(580, 360), (650, 450), (700, 545)], 95)                                                   # 아래로 내려가는 돌다리
+A.ell(720, 640, 150, 100)                                                                         # 두 번째 원형 단
+A.line([(700, 235), (800, 185), (900, 165)], 75)                                                   # 위 돌다리
+A.line([(820, 565), (950, 525), (1040, 520)], 85)                                                  # 아래 돌다리
+A.poly([(880, 170), (1050, 140), (1250, 150), (1480, 180), (1500, 420), (1460, 540), (1050, 560), (940, 500), (880, 420), (870, 280)])   # 큰 광장
+A.poly([(1255, 95), (1400, 85), (1420, 330), (1285, 330), (1240, 250)], False)                      # 얼음 옥좌
+for u, v, r in [(1160, 190, 28), (1430, 365, 32), (920, 345, 28), (1140, 525, 28), (430, 185, 18), (520, 165, 18), (610, 175, 18),
+                (390, 265, 18), (685, 330, 18), (725, 270, 18), (565, 640, 22), (730, 725, 20)]:
+    A.block(u, v, r, r * 0.65)                                                                    # 돌기둥
+A.block(1380, 470, 72, 32)                                                                        # 얼음 철퇴
+A.block(570, 620, 40, 110)                                                                        # 돌 아치
+A.pt('start', 160, 452); A.pt('nffield2', 30, 455); A.pt('in_field2', 160, 452)
+A.pt('center', 1150, 360)
+for t, u, v, r, n in [('draugr', 560, 280, 2, 3), ('mistgiant', 720, 640, 2, 2), ('icecrow', 800, 190, 2, 2), ('draugr', 300, 420, 2, 2),
+                      ('mistgiant', 560, 330, 2, 2), ('icecrow', 700, 600, 2, 2)]:
+    A.spawn(t, u, v, r, n)
+A.unique('murkr', 1150, 360)
+MAPS['mistvale'] = A.export()
 
 A = ArtE('nidroot')
 A.ell(800, 465, 600, 285)                                                                         # 얼음 원형 단 (난간 안)

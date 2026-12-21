@@ -195,7 +195,7 @@ SIDES = {'mob_barleyjelly': 'LL', 'mob_goldboar': 'LL', 'mob_pollenfae': 'LL', '
          'mob_cinderbird': 'LL', 'mob_flamesprite_atk': 'RL', 'npc_iska': 'RR', 'npc_logi': 'RR', 'npc_sinmara': 'RR',
          # v0.43 6막
          'boss_hvera_atk': 'LR', 'boss_hvera_idle': 'RR', 'boss_hvera_sp': 'LL', 'boss_murkr_atk': 'LL', 'boss_murkr_idle': 'RR', 'boss_murkr_sp': 'RR',
-         'boss_nidhogg': 'LL', 'mob_draugr': 'RR', 'mob_iciclewisp': 'LL', 'mob_mistgiant': 'LR', 'mob_frostjelly': 'LL', 'mob_frostserpent': 'LR', 'mob_icecrow': 'LL',
+         'boss_nidhogg': 'LL', 'mob_draugr': 'RR', 'mob_iciclewisp': 'LL', 'mob_mistgiant': 'RL', 'mob_frostjelly': 'LL', 'mob_frostserpent': 'LR', 'mob_icecrow': 'LL',
          'mob_misthunter': 'RR', 'npc_frostiside': 'LR', 'npc_modgudr': 'RR', 'npc_nidhogg_rest': 'LR', 'npc_signy': 'LR', 'npc_frosti': 'LL'}
 
 def run_anims(filt):

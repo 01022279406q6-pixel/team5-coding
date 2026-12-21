@@ -65,8 +65,19 @@ TILES = {
     'skills2x_mage':     ['el_flame', 'el_icelance', 'el_bolt', 'su_salamander', 'su_pact', 'su_tele'],
     'skills2x_ranged':   ['hg_gatling', 'hg_rocket', 'hg_flame', 'nj_shuriken', 'nj_clone', 'nj_fire'],
     'icons_passive3':   ['c_vigor', 'c_wisdom', 'c_regen', 'c_hunter', 'c_swift', 'c_slayer', 'c_learn', 'c_keen'],
-    # v0.43: v0.42 새 패시브 시트 (아트요청서 5-B #421~#433, 받은 것만)
+    # v0.43 · v0.44: v0.42 새 패시브 시트 (아트요청서 5-B #421~#433)
     'skills_p1':  ['c_might', 'c_arcana', 'c_guard', 'c_focus', 'c_haste', 'c_vamp', 'c_mind', 'c_herb'],
+    'skills_p2':  ['c_tough', 'c_fortune', 'w_p_might', 'w_p_wall', 'w_p_rage', 'w_p_heavy', 'w_p_veteran', 'm_p_arcane'],
+    'skills_p3':  ['m_p_mind', 'm_p_thrift', 'm_p_ward', 'm_p_crit', 'a_p_blade', 'a_p_ambush', 'a_p_swift', 'a_p_finish'],
+    'skills_p4':  ['a_p_dodge', 'r_p_draw', 'r_p_quick', 'r_p_hunt', 'r_p_keen', 'r_p_light', 'f_p_iron', 'f_p_breath'],
+    'skills_p5':  ['f_p_close', 'f_p_guard', 'f_p_spirit', 'gs_p_cleave', 'gs_p_weight', 'gs_p_steady', 'gs_p_break', 'gs_p_titan'],
+    'skills_p6':  ['sb_p_rune', 'sb_p_edge', 'sb_p_drain', 'sb_p_flow', 'sb_p_dark', 'kn_p_shield', 'kn_p_honor', 'kn_p_bulwark'],
+    'skills_p7':  ['kn_p_rally', 'kn_p_lance', 'el_p_fire', 'el_p_ice', 'el_p_storm', 'el_p_surge', 'el_p_core', 'su_p_pact'],
+    'skills_p8':  ['su_p_soul', 'su_p_guard', 'su_p_call', 'su_p_harmony', 'th_p_quick', 'th_p_lucky', 'th_p_pick', 'th_p_slip'],
+    'skills_p9':  ['th_p_dirty', 'as_p_dark', 'as_p_poison', 'as_p_veil', 'as_p_bleed', 'as_p_hunt', 'rg_p_far', 'rg_p_nature'],
+    'skills_p10': ['rg_p_volley', 'rg_p_track', 'rg_p_eagle', 'gn_p_aim', 'gn_p_reload', 'gn_p_bullet', 'gn_p_roll', 'gn_p_far'],
+    'skills_p11': ['hg_p_barrel', 'hg_p_armor', 'hg_p_ammo', 'hg_p_siege', 'hg_p_bulk', 'br_p_combo', 'br_p_knuckle', 'br_p_spirit'],
+    'skills_p13': ['nj_p_mist', 'nj_p_step', 'nj_p_fire', 'nj_p_kill'],
     'skills_p12': ['br_p_chin', 'br_p_heal', 'mk_p_calm', 'mk_p_palm', 'mk_p_body', 'mk_p_qi', 'mk_p_light', 'nj_p_blade'],
 }
 def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
@@ -77,7 +88,9 @@ def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
 for sheet, keys in TILES.items():
     im = np.array(Image.open(os.path.join(HERE, 'icons', 'src', sheet + '.webp')).convert('RGB'))
     H, W = im.shape[:2]   # ✦ 워터마크는 작은 덩어리라 넓이 순으로 걸러짐
-    if sheet.startswith('skills_p'): im[int(H * .9):, int(W * .95):] = 0   # v0.43: 타일 바로 옆에 붙은 ✦
+    if sheet.startswith('skills_p'):   # v0.44: ✦ 워터마크는 늘 같은 자리(오른쪽 아래 타일 위) — 모서리를 지우지 않고 주변 색으로 메움
+        wm = np.zeros((H, W), np.uint8); cv2.circle(wm, (int(W * 1288 / 1408), int(H * 584 / 704)), int(W * 18 / 1408), 1, -1)
+        im = cv2.inpaint(np.ascontiguousarray(im), wm, 9, cv2.INPAINT_TELEA)
     m = cv2.morphologyEx((im.max(axis=2) > 8).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
     nn, lab, st, cen = cv2.connectedComponentsWithStats(m, 8)

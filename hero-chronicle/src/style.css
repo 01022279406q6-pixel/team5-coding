@@ -397,5 +397,9 @@ body.incombat .panel:hover{opacity:.95}
 .sri{display:flex;gap:2px}.sri .btn small{opacity:.75;margin-right:3px}
 .sri.k0 .btn:first-child{border-color:#ff5d5d}.sri.k1 .btn:first-child{border-color:#ffb84d}
 .wpgrid{grid-template-columns:repeat(4,1fr)}.wpgrid .curopt img{width:54px;height:54px}
-.stabs button{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:12.5px}   /* v0.40: 탭 5개가 한 줄에 */
+.stabs button{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:14px}
+/* v0.44: 탭이 많아져 한 줄을 넘김 → ◀ 탭 ▶ + 점(○●) 넘김식 */
+.stabnav{display:flex;gap:6px;align-items:stretch}.stabnav .stabs{flex:1}.stabs button{display:none}.stabs button.on{display:block}
+.starr{width:42px;border-radius:10px;border:1px solid rgba(224,176,80,.5);background:rgba(255,255,255,.06);color:#ffd98a;font-size:15px;cursor:pointer}.starr:hover{background:rgba(224,176,80,.22)}
+.stdots{display:flex;justify-content:center;gap:7px;margin:6px 0 2px}.stdots span{width:9px;height:9px;border-radius:50%;border:1px solid #e0b050;cursor:pointer;opacity:.75}.stdots span.on{background:#e0b050;opacity:1}
 .dbox .drow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dbox .drow .btn small{opacity:.75;font-size:11px}

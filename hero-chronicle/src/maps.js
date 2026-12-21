@@ -318,7 +318,7 @@ function buildSurtThrone() {
   return m;
 }
 
-// ===== 6막 · 니플헤임 (v0.43) — 보스방만 원화. 나루 · 필드 2 · 인던 2 는 원화가 오기 전까지 3막 눈 맵을 빌려 씀 =====
+// ===== 6막 · 니플헤임 (v0.43 · 원화는 v0.44) =====
 function buildNfHub() {
   const m = artMap('nfhub', '엘리바가르 나루', { theme: 'nf', bg: '#1c2634', safe: true, home: 'nfhub', snow: true });
   m.npcs = ['modgudr', 'frosti', 'signy'].map(id => ({ id, x: AP('nfhub', id)[0], y: AP('nfhub', id)[1] }));
