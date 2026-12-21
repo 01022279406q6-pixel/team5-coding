@@ -21,12 +21,13 @@ SHEETS = {
     9: ['snowjelly', 'wolffang', 'wispcrystal', 'goathorn', 'trollhide', 'giantbone', 'wyvernscale', 'frostrune'],              # v0.35 3막 전리품
     10: ['barleyear', 'boarbristle', 'honeydrop', 'vanirscroll', 'selkiehide', 'ravenfeather', 'spearshard', 'greenrune'],   # v0.40 4막 전리품
     11: ['magmacore', 'flamefang', 'obsidianshard', 'spiritember', 'firefeather', 'muspelhelm', 'serpentscale', 'orangerune'],   # v0.41 5막 전리품
+    13: ['apsp_reset', 'opt_rand', 'opt_pick', 'enh5'],   # v0.48 캐시상점 상품 (윗줄 4칸)
     12: ['frostcore', 'frostscale', 'iciclecrystal', 'bonearrow', 'icehorn', 'rustyhelm', 'crowfeather', 'mistrune'],   # v0.44 6막 전리품
     'rune': ['rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge'],                              # v0.32 룬 부여 (5칸, 2000×800)
 }
 GRID = {8: (2, 1), 'rune': (5, 1)}
 SRC = {'rune': (2720, 1088)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
-GLOW = {'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GLOW = {'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
 LUMA = {'wingdust'}
 SIZE = 128
 import sys
