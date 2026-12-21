@@ -211,7 +211,7 @@ function syncGrow(it) {
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
 // v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
-const ACT_EMBLEMS = { grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
+const ACT_EMBLEMS = { hel: '루프를 본 자', grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
 function makeActEmblem(type) {
   const d = MONSTERS[type]; const L = d.lv; const it = makeEquip('emblem', L, 4);
   const fx = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, 4, 1.15, 3), r: 1.15, g: 3 }; };
@@ -472,7 +472,7 @@ function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Ma
 function loadMap(id, x, y) {
   const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
-  G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
+  G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < 0.07); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
@@ -510,7 +510,8 @@ function damageMob(mob, mult, opts) {
   if (opts.dot) crit = false;
   if (crit) dmg *= P.d.critDmg;
   dmg = Math.max(1, Math.round(dmg));
-  if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
+  if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
+  if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
@@ -554,9 +555,10 @@ function killMob(mob) {
   if (d.mistclone) { mistCounter(mob); return; }   // v0.43 무르크의 안개 분신: 가짜를 때리면 안개 주먹 반격
   if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
-  if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
+  if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); if (d.pile) pileKill(); else coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
-  if (d.boss) tryActEmblem(mob);   // v0.42 막 보스 최초 클리어 엠블럼
+  if (d.boss) tryActEmblem(mob);
+  if (mob.type === 'hel') setTimeout(startEnding, 2600);   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
@@ -1154,6 +1156,7 @@ function gimCheck(m) {
   if (m.d.gimmick === 'ember') return emberCheck(m);
   if (m.d.gimmick === 'spring') return springCheck(m);
   if (m.d.gimmick === 'oblivion') return oblCheck(m);
+  if (['chain', 'piles', 'serpent', 'scale'].includes(m.d.gimmick)) return hlCheck(m);   // v0.49 종막
   if (m.d.gimmick !== 'breath' || m.gim) return false;
   const L = bossLines(m).left; m.gimN = m.gimN || 0;
   const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
@@ -1245,6 +1248,7 @@ function updateMob(m, dt) {
   if (m.ember) { updateEmber(m, dt); return; }
   if (m.spring) { updateSpring(m, dt); return; }
   if (m.obl) { updateObl(m, dt); return; }
+  if (m.hjudg) { updateHJudg(m, dt); return; }   // v0.49 헬 「망자의 심판」
   if (m.judg) { updateJudg(m, dt); return; }
   if (m.gim) { updateGim(m, dt); return; }
   if (m.roar) { updateRoar(m, dt); return; }
@@ -1333,6 +1337,7 @@ function bossAI(m, dt, d, ang, spd) {
 function orbShot(m, a, spd, col, mult, sc) { mobShoot(m, a, spd, col, mult); const pr = G.projs[G.projs.length - 1]; pr.spear = false; pr.magic = true; if (sc && sc !== 1) { pr.size *= sc; pr.ttl *= sc; } }
 function doPattern(m, p, ang) {
   m.curPat = p;
+  if (hlPattern(m, p, ang)) return;   // v0.49 종막 패턴
   const S = m.d.aoe || 1;   // v0.36: 보스별 공격 범위 배율 (흐룽니르 1.35)
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
@@ -1595,6 +1600,175 @@ function nfTick(dt) {
   if (O.lamps.some(L => L.lit && Math.hypot(PS.x - L.x, PS.y - L.y) < LAMP_CLEAR)) return;
   trueHurt(P.d.maxHp * OBL_DMG, '#b9c8ff'); addText(PS.x, PS.y - 0.9, '서리 안개!', '#b9c8ff');
 }
+// ---------- v0.49 종막 헬헤임 기믹 ----------
+// 가름: 쇠말뚝(stake)에 사슬로 묶임 — 보라 고리(CHAIN_R) 밖으로 끌려 나오면 사슬에 걸려 3초 경직(받는 피해 +50%) 후 고리 안으로 끌려감.
+//       경직 뒤 CHAIN_CD 동안은 고리 밖으로 못 나옴. HP 50% 아래에서 12초마다 「피의 울부짖음」(빨강 장판 6개)
+const CHAIN_R = 11, CHAIN_STUN = 3, CHAIN_CD = 9, HOWL_CD = 12;
+// 흐림: 손톱 더미 3곳(보라) — 더미마다 8초마다 선원 1명(최대 6명). 더미를 부수면 그 더미는 멈춤. 「닻 내리찍기」 = 노랑(에어본)
+const PILE_SUMMON = 8, PILE_CAP = 6;
+// 헬의 그림자: 금빛 빛줄기 4곳(light0~3) 안에 서 있을 때만 제대로 피해(밖에서는 90% 감소). 주인공 직업 공격을 흉내(mimic)
+const LIGHT_R = 2.6, SHADOW_CUT = 0.1;
+// 요르문간드: 섬 둘레 6곳(head0~5) 중 한 곳으로 머리(2초 전 보라 표시) · 「독 해일」 파랑 부채꼴(중독) · HP 30% 아래 바깥 고리가 독
+const HEAD_WARN = 2, SERPENT_RING_AT = 0.3, SERPENT_SAFE = 8, SERPENT_DMG = 0.04;
+// 헬 「삶과 죽음의 저울」: 15초마다 「삶」(검은 쪽 위험) · 「죽음」(금빛 쪽 위험) 3초 경고 → 최대 HP 55%. 200줄에서 헬(분노)로 변신,
+//   100줄 · 40줄 「망자의 심판」: 화로 8개 중 4개가 켜짐 → 6초 뒤 켜진 화로 곁(BRAZ_R)이 아니면 최대 HP 80%
+const SCALE_CD = 15, SCALE_WARN = 3, SCALE_DMG = 0.55, WRATH_AT = 200, HJUDGE_AT = [100, 40], HJUDGE_T = 6, BRAZ_R = 3, HJUDGE_DMG = 0.8;
+function hlCheck(m) {
+  const g = m.d.gimmick;
+  if (g === 'chain') return chainCheck(m);
+  if (g === 'piles') return pileCheck(m);
+  if (g === 'serpent') return serpentCheck(m);
+  if (g === 'scale') return scaleCheck(m);
+  return false;
+}
+function chainCheck(m) {
+  const s = AP(G.map.id, 'stake'); if (!s) return false;
+  const dx = m.x - s[0], dy = m.y - s[1], d = Math.hypot(dx, dy);
+  if (d > CHAIN_R) {
+    const k = (CHAIN_R - 0.6) / d;
+    if (G.time >= (m.chainCd || 0)) {
+      m.chainCd = G.time + CHAIN_STUN + CHAIN_CD; m.stun = CHAIN_STUN; m.vuln = CHAIN_STUN; m.wind = 0; m.onWind = null; m.curPat = null; m.cStop = true;
+      G.shake = Math.max(G.shake, 9); sfx('chain_heavy'); addText(m.x, m.y - 1.4, '사슬에 걸렸다!', '#d9a8ff', true);
+      toast(`⛓ 가름이 사슬 끝에 걸려 넘어졌다! (${CHAIN_STUN}초 경직 · 받는 피해 +50%)`, 'good', 2400);
+      G.delayed.push({ t: CHAIN_STUN, fn: () => { if (m.dead) return; m.x = s[0] + dx * k; m.y = s[1] + dy * k; addPx('poof', m.x, m.y, { sc: 1.4 }); sfx('chain_heavy'); } });
+      return true;
+    }
+    m.x = s[0] + dx * k; m.y = s[1] + dy * k;   // 경직 뒤 잠깐은 사슬이 팽팽해 고리 밖으로 못 나옴
+  }
+  if (m.hp / m.maxHp < 0.5 && G.time >= (m.howlCd || 0)) {
+    m.howlCd = G.time + HOWL_CD; sfx('hound_howl');
+    for (let i = 0; i < 6; i++) { const q = i ? randomFloor(G.map, PS.x, PS.y, 5) : [PS.x, PS.y]; tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.8, delay: 1.2 + i * 0.12, dmg: m.atk * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.1 }); G.shake = Math.max(G.shake, 5); sfx('boom'); } }); }
+    toast('🐺 가름의 「피의 울부짖음」! 빨간 장판을 피하라', 'boss', 1800);
+  }
+  return false;
+}
+function pileCheck(m) {
+  if (!m.piles) {
+    m.piles = [0, 1, 2].map(i => AP(G.map.id, 'pile' + i)).filter(Boolean).map(q => { const c = spawnMob('nailpile', q[0], q[1], null, false); c.summoned = true; c.pileT = PILE_SUMMON * (0.5 + Math.random() * 0.5); return c; });
+    toast('⚓ 손톱 더미에서 선원들이 기어 나온다! 보라색 더미를 부숴라', 'boss', 2600); sfx('ship_creak');
+  }
+  return false;
+}
+function pileTick(dt) {
+  const b = G.mobs.find(o => o.piles && !o.dead); if (!b) return;
+  for (const p of b.piles) {
+    if (p.dead) continue; p.pileT -= dt; if (p.pileT > 0) continue; p.pileT = PILE_SUMMON;
+    if (G.mobs.filter(o => o.type === 'nailcrew' && o.summoned && !o.dead).length >= PILE_CAP) continue;
+    const [x, y] = randomFloor(G.map, p.x, p.y, 1.8); const c = spawnMob('nailcrew', x, y, null, false); c.aggro = true; c.summoned = true; addPx('poof', x, y, { sc: 1.3 }); sfx('ship_creak');
+  }
+}
+function pileKill() { const b = G.mobs.find(o => o.piles); if (!b) return; const left = b.piles.filter(p => !p.dead).length; sfx('obsidian'); toast(left ? `⚓ 손톱 더미 ${3 - left} / 3 부숨` : '⚓ 손톱 더미를 모두 부쉈다! 더 이상 선원이 오지 않는다', 'good', 1800); }
+function inLight(x, y) { for (let i = 0; i < 4; i++) { const q = AP(G.map.id, 'light' + i); if (q && Math.hypot(q[0] - x, q[1] - y) < LIGHT_R) return true; } return false; }
+function serpentCheck(m) {
+  if (!G.hl && m.hp / m.maxHp < SERPENT_RING_AT) {
+    const c = AP(G.map.id, 'center') || [m.x, m.y];
+    G.hl = { k: 'ring', cx: c[0], cy: c[1], r: SERPENT_SAFE, tick: 1 };
+    toast(faceTag(m.d.face) + '☠ 해자의 독이 섬 가장자리로 넘쳐 오른다! 가운데로 모여라', 'boss', 2800); sfx('poison_wave');
+  }
+  return false;
+}
+function scaleCheck(m) {
+  const L = bossLines(m).left;
+  if (!m.wrath && L <= WRATH_AT) {   // 헬 → 헬(분노)
+    m.wrath = true; m.d = MONSTERS.helwrath; m.atk = Math.round(m.atk * 1.15); m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 2; m.patCd = 2.5;
+    addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ff4d4d', max: 1 }); addPx('quake', m.x, m.y, { sc: 2.2 }); G.shake = Math.max(G.shake, 14); sfx('bone_hand'); sfx('roar');
+    toast(faceTag('hel_2') + '헬: "그만. 이번만큼은… 진심으로 상대해 주지." — 헬이 분노했다!', 'boss', 4000);
+    return true;
+  }
+  m.hjN = m.hjN || 0;
+  if (m.wrath && m.hjN < HJUDGE_AT.length && L <= HJUDGE_AT[m.hjN] && !m.hjudg) {
+    m.hjN++; const all = []; const cc = AP(G.map.id, 'center') || [m.x, m.y]; for (let i = 0; i < 8; i++) { let q = AP(G.map.id, 'brazier' + i); if (!q) continue; q = [q[0], q[1]]; for (let k = 0; k < 40 && G.map.isBlocked(q[0], q[1]); k++) { const d = Math.hypot(cc[0] - q[0], cc[1] - q[1]) || 1; q[0] += (cc[0] - q[0]) / d * 0.25; q[1] += (cc[1] - q[1]) / d * 0.25; } const d = Math.hypot(cc[0] - q[0], cc[1] - q[1]) || 1; q[0] += (cc[0] - q[0]) / d * 1.2; q[1] += (cc[1] - q[1]) / d * 1.2; all.push(q); }   // 화로 곁 바닥(홀 안쪽)이 안전 지점
+    all.sort(() => Math.random() - 0.5); m.hjudg = { t: HJUDGE_T, max: HJUDGE_T, lit: all.slice(0, 4), dark: all.slice(4) };
+    m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m; G.scale = null;
+    toast(faceTag('hel_2') + '⚠ 「망자의 심판」! 켜진 화로 4개 중 하나 곁으로 피하라', 'boss', 2800); sfx('judgment_bell');
+    return true;
+  }
+  if (m.scaleCd == null) m.scaleCd = G.time + 6;
+  if (!G.scale && !m.hjudg && G.time >= m.scaleCd) {
+    m.scaleCd = G.time + SCALE_CD; const life = Math.random() < 0.5;
+    const c = AP(G.map.id, 'center') || [m.x, m.y];
+    G.scale = { life, t: SCALE_WARN, max: SCALE_WARN, cx: c[0], cy: c[1] };
+    toast(faceTag(m.d.face) + (life ? '⚖ 헬: "삶!" — <b>검은 쪽</b>이 무너진다! 금빛 쪽으로' : '⚖ 헬: "죽음!" — <b>금빛 쪽</b>이 무너진다! 검은 쪽으로'), 'boss', 2600); sfx('judgment_bell');
+  }
+  return false;
+}
+// 금빛(삶) = 화면 왼쪽 반 (x - y < 중심), 검은(죽음) = 오른쪽 반
+function onGold(S, x, y) { return (x - y) < (S.cx - S.cy); }
+function updateHJudg(m, dt) {
+  const J = m.hjudg; J.t -= dt; if (J.t > 0) return;
+  m.hjudg = null; m.patCd = 1.5; G.shake = Math.max(G.shake, 12); sfx('boom'); sfx('bone_hand');
+  if (!PS.dead && !J.lit.some(q => Math.hypot(q[0] - PS.x, q[1] - PS.y) < BRAZ_R)) { trueHurt(P.d.maxHp * HJUDGE_DMG, '#ff4d4d'); addText(PS.x, PS.y - 0.9, '망자의 심판!', '#ff6a6a', true); }
+  else if (!PS.dead) addText(PS.x, PS.y - 0.9, '영혼불이 지켜 줬다!', '#9ff0ff', true);
+}
+function hlTick(dt) {
+  pileTick(dt);
+  const S = G.scale;
+  if (S) { S.t -= dt; if (S.t <= 0) { G.scale = null; G.shake = Math.max(G.shake, 10); sfx('boom');
+    if (!PS.dead && onGold(S, PS.x, PS.y) !== S.life) { trueHurt(P.d.maxHp * SCALE_DMG, S.life ? '#ffd84d' : '#b26bff'); addText(PS.x, PS.y - 0.9, S.life ? '삶의 무게!' : '죽음의 무게!', '#ffe27a', true); }
+    else if (!PS.dead) addText(PS.x, PS.y - 0.9, '저울을 피했다!', '#b0ffb0', true); } }
+  const H = G.hl;
+  if (H && H.k === 'ring' && !PS.dead) { H.tick -= dt; if (H.tick <= 0) { H.tick = 1; if (Math.hypot(PS.x - H.cx, PS.y - H.cy) > H.r) { trueHurt(P.d.maxHp * SERPENT_DMG, '#8be04a'); if (!ccImmune('status')) PS.status = { k: 'poison', t: 3, max: 3, v: 0.02, name: '중독' }; addText(PS.x, PS.y - 0.9, '독의 해자!', '#8be04a'); } } }
+  if (H && !G.mobs.some(o => o.d.gimmick === 'serpent' && !o.dead)) G.hl = null;
+  if (S && !G.mobs.some(o => o.d.gimmick === 'scale' && !o.dead)) G.scale = null;
+}
+function hlPattern(m, p, ang) {
+  const A = m.atk, boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
+  if (p === 'anchor') {   // 흐림 「닻 내리찍기」: 노랑(에어본)
+    tele({ tk: 'yellow', shape: 'circle', x: PS.x, y: PS.y, r: 3, delay: 1.2, dmg: A * 2.0, onHit: (t) => { boomFx(t); sfx('anchor_slam'); G.shake = 9; } });
+    m.wind = 1.2; m.onWind = () => {}; return true;
+  }
+  if (p === 'mimic') {   // 헬의 그림자: 주인공 무기를 흉내
+    const w = (P.equip.weapon || {}).wtype, mag = CLASSES[P.cls].type === 'mag';
+    sfx('shadow_mimic'); toast(`🌑 헬의 그림자가 너의 「${CLASSES[P.cls].name}」 기술을 흉내 낸다!`, 'boss', 1600);
+    if (w === 'bow') { m.wind = 0.7; m.onWind = () => { const a0 = Math.atan2(PS.y - m.y, PS.x - m.x); for (let i = 0; i < 7; i++) orbShot(m, a0 + (i - 3) * 0.16, 9, '#ffd84d', 1.2); sfx('bow'); }; }
+    else if (mag || w === 'staff') { for (let i = 0; i < 4; i++) { const q = i ? randomFloor(G.map, PS.x, PS.y, 3.5) : [PS.x, PS.y]; tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.8, delay: 1.0 + i * 0.15, dmg: A * 1.7, onHit: boomFx }); } m.wind = 1.0; m.onWind = () => {}; }
+    else { const len = 10; tele({ tk: 'red', shape: 'line', x: m.x, y: m.y, a: ang, len, w: 1.8, delay: 0.85, dmg: A * 1.9 }); m.wind = 0.85; m.onWind = () => { for (let i = 0; i < 40; i++) G.delayed.push({ t: i * 0.008, fn: () => tryMove(m, Math.cos(ang) * len / 40, Math.sin(ang) * len / 40, mobRadius(m) * 0.6) }); sfx('dash'); }; }
+    return true;
+  }
+  if (p === 'emerge') {   // 요르문간드: 섬 둘레 6곳 중 한 곳으로 머리 — 2초 전 보라 표시
+    const hs = [0, 1, 2, 3, 4, 5].map(i => AP(G.map.id, 'head' + i)).filter(Boolean); if (!hs.length) return false;
+    hs.sort((a, b) => Math.hypot(a[0] - PS.x, a[1] - PS.y) - Math.hypot(b[0] - PS.x, b[1] - PS.y));
+    const h = Math.random() < 0.7 ? hs[0] : hs[1 + Math.floor(Math.random() * (hs.length - 1))] || hs[0];
+    addPx('poof', m.x, m.y, { sc: 2 }); sfx('serpent_hiss'); m.hidden = true; m.wind = HEAD_WARN + 0.1; m.onWind = () => {};
+    tele({ tk: 'gimmick', shape: 'circle', x: h[0], y: h[1], r: 3, delay: HEAD_WARN, dmg: A * 2.1, onHit: (q) => { m.hidden = false; m.x = q.x; m.y = q.y; addPx('quake', q.x, q.y, { sc: 2 }); G.shake = Math.max(G.shake, 10); sfx('serpent_hiss'); sfx('boom'); } });
+    G.delayed.push({ t: HEAD_WARN + 0.4, fn: () => { if (m.hidden && !m.dead) { m.hidden = false; m.x = h[0]; m.y = h[1]; } } });
+    toast('🐍 요르문간드가 독 속으로 잠겼다… 보라 표시에서 머리가 솟는다!', 'warn', 1600); return true;
+  }
+  if (p === 'poisonwave') {   // 「독 해일」: 파랑 부채꼴(중독)
+    tele({ tk: 'blue', status: m.d.status, shape: 'cone', x: m.x, y: m.y, a: ang, len: 12, arc: 1.4, delay: 1.4, dmg: A * 1.7 });
+    m.wind = 1.4; m.onWind = () => { sfx('poison_wave'); G.shake = Math.max(G.shake, 6); }; return true;
+  }
+  if (p === 'hands') {   // 헬(분노) 「망자의 손」: 빨강 · 노랑 장판
+    for (let i = 0; i < 7; i++) { const q = i ? randomFloor(G.map, PS.x, PS.y, 5) : [PS.x, PS.y]; tele({ tk: i % 2 ? 'yellow' : 'red', shape: 'circle', x: q[0], y: q[1], r: 1.7, delay: 1.1 + i * 0.12, dmg: A * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.1 }); sfx('bone_hand'); G.shake = Math.max(G.shake, 5); } }); }
+    m.wind = 1.1; m.onWind = () => {}; return true;
+  }
+  return false;
+}
+function coneHit(t, x, y) { const rx = x - t.x, ry = y - t.y, d = Math.hypot(rx, ry); if (d > t.len) return false; if (d < 0.6) return true; let da = Math.atan2(ry, rx) - t.a; da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) <= t.arc / 2; }
+// 헬을 쓰러뜨리면 엔딩: 이야기 → 무너지는 비프로스트(라그나로크) → 노말 1회차 클리어 → 서막의 아침
+function startEnding() {
+  if (G.ending) return;
+  if (!G.running || PS.dead || UI.modal) { setTimeout(startEnding, 1500); return; }   // 쓰러졌거나 창이 떠 있으면 잠시 뒤 다시
+  G.ending = { ph: 'story' };
+  UI.endingStory();
+}
+function endingToBifrost() {
+  G.ending = { ph: 'bifrost', t: 0 }; G.storyBgm = 'ragnarok';
+  loadMap('bifrost'); G.shake = 10; sfx('thread_unravel');
+  const lines = ['🌈 하늘이 갈라지며 헤르모드의 뿔나팔 소리가 울린다 — 라그나로크.', '🌈 비프로스트가 끝에서부터 금빛 실로 풀려 나간다…', '🌈 다리 끝, 운명의 베틀이 보인다. 앞으로 걸어가자.'];
+  lines.forEach((l, i) => setTimeout(() => { if (G.ending && G.ending.ph === 'bifrost') toast(l, 'boss', 3600); }, 800 + i * 3800));
+}
+function endingTick(dt) {
+  if (!G.ending && G.map && G.map.id === 'bifrost' && questActive('g6')) { G.ending = { ph: 'bifrost', t: 0 }; G.storyBgm = 'ragnarok'; }   // 엔딩 도중 저장 · 다시 불러오기
+  const E = G.ending; if (!E || E.ph !== 'bifrost' || !G.map || G.map.id !== 'bifrost') return;
+  E.t += dt; if (Math.random() < dt * 3) { const [x, y] = randomFloor(G.map, PS.x, PS.y, 7); addPx('poof', x, y, { sc: 0.8 }); }
+  const e = AP('bifrost', 'end');
+  if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); P.flags.normalClear = true; saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
+}
+function endingRewind() {
+  G.ending = null; G.storyBgm = null; jingle('rewind');
+  loadMap('town'); toast('🌅 …눈을 뜨니 새싹 마을의 그 아침이다. 촌장 호빈이 똑같은 얼굴로 기다리고 있다.', 'good', 5000);
+}
 function summon(m, types) { for (const t of types) { const [x, y] = randomFloor(G.map, m.x, m.y, 3); const s = spawnMob(t, x, y, null, false); s.aggro = true; s.summoned = true; addFx({ k: 'poof', x, y, col: '#c8ffb0', s: 1, max: 0.5 }); } }
 
 // ---------- v0.40 힐디스빈: 돌진하다 그루터기 · 뿌리 기둥에 부딪히면 기절 ----------
@@ -1747,6 +1921,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
+  hlTick(dt); endingTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1754,9 +1929,10 @@ function update(dt) {
     if (t.t <= 0) {
       let hit = false;
       if (t.shape === 'circle') hit = Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2;
+      else if (t.shape === 'cone') hit = coneHit(t, PS.x, PS.y);
       else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
       if (hit) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }
-      for (const al of G.allies) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
+      for (const al of G.allies) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
       if (t.onHit) t.onHit(t);
     }
   }

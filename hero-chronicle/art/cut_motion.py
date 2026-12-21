@@ -217,7 +217,9 @@ def run_anims(filt):
         HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk',
                                  'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk',
                                  'boss_hildisvini_sp', 'boss_witchfire_atk', 'boss_witchfire_sp', 'boss_witchfrost_atk', 'boss_witchfrost_sp', 'boss_brynhild_atk', 'boss_brynhild_sp', 'mob_pollenfae_atk', 'mob_vanirmage_atk', 'mob_mistraven_atk', 'mob_barleyjelly_atk',
-                                 'mob_flamesprite_atk', 'mob_flamesprite_idle', 'boss_laevateinn_atk', 'boss_laevateinn_sp', 'boss_laevateinn_idle', 'boss_skoll_sp', 'boss_skoll_atk', 'mob_cinderbird_atk', 'mob_magmalizard_atk', 'mob_muspelwarrior_atk', 'boss_svartormr_sp', 'boss_hvera_atk', 'boss_hvera_sp', 'boss_murkr_sp', 'boss_nidhogg_sp', 'boss_nidhogg_atk', 'mob_iciclewisp_atk', 'mob_iciclewisp_idle', 'mob_frostserpent_atk', 'mob_icecrow_atk') else None   # v0.35: 3막 효과 동작
+                                 'mob_flamesprite_atk', 'mob_flamesprite_idle', 'boss_laevateinn_atk', 'boss_laevateinn_sp', 'boss_laevateinn_idle', 'boss_skoll_sp', 'boss_skoll_atk', 'mob_cinderbird_atk', 'mob_magmalizard_atk', 'mob_muspelwarrior_atk', 'boss_svartormr_sp', 'boss_hvera_atk', 'boss_hvera_sp', 'boss_murkr_sp', 'boss_nidhogg_sp', 'boss_nidhogg_atk', 'mob_iciclewisp_atk', 'mob_iciclewisp_idle', 'mob_frostserpent_atk', 'mob_icecrow_atk',
+                                 'boss_garm_atk', 'boss_helshadow_atk', 'boss_helshadow_sp', 'mob_wraith_atk', 'mob_soulwisp_atk', 'mob_soulwisp_idle', 'mob_bladeeel_atk', 'mob_nailcrew_atk',
+                                 'boss_jormungandr_sp', 'boss_jormungandr_atk', 'boss_hel_atk', 'boss_hel_sp', 'boss_helwrath_atk', 'boss_helwrath_sp', 'boss_hrym_sp') else None   # v0.35: 3막 효과 동작 · v0.49 종막
         fr = devignette(frames_of(f))
         if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
         else: idx = list(range(1, len(fr), 2))

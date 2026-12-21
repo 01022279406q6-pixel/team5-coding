@@ -324,6 +324,7 @@ function buildNfHub() {
   m.npcs = ['modgudr', 'frosti', 'signy'].map(id => ({ id, x: AP('nfhub', id)[0], y: AP('nfhub', id)[1] }));
   portalTo(m, 'surtthrone', 'surtthrone', 'in_nf', '수르트의 옥좌 (김 서린 동굴 길)', { rainbow: true });
   portalTo(m, 'nffield1', 'nffield1', 'in_hub', '서리 안개 숲');
+  portalTo(m, 'hlhub', 'hlhub', 'in_nf', '헬헤임 (굘 다리)', { rainbow: true, reqDone: 'f5', lockMsg: '🔒 굘 다리 위에 금빛 사슬이 걸려 있다… (6막 「세 번째 뿌리」 완료 후 열림)' });   // v0.49
   return m;
 }
 function buildNfField1() {
@@ -363,12 +364,78 @@ function buildNidRoot() {
   return m;
 }
 
+// ===== 종막 · 헬헤임 → 비프로스트 (v0.49) =====
+function buildHlHub() {
+  const m = artMap('hlhub', '헬그린드', { theme: 'hl', bg: '#16141c', safe: true, home: 'hlhub' });
+  m.npcs = ['hermod', 'grima', 'baldr'].map(id => ({ id, x: AP('hlhub', id)[0], y: AP('hlhub', id)[1] }));
+  portalTo(m, 'nfhub', 'nfhub', 'in_hl', '엘리바가르 나루 (굘 다리)', { rainbow: true });
+  portalTo(m, 'hlfield1', 'hlfield1', 'in_hub', '회색 망자의 들');
+  return m;
+}
+function buildHlField1() {
+  const m = artMap('hlfield1', '회색 망자의 들', { theme: 'hl', bg: '#1a1a20', home: 'hlhub' });
+  portalTo(m, 'hlhub', 'hlhub', 'in_field', '헬그린드');
+  portalTo(m, 'gnipa', 'gnipa', 'in_field1', '가름의 굴 그니파헬리르', { red: true, req: 'g2', lockMsg: '🔒 굴 입구에 쇠사슬이 겹겹이 걸려 있다. (메인 퀘스트 「가름의 굴」 진행 시 열림)' });
+  portalTo(m, 'hlfield2', 'hlfield2', 'in_field1', '칼날 강 슬리드');
+  return m;
+}
+function buildHlField2() {
+  const m = artMap('hlfield2', '칼날 강 슬리드', { theme: 'hl', bg: '#141820', home: 'hlhub' });
+  portalTo(m, 'hlfield1', 'hlfield1', 'in_field1b', '회색 망자의 들');
+  portalTo(m, 'naglfar', 'naglfar', 'in_field2', '나글파르 선착장', { red: true, req: 'g3', lockMsg: '🔒 선착장으로 가는 부두에 손톱 배의 닻줄이 걸려 있다. (메인 퀘스트 「나글파르 선착장」 진행 시 열림)' });
+  portalTo(m, 'shadowhall', 'shadowhall', 'in_field2', '그림자 회랑', { red: true, req: 'g4', lockMsg: '🔒 회랑 문 너머가 칠흑같이 어둡다. (메인 퀘스트 「그림자 회랑」 진행 시 열림)' });
+  portalTo(m, 'moat', 'moat', 'in_field2', '엘류드니르 성 해자', { red: true, req: 'g5', lockMsg: '🔒 해자로 내려가는 계단이 독 안개에 잠겨 있다. (메인 퀘스트 「엘류드니르 성 해자」 진행 시 열림)' });
+  return m;
+}
+function buildGnipa() {
+  const m = artMap('gnipa', '가름의 굴 그니파헬리르', { theme: 'hl', bg: '#140e10', home: 'hlhub', bossRoom: true });
+  portalTo(m, 'hlfield1', 'hlfield1', 'in_field1', '회색 망자의 들');
+  m.exit = ['hlfield1', ...AP('hlfield1', 'in_field1')];
+  m.bossMsg = '⚔️ 가름: "살아 있는 냄새… 아니, 실 없는 냄새로구나." (보라 고리 밖으로 끌어내면 사슬에 걸려 경직!)';
+  return m;
+}
+function buildNaglfar() {
+  const m = artMap('naglfar', '나글파르 선착장', { theme: 'hl', bg: '#10141a', home: 'hlhub', bossRoom: true });
+  portalTo(m, 'hlfield2', 'hlfield2', 'in_nag', '칼날 강 슬리드');
+  m.exit = ['hlfield2', ...AP('hlfield2', 'in_nag')];
+  m.bossMsg = '⚔️ 흐림: "손톱 하나가 모자라 배가 못 떠난다. 네 손톱이면 되겠군." (보라색 손톱 더미를 부숴라!)';
+  return m;
+}
+function buildShadowHall() {
+  const m = artMap('shadowhall', '그림자 회랑', { theme: 'hl', bg: '#0c0a10', home: 'hlhub', bossRoom: true });
+  portalTo(m, 'hlfield2', 'hlfield2', 'in_shadow', '칼날 강 슬리드');
+  m.exit = ['hlfield2', ...AP('hlfield2', 'in_shadow')];
+  m.bossMsg = '⚔️ 헬의 그림자가 네 모습을 하고 일어선다… (금빛 빛줄기 안으로 끌어들여야 제대로 피해를 준다!)';
+  return m;
+}
+function buildMoat() {
+  const m = artMap('moat', '엘류드니르 성 해자', { theme: 'hl', bg: '#0e1a12', home: 'hlhub', bossRoom: true });
+  portalTo(m, 'hlfield2', 'hlfield2', 'in_moat', '칼날 강 슬리드');
+  portalTo(m, 'eljudnir', 'eljudnir', 'in_moat', '헬의 옥좌 엘류드니르', { red: true, req: 'g6', lockMsg: '🔒 성문이 굳게 닫혀 있다. (요르문간드를 쓰러뜨리고 메인 퀘스트 「헬의 옥좌」 진행 시 열림)' });
+  m.exit = ['hlfield2', ...AP('hlfield2', 'in_moat')];
+  m.bossMsg = '⚔️ 독의 해자가 끓어오른다… 세계뱀 요르문간드! (보라 표시 = 머리가 솟을 자리 · 파란 부채꼴 = 독 해일)';
+  return m;
+}
+function buildEljudnir() {
+  const m = artMap('eljudnir', '헬의 옥좌 엘류드니르', { theme: 'hl', bg: '#100c12', home: 'hlhub', bossRoom: true });
+  portalTo(m, 'moat', 'moat', 'in_castle', '엘류드니르 성 해자');
+  m.exit = ['moat', ...AP('moat', 'in_castle')];
+  m.bossMsg = '⚔️ 헬: "또 왔구나… 아니, 너는 기억하지 못하겠지." (「삶」 → 검은 쪽 위험 · 「죽음」 → 금빛 쪽 위험)'; m.bossFace = 'hel_1';
+  return m;
+}
+function buildBifrost() {
+  const m = artMap('bifrost', '무너지는 비프로스트', { theme: 'hl', bg: '#0a0c18', home: 'hlhub', safe: true, story: true });
+  portalTo(m, 'eljudnir', 'hlhub', 'start', '헬그린드', { rainbow: true, reqDone: 'g6', lockMsg: '🌈 뒤쪽 다리가 이미 무너져 내렸다… 앞으로 걸어가자!' });
+  return m;
+}
+
 const MAP_BUILDERS = { showroom: buildShowroom, town: buildTown, field: buildField, cave: buildCave, arena: buildArena, alfhub: buildAlfHub, alffield: buildAlfField, thorn: buildThorn, alfarena: buildAlfArena,
   svhub: buildSvHub, svfield1: buildSvField1, svfield2: buildSvField2, forge: buildForge, smithy: buildSmithy, hoard: buildHoard, jthub: buildJtHub,
   jtfield1: buildJtField1, jtfield2: buildJtField2, mtcave: buildMtCave, utgard: buildUtgard, hrungnir: buildHrungnir,
   vnhub: buildVnHub, vnfield1: buildVnField1, vnfield2: buildVnField2, boarden: buildBoarDen, witchmarsh: buildWitchMarsh, valkyrie: buildValkyrie,
   mshub: buildMsHub, msfield1: buildMsField1, msfield2: buildMsField2, skolden: buildSkolDen, serpentpit: buildSerpentPit, surtthrone: buildSurtThrone,
-  nfhub: buildNfHub, nffield1: buildNfField1, nffield2: buildNfField2, hvergelmir: buildHvergelmir, mistvale: buildMistvale, nidroot: buildNidRoot };
+  nfhub: buildNfHub, nffield1: buildNfField1, nffield2: buildNfField2, hvergelmir: buildHvergelmir, mistvale: buildMistvale, nidroot: buildNidRoot,
+  hlhub: buildHlHub, hlfield1: buildHlField1, hlfield2: buildHlField2, gnipa: buildGnipa, naglfar: buildNaglfar, shadowhall: buildShadowHall, moat: buildMoat, eljudnir: buildEljudnir, bifrost: buildBifrost };
 const MAP_CACHE = {};
 // v0.40: 포탈(게이트 · 비프로스트 포함)을 작은 원 대신 길쭉한 선으로 — 걸어 들어오는 쪽(안쪽)에 수직으로 눕힘
 const PORTAL_HALF = 1.8, PORTAL_HIT = 0.75;

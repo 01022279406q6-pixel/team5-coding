@@ -177,10 +177,13 @@ const MOB_SPR = {
   // v0.43 6막 몬스터 · 네임드 · 보스
   frostjelly: { h: 36 }, frostserpent: { h: 50 }, iciclewisp: { h: 54, hover: 12 }, misthunter: { h: 88 }, mistgiant: { h: 104 }, draugr: { h: 90 }, icecrow: { h: 50, hover: 16 },
   hvera: { h: 54 }, murkr: { h: 50 }, nidhogg: { h: 56 },
+  // v0.49 종막 몬스터 · 4천왕 · 마왕 헬
+  helspear: { h: 88 }, helhound: { h: 48 }, wraith: { h: 58, hover: 12 }, nailcrew: { h: 88 }, bladeeel: { h: 46 }, helknight: { h: 94 }, soulwisp: { h: 50, hover: 14 },
+  garm: { h: 46 }, hrym: { h: 50 }, helshadow: { h: 52 }, jormungandr: { h: 54 }, hel: { h: 54 }, helwrath: { h: 56 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -475,6 +478,7 @@ function drawTele(t) {
   ctx.fillStyle = `rgba(${C},.34)`;
   const edge = () => { ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.strokeStyle = `rgba(${C},1)`; ctx.lineWidth = 0.08; ctx.stroke(); };
   if (t.shape === 'circle') { ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill(); edge(); ctx.fillStyle = `rgba(${C},.6)`; ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, 7); ctx.fill(); }
+  else if (t.shape === 'cone') { ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.arc(t.x, t.y, t.len, t.a - t.arc / 2, t.a + t.arc / 2); ctx.closePath(); ctx.fill(); edge(); ctx.fillStyle = `rgba(${C},.6)`; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.arc(t.x, t.y, t.len * k, t.a - t.arc / 2, t.a + t.arc / 2); ctx.closePath(); ctx.fill(); }   // v0.49 부채꼴
   else if (t.shape === 'line') { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.beginPath(); ctx.rect(0, -t.w / 2, t.len, t.w); ctx.fill(); edge(); ctx.fillStyle = `rgba(${C},.6)`; ctx.fillRect(0, -t.w / 2, t.len * k, t.w); ctx.restore(); }
   screenTransform();
 }
@@ -561,6 +565,29 @@ function drawMsFloor() {
   ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
   if (E && E.ph === 'cores') strokeText(`불씨 핵 ${E.cores.filter(c => c.dead).length} / ${E.cores.length} · 남은 시간 ${Math.max(0, E.t).toFixed(1)}초`, CW / 2, 120, '#ffb15a', 4);
   else if (L && L.ph === 'warn') strokeText(`용암이 차오른다! 검은 섬으로 ${Math.max(0, L.t).toFixed(1)}초`, CW / 2, 120, '#ff8a3c', 4);
+}
+// v0.49 종막 바닥 기믹: 가름의 사슬 고리 · 손톱 더미 · 금빛 빛줄기 · 독의 해자 · 헬의 저울 · 망자의 심판 화로
+function drawHlFloor() {
+  if (!G.map || G.map.theme !== 'hl') return;
+  const id = G.map.id, alive = g => G.mobs.find(o => o.d.gimmick === g && !o.dead);
+  const garm = alive('chain'), hrym = alive('piles'), shd = alive('mirror'), hel = alive('scale'), H = G.hl, S = G.scale;
+  if (!garm && !hrym && !shd && !hel && !H) return;
+  worldTransform();
+  if (garm) { const s = AP(id, 'stake'); if (s) { ctx.globalAlpha = 0.75; ctx.strokeStyle = '#1a0a2a'; ctx.lineWidth = 0.32; ctx.setLineDash([0.6, 0.4]); ctx.beginPath(); ctx.arc(s[0], s[1], CHAIN_R, 0, 7); ctx.stroke(); ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = '#6a6070'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(garm.x, garm.y); ctx.stroke(); ctx.globalAlpha = 1; } }
+  if (hrym && hrym.piles) for (const p of hrym.piles) { if (p.dead) continue; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(G.time * 6); ctx.fillStyle = '#6a2aa8'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.12; ctx.stroke(); }
+  if (shd) for (let i = 0; i < 4; i++) { const q = AP(id, 'light' + i); if (!q) continue; const on = Math.hypot(shd.x - q[0], shd.y - q[1]) < LIGHT_R; const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], LIGHT_R); g.addColorStop(0, `rgba(255,230,140,${on ? 0.7 : 0.45})`); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], LIGHT_R, 0, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff3a0' : '#ffd84d'; ctx.lineWidth = 0.1; ctx.stroke(); }
+  if (H && H.k === 'ring') { ctx.save(); ctx.globalAlpha = 0.38 + 0.08 * Math.sin(G.time * 4); ctx.fillStyle = '#4a9a1a'; ctx.beginPath(); ctx.arc(H.cx, H.cy, 30, 0, 7); ctx.arc(H.cx, H.cy, H.r, 0, 7, true); ctx.fill('evenodd'); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(H.cx, H.cy, H.r, 0, 7); ctx.stroke(); ctx.restore(); }
+  if (S) {   // 위험한 반쪽을 칠함: 삶 → 검은(오른쪽), 죽음 → 금빛(왼쪽). 경계선 x - y = cx - cy
+    const k = 1 - S.t / S.max, L = 40, sg = S.life ? 1 : -1; ctx.save(); ctx.globalAlpha = 0.18 + 0.32 * k * (0.7 + 0.3 * Math.sin(G.time * 14)); ctx.fillStyle = S.life ? '#3a0a4a' : '#ffcc33';
+    ctx.beginPath(); ctx.moveTo(S.cx - L, S.cy - L); ctx.lineTo(S.cx + L, S.cy + L); ctx.lineTo(S.cx + L + sg * L, S.cy + L - sg * L); ctx.lineTo(S.cx - L + sg * L, S.cy - L - sg * L); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if (hel && hel.hjudg) { const J = hel.hjudg; for (const q of J.lit) { const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], BRAZ_R); g.addColorStop(0, 'rgba(140,255,240,.65)'); g.addColorStop(1, 'rgba(60,200,220,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], BRAZ_R, 0, 7); ctx.fill(); ctx.strokeStyle = '#9ff0ff'; ctx.lineWidth = 0.14; ctx.stroke(); }
+    for (const q of J.dark) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#1a0a10'; ctx.beginPath(); ctx.arc(q[0], q[1], 1.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
+  screenTransform();
+  ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
+  if (hel && hel.hjudg) strokeText(`망자의 심판 — 켜진 화로 곁으로! ${Math.max(0, hel.hjudg.t).toFixed(1)}초`, CW / 2, 120, '#9ff0ff', 4);
+  else if (S) strokeText(S.life ? `⚖ 「삶」 — 검은 쪽이 무너진다! 금빛 쪽으로 ${Math.max(0, S.t).toFixed(1)}초` : `⚖ 「죽음」 — 금빛 쪽이 무너진다! 검은 쪽으로 ${Math.max(0, S.t).toFixed(1)}초`, CW / 2, 120, S.life ? '#ffe27a' : '#d9a8ff', 4);
+  else if (shd && !inLight(shd.x, shd.y)) strokeText('헬의 그림자를 금빛 빛줄기 안으로 끌어들여라 (밖에서는 피해 90% 감소)', CW / 2, 120, '#ffd84d', 3);
 }
 // v0.43 6막 바닥 기믹: 흐베라의 샘(보라 = 숨은 샘) · 니드호그의 얼음 등불
 function drawNfFloor() {
@@ -688,6 +715,7 @@ function render() {
   for (const mb of G.mobs) if (mb.judg) drawJudg(mb);
   drawMsFloor();   // v0.41
   drawNfFloor();   // v0.43
+  drawHlFloor();   // v0.49
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];
