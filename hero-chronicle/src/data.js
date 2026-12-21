@@ -1,9 +1,8 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.41';
+const GAME_VERSION = 'v0.42';
 const LEVEL_CAP = 100; // 노말 회차 상한
-// 개발중 한정 <특전 이벤트>: 개발이 끝난 마지막 막(DEV_LAST_ACT)이 5가 되면 퀘스트가 자동으로 사라짐
-const DEV_LAST_ACT = 1;
-const DEV_EVENT = DEV_LAST_ACT < 5;
+// <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
+function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 
 const RARITY = [
   { id: 0, name: '일반', color: '#e8e8e8', opts: 0, mult: 1.0 },
@@ -110,7 +109,7 @@ const SKILLS = {
   sb_thrust:  { name: '마검 일섬', cls: 'spellblade', max: 10, mp: 16, cd: 2.4, kind: 'line', len: 6.5, w: 1.3, lunge: 1.8, mult: 4.0, per: 0.4, col: '#b36bff', icon: '🗡️', desc: '앞으로 짧게 파고들며 길게 찔러 일직선의 적을 모두 꿰뚫는다.' },
   sb_wave:    { name: '흑염 검기', cls: 'spellblade', max: 10, mp: 14, cd: 1.8, kind: 'proj', speed: 13, mult: 1.8, per: 0.18, count: 3, spread: 30, pierce: 99, size: 0.5, color: '#b36bff', crescent: true, icon: '🌙', desc: '마력을 실은 검기 세 갈래를 날려 적을 꿰뚫는다.' },
   sb_awaken:  { name: '마검 해방', cls: 'spellblade', max: 10, mp: 25, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.15, atkPer: 0.015, aspd: 0.2, magAdd: 0.3, hpDrain: 0.01 }, icon: '🩸', desc: '20초간 공격에 마법 피해 30% 추가 · 공격 속도 증가. 대신 초당 최대 HP 1%를 잃는다.' },
-  kn_guard:   { name: '방패 막기', cls: 'knight', max: 10, mp: 8, cd: 4, kind: 'guard', guard: 0.6, guardPer: 0.03, icon: '🛡️', desc: '잠깐 방패를 들어 그동안 오는 공격 · 장판 피해를 완전히 막는다. 막으면 3초 동안 반격이 열린다.' },
+  kn_guard:   { name: '방패 막기', cls: 'knight', max: 10, mp: 8, cd: 4, kind: 'guard', guard: 0.6, guardPer: 0.03, icon: '🛡️', desc: '키를 누르고 있는 동안 방패를 들어 공격 · 장판 피해를 막는다. 처음엔 100% 막지만 오래 들수록 · 많이 막을수록 약해져 최저 30%까지 줄어든다(스킬 레벨이 높을수록 천천히 약해짐). 막으면 3초 동안 반격이 열린다. 재사용 대기는 손을 뗀 뒤부터.' },
   kn_counter: { name: '반격', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'counter', r: 2.9, arc: 80, mult: 6.0, per: 0.5, stun: 2, icon: '⚔️', desc: '방패 막기에 성공한 뒤 3초 안에만 쓸 수 있는 강한 찌르기. 기절시키고, 보스에게는 피해가 50% 더 들어간다.' },
   kn_aura_war:  { name: '전장의 오라', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'aura', buff: { atkP: 0.12, atkPer: 0.012, critAdd: 0.06 }, icon: '🔥', desc: '켜 두는 동안 공격력 · 치명타 확률 증가(오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
   kn_aura_iron: { name: '강철의 오라', cls: 'knight', max: 10, mp: 10, cd: 1, kind: 'aura', buff: { defP: 0.3, dmgCut: 0.08, dmgCutPer: 0.006 }, icon: '🔩', desc: '켜 두는 동안 방어력 증가 · 받는 피해 감소(오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
@@ -160,9 +159,111 @@ const PASSIVES = {
   c_slayer:   { name: '거인 사냥', cls: 'all', grades: [3, 4], per: 1, icon: '🗻', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
   c_learn:    { name: '배움', cls: 'all', grades: [3, 4], per: 1, icon: '📖', desc: '얻는 경험치 +{v}%' },
   c_keen:     { name: '날카로운 감각', cls: 'all', grades: [4], per: 0.3, icon: '💎', desc: '치명타 확률 +{v}%' },
+  // v0.42 공용 패시브 10종 + 직업 패시브 5종씩(1차 · 2차 18직업). 효과는 fx 키로 공통 처리(game.js pfx)
+  c_might: { name: '완력', cls: 'all', grades: [2,3,4], per: 0.5, icon: '💪', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  c_arcana: { name: '비전', cls: 'all', grades: [2,3,4], per: 0.5, icon: '🔮', fx: 'matkP', desc: '마법 공격력 +{v}%' },
+  c_guard: { name: '수호', cls: 'all', grades: [2,3,4], per: 1, icon: '🛡️', fx: 'defP', desc: '방어력 +{v}%' },
+  c_focus: { name: '집중', cls: 'all', grades: [2,3,4], per: 1, icon: '🎯', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  c_haste: { name: '민첩', cls: 'all', grades: [3,4], per: 0.4, icon: '⚡', fx: 'aspd', desc: '공격 속도 +{v}%' },
+  c_vamp: { name: '피의 맛', cls: 'all', grades: [3,4], per: 0.1, icon: '🩸', fx: 'killHp', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
+  c_mind: { name: '명상', cls: 'all', grades: [2,3,4], per: 0.02, icon: '🧘', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  c_herb: { name: '약초학', cls: 'all', grades: [2,3], per: 2, icon: '🌿', fx: 'potion', desc: '물약 · 엘릭서 회복량 +{v}%' },
+  c_tough: { name: '버팀', cls: 'all', grades: [3,4], per: 0.3, icon: '🪨', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  c_fortune: { name: '행운', cls: 'all', grades: [2,3], per: 2, icon: '🍀', fx: 'goldP', desc: '주운 골드 +{v}%' },
+  w_p_might: { name: '전장의 힘', cls: 'warrior', per: 0.8, icon: '⚔️', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  w_p_wall: { name: '굳건함', cls: 'warrior', per: 1.2, icon: '🧱', fx: 'hpP', desc: '최대 HP +{v}%' },
+  w_p_rage: { name: '거인 상대', cls: 'warrior', per: 1.2, icon: '🗻', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
+  w_p_heavy: { name: '묵직한 일격', cls: 'warrior', per: 2, icon: '🔨', fx: 'stun', desc: '기절한 적에게 주는 피해 +{v}%' },
+  w_p_veteran: { name: '노련함', cls: 'warrior', per: 0.6, icon: '🎖️', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
+  m_p_arcane: { name: '비전 지식', cls: 'mage', per: 0.8, icon: '📘', fx: 'matkP', desc: '마법 공격력 +{v}%' },
+  m_p_mind: { name: '맑은 정신', cls: 'mage', per: 0.03, icon: '💭', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  m_p_thrift: { name: '마력 절약', cls: 'mage', per: 1.2, icon: '💧', fx: 'mpCost', desc: '스킬 MP 소모 -{v}%' },
+  m_p_ward: { name: '마력 보호막', cls: 'mage', per: 0.4, icon: '🔰', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  m_p_crit: { name: '원소 폭주', cls: 'mage', per: 1.5, icon: '💥', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  a_p_blade: { name: '칼날 연마', cls: 'assassin', per: 0.8, icon: '🗡️', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  a_p_ambush: { name: '기습', cls: 'assassin', per: 2, icon: '🌘', fx: 'fresh', desc: 'HP가 80% 이상인 적에게 주는 피해 +{v}%' },
+  a_p_swift: { name: '경쾌함', cls: 'assassin', per: 0.6, icon: '💨', fx: 'mspd', desc: '이동 속도 +{v}%' },
+  a_p_finish: { name: '마무리', cls: 'assassin', per: 1.5, icon: '⚰️', fx: 'exec', desc: 'HP가 30% 이하인 적에게 주는 피해 +{v}%' },
+  a_p_dodge: { name: '잔상', cls: 'assassin', per: 0.3, icon: '👥', fx: 'eva', desc: '회피 +{v}%' },
+  r_p_draw: { name: '강궁', cls: 'archer', per: 0.8, icon: '🏹', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  r_p_quick: { name: '속사', cls: 'archer', per: 0.6, icon: '⏩', fx: 'aspd', desc: '공격 속도 +{v}%' },
+  r_p_hunt: { name: '사냥 본능', cls: 'archer', per: 1.5, icon: '🐺', fx: 'normDmg', desc: '일반 몬스터에게 주는 피해 +{v}%' },
+  r_p_keen: { name: '정밀 사격', cls: 'archer', per: 1.5, icon: '🎯', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  r_p_light: { name: '가벼운 발', cls: 'archer', per: 0.6, icon: '🪶', fx: 'mspd', desc: '이동 속도 +{v}%' },
+  f_p_iron: { name: '강철 주먹뼈', cls: 'fighter', per: 0.8, icon: '🥊', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  f_p_breath: { name: '호흡법', cls: 'fighter', per: 0.03, icon: '🌬️', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  f_p_close: { name: '근접 압박', cls: 'fighter', per: 1.5, icon: '👊', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
+  f_p_guard: { name: '맷집', cls: 'fighter', per: 0.4, icon: '🛡️', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  f_p_spirit: { name: '투지 회복', cls: 'fighter', per: 0.3, icon: '🔥', fx: 'killMp', desc: '적을 쓰러뜨릴 때마다 최대 MP의 {v}% 회복' },
+  gs_p_cleave: { name: '넓은 베기', cls: 'greatsword', per: 1.5, icon: '🌊', fx: 'normDmg', desc: '일반 몬스터에게 주는 피해 +{v}%' },
+  gs_p_weight: { name: '대검의 무게', cls: 'greatsword', per: 1, icon: '⚔️', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  gs_p_steady: { name: '굳건한 자세', cls: 'greatsword', per: 0.5, icon: '🦶', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  gs_p_break: { name: '갑옷 부수기', cls: 'greatsword', per: 2, icon: '💢', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  gs_p_titan: { name: '거인의 체력', cls: 'greatsword', per: 1.5, icon: '❤️', fx: 'hpP', desc: '최대 HP +{v}%' },
+  sb_p_rune: { name: '룬 각인', cls: 'spellblade', per: 1, icon: 'ᚱ', fx: 'matkP', desc: '마법 공격력 +{v}%' },
+  sb_p_edge: { name: '마력 칼날', cls: 'spellblade', per: 1, icon: '🗡️', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  sb_p_drain: { name: '생명 흡수', cls: 'spellblade', per: 0.15, icon: '🩸', fx: 'killHp', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
+  sb_p_flow: { name: '마검 순환', cls: 'spellblade', per: 0.8, icon: '🌀', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
+  sb_p_dark: { name: '어둠의 일격', cls: 'spellblade', per: 1.5, icon: '🌑', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
+  kn_p_shield: { name: '방패 숙련', cls: 'knight', per: 1.5, icon: '🛡️', fx: 'defP', desc: '방어력 +{v}%' },
+  kn_p_honor: { name: '명예', cls: 'knight', per: 1.5, icon: '🎖️', fx: 'hpP', desc: '최대 HP +{v}%' },
+  kn_p_bulwark: { name: '보루', cls: 'knight', per: 0.5, icon: '🏰', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  kn_p_rally: { name: '재정비', cls: 'knight', per: 0.04, icon: '➕', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  kn_p_lance: { name: '기사의 창', cls: 'knight', per: 1.5, icon: '🔱', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
+  el_p_fire: { name: '화염 친화', cls: 'elemental', per: 1.2, icon: '🔥', fx: 'matkP', desc: '마법 공격력 +{v}%' },
+  el_p_ice: { name: '서리 결정', cls: 'elemental', per: 2, icon: '❄️', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  el_p_storm: { name: '폭풍의 눈', cls: 'elemental', per: 0.4, icon: '🌩️', fx: 'crit', desc: '치명타 확률 +{v}%' },
+  el_p_surge: { name: '마력 쇄도', cls: 'elemental', per: 1.5, icon: '💧', fx: 'mpCost', desc: '스킬 MP 소모 -{v}%' },
+  el_p_core: { name: '원소 핵', cls: 'elemental', per: 1.5, icon: '🔆', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
+  su_p_pact: { name: '계약 강화', cls: 'summoner', per: 1, icon: '📜', fx: 'dmgAll', desc: '주는 피해 +{v}%' },
+  su_p_soul: { name: '영혼 공명', cls: 'summoner', per: 2, icon: '🔷', fx: 'mpP', desc: '최대 MP +{v}%' },
+  su_p_guard: { name: '수호 정령', cls: 'summoner', per: 0.5, icon: '👼', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  su_p_call: { name: '빠른 소환', cls: 'summoner', per: 0.8, icon: '⏳', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
+  su_p_harmony: { name: '조화', cls: 'summoner', per: 0.04, icon: '☯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  th_p_quick: { name: '손놀림', cls: 'thief', per: 0.8, icon: '🤲', fx: 'aspd', desc: '공격 속도 +{v}%' },
+  th_p_lucky: { name: '행운의 동전', cls: 'thief', per: 0.4, icon: '🪙', fx: 'crit', desc: '치명타 확률 +{v}%' },
+  th_p_pick: { name: '소매치기', cls: 'thief', per: 3, icon: '💰', fx: 'goldP', desc: '주운 골드 +{v}%' },
+  th_p_slip: { name: '미끄러지기', cls: 'thief', per: 0.4, icon: '💨', fx: 'eva', desc: '회피 +{v}%' },
+  th_p_dirty: { name: '비열한 수', cls: 'thief', per: 2.5, icon: '🪤', fx: 'stun', desc: '기절한 적에게 주는 피해 +{v}%' },
+  as_p_dark: { name: '그늘 속', cls: 'shade', per: 2.5, icon: '🌘', fx: 'fresh', desc: 'HP가 80% 이상인 적에게 주는 피해 +{v}%' },
+  as_p_poison: { name: '독 바른 칼날', cls: 'shade', per: 1, icon: '🧪', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  as_p_veil: { name: '그림자 장막', cls: 'shade', per: 0.5, icon: '🌫️', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  as_p_bleed: { name: '깊은 상처', cls: 'shade', per: 2, icon: '🩸', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  as_p_hunt: { name: '표적 사냥', cls: 'shade', per: 1.5, icon: '🎯', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
+  rg_p_far: { name: '먼 시야', cls: 'ranger', per: 2, icon: '🔭', fx: 'far', desc: '4칸 이상 떨어진 적에게 주는 피해 +{v}%' },
+  rg_p_nature: { name: '숲의 숨결', cls: 'ranger', per: 0.04, icon: '🌳', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  rg_p_volley: { name: '연발', cls: 'ranger', per: 0.8, icon: '🏹', fx: 'aspd', desc: '공격 속도 +{v}%' },
+  rg_p_track: { name: '추적자', cls: 'ranger', per: 2, icon: '🐾', fx: 'normDmg', desc: '일반 몬스터에게 주는 피해 +{v}%' },
+  rg_p_eagle: { name: '매의 눈', cls: 'ranger', per: 0.4, icon: '🦅', fx: 'crit', desc: '치명타 확률 +{v}%' },
+  gn_p_aim: { name: '조준', cls: 'gunner', per: 2, icon: '🎯', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  gn_p_reload: { name: '빠른 장전', cls: 'gunner', per: 0.8, icon: '🔄', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
+  gn_p_bullet: { name: '강화 탄환', cls: 'gunner', per: 1, icon: '🔩', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  gn_p_roll: { name: '구르기', cls: 'gunner', per: 2, icon: '🤸', fx: 'dashCdr', desc: '대쉬(Space) 재사용 대기 시간 -{v}%' },
+  gn_p_far: { name: '저격', cls: 'gunner', per: 2, icon: '🔭', fx: 'far', desc: '4칸 이상 떨어진 적에게 주는 피해 +{v}%' },
+  hg_p_barrel: { name: '대구경', cls: 'heavygunner', per: 1, icon: '💣', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  hg_p_armor: { name: '강철판', cls: 'heavygunner', per: 1.5, icon: '🦺', fx: 'defP', desc: '방어력 +{v}%' },
+  hg_p_ammo: { name: '탄약 보급', cls: 'heavygunner', per: 1.5, icon: '📦', fx: 'mpCost', desc: '스킬 MP 소모 -{v}%' },
+  hg_p_siege: { name: '공성', cls: 'heavygunner', per: 1.5, icon: '🏰', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
+  hg_p_bulk: { name: '육중함', cls: 'heavygunner', per: 1.5, icon: '❤️', fx: 'hpP', desc: '최대 HP +{v}%' },
+  br_p_combo: { name: '연타', cls: 'brawler', per: 0.8, icon: '👊', fx: 'aspd', desc: '공격 속도 +{v}%' },
+  br_p_knuckle: { name: '단단한 너클', cls: 'brawler', per: 1, icon: '🥊', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  br_p_spirit: { name: '투혼', cls: 'brawler', per: 2, icon: '🔥', fx: 'lowHp', desc: 'HP가 50% 이하일 때 주는 피해 +{v}%' },
+  br_p_chin: { name: '턱 강타', cls: 'brawler', per: 2, icon: '💫', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
+  br_p_heal: { name: '맷집 회복', cls: 'brawler', per: 0.15, icon: '🩹', fx: 'killHp', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
+  mk_p_calm: { name: '고요함', cls: 'monk', per: 0.04, icon: '🕯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  mk_p_palm: { name: '장력', cls: 'monk', per: 2, icon: '🖐️', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
+  mk_p_body: { name: '금강불괴', cls: 'monk', per: 0.5, icon: '🪨', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
+  mk_p_qi: { name: '기 순환', cls: 'monk', per: 0.8, icon: '🌀', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
+  mk_p_light: { name: '깨달음', cls: 'monk', per: 1, icon: '📿', fx: 'xpP', desc: '얻는 경험치 +{v}%' },
+  nj_p_blade: { name: '칼날 회전', cls: 'ninja', per: 1, icon: '🌀', fx: 'atkP', desc: '물리 공격력 +{v}%' },
+  nj_p_mist: { name: '안개', cls: 'ninja', per: 0.4, icon: '🌫️', fx: 'eva', desc: '회피 +{v}%' },
+  nj_p_step: { name: '축지', cls: 'ninja', per: 1, icon: '👣', fx: 'mspd', desc: '이동 속도 +{v}%' },
+  nj_p_fire: { name: '화둔', cls: 'ninja', per: 0.4, icon: '🔥', fx: 'crit', desc: '치명타 확률 +{v}%' },
+  nj_p_kill: { name: '일격 필살', cls: 'ninja', per: 2, icon: '⚰️', fx: 'exec', desc: 'HP가 30% 이하인 적에게 주는 피해 +{v}%' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }
+const PFX = {}; for (const id in PASSIVES) { const f = PASSIVES[id].fx; if (f) (PFX[f] = PFX[f] || []).push(id); }   // v0.42 효과 키 → 패시브 목록
 function passiveVal(id, lv) { const p = PASSIVES[id]; return Math.round(p.per * lv * 10) / 10; }
 function passiveDesc(id, lv) { return PASSIVES[id].desc.replace('{v}', passiveVal(id, Math.max(1, lv))); }
 
@@ -225,12 +326,24 @@ const CONSUMABLES = {
   mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 70, use: { mp: 240 }, desc: 'MP 240 회복' },
   ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
   sp_e: { name: '기술의 비약', icon: '💠', color: '#6df0ff', price: 0, use: { sp: 1 }, desc: 'SP(스킬 포인트) +1' },
-  recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '새싹 마을로 돌아간다' },
+  recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '지금 있는 막의 마을로 돌아간다' },
   jobscroll: { name: '전직 스크롤', icon: '📘', color: '#9ad0ff', price: 0, use: { job: 1 }, desc: '1차 직업을 자유롭게 다시 고른다. AP·SP 초기화 (Lv10 이상). 2차 직업이었다면 1차로 돌아가며, 전직 교관 레아에게서 2차 전직을 다시 받을 수 있다' },
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
   elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.5, mpP: 0.5 }, desc: 'HP · MP 를 각각 최대치의 50% 만큼 동시에 회복' },
   dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
+  wconv: { name: '무기 변환권', icon: '🔁', color: '#ffd84d', price: 0, use: { wconv: 1 }, desc: '영웅 등급 이상 무기 하나를 지금 직업이 쓰는 무기로 바꾼다. 레벨 · 등급 · 강화 단계는 그대로, 옵션 두 줄은 지금 직업의 주스탯 · 부스탯 「고정」 옵션으로 바뀐다 (전직 스크롤로 직업을 바꾸면 받음)' },
 };
+// v0.42 지역 귀환서: 각 막 마을 상점에서만 판다. 어느 막에서 써도 그 막의 마을로 바로 이동
+const RECALL_HUBS = { town: '새싹 마을', alfhub: '요정 마을 리오스', svhub: '니다벨리르', jthub: '스림헤임', vnhub: '노아툰', mshub: '엘드보르' };
+const RECALL_ACT = { town: '서막', alfhub: '1막', svhub: '2막', jthub: '3막', vnhub: '4막', mshub: '5막' };
+for (const h in RECALL_HUBS) CONSUMABLES['rc_' + h] = { name: `${RECALL_HUBS[h]} 귀환서`, icon: '🗺️', color: '#ffe9a8', price: 120, use: { recallTo: h }, desc: `[${RECALL_ACT[h]}] 어디서든 ${RECALL_HUBS[h]}(으)로 바로 돌아간다 (${RECALL_HUBS[h]} 상점에서만 판매)` };
+// 직업별 주스탯 · 부스탯 (AP 자동 분배 비율이 가장 큰 두 능력치, 같으면 공격 능력치 STR/INT 우선)
+function clsStats(cls) {
+  const c = CLASSES[cls] || CLASSES.beginner, keys = ['str', 'dex', 'int', 'luk'], a = c.auto.slice(0, 4);
+  const pri = c.type === 'mag' ? 'int' : 'str';
+  const order = keys.map((k, i) => ({ k, w: a[i], p: k === pri ? 1 : 0, i })).sort((x, y) => y.w - x.w || y.p - x.p || x.i - y.i);
+  return [order[0].k, order[1].k];
+}
 // v0.31 패시브 스킬북: pb_<스킬>_<등급>. 고급(1)은 퀘스트 보상(평정심) 전용, 몬스터는 희귀(2) · 영웅(3) · 전설(4)
 const PBOOK_PRICE = { 1: 100, 2: 400, 3: 1500, 4: 5000 };
 for (const id in PASSIVES) for (const g of PASSIVES[id].grades) {
@@ -303,7 +416,7 @@ const LOOT = {
 };
 // v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
 const ITEM_GRADE = {
-  hp_s: 0, mp_s: 0, recall: 0, hp_m: 1, mp_m: 1, shard: 1,
+  hp_s: 0, mp_s: 0, recall: 0, rc_town: 1, rc_alfhub: 1, rc_svhub: 1, rc_jthub: 1, rc_vnhub: 1, rc_mshub: 1, wconv: 3, hp_m: 1, mp_m: 1, shard: 1,
   stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3, greenrune: 3, orangerune: 3,
   dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4, rune4: 4, rune5: 4,
 };
@@ -312,7 +425,7 @@ function itemGrade(e) { if (e.kind === 'equip' || e.slot) return e.rarity || 0; 
 function hasGrade(e) { if (e.kind === 'equip' || e.slot) return true; const o = CONSUMABLES[e.id] || LOOT[e.id]; return !!(o && o.grade != null); }
 // v0.25: 원화 아이콘 (media/icons/<키>.webp — art/cut_icons.py · art/cut_skills.py). 목록에 없으면 이모지로 대신함
 const ICON_ART = new Set(["magmacore", "flamefang", "obsidianshard", "spiritember", "firefeather", "muspelhelm", "serpentscale", "orangerune", "barleyear", "boarbristle", "honeydrop", "vanirscroll", "selkiehide", "ravenfeather", "spearshard", "greenrune", "sk_sb_thrust", "sk_sb_wave", "sk_sb_awaken", "sk_kn_guard", "sk_kn_counter", "sk_kn_aura_war", "sk_kn_aura_iron", "sk_kn_aura_life", "sk_kn_p_vow", "sk_sb_p_hunger", "sk_hg_p_plate", "sk_nj_p_shadow", "sk_el_flame", "sk_el_icelance", "sk_el_bolt", "sk_su_salamander", "sk_su_pact", "sk_su_tele", "sk_hg_gatling", "sk_hg_rocket", "sk_hg_flame", "sk_nj_shuriken", "sk_nj_clone", "sk_nj_fire", "snowjelly", "wolffang", "wispcrystal", "goathorn", "trollhide", "giantbone", "wyvernscale", "frostrune", "ap_e", "bronzegear", "charcoal", "crown", "cursedcoin", "dust", "earring", "elixir", "emberwing", "fang", "flag", "gear", "gold", "helmshard", "horn", "hp_m", "hp_s", "jelly", "jobscroll", "lavascale", "moss", "mp_m", "mp_s", "pbook", "pebble", "pendant", "petal", "pjelly", "recall", "redrune", "ribbon", "rune", "s_bottom", "s_bracelet", "s_earring", "s_emblem", "s_glove", "s_helm", "s_neck", "s_ring", "s_shoes", "s_shoulder", "s_top", "shadowdust", "shard", "shell", "sk_a_blink", "sk_a_fan", "sk_a_p_shadow", "sk_a_p_vital", "sk_a_poison", "sk_a_stab", "sk_as_mark", "sk_as_p_exec", "sk_as_shadow", "sk_as_veil", "sk_b_heal", "sk_b_power", "sk_bk_leap", "sk_bk_p_blood", "sk_bk_rage", "sk_bk_rend", "sk_br_barrage", "sk_br_p_iron", "sk_br_rush", "sk_br_spirit", "sk_c_hunter", "sk_c_keen", "sk_c_learn", "sk_c_regen", "sk_c_slayer", "sk_c_swift", "sk_c_vigor", "sk_c_wisdom", "sk_calm", "sk_dash", "sk_el_blizzard", "sk_el_meteor", "sk_el_p_amp", "sk_el_storm", "sk_f_combo", "sk_f_kick", "sk_f_p_body", "sk_f_p_flow", "sk_f_qi", "sk_f_wave", "sk_gn_grenade", "sk_gn_p_powder", "sk_gn_shotgun", "sk_gn_snipe", "sk_gs_cleave", "sk_gs_guard", "sk_gs_p_giant", "sk_gs_quake", "sk_m_chain", "sk_m_fire", "sk_m_nova", "sk_m_p_flow", "sk_m_p_focus", "sk_m_shield", "sk_mk_bell", "sk_mk_p_inner", "sk_mk_palm", "sk_mk_zen", "sk_r_hawk", "sk_r_multi", "sk_r_p_eagle", "sk_r_p_range", "sk_r_pierce", "sk_r_rain", "sk_rg_p_wind", "sk_rg_storm", "sk_rg_trap", "sk_rg_volley", "sk_su_golem", "sk_su_p_bond", "sk_su_wisp", "sk_su_wolf", "sk_th_flurry", "sk_th_luck", "sk_th_p_greed", "sk_th_smoke", "sk_w_charge", "sk_w_cry", "sk_w_p_fury", "sk_w_p_iron", "sk_w_smash", "sk_w_whirl", "song", "sp_e", "spore", "stone", "thorn", "w_bow", "w_dagger", "w_knuckle", "w_staff", "w_sword", "wing", "wingdust"]);
-function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
+function itemIconKey(e) { if (e.id && /^pb_/.test(e.id)) return 'pbook'; if (e.id && /^rc_/.test(e.id)) return 'recall'; if (e.kind === 'equip' || e.slot) return e.slot === 'neck' && e.name === PENDANT_NAME ? 'pendant' : e.slot === 'weapon' ? 'w_' + e.wtype : 's_' + e.slot; return e.id; }
 function itemEmoji(e) { if (e.kind === 'equip' || e.slot) return e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].icon : SLOT_ICON[e.slot]; const d = CONSUMABLES[e.id] || LOOT[e.id]; return d ? d.icon : '❔'; }
 function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${cls ? ' ' + cls : ''}" src="media/icons/${key}.webp" alt="" draggable="false">` : emoji; }
 function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
@@ -467,7 +580,7 @@ const QUESTS = {
   c_s1: { name: '[서브] 아이 거인의 첫 사냥', giver: 'mokk', after: 'c0', desc: '아이 거인 뫼크가 첫 사냥에 나가고 싶어 한다. 대신 오로라 설원의 서리 늑대 15마리를 사냥해 뫼크에게 사냥 이야기를 들려주자.', goal: { kill: 'frostwolf', n: 15 }, reward: { gold: 9000, xp: 80000, items: ['ap_e', 'stone', 'stone', 'frostrune', 'frostrune'] }, minLv: 40 },
   b_s2: { name: '[서브] 저주받은 금화', giver: 'dvalin', desc: '탐욕의 드베르그 망령이 지닌 금화에는 파프니르의 저주가 묻어 있다. 저주받은 금화 8개를 모아 상인 드발린에게 가져가자.', goal: { item: 'cursedcoin', n: 8 }, reward: { gold: 7000, xp: 45000, items: ['sp_e', 'stone', 'stone', 'redrune'] }, minLv: 32 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 5000, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
-  ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '개발중 한정 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
+  ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '노말 모드 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
   p_guide: { name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 400, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 1200, items: ['deco_ribbon'] }, minLv: 6 },

@@ -462,14 +462,16 @@ function drawDrop(o) {
   ctx.font = '600 11px Pretendard, sans-serif'; strokeText(name, sx, sy - (art ? 30 : 20), col);
 }
 
-const TELE_COL = { red: '255,64,64', yellow: '255,214,40', blue: '70,150,255', gimmick: '190,90,255' };
+const TELE_COL = { red: '235,30,30', yellow: '255,200,0', blue: '30,110,255', gimmick: '150,40,235' };   // v0.42: 더 짙게
 function drawTele(t) {
   const k = 1 - t.t / t.max; worldTransform();
   // v0.31: 빨강 = 경직 · 노랑 = 에어본 · 파랑 = 상태 이상 · 그 밖(보라 등) = 기믹
   const C = TELE_COL[t.tk] || TELE_COL.red;
-  ctx.fillStyle = `rgba(${C},.18)`; ctx.strokeStyle = `rgba(${C},.9)`; ctx.lineWidth = 0.06;
-  if (t.shape === 'circle') { ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = `rgba(${C},.35)`; ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, 7); ctx.fill(); }
-  else if (t.shape === 'line') { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.fillRect(0, -t.w / 2, t.len, t.w); ctx.strokeRect(0, -t.w / 2, t.len, t.w); ctx.fillStyle = `rgba(${C},.35)`; ctx.fillRect(0, -t.w / 2, t.len * k, t.w); ctx.restore(); }
+  // v0.42: 장판을 짙게 — 바탕 0.18 → 0.34, 차오르는 부분 0.35 → 0.6, 검은 테두리 + 색 테두리 두 겹(밝은 맵에서도 보이게)
+  ctx.fillStyle = `rgba(${C},.34)`;
+  const edge = () => { ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.strokeStyle = `rgba(${C},1)`; ctx.lineWidth = 0.08; ctx.stroke(); };
+  if (t.shape === 'circle') { ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill(); edge(); ctx.fillStyle = `rgba(${C},.6)`; ctx.beginPath(); ctx.arc(t.x, t.y, t.r * k, 0, 7); ctx.fill(); }
+  else if (t.shape === 'line') { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.beginPath(); ctx.rect(0, -t.w / 2, t.len, t.w); ctx.fill(); edge(); ctx.fillStyle = `rgba(${C},.6)`; ctx.fillRect(0, -t.w / 2, t.len * k, t.w); ctx.restore(); }
   screenTransform();
 }
 
@@ -485,8 +487,8 @@ function drawGimTile(tile, alpha, col) {
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
     ctx.strokeStyle = col; ctx.lineWidth = 0.035; ctx.beginPath(); for (let k = -2; k <= 2; k += 0.14) { ctx.moveTo(k - 1.2, -1.2); ctx.lineTo(k + 1.2, 1.2); } ctx.stroke(); ctx.restore();
     ctx.save(); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(-0.5, 0.5); ctx.lineTo(0.42, -0.42); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0.55, -0.55); ctx.lineTo(0.33, -0.47); ctx.lineTo(0.47, -0.33); ctx.closePath(); ctx.fill(); ctx.restore();   // 브레스가 솟는 방향
-  } else { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-1.1, -1.1, 2.2, 2.2); ctx.fillStyle = col; gimPath(tile); ctx.fill('evenodd'); ctx.restore(); }
-  ctx.globalAlpha = Math.min(1, alpha * 1.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke();
+  } else { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-1.1, -1.1, 2.2, 2.2); ctx.fillStyle = col; gimPath(tile); ctx.fill('evenodd'); ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 0.025; ctx.stroke(); ctx.restore(); }
+  ctx.globalAlpha = Math.min(1, alpha * 1.6); ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke();
   ctx.restore();
 }
 // v0.32.1: 빗금 브레스 — 빗금 줄기가 왼쪽 아래에서 오른쪽 위로 하나씩 솟아오름 (앞머리는 밝게, 지나간 줄기는 흐려짐)
@@ -505,11 +507,11 @@ function drawGim(m) {
   const g = m.gim; if (!g) return;
   const [cx, cy] = W2S(g.cx, g.cy), k = Math.SQRT2 * GIM_R;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k * HW, k * HH);
-  if (g.ph === 'show') drawGimTile(GIM_TILES[g.tiles[g.i]], 0.4 + 0.3 * Math.min(1, (0.5 - g.t) * 6), 'rgb(255,40,40)');
+  if (g.ph === 'show') drawGimTile(GIM_TILES[g.tiles[g.i]], 0.6 + 0.3 * Math.min(1, (0.5 - g.t) * 6), 'rgb(140,30,225)');   // v0.42: 기억할 장판 = 기믹 색(보라), 더 짙게
   else if (g.ph === 'fire' || g.ph === 'land' || g.ph === 'fly') { ctx.globalAlpha = 0.55; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.01; ctx.setLineDash([0.04, 0.03]); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  for (const b of g.boom) { if (b.sweep) drawGimSweep(g); else drawGimTile(GIM_TILES[b.key], 0.75 * b.t / b.max, 'rgb(120,230,60)'); }
+  for (const b of g.boom) { if (b.sweep) drawGimSweep(g); else drawGimTile(GIM_TILES[b.key], 0.9 * b.t / b.max, 'rgb(70,190,20)'); }
   ctx.restore();
-  if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 장판 기억하기 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, 120, g.ph === 'show' ? '#ff8080' : '#b8ff6a', 4); }
+  if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 장판 기억하기 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, 120, g.ph === 'show' ? '#d9a8ff' : '#b8ff6a', 4); }
 }
 // v0.40 브륀힐드 「발키리의 심판」: 빛나는 조각(경고) → 창이 떨어진 조각(번쩍)
 function drawJudg(m) {
@@ -517,13 +519,15 @@ function drawJudg(m) {
   if (segs) {
     const [cx, cy] = W2S(J.cx, J.cy); ctx.save(); ctx.translate(cx, cy); ctx.scale(JUDG_RX, JUDG_RY);
     for (const s of segs) {
-      ctx.globalAlpha = warn ? 0.18 + 0.32 * (1 - J.t / JUDG_WARN) * (0.6 + 0.4 * Math.sin(G.time * 16)) : 0.75 * J.boom / 0.6;
-      ctx.fillStyle = warn ? 'rgb(255,205,70)' : 'rgb(255,250,225)';
+      // v0.42: 노랑(에어본 색)이 구름 결투장 금빛 바닥에 묻혀 → 기믹 색(짙은 보라) + 검은 · 흰 테두리, 깜빡임 최소 0.5
+      ctx.globalAlpha = warn ? 0.5 + 0.35 * (1 - J.t / JUDG_WARN) * (0.7 + 0.3 * Math.sin(G.time * 16)) : 0.8 * J.boom / 0.6;
+      ctx.fillStyle = warn ? 'rgb(120,20,200)' : 'rgb(255,250,225)';
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 1.12, s * Math.PI / 4, (s + 1) * Math.PI / 4); ctx.closePath(); ctx.fill();
+      if (warn) { ctx.globalAlpha = 0.9; ctx.lineWidth = 0.012; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.stroke(); ctx.lineWidth = 0.005; ctx.strokeStyle = '#f0d8ff'; ctx.stroke(); }
     }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES}`, CW / 2, 120, '#ffe27a', 4); }
+  if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES} — 보라 조각 밖으로!`, CW / 2, 120, '#d9a8ff', 4); }
 }
 // v0.41 5막 바닥 기믹: 스콜의 불길 · 스바르트오름의 용암(식은 섬) · 레바테인의 회전 불꽃 줄기 · 불씨 핵 남은 시간
 function drawMsFloor() {
@@ -544,7 +548,7 @@ function drawMsFloor() {
     for (let i = 0; i < 3; i++) {
       const a = F.a + i * Math.PI * 2 / 3, x2 = F.cx + Math.cos(a) * FLAME_LEN, y2 = F.cy + Math.sin(a) * FLAME_LEN;
       ctx.lineCap = 'round';
-      if (warn) { ctx.globalAlpha = 0.35 + 0.3 * Math.sin(G.time * 18); ctx.strokeStyle = '#ff4d2a'; ctx.lineWidth = FLAME_W; ctx.setLineDash([0.5, 0.35]); ctx.beginPath(); ctx.moveTo(F.cx, F.cy); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
+      if (warn) { ctx.globalAlpha = 0.6 + 0.25 * Math.sin(G.time * 18); ctx.strokeStyle = '#8a1ee0'; ctx.lineWidth = FLAME_W; ctx.setLineDash([0.5, 0.35]); ctx.beginPath(); ctx.moveTo(F.cx, F.cy); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
       else { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = FLAME_W; ctx.beginPath(); ctx.moveTo(F.cx, F.cy); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = FLAME_W * 0.4; ctx.stroke(); }
     }
     ctx.globalAlpha = 1;

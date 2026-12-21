@@ -113,20 +113,20 @@ function recalc() {
   for (const id in b) { const bf = SKILLS[id] && SKILLS[id].buff; if (!bf) continue; const lv = P.skills[id] || 1; if (bf.atkP) atkP += bf.atkP + (bf.atkPer || 0) * (lv - 1); if (bf.defP) defP += bf.defP; if (bf.critAdd) critAdd += bf.critAdd; if (bf.aspd) aspd += bf.aspd + 0.02 * (lv - 1); }
   const d = {};
   d.STR = STR; d.DEX = DEX; d.INT = INT; d.LUK = LUK;
-  d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body') + pv('c_vigor')));
+  d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body') + pv('c_vigor') + pfx('hpP')));
   d.hpFull = d.maxHp; if (G.allies && G.allies.length) d.maxHp = Math.round(d.maxHp * (1 - ALLY_SHARE * G.allies.length));   // v0.38 서먼: 정령 하나당 최대 HP 10%를 나눠 씀
-  d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow') + pv('c_wisdom')));
-  d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP) * (1 + pv('gn_p_powder')));
-  d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP) * (1 + pv('m_p_focus')));
+  d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow') + pv('c_wisdom') + pfx('mpP')));
+  d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP) * (1 + pv('gn_p_powder') + pfx('atkP')));
+  d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP) * (1 + pv('m_p_focus') + pfx('matkP')));
   if (PS.vowT > 0) defP += 0.2;   // v0.38 나이트 기사의 맹세
-  d.def = Math.round((add.def + STR) * (1 + defP + pv('w_p_iron')));
+  d.def = Math.round((add.def + STR) * (1 + defP + pv('w_p_iron') + pfx('defP')));
   d.mdef = Math.round((add.mdef + INT + add.def * 0.3) * (1 + defP));
-  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd + pv('r_p_eagle') + pv('c_keen'));
-  d.eva = Math.min(0.4, DEX * 0.001 + pv('a_p_shadow'));
-  d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100 + pv('a_p_vital');
+  d.crit = Math.min(0.75, 0.05 + DEX * 0.0015 + add.crit / 100 + critAdd + pv('r_p_eagle') + pv('c_keen') + pfx('crit'));
+  d.eva = Math.min(0.4, DEX * 0.001 + pv('a_p_shadow') + pfx('eva'));
+  d.critDmg = 1.5 + LUK * 0.006 + add.critDmg / 100 + pv('a_p_vital') + pfx('critDmg');
   d.pen = Math.min(0.5, LUK * 0.001 + add.pen / 100);
-  d.aspd = aspd + pv('f_p_flow'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
-  d.mspd = add.mspd / 100 + pv('rg_p_wind') + pv('c_swift'); d.goldP = add.goldP / 100;
+  d.aspd = aspd + pv('f_p_flow') + pfx('aspd'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
+  d.mspd = add.mspd / 100 + pv('rg_p_wind') + pv('c_swift') + pfx('mspd'); d.goldP = add.goldP / 100;
   d.power = c.type === 'mag' ? d.matk : d.atk;
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
@@ -209,7 +209,21 @@ function syncGrow(it) {
   fixXpOpt(it); for (const o of it.opts) { if (o.sp) continue; const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optVal(d, L, it.rarity, o.r, o.g); }
 }
 function rollRarity(bonus) { const r = Math.random() * 100; const b = bonus || 0; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
-function randomSlot(boss) { const s = boss ? SLOTS : SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }
+function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
+// v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
+const ACT_EMBLEMS = { grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자' };
+function makeActEmblem(type) {
+  const d = MONSTERS[type]; const L = d.lv; const it = makeEquip('emblem', L, 4);
+  const fx = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, 4, 1.15, 3), r: 1.15, g: 3 }; };
+  it.opts = [{ k: 'bossDmg', v: SPECIAL_OPTS.find(q => q.k === 'bossDmg').v[3], g: 3, sp: true }, fx('atkP'), fx('pen'), fx('hpMax')];
+  it.name = `${ACT_EMBLEMS[type]}의 엠블럼`; it.actEmblem = type; return it;
+}
+function tryActEmblem(mob) {
+  const t = mob.type; if (!ACT_EMBLEMS[t] || !P) return; P.flags = P.flags || {}; if (P.flags['emb_' + t]) return;
+  P.flags['emb_' + t] = true; const it = makeActEmblem(t);
+  if (!addEquip(it)) dropAt(mob.x, mob.y, { kind: 'item', item: it });
+  toast(`🏅 최초 클리어 보상: <span style="color:#ff9d2e">${it.name}</span> (전설 · 옵션 고정)`, 'good', 4500);
+}
 function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + it.name; }
 function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') return Math.floor((CONSUMABLES[e.id].price || 0) * 0.3); if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
 
@@ -249,7 +263,7 @@ function tryGiveEvShoes() {
   P.flags.ev_shoes = true; addEquip(makeStartGear('shoes', '시작의 장화', 5)); toast('🎁 새 장비 칸 「신발」 — 특전 <span style="color:#c27bff">시작의 장화</span>을 받았다!', 'good', 3500);
 }
 function tryGivePendant() {
-  if (!DEV_EVENT || !P || P.flags.ev_pendant) return;
+  if (!evOn() || !P || P.flags.ev_pendant) return;
   if (!PROLOGUE_MAIN.every(id => P.quests[id] && P.quests[id].state === 'done')) return;
   if (bagFree('equip') <= 0) { if (!P.flags.ev_pendant_warn) { P.flags.ev_pendant_warn = true; toast('🎁 특전 보상 「걸음마를 뗀 자의 팬던트」를 받으려면 가방 「장비」 빈칸 1칸이 필요합니다', 'warn', 4000); } return; }
   const it = makeEquip('neck', 1, 4); it.name = PENDANT_NAME; it.enh = 10; it.noEnh = true; it.grow = true; setFixedGrade(it); syncGrow(it);
@@ -284,15 +298,42 @@ function useItem(idx) {
   if (u.pbook) { readPassiveBook(e, u.pbook); return; }
   if (ccLocked()) { toast('지금은 움직일 수 없다!', 'warn', 900); return; }   // v0.31 경직 · 에어본 중에는 아이템 사용 불가
   if ((u.hp || u.hpP) && PS.noHeal) { toast('☠ 독 브레스에 중독되어 물약이 듣지 않는다!', 'warn', 1200); sfx('nope'); return; }   // v0.32 파프니르 기믹
-  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } P.hp = Math.min(P.d.maxHp, P.hp + u.hp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.hp, '#7dff8a'); }
-  if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } P.mp = Math.min(P.d.maxMp, P.mp + u.mp); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + u.mp, '#7db7ff'); }
-  if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP), m = Math.round(P.d.maxMp * u.mpP); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
+  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round(u.hp * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
+  if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } const ma = Math.round(u.mp * (1 + pfx('potion'))); P.mp = Math.min(P.d.maxMp, P.mp + ma); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ma, '#7db7ff'); }
+  if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
-  if (u.recall && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
+  if ((u.recall || u.recallTo) && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
+  if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서
+  if (u.wconv) { UI.openWconv(); return; }   // v0.42 무기 변환권: 고른 뒤에 소모
   if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } removeStack(e.id, 1); UI.openJob(true); return; }
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
+}
+// v0.42 무기 변환권: 영웅 등급 이상 무기 → 지금 직업 무기. 레벨 · 등급 · 강화는 그대로, 옵션 두 줄을 주스탯 · 부스탯 「고정」 옵션으로
+function wconvTargets() {
+  const w = CLASS_WEAPON[P.cls] || 'sword'; const all = [P.equip.weapon, ...P.bag].filter(Boolean);
+  return all.filter(it => it.kind === 'equip' && it.slot === 'weapon' && it.rarity >= 3 && !it.allCls && !it.grow && it.wtype !== w);
+}
+function convertWeapon(uid) {
+  const i = P.bag.findIndex(e => e.kind === 'cons' && e.id === 'wconv'); if (i < 0) { toast('무기 변환권이 없습니다', 'warn'); return false; }
+  const it = wconvTargets().find(x => x.uid === uid); if (!it) { toast('바꿀 수 없는 무기입니다 (영웅 등급 이상 · 다른 직업 무기만)', 'warn'); return false; }
+  const w = CLASS_WEAPON[P.cls] || 'sword', oldName = WEAPON_TYPES[it.wtype].name, L = Math.max(1, it.lv);
+  syncGrow(it); fixXpOpt(it);
+  it.wtype = w; it.base = equipBase('weapon', L, RARITY[it.rarity].mult, w);
+  it.name = it.name.includes(oldName) ? it.name.split(oldName).join(WEAPON_TYPES[w].name) : `${tierName(L)} ${WEAPON_TYPES[w].name}`;
+  const [mk, sk] = clsStats(P.cls); const STAT = ['str', 'dex', 'int', 'luk'];
+  const fixOpt = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, it.rarity, 1.15, 3), r: 1.15, g: 3, lock: true }; };
+  let opts = it.opts.filter(o => o.k !== mk && o.k !== sk);
+  const n = Math.max(2, it.opts.length);
+  // 남길 줄: 부위 전용 → 등급 높은 순, 다른 능력치 옵션은 먼저 뺀다
+  opts.sort((a, b) => (b.sp ? 1 : 0) - (a.sp ? 1 : 0) || (STAT.includes(a.k) ? 1 : 0) - (STAT.includes(b.k) ? 1 : 0) || (b.g || 0) - (a.g || 0));
+  it.opts = [fixOpt(mk), fixOpt(sk)].concat(opts.slice(0, n - 2));
+  it.wconv = P.cls; it.growSynced = false;
+  P.bag[i].n--; if (P.bag[i].n <= 0) P.bag.splice(i, 1);
+  recalc(); sfx('enh_ok');
+  toast(`🔁 무기 변환 완료! ${itemLabel ? itemLabel(it) : it.name} — ${mk.toUpperCase()} · ${sk.toUpperCase()} 「고정」 옵션`, 'good', 4200);
+  UI.refresh(); saveGame(); return true;
 }
 function quickPotion(type) {
   const order = type === 'hp' ? ['hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
@@ -449,15 +490,18 @@ function killMob(mob) {
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
   if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
+  if (d.boss) tryActEmblem(mob);   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
-  gainXp(Math.round(xp * (1 + pv('c_learn'))), d.boss || d.named ? 'boss' : 'kill');
+  gainXp(Math.round(xp * (1 + pv('c_learn') + pfx('xpP'))), d.boss || d.named ? 'boss' : 'kill');
+  if (!PS.dead && pfx('killHp')) P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * pfx('killHp'));   // v0.42
+  if (!PS.dead && pfx('killMp')) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pfx('killMp'));
   if (plv('sb_p_hunger') && !PS.dead) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('sb_p_hunger'));   // v0.38 마검사 패시브 (광전사 피의 갈증은 3차로 옮김)
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
   questKill(mob.type);
   // 드랍
-  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed')));
+  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')));
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
   const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, 100);
   if (d.boss) {
@@ -471,7 +515,7 @@ function killMob(mob) {
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(2, rollRarity(2))) });
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(1, rollRarity(2))) });
     dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 2 });
-    if (Math.random() < 0.3) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.5 ? 'ap_e' : 'sp_e', n: 1 });
+    if (Math.random() < 0.3) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.6 ? 'ap_e' : 'sp_e', n: 1 });   // v0.42: SP 비약 비중 50 → 40%
     if (Math.random() < 0.03) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else {
     if (Math.random() < (mob.elite ? 0.65 : 0.1)) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
@@ -479,7 +523,8 @@ function killMob(mob) {
     if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: 'mp_s', n: 1 });
     if (Math.random() < (mob.elite ? 0.3 : 0.025)) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
-    if (Math.random() < 0.003) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.5 ? 'ap_e' : 'sp_e', n: 1 });
+    if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
+    if (Math.random() < 0.001) dropAt(mob.x, mob.y, { kind: 'cons', id: 'sp_e', n: 1 });   // v0.42: SP 비약 0.15% → 0.1%
   }
   dropPassiveBook(mob);
   for (const l of d.loot) {
@@ -500,7 +545,7 @@ function killMob(mob) {
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
-  if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < 0.07); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, 18000 + Math.random() * 8000);
+  if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < 0.07); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
 }
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
@@ -539,13 +584,17 @@ function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
   PS.combatT = COMBAT_HOLD;
-  if (PS.guardT > 0) { guardSuccess(); return 'guard'; }   // v0.38 나이트 방패 막기: 완전히 막음
+  if (PS.guardT > 0) {   // v0.38 나이트 방패 막기 · v0.42: 처음 100% → 막을수록 · 오래 들수록 30%까지 약해짐
+    const pow = guardPow(); guardSuccess(pow); if (PS.guardHold) PS.guardHold.blocks++;
+    if (pow >= 0.999) return 'guard';
+    raw *= 1 - pow;
+  }
   // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
   let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
-  const cut = buffSum('dmgCut') + pv('hg_p_plate'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
+  const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
@@ -624,7 +673,7 @@ function playerDash() {
   if (ix || iy) a = Math.atan2(-ix + iy, ix + iy);
   else { const w = screenToWorld(Input.mx, Input.my); const dx = w.x - PS.x, dy = w.y - PS.y; a = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : PS.face; }
   PS.dashVx = Math.cos(a) * DASH_DIST / DASH_TIME; PS.dashVy = Math.sin(a) * DASH_DIST / DASH_TIME;
-  PS.dashT = DASH_TIME; PS.dashCd = DASH_CD * (1 - pv('nj_p_shadow')); PS.lastDashT = G.time; PS.dashFrom = { x: PS.x, y: PS.y };
+  PS.dashT = DASH_TIME; PS.dashCd = DASH_CD * (1 - Math.min(0.6, pv('nj_p_shadow') + pfx('dashCdr'))); PS.lastDashT = G.time; PS.dashFrom = { x: PS.x, y: PS.y };
   PS.target = null; PS.face = a; PS.walk += 1;
   addPx('poof', PS.x, PS.y, { sc: 0.6 }); sfx('dash');
 }
@@ -765,8 +814,17 @@ function migrateJobTree() {
   if (P.bag) for (const it of P.bag) if (it && typeof it.id === 'string' && it.id.startsWith('pb_bk_p_blood_')) it.id = it.id.replace('pb_bk_p_blood_', 'pb_gs_p_giant_');
 }
 // ---------- v0.38 나이트 방패 막기 ----------
-function guardSuccess() {
-  if (!(PS.blockFx > 0)) { addText(PS.x, PS.y - 0.6, '막음!', '#bfe0ff', true); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.4, col: '#fff3c0', max: 0.3 }); sfx('guard'); PS.blockFx = 0.15; }
+// v0.42 방패 막기: 키를 누르고 있는 동안 계속 유지. 막는 힘 = 100% 에서 시작해 들고 있는 시간(초당 -20%, 스킬 레벨마다 조금 느리게) · 막은 횟수(-8%)만큼 줄어 최저 30%
+const GUARD_MIN = 0.3, GUARD_DECAY = 0.2, GUARD_HIT = 0.08;
+function guardPow() { const h = PS.guardHold; if (!h) return 1; const dec = GUARD_DECAY * (1 - 0.04 * (h.lv - 1)); return Math.max(GUARD_MIN, 1 - dec * Math.max(0, h.t - 0.3) - GUARD_HIT * h.blocks); }
+function updateGuard(dt) {
+  const h = PS.guardHold; if (!h) return;
+  const held = h.key && Input.keys[h.key] && !PS.dead && !ccLocked();
+  if (held) { h.t += dt; PS.guardT = Math.max(PS.guardT, 0.12); if (Math.floor((h.t - dt) * 4) !== Math.floor(h.t * 4)) addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: guardPow() > 0.65 ? '#9fd0ff' : '#ffb36b', max: 0.3 }); }
+  else if (!(PS.guardT > 0)) { PS.cds[h.id] = Math.max(PS.cds[h.id] || 0, h.cd); PS.guardHold = null; }   // 손을 떼면 그때부터 재사용 대기
+}
+function guardSuccess(pow) {
+  if (!(PS.blockFx > 0)) { addText(PS.x, PS.y - 0.6, pow != null && pow < 0.999 ? `막음 ${Math.round(pow * 100)}%` : '막음!', '#bfe0ff', true); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.4, col: '#fff3c0', max: 0.3 }); sfx('guard'); PS.blockFx = 0.15; }
   const first = !(PS.counterT > 0); PS.counterT = 3;
   if (first) { if (plv('kn_p_vow')) { P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('kn_p_vow')); PS.vowT = 3; recalc(); } toast('⚔️ 반격 가능! (3초)', 'good', 1200); }
 }
@@ -835,6 +893,7 @@ function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id
 function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
 function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
+function pfx(k) { const l = PFX[k]; if (!l || !P) return 0; let v = 0; for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계
 function passiveDmgMul(mob) {
   let k = 1;
   if (plv('calm') && mob.d.lv > P.lv) k += pv('calm');
@@ -844,6 +903,14 @@ function passiveDmgMul(mob) {
   if (big) k += pv('gs_p_giant') + pv('c_slayer'); else k += pv('c_hunter');
   if (plv('as_p_exec') && mob.hp <= mob.maxHp * 0.3) k += pv('as_p_exec');
   if (plv('br_p_iron') && mob.stun > 0) k += pv('br_p_iron');
+  // v0.42 새 패시브
+  const dist = Math.hypot(mob.x - PS.x, mob.y - PS.y);
+  k += pfx('dmgAll') + (big ? pfx('bossDmg') : pfx('normDmg'));
+  if (P.hp <= P.d.maxHp * 0.5) k += pfx('lowHp');
+  if (mob.hp <= mob.maxHp * 0.3) k += pfx('exec');
+  if (mob.hp >= mob.maxHp * 0.8) k += pfx('fresh');
+  if (mob.stun > 0) k += pfx('stun');
+  if (dist >= 4) k += pfx('far'); else if (dist <= 2) k += pfx('close');
   return k;
 }
 function readPassiveBook(e, b) {
@@ -855,7 +922,7 @@ function readPassiveBook(e, b) {
   toast(`📕 패시브 「${p.name}」 습득! SP 투자 상한 ${b.cap} (K: 스킬창)`, 'good', 3200); sfx('buff'); recalc(); UI.refresh(); saveGame();
 }
 // 1막부터: 일반 · 네임드 · 보스 모두 5%로 지금 직업의 패시브 스킬북. 일반 = 희귀, 네임드 = 영웅까지, 보스 = 전설까지
-const PBOOK_DROP = 0.05;
+const PBOOK_DROP = 0.07;   // v0.42: 패시브가 늘어 0.05 → 0.07
 function dropPassiveBook(mob) {
   const d = mob.d; if (!(d.act >= 1) || Math.random() >= PBOOK_DROP) return;
   const list = ownPassives().filter(id => id !== 'calm'); if (!list.length) return;   // v0.33: 지금 직업 계보(1차 · 2차) 패시브 + 공용 패시브
@@ -881,8 +948,8 @@ function ensureHot() {
 }
 function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id)) return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
-function castSkill(slot) {
-  if (PS.dead || ccLocked()) return;
+function castSkill(slot, key) {
+  if (PS.dead || ccLocked()) return; G.castKey = key || null;
   const id = hotbar()[slot]; if (!id) return;
   const s = SKILLS[id]; const lv = P.skills[id] || 0;
   if (!usableSkills().includes(id)) return;
@@ -890,9 +957,9 @@ function castSkill(slot) {
   if ((PS.cds[id] || 0) > 0) return;
   if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
   if (s.kind === 'counter' && !(PS.counterT > 0)) { toast('⚔️ 반격은 방패 막기에 성공한 뒤 3초 안에만 쓸 수 있습니다', 'warn', 1800); sfx('nope'); return; }
-  const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - pv('su_p_bond')));
+  const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
-  P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - pv('el_p_amp')); PS.mpBack = mp * (P.d.mpBack || 0);
+  P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - Math.min(0.5, pv('el_p_amp') + pfx('cdr'))); PS.mpBack = mp * (P.d.mpBack || 0);
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
   const mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
@@ -967,7 +1034,7 @@ function castSkill(slot) {
       PS.swing = s.shots * s.gap; break;
     }
     case 'summon': { summonAlly(s.ally, id, lv); snd('summon'); break; }
-    case 'guard': { PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
+    case 'guard': { PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardHold = { id, lv, t: 0, blocks: 0, key: G.castKey, cd: PS.cds[id] }; PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
     case 'counter': {
       PS.counterT = 0; const a = PS.face;
       for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, stun: s.stun, bossMul: 1.5 });
@@ -1393,7 +1460,7 @@ function judgCheck(m) {
   toast(faceTag(m.d.face) + '⚠ 브륀힐드가 날개를 펼치고 하늘로 솟구친다! 「발키리의 심판」', 'boss', 2600); sfx('wings');
   return true;
 }
-function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = JUDG_WARN; sfx('warn'); toast(`⚠ 빛나는 조각에서 벗어나라! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
+function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = JUDG_WARN; sfx('warn'); toast(`⚠ 보라 조각에서 벗어나라! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
 function updateJudg(m, dt) {
   const J = m.judg; J.t -= dt; if (J.boom > 0) J.boom -= dt;
   if (J.ph === 'rise') { if (J.t <= 0) { m.hidden = true; m.x = -1000; m.y = -1000; judgPick(J); } return; }
@@ -1426,7 +1493,7 @@ function update(dt) {
   // v0.38 나이트 오라(켜 둔 동안 MP 소모) · 마검 해방(초당 HP 소모) · 방패 막기 · 반격 시간
   for (const id in P.buffs) if (P.buffs[id].aura) { P.mp -= (P.d.maxMp * 0.006 + 0.5) * dt; if (P.mp <= 0) { P.mp = 0; delete P.buffs[id]; bchg = true; toast(`${SKILLS[id].icon} MP가 바닥나 ${SKILLS[id].name}가 꺼졌습니다`, 'warn'); } }
   const hd = buffSum('hpDrain'); if (hd && !PS.dead) P.hp = Math.max(1, P.hp - P.d.maxHp * hd * dt);
-  if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
+  updateGuard(dt); if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
   if (PS.vowT > 0) { PS.vowT -= dt; if (PS.vowT <= 0) bchg = true; }
   if (bchg) recalc();
   for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
@@ -1439,7 +1506,7 @@ function update(dt) {
   updateCC(dt);
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
-  PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * (inTown ? 0.05 : 0.015) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
+  PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen') + pfx('regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * ((inTown ? 0.05 : 0.015) + pfx('mpRegen')) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
   // 이동
   if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {
     let ix = 0, iy = 0; const K = Input.keys;
@@ -1473,8 +1540,9 @@ function update(dt) {
   let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
-    if (bossRoomLocked()) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!', 'warn', 2600); sfx('nope'); }
-    else if (p_req(onPortal)) { loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
+    const msPass = G.map.id === 'valkyrie' && onPortal.to === 'mshub' && p_req(onPortal);   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
+    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
+    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
   // 몬스터
@@ -1535,6 +1603,14 @@ function update(dt) {
   if (!G.bossTarget) for (const m of G.mobs) if ((m.d.boss || m.d.named) && m.aggro && Math.hypot(m.x - PS.x, m.y - PS.y) < 10) G.bossTarget = m;
 }
 // v0.35: 보스방(포탈로 들어온 네임드 · 보스 방)은 보스를 쓰러뜨리거나 쓰러질 때까지 나갈 수 없다
+// v0.42: 각 막 최종 보스의 맵이면 그 보스 종류 (들어가기 전에 전투 확인 창)
+// v0.42: 진행 중인 퀘스트(처치 목표 · 모아야 할 전리품)에 필요한 몬스터인지
+function questNeedsMob(type) {
+  if (!P) return false; const d = MONSTERS[type]; if (!d) return false;
+  for (const id in P.quests) { if (!questActive(id)) continue; const g = QUESTS[id].goal; if (g.kill === type) return true; if (g.item && (d.loot || []).includes(g.item)) return true; }
+  return false;
+}
+function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null; } const u = (m.uniques || []).find(q => ACT_EMBLEMS[q.type]); return u ? u.type : null; }
 function bossRoomLocked() { return !!(G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
 function p_req(p) { if (p.soon) return false; if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
 function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
@@ -1576,7 +1652,7 @@ function availableQuests(npc) {
   const out = [];
   for (const id in QUESTS) {
     const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
-    if (q.devEvent && !DEV_EVENT) continue;
+    if (q.devEvent && !evOn()) continue;
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < q.minLv) continue;
     if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음

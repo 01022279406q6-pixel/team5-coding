@@ -101,7 +101,7 @@ window.addEventListener('keydown', e => {
   if (!G.running) return;
   if (UI.modal) { if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') UI.modalKey(e.code); return; }
   if (e.key === '#' && P && P.cheat) { toggleGod(); return; }   // v0.40: 제작자 모드 무적 (Shift+3)
-  const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { castSkill(hk); return; }
+  const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { if (e.repeat && PS.guardHold && PS.guardHold.key === e.code) return; castSkill(hk, e.code); return; }   // v0.42: 방패 막기를 누르고 있는 동안의 반복 입력은 무시
   switch (e.code) {
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
     case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break;
@@ -179,7 +179,7 @@ const QUEST_TEXT = {
   a3: { offer: '들판 남동쪽 <b>가시덩굴 숲</b>이 하룻밤 사이에 자라 길을 막았어. 숲 깊은 곳에 <b>가시덩굴 수호자</b>가 있다는데, 원래 숲을 지키던 존재가 왜 길을 막는지 모르겠어.', done: '수호자가 쓰러지면서 덩굴이 걷혔어. 그 안에 이런 게 있었어. 오래된 <b>베틀 북</b>… 실 잣는 도구야. 왜 이런 게 숲속에? 음유시인 리엘이라면 알지도 몰라.' },
   a4: { offer: '요정 기사 단장 <b>에이린</b>이 너를 만나고 싶대. 운명의 실이 없는 자는 예언에 없는 자, 믿을 수 없다고. 들판 북쪽 <b>빛의 전당 수련장</b>에서 시험을 받으래. 에이린은… 정말 강해.', done: '에이린이 졌다고? 그녀가 남긴 말을 전해 줄게. "이 검술은 처음 보는데, 몸은 기억하고 있었다. 우리는 이미 몇 번이고 싸웠던 거야." 그리고 이걸 줬어. 또 <b>오딘의 룬</b>이야.<br><br>미드가르드에서도, 알프헤임에서도. 왜 오딘의 흔적이 적들 곁에 있는 걸까. 다음 땅 <b>스바르트알프헤임</b>의 난쟁이들이라면 이 룬을 읽을 수 있을 거야.' },
   a_s1: { offer: '아, 나그네여. 내 노래가 흩어져 버렸어. 빛나비와 수정뿔 사슴이 그 조각을 삼켜 버렸거든. 조각 여섯 개만 찾아 줄래? 이 노래엔 아주 오래된 이야기가 담겨 있어.', done: '♪ …세 자매의 베틀을 외눈의 왕이 훔쳤네, 늑대의 이빨이 두려워 시간을 감았네… ♪<br><br>마지막 소절이 돌아왔어! 그런데 이 가사, 누가 만든 걸까? 외눈의 왕이라니, 설마… 아니야. 그냥 옛 노래일 뿐이야.' },
-  ev_start: { offer: '허허, 이건 <b>개발 중에만</b> 주는 특별한 선물이라네! 모험을 서두르는 자네를 위해 장비를 좀 챙겨 뒀지. 받기만 하면 되니 부담 갖지 말게.', done: '자, 약속한 선물일세. 가방에 넣어 두었으니 바로 착용해 보게나! (시작의 장비는 강화할 수 없다네)', rewardText: '<span style="color:#c27bff">영웅</span> 시작의 장비 11종(+5 검·모자·견갑·상의·하의·장갑·장화·반지·귀걸이·팔찌, +15 엠블럼 「준비를 함께하는 자」) · 엘릭서 ×300 · 30,000 G<br><b>추가</b> 서막 메인 퀘스트를 모두 끝내면 <span style="color:#ff9d2e">전설</span> +10 걸음마를 뗀 자의 팬던트(목걸이)<br><small>요구 Lv 1 · 강화 불가 · 가방 빈칸 12칸 필요</small>' },
+  ev_start: { offer: '허허, 이건 <b>노말 모드</b>에서만 주는 특별한 선물이라네! 모험을 서두르는 자네를 위해 장비를 좀 챙겨 뒀지. 받기만 하면 되니 부담 갖지 말게.', done: '자, 약속한 선물일세. 가방에 넣어 두었으니 바로 착용해 보게나! (시작의 장비는 강화할 수 없다네)', rewardText: '<span style="color:#c27bff">영웅</span> 시작의 장비 11종(+5 검·모자·견갑·상의·하의·장갑·장화·반지·귀걸이·팔찌, +15 엠블럼 「준비를 함께하는 자」) · 엘릭서 ×300 · 30,000 G<br><b>추가</b> 서막 메인 퀘스트를 모두 끝내면 <span style="color:#ff9d2e">전설</span> +10 걸음마를 뗀 자의 팬던트(목걸이)<br><small>요구 Lv 1 · 강화 불가 · 가방 빈칸 12칸 필요</small>' },
   p_guide: { offer: '알프헤임의 생명들은 오래 살아온 만큼 몸에 기술이 배어 있지. 그들을 쓰러뜨리다 보면 가끔 그 기술이 적힌 <b>패시브 스킬북</b>을 남길 거야. 직업에 맞는 책만 읽을 수 있고, 책의 등급(희귀 · 영웅 · 전설)이 높을수록 더 깊이 익힐 수 있어. 일반 몬스터는 희귀, 네임드는 영웅까지, 보스는 전설까지 떨어뜨려.', done: '자, 첫 책은 내가 줄게. 「평정심」 — 어느 직업이든 익힐 수 있는 마음가짐이야. 스킬창(K) 아래 「패시브 스킬」에서 SP를 넣어 봐.', rewardText: '<span style="color:#5fe06a">고급</span> 패시브 스킬북: 평정심 (모든 직업 · SP 투자 상한 3 · 나보다 레벨 높은 적에게 피해 2/4/6%)' },
   b0: { offer: '에이린이 남긴 룬, 나도 읽을 수 없어. 하지만 드베르그라면 읽을 수 있을 거야. 마을 남동쪽 <b>룬 승강기</b>를 타면 땅 밑 스바르트알프헤임, 드베르그의 지하 도시 <b>니다벨리르</b>에 닿아. 명장 <b>에이트리</b>를 찾아가.', done: '…이 룬. 내가 새긴 룬이군. 오딘의 창 <b>궁니르</b>에 새긴 것과 같은 결이야. 그런데 이게 왜 헬의 졸개와 요정 기사 손에 있었지?<br><br>좋네, 실 없는 용사. 궁니르의 비밀을 알고 싶다면 먼저 니다벨리르를 도와주게.' },
   b1: { offer: '갱도로 가는 <b>잿빛 광산 협곡</b>에 숯 말랑이들이 들끓어. 꺼지지 않는 숯불이라니, 누군가 용광로를 다시 지핀 게야. 20마리만 치워 주게.', done: '숯불이 잦아들었군. 그 녀석들 속에서 오딘의 룬 가루가 나왔어. 불을 지핀 건 우리가 아니야. <b>위에서</b> 내려온 손이지.' },
@@ -258,7 +258,7 @@ function talk(npc) {
   if (npc === 'freyjacat' || npc === 'solbi') sfx('cat');   // v0.40
   if (npc === 'freyjacat' && questActive('d_s1') && !P.flags.talk_freyjacat) { P.flags.talk_freyjacat = true; toast('🐈 큰 고양이를 찾았다! 솔비에게 알려 주자', 'good', 3000); questCheck(); }
   // 완료 보고
-  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !DEV_EVENT)) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !evOn())) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${QUESTS[id].reward.gold} G, EXP ${QUESTS[id].reward.xp}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
@@ -281,13 +281,14 @@ const UI = {
   mapName(n) { $('#mapName').textContent = n; const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
   // v0.40: 여러 창을 동시에 띄움 (opens: 열린 창 이름, 뒤쪽이 위) · 머리글을 끌어 옮기고 위치를 기억
   opens: [], panelZ: 10,
+  restack() { this.opens.forEach((n, i) => { this.panelEl(n).style.zIndex = 10 + i; }); },   // v0.42: 창 z-index 가 계속 올라 아이템 정보(#tip) · 대화창을 덮던 문제 — 열린 창 순서대로 10 · 11 · 12 … 로 다시 매김
   panelEl(name) {
     let el = document.getElementById('panel_' + name);
     if (!el) { el = document.createElement('div'); el.id = 'panel_' + name; el.className = 'panel p-' + name; el.dataset.name = name; $('#panel').after(el);
       el.addEventListener('pointerdown', () => this.focus(name), true); }
     return el;
   },
-  focus(name) { const i = this.opens.indexOf(name); if (i < 0) return; this.opens.splice(i, 1); this.opens.push(name); this.open = name; this.panelEl(name).style.zIndex = ++this.panelZ; },
+  focus(name) { const i = this.opens.indexOf(name); if (i < 0) return; this.opens.splice(i, 1); this.opens.push(name); this.open = name; this.restack(); },
   placePanel(name, el) {
     const sp = (SET.panelPos || {})[name]; let x, y;
     if (sp) { x = sp.x * innerWidth; y = sp.y * innerHeight; }
@@ -300,7 +301,7 @@ const UI = {
   },
   toggle(name, force) {
     if (this.opens.includes(name)) { if (force) return this.focus(name); return this.close(name); }
-    this.opens.push(name); this.open = name; const el = this.panelEl(name); el.classList.add('show'); el.style.zIndex = ++this.panelZ;
+    this.opens.push(name); this.open = name; const el = this.panelEl(name); el.classList.add('show'); this.restack();
     this.renderPanel(name); this.placePanel(name, el); sfx('panel');
   },
   close(name) {   // 이름이 없으면 모두 닫음
@@ -368,6 +369,7 @@ const UI = {
   },
   skillHtml() {
     let h = `<div class="ap">남은 SP <b>${cheatNum(P.sp)}</b> <small>· 스킬 레벨 상한 10</small></div>`;
+    if (P.lv >= LEVEL_CAP) h += `<div class="sub spconv">🌟 레벨 상한(Lv ${LEVEL_CAP}) 도달 — 남는 <b>SP ${SP_TO_AP}</b> 로 <b>능력의 비약 1개</b>를 만들 수 있습니다 (골드 없음) <button class="btn sm" onclick="spToAp(1)" ${P.sp >= SP_TO_AP ? '' : 'disabled'}>1개 제작</button> <button class="btn sm" onclick="spToAp(0)" ${P.sp >= SP_TO_AP * 2 ? '' : 'disabled'}>모두 제작 (${Math.floor(P.sp / SP_TO_AP)}개)</button></div>`;   // v0.42
     const hot = hotbar();
     h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
     // v0.30: 지금 직업 스킬 + 이전 단계(초보자 등) 스킬. 다른 계열로 바꾼 옛 직업 스킬은 보이지 않음
@@ -396,7 +398,8 @@ const UI = {
   },
   shopHtml() {
     let h = '<div class="shop">';
-    for (const id of SHOP_LIST) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${icoImg(id, c.icon)}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
+    const rcId = 'rc_' + ((G.map && G.map.home) || 'town');   // v0.42 지역 귀환서: 그 막 마을 상점에서만
+    for (const id of SHOP_LIST.concat(CONSUMABLES[rcId] ? [rcId] : [])) { const c = CONSUMABLES[id]; h += `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id }), c.icon)}</span><span class="nm">${c.name}<small>${c.desc}</small></span><span class="pr">${c.price} G</span><button class="btn sm" onclick="buy('${id}',1)">1개</button><button class="btn sm" onclick="buy('${id}',10)">10개</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
   invToolsHtml() {
@@ -522,6 +525,24 @@ const UI = {
     dot(PS.x, PS.y, '#ffffff', 5); dot(PS.x, PS.y, '#2b8cff', 3.5);
   },
   // 모달
+  // v0.42: 각 막 최종 보스 맵에 들어가기 전 확인 + 유의사항
+  bossConfirm(portal) {
+    const type = actBossOf(portal.to); const d = MONSTERS[type]; const tm = getMap(portal.to);
+    const done = id => P.quests[id] && P.quests[id].state === 'done';
+    const tips = [
+      `권장 레벨 <b>Lv ${d.lv}</b> 이상 <small>(지금 Lv ${P.lv}${P.lv < d.lv ? ' — <span style="color:#ff7b6b">레벨이 낮습니다</span>' : ''})</small>`,
+      '들어가면 보스를 쓰러뜨리기 전에는 <b>포탈 · 귀환 주문서로 나올 수 없습니다.</b>',
+      '쓰러져도 <b>경험치를 잃지 않으며</b>, 마을 또는 이 포탈 앞에서 다시 일어날 수 있습니다.',
+      '물약 · 엘릭서를 단축키(1 · 2 · 3)에 넣어 두세요.',
+      BOSS_TIPS[type] || '',
+      ACT_EMBLEMS[type] && !(P.flags || {})['emb_' + type] ? `처음 쓰러뜨리면 전설 엠블럼 <b>「${ACT_EMBLEMS[type]}의 엠블럼」</b>을 받습니다(옵션 고정 · 한 번만).` : '',
+    ].filter(Boolean);
+    const opts = [{ label: '⚔️ 전투 시작', fn: () => { this.closeModal(); loadMap(portal.to, portal.tx, portal.ty); } }];
+    if (type === 'brynhild' && done('d5')) opts.push({ label: '🔥 싸우지 않고 무스펠헤임으로', fn: () => { this.closeModal(); const q = tm.portals.find(x => x.to === 'mshub'); loadMap('mshub', q.tx, q.ty); toast('🌈 불꽃 비프로스트를 건너 엘드보르에 도착했다', 'good', 2600); } });
+    opts.push({ label: '돌아가기', fn: () => this.closeModal() });
+    this.face = null;
+    this.dialog(tm.name, `<b style="font-size:1.12em">${d.name}와(과) 전투를 시작하시겠습니까?</b><div class="btips"><b>⚠ 유의사항</b><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>`, opts);
+  },
   dialog(name, text, opts) {
     this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
     const face = this.face && NPC_FACES.includes(this.face) ? `<img class="dface" src="media/faces/${this.face}.webp" alt="">` : '';
@@ -534,6 +555,13 @@ const UI = {
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
     el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+  },
+  openWconv() {   // v0.42 무기 변환권
+    const w = CLASS_WEAPON[P.cls] || 'sword', [mk, sk] = clsStats(P.cls), list = wconvTargets();
+    let h = `지금 직업 <b>${CLASSES[P.cls].name}</b>의 무기 <b>${WEAPON_TYPES[w].icon} ${WEAPON_TYPES[w].name}</b>(으)로 바꿉니다.<div class="qbox">· 영웅 등급 이상 무기만 · 레벨 · 등급 · 강화 단계는 그대로<br>· 옵션 두 줄이 <b>${mk.toUpperCase()}(주스탯) · ${sk.toUpperCase()}(부스탯) 「고정」 옵션</b>으로 바뀝니다 (나머지 옵션은 부위 전용 · 높은 등급 순으로 남김)</div>`;
+    if (!list.length) h += '<div class="sub">바꿀 수 있는 무기가 없습니다. (가방 · 장착 중인 영웅 등급 이상의 다른 직업 무기)</div>';
+    else h += list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm" style="color:${RARITY[it.rarity].color}">${esc(itemLabel(it))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('');
+    this.dialog('🔁 무기 변환권', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
@@ -592,6 +620,21 @@ function posTip(ev) { const t = $('#tip'); const x = Math.min(ev.clientX + 16, w
 
 // ---------- 행동 ----------
 function addStat(k, n) { n = Math.min(n, P.ap); if (n <= 0) return; P.stats[k] += n; P.ap -= n; const hpR = P.hp / P.d.maxHp; recalc(); if (k === 'hp') P.hp = Math.min(P.d.maxHp, P.hp + 12 * n); if (k === 'mp') P.mp = Math.min(P.d.maxMp, P.mp + 8 * n); sfx('click'); UI.refresh(); }
+const BOSS_TIPS = {
+  grom: '그롬의 <span style="color:#ff5a4f">빨간 장판</span>(경직)과 <span style="color:#ffd84d">노란 장판</span>(에어본)을 대쉬(Space)로 피하세요.',
+  elfCaptain: '에이린은 돌진 · 부채꼴 베기가 빠릅니다. 장판이 뜨면 바로 범위 밖으로.',
+  fafnir: '150줄 · 75줄에 <b>독 날개</b>: 먼저 보여 주는 <span style="color:#b26bff">보라 장판</span>(기믹)을 기억했다가 <span style="color:#6fd23a">초록 독 브레스</span>를 피하세요. 한 번이라도 맞으면 기믹이 끝날 때까지 <b>회복 불가</b>(물약 포함).',
+  hrungnir: `130줄에 <b>포효</b>: ${ROAR_TIME}초 안에 노란 게이지를 깎지 못하면 큰 피해 · 보스 회복.`,
+  brynhild: '140줄에 <b>「발키리의 심판」</b>: 바닥의 <span style="color:#b26bff">보라 조각</span>(기믹) 밖으로 3번 피하세요. 맞으면 최대 HP 40%.',
+  laevateinn: '150줄에 <b>불씨 핵 4개</b>를 15초 안에 부수세요(실패 시 결투장 전체 폭발). 70 · 30줄에는 회전하는 불길 줄기.',
+};
+// v0.42: 레벨 상한에 도달하면 남는 SP 3 → 능력의 비약 1 (골드 소모 없음). n = 0 이면 만들 수 있는 만큼 모두
+const SP_TO_AP = 3;
+function spToAp(n) {
+  if (!P || P.lv < LEVEL_CAP) return; let k = Math.floor(P.sp / SP_TO_AP); if (n) k = Math.min(k, n); if (k <= 0) { toast(`SP가 ${SP_TO_AP} 이상 있어야 합니다`, 'warn'); return; }
+  if (!addStack('cons', 'ap_e', k)) return;
+  P.sp -= k * SP_TO_AP; toast(`🌟 SP ${k * SP_TO_AP} → 능력의 비약 ×${k}`, 'good', 2600); sfx('buff'); UI.refresh(); saveGame();
+}
 function learnPassive(id) { if (!ownPassives().includes(id)) return; const cap = (P.pcap || {})[id] || 0; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= cap) return; P.sp--; P.skills[id] = lv + 1; recalc(); sfx('buff'); UI.refresh(); }
 function learnSkill(id) { if (!usableSkills().includes(id)) return; const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= s.max) return; P.sp--; P.skills[id] = lv + 1; sfx('buff'); UI.refresh(); }
 function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
@@ -706,6 +749,7 @@ function chooseJob2(j) {   // v0.33 2차 전직
   UI.refresh(); saveGame();
 }
 function chooseJob(j, free) {
+  const prevCls = P.cls;
   if (free) { // 전직 스크롤: AP·SP 초기화
     const tot = (P.stats.str + P.stats.dex + P.stats.int + P.stats.luk - 16) + P.stats.hp + P.stats.mp + P.ap;
     let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (k === 'b_power' ? 1 : 0);
@@ -713,6 +757,8 @@ function chooseJob(j, free) {
   }
   P.cls = j; adaptStartGearAll(); const first = CLASSES[j].skills[0]; if (!P.skills[first]) P.skills[first] = 1;
   P.hot = null; ensureHot();
+  // v0.42 전직 스크롤로 무기 종류가 바뀌면 무기 변환권 1장
+  if (free && CLASS_WEAPON[prevCls] !== CLASS_WEAPON[j]) { addStack('cons', 'wconv', 1); setTimeout(() => toast('🔁 무기 변환권을 받았습니다 — 가방에서 사용하면 영웅 등급 이상 무기를 새 직업 무기로 바꿀 수 있습니다', 'good', 5000), 900); }
   // 무기가 안 맞으면 해제
   if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
   // 전직 선물: 직업 무기

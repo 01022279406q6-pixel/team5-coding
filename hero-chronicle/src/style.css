@@ -125,7 +125,7 @@ button{font-family:inherit}
 .cell.qi{border-color:#ffe066}
 .r0{border-color:rgba(255,255,255,.25)!important}.r1{border-color:#5fe06a!important}.r2{border-color:#4fa8ff!important}.r3{border-color:#c27bff!important;box-shadow:0 0 8px #c27bff66}.r4{border-color:#ff9d2e!important;box-shadow:0 0 10px #ff9d2e88}.r5{border-color:#ff4d6a!important}
 .cell:hover,.eslot:hover{background:rgba(255,255,255,.14)}
-#tip{position:fixed;z-index:30;background:rgba(12,16,26,.97);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:300px;display:none;pointer-events:none;line-height:1.5}
+#tip{position:fixed;z-index:1000;background:rgba(12,16,26,.97);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:300px;display:none;pointer-events:none;line-height:1.5}
 .tn{font-weight:800;font-size:14px}.tb{margin:6px 0;color:#fff}.to{color:#9fd2ff;margin-bottom:6px}.sd{color:#b8c0d0;font-size:12px;line-height:1.5}.warn{color:#ff8a8a}.cmp{margin:6px 0;font-size:12px}
 .sline{font-size:14px;margin-bottom:8px}
 .ap{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
