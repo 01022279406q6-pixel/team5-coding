@@ -78,6 +78,7 @@ TILES = {
     'skills_p10': ['rg_p_volley', 'rg_p_track', 'rg_p_eagle', 'gn_p_aim', 'gn_p_reload', 'gn_p_bullet', 'gn_p_roll', 'gn_p_far'],
     'skills_p11': ['hg_p_barrel', 'hg_p_armor', 'hg_p_ammo', 'hg_p_siege', 'hg_p_bulk', 'br_p_combo', 'br_p_knuckle', 'br_p_spirit'],
     'skills_p13': ['nj_p_mist', 'nj_p_step', 'nj_p_fire', 'nj_p_kill'],
+    'skills_kn2': ['kn_smite', 'kn_bash'],   # v0.46 나이트 새 공격 스킬
     'skills_p12': ['br_p_chin', 'br_p_heal', 'mk_p_calm', 'mk_p_palm', 'mk_p_body', 'mk_p_qi', 'mk_p_light', 'nj_p_blade'],
 }
 def rrect(w, h, r):   # 둥근 사각형 투명도(가장자리 부드럽게)
