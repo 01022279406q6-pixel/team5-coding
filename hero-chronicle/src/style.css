@@ -210,7 +210,7 @@ button{font-family:inherit}
 /* 설정창 */
 #settings{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
 #settings.show{display:flex}
-.sbox{width:min(400px,90vw);background:rgba(24,30,44,.98);border:2px solid #c99a4a;border-radius:16px;padding:20px 22px;color:#eef;box-shadow:0 14px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px}
+.sbox{width:min(400px,90vw);background:rgba(24,30,44,.98);border:2px solid #c99a4a;border-radius:16px;padding:20px 22px;color:#eef;box-shadow:0 14px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px;max-height:94vh;overflow-y:auto}
 .sbox h2{margin:0;font-size:20px;color:#ffd98a}
 .srow{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:10px;font-size:14px}
 .srow input[type=range]{width:100%;accent-color:#e0b050}

@@ -10,8 +10,8 @@ const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { retu
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 // v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
-const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel','odin_command','darkness','herald_dash','fake_lantern','cool_steam','light_blades','protect_alarm','heart_shard','trial_fail','trial_pass','memory_shard','sound_ring','club_throw','hermod_horn'];
-const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind','memory','hardclear'];
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel','odin_command','darkness','herald_dash','fake_lantern','cool_steam','light_blades','protect_alarm','heart_shard','trial_fail','trial_pass','memory_shard','sound_ring','club_throw','hermod_horn','rift_tear','rift_portal','frag_get','rift_gauge'];
+const JINGLE_FILES = ['stageup', 'actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind','memory','hardclear'];
 const AMB_FILES = ['cave','forest','forge','snow','sea','marsh','meadow','sky','frostwood','iceriver','icecave','helfield','bladeriver','helcastle'];
 const SFXBUF = {}; let sfxLoading = false;
 const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
@@ -244,7 +244,7 @@ const QUEST_TEXT = {
 Object.assign(QUEST_TEXT, HARD_QUEST_TEXT);   // v0.52 하드 퀘스트 대사 (hard.js)
 TALK.torvald = [];   // 하드 전용 NPC — 대사는 hard.js 의 HARD_TALK
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2', 'torvald', 'hermod_wrath', 'hel_1'];
+const NPC_FACES = ['infkeeper', 'infmerchant', 'chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2', 'torvald', 'hermod_wrath', 'hel_1'];
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -515,7 +515,7 @@ const UI = {
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
     const ids = hotbar(); const keys = HOT_KEYS;
     let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
-    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">${icoImg('recall', '📜')}</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m') + bagCount('hp_l') + bagCount('hp_x')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m') + bagCount('mp_x')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">${icoImg('recall', '📜')}</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
     h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if (typeof infAutoSlotHtml === 'function') h += infAutoSlotHtml();   // v0.56 무한: 🤖 자동전투 칸
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
@@ -915,14 +915,23 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   // v0.43 6막: 전용 곡(B28~B32)이 오기 전까지 3막 눈 곡을 빌려 씀 — 받으면 아래 키만 바꾸면 됨
   nfhub: 'jthub', nffield1: 'jtfield', nffield2: 'jtfield', hvergelmir: 'jt_dungeon', mistvale: 'jt_dungeon', nidroot: 'jt_dungeon',
   // v0.49 종막 헬헤임
+  inf_rest: 'inf_rest',   // v0.57 무한 모드 쉼터 (B43, 2곡 중 하나)
   hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok' };
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
 const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
+// v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
+const BGM_VARS = { inf_rest: ['inf_rest', 'inf_rest_2'], inf_boss: ['inf_boss', 'inf_boss_2'] };
+const BGM_PICK = { map: null, k: {} };
+function bgmVariant(want) {
+  const L = BGM_VARS[want]; if (!L) return want;
+  if (BGM_PICK.map !== G.map) { BGM_PICK.map = G.map; BGM_PICK.k = {}; }
+  return BGM_PICK.k[want] || (BGM_PICK.k[want] = L[Math.floor(Math.random() * L.length)]);
+}
 function mbgmVol() { return muted ? 0 : SET.bgm / 100 * 0.8; }
 function bgmFight() {
   if (!G.map || PS.dead) return null;
-  for (const o of G.mobs) if (!o.dead && (o.unique || o.d.boss || o.d.named) && (o.d.boss || o.d.named) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) return BGM_BOSS[o.d.id] || BGM_BOSS[o.type] || 'named';   // v0.49: 헬(분노)는 d 가 바뀜
+  for (const o of G.mobs) if (!o.dead && (o.unique || o.d.boss || o.d.named) && (o.d.boss || o.d.named) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) return G.map.inf && (o.infBoss || G.map.infRoom) ? 'inf_boss' : BGM_BOSS[o.d.id] || BGM_BOSS[o.type] || 'named';   // v0.49: 헬(분노)는 d 가 바뀜
   return null;
 }
 function bgmWant() { if (!G.running || !G.map) return null; if (G.storyBgm && !(G.ending || G.map.id === 'bifrost' || UI.modal === 'clear')) G.storyBgm = null;   // v0.51: 엔딩 곡이 남아 다른 맵 BGM을 덮던 문제
@@ -936,7 +945,7 @@ function bgmSync() {
   if (want === MBGM.cur) { const a = MBGM.a; if (a && !a._fade) { a.volume = mbgmVol(); if (a.paused && want && !muted) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } return; }
   if (MBGM.a) audioFade(MBGM.a, 0, 1500, true);
   MBGM.cur = want; MBGM.a = null; if (!want) return;
-  const a = new Audio('media/bgm/bgm_' + want + '.mp3'); a.loop = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { });
+  const a = new Audio('media/bgm/bgm_' + bgmVariant(want) + '.mp3'); a.loop = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { });
   MBGM.a = a; audioFade(a, mbgmVol(), 1500);
 }
 setInterval(bgmSync, 400);

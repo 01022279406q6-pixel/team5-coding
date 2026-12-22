@@ -184,7 +184,7 @@ const MOB_SPR = {
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, torvald: 104, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { infkeeper: 116, infmerchant: 100, chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, torvald: 104, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -338,6 +338,7 @@ function drawWallBlock(i, j) {
 }
 
 function drawPortal(p) {   // v0.40: 길쭉한 빛의 문 — 바닥 띠 + 위로 솟는 빛의 막 + 떠오르는 알갱이
+  if (p.inf && typeof infPortalArt === 'function' && infPortalArt(p)) return;   // v0.57 무한: 균열 그림
   const ok = p_req(p); const base = !ok ? [0, 0, 62] : p.red ? [0, 95, 66] : p.gold ? [45, 95, 60] : [192, 95, 70];
   const hue = u => p.rainbow && ok ? (G.time * 90 + u * 300) % 360 : base[0];
   const col = (u, a) => `hsla(${hue(u)},${base[1]}%,${base[2]}%,${a})`;
@@ -695,6 +696,7 @@ function render() {
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const al of G.allies) if (inView(al.x, al.y)) list.push({ s: al.x + al.y, f: () => drawAlly(al) });
   hardDrawList(list);   // v0.53 하드: 지킬 대상 · 얼음 등불
+  if (typeof infMetaDrawList === 'function') infMetaDrawList(list);   // v0.57 무한: 쉼터 「틈의 비석」
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
   list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[jobRoot(P.cls)] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (buffSum('manaShield')) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); if (P.title) { ctx.font = '700 10px Pretendard, sans-serif'; strokeText('「' + P.title + '」', sx, sy + 3, '#ffd86a'); ctx.font = '700 12px Pretendard, sans-serif'; } const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });

@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.56';
+const GAME_VERSION = 'v0.57';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -347,6 +347,9 @@ const CONSUMABLES = {
   hp_l: { name: '큰 HP 물약', icon: '❤️‍🔥', color: '#ff2050', price: 160, use: { hp: 300, hpPct: 0.15 }, desc: 'HP 300 + 최대 HP의 15% 회복' },   // v0.51.1: 후반용 (고정 회복량은 후반에 너무 작음)
   mp_s: { name: '작은 MP 물약', icon: '🫐', color: '#5c9dff', price: 25, use: { mp: 80 }, desc: 'MP 80 회복' },
   mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 70, use: { mp: 240 }, desc: 'MP 240 회복' },
+  // v0.57: 상급 물약 — 제작으로만 (상점에 없음)
+  hp_x: { name: '상급 HP 물약', icon: '💖', color: '#ff2f7a', price: 300, use: { hp: 600, hpPct: 0.25 }, desc: 'HP 600 + 최대 HP의 25% 회복 (제작으로만 얻음)' },
+  mp_x: { name: '상급 MP 물약', icon: '💠', color: '#2f8bff', price: 300, use: { mp: 300, mpPct: 0.25 }, desc: 'MP 300 + 최대 MP의 25% 회복 (제작으로만 얻음)' },
   ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
   sp_e: { name: '기술의 비약', icon: '💠', color: '#6df0ff', price: 0, use: { sp: 1 }, desc: 'SP(스킬 포인트) +1' },
   recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '지금 있는 막의 마을로 돌아간다' },
@@ -465,6 +468,7 @@ const LOOT = {
   deadnail: { name: '망자의 손톱', icon: '🦴', price: 244, desc: '나글파르의 선원들이 지닌 망자의 손톱. 배는 이 손톱으로 지어진다.' },
   bladescale: { name: '칼날 비늘', icon: '🗡️', price: 250 },
   helplate: { name: '헬의 기사 갑옷 조각', icon: '🛡️', price: 262 },
+  h_namemark: { name: '네임드의 각인', icon: '🔱', price: 50, desc: '하드 회차 스토리의 네임드가 쓰러지며 남긴 운명의 흔적. 60개를 모으면 영웅 등급 공용 패시브 스킬북을 제작할 수 있다. (하드 스토리 네임드에게서만 · 5막부터 2개씩)' },
   soulorb: { name: '영혼불 구슬', icon: '🔮', price: 256, desc: '망각의 영혼불이 남긴 푸른 구슬. 들여다보면 누군가의 얼굴이 떠올랐다가 지워진다.' },
   namepiece: { name: '이름 조각', icon: '📜', price: 0, quest: true, desc: '망각의 영혼불이 삼킨 이름의 한 조각. 발드르의 「이름 없는 무덤」 비석에 되돌려 줄 수 있다.' },
   memshard: { name: '기억 조각', icon: '🧵', price: 0, special: true, desc: '지난 루프와 다른 선택을 한 순간이 굳어 생긴 금빛 조각. 모을수록 베틀이 너를 쉽게 되감지 못한다.' },   // v0.52 하드
@@ -473,7 +477,7 @@ const LOOT = {
 };
 // v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
 const ITEM_GRADE = {
-  hp_s: 0, mp_s: 0, recall: 0, rc_town: 1, rc_alfhub: 1, rc_svhub: 1, rc_jthub: 1, rc_vnhub: 1, rc_mshub: 1, wconv: 3, hp_m: 1, hp_l: 2, mp_m: 1, shard: 1,
+  hp_x: 3, mp_x: 3, h_namemark: 3, hp_s: 0, mp_s: 0, recall: 0, rc_town: 1, rc_alfhub: 1, rc_svhub: 1, rc_jthub: 1, rc_vnhub: 1, rc_mshub: 1, wconv: 3, hp_m: 1, hp_l: 2, mp_m: 1, shard: 1,
   stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3, greenrune: 3, orangerune: 3, mistrune: 3, rc_nfhub: 1, rc_hlhub: 1,
   dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4, rune4: 4, rune5: 4, rune6: 4, rune7: 4, namepiece: 2,
 };
@@ -507,8 +511,15 @@ const RECIPES = [
   { id: 'c_recall3', cat: 'scroll', out: 'recall', n: 3, need: { helmshard: 1, shard: 2 }, gold: 10, lv: 30 },
   { id: 'c_hp_m4', cat: 'potion', out: 'hp_m', n: 6, need: { snowjelly: 1, trollhide: 1, shard: 2 }, gold: 20, lv: 40 },
   { id: 'c_mp_m4', cat: 'potion', out: 'mp_m', n: 4, need: { wispcrystal: 1, wolffang: 1, shard: 2 }, gold: 10, lv: 40 },
+  // v0.57: 상급 물약 (6막 · 종막 전리품)
+  { id: 'c_hp_x', cat: 'potion', out: 'hp_x', n: 3, need: { frostcore: 2, soulorb: 1, shard: 3 }, gold: 400, lv: 85 },
+  { id: 'c_mp_x', cat: 'potion', out: 'mp_x', n: 3, need: { iciclecrystal: 2, halffeather: 1, shard: 3 }, gold: 400, lv: 85 },
+  { id: 'c_hp_x2', cat: 'potion', out: 'hp_x', n: 4, need: { bladescale: 2, helplate: 1, shard: 3 }, gold: 300, lv: 95 },
+  { id: 'c_mp_x2', cat: 'potion', out: 'mp_x', n: 4, need: { deadnail: 2, crowfeather: 1, shard: 3 }, gold: 300, lv: 95 },
   { id: 'c_stone', cat: 'mat', out: 'stone', n: 2, need: { giantbone: 1, wyvernscale: 1, shard: 3 }, gold: 0, lv: 50 },
 ];
+// v0.57: 영웅 등급 공용 패시브 스킬북 — 하드 스토리 네임드의 각인 60개 + 골드
+for (const id in PASSIVES) if (PASSIVES[id].cls === 'all' && PASSIVES[id].grades.includes(3) && CONSUMABLES[`pb_${id}_3`]) RECIPES.push({ id: 'c_pb_' + id, cat: 'book', out: `pb_${id}_3`, n: 1, need: { h_namemark: 60 }, gold: 30000, lv: 100 });
 // v0.36: 전리품 → 쓰이는 제작법 (아이템 정보창 힌트)
 const CRAFT_USE = {}; for (const r of RECIPES) for (const id in r.need) (CRAFT_USE[id] = CRAFT_USE[id] || []).push(r);
 // 몬스터: lv, hp, atk, def, spd, shape, color, xp(자동), drops

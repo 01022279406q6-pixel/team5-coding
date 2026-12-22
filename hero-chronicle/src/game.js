@@ -128,6 +128,7 @@ function recalc() {
   d.aspd = aspd + pv('f_p_flow') + pfx('aspd'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
   d.mspd = add.mspd / 100 + pv('rg_p_wind') + pv('c_swift') + pfx('mspd'); d.goldP = add.goldP / 100;
   d.power = c.type === 'mag' ? d.matk : d.atk;
+  if (typeof infThreadVal === 'function') { d.maxHp = Math.round(d.maxHp * (1 + infThreadVal('hpP'))); d.crit = Math.min(0.75, d.crit + infThreadVal('crit')); d.aspd += infThreadVal('aspd'); d.mspd += infThreadVal('mspd'); }   // v0.57 무한: 운명의 실
   P.d = d;
   P.hp = Math.min(P.hp, d.maxHp); P.mp = Math.min(P.mp, d.maxMp);
 }
@@ -300,9 +301,9 @@ function useItem(idx) {
   if (u.pbook) { readPassiveBook(e, u.pbook); return; }
   if (ccLocked()) { toast('지금은 움직일 수 없다!', 'warn', 900); return; }   // v0.31 경직 · 에어본 중에는 아이템 사용 불가
   if ((u.hp || u.hpP) && PS.noHeal) { toast('☠ 독 브레스에 중독되어 물약이 듣지 않는다!', 'warn', 1200); sfx('nope'); return; }   // v0.32 파프니르 기믹
-  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round((u.hp + (u.hpPct || 0) * P.d.maxHp) * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
-  if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } const ma = Math.round(u.mp * (1 + pfx('potion'))); P.mp = Math.min(P.d.maxMp, P.mp + ma); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ma, '#7db7ff'); }
-  if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
+  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round((u.hp + (u.hpPct || 0) * P.d.maxHp) * (1 + pfx('potion') + infThreadVal('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
+  if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } const ma = Math.round((u.mp + (u.mpPct || 0) * P.d.maxMp) * (1 + pfx('potion') + infThreadVal('potion'))); P.mp = Math.min(P.d.maxMp, P.mp + ma); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ma, '#7db7ff'); }
+  if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion') + infThreadVal('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion') + infThreadVal('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
   if ((u.recall || u.recallTo) && (G.ending || (G.map && G.map.id === 'bifrost'))) { toast('🌈 무너지는 비프로스트에서는 귀환할 수 없다! 다리 끝까지 걸어가자.', 'warn', 2600); sfx('nope'); return; }   // v0.51: 엔딩 도중 귀환하면 엔딩이 멈추던 문제
@@ -403,7 +404,7 @@ function redeemCoupon(code) {
   sfx('quest'); toast(`🎟 ${c.name} 등록! ${got}`, 'good', 4000); UI.refresh(); saveGame(); return `✅ ${c.name} 등록 완료 — ${got}`;
 }
 function quickPotion(type) {
-  const order = type === 'hp' ? ['hp_l', 'hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
+  const order = type === 'hp' ? ['hp_x', 'hp_l', 'hp_m', 'hp_s', 'elixir'] : ['mp_x', 'mp_m', 'mp_s', 'elixir'];   // v0.57: 상급 물약   // 물약이 없으면 엘릭서
   const missing = type === 'hp' ? P.d.maxHp - P.hp : P.d.maxMp - P.mp;
   // 부족한 양에 맞춰 작은 물약부터 고려
   let pick = null; for (const id of order) if (bagCount(id) > 0) { pick = id; if ((CONSUMABLES[id].use[type] || 0) <= missing) break; }
@@ -599,6 +600,7 @@ function damageMob(mob, mult, opts) {
   if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
   if (!isBoss && PS.mpBack > 0 && !opts.dot && !opts.ally) { P.mp = Math.min(P.d.maxMp, P.mp + PS.mpBack); addText(PS.x, PS.y - 0.6, '+' + Math.round(PS.mpBack) + ' MP', '#7fb6ff'); PS.mpBack = 0; }   // 반지: 사용한 MP 일부 회복(스킬 1회당 1번)
   dmg *= 60 / (60 + def);
+  if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
   if (opts.dot) crit = false;
@@ -683,6 +685,7 @@ function killMob(mob) {
     if (Math.random() < 0.5) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.08) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else if (d.named) {
+    if (isHard() && !G.map.inf && !mob.infBoss) dropAt(mob.x, mob.y, { kind: 'loot', id: 'h_namemark', n: (d.act || 0) >= 5 ? 2 : 1 });   // v0.57: 하드 스토리 네임드 → 영웅 공용 스킬북 제작 재료
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(2, rollRarity(2))) });
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(1, rollRarity(2))) });
     dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 2 });
@@ -753,6 +756,7 @@ function defTaken(raw, def, lv) { const K = Math.max(80, 14 * (lv || P.lv)); ret
 function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
+  if (infThreadVal('dashInv') && G.time - (PS.lastDashT ?? -9) < infThreadVal('dashInv')) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.57 실: 대쉬 뒤 무적
   PS.combatT = COMBAT_HOLD;
   if (PS.guardT > 0) {   // v0.38 나이트 방패 막기 · v0.42: 처음 100% → 막을수록 · 오래 들수록 30%까지 약해짐
     const pow = guardPow(); guardSuccess(pow); if (PS.guardHold) PS.guardHold.blocks++;
@@ -765,6 +769,7 @@ function hurtPlayer(raw, magic, src) {
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
+  { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
