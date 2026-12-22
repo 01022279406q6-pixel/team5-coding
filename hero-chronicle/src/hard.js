@@ -167,7 +167,7 @@ function hardOnSwitch(first) {
   }, first ? 5200 : 600);
 }
 function hardMapEnter(m) {
-  G.trial = null; G.horn = null; G.hx = null; G.ward = null; if (G.storyBgm === 'heltrial') G.storyBgm = null;
+  G.trial = null; G.horn = null; G.hx = null; G.ward = null; G.hb = {}; if (G.storyBgm === 'heltrial') G.storyBgm = null;
   if (!isHard() || m.id !== 'eljudnir') return;
   if (!P.quests.h_g6 && P.quests.g6) setTimeout(() => trialIntro(), 700);
   else if (P.quests.h_g6 && P.quests.h_g6.state === 'done' && !P.quests.h_g7) hardAccept('h_g7');
@@ -270,13 +270,13 @@ function hermodTick() {
   const m = G.mobs.find(o => o.type === 'hermod' && !o.dead); if (!m || m.halfSaid || m.hp / m.maxHp > 0.5) return;
   m.halfSaid = true; toast(faceTag('hermod_wrath') + '헤르모드: "몇 번이나 너를 이 옥좌까지 데려왔는지 아느냐. 그 길을 닦은 것이 누구였는지!"', 'boss', 4000);
 }
-function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = null; return; } trialTick(dt); hornTick(dt); hermodTick(); hxTick(dt); }
+function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = null; return; } trialTick(dt); hornTick(dt); hermodTick(); hxTick(dt); hbTick(dt); }
 
 // ---------- 처치 ----------
 const CRACK_LAND = { grom: '미드가르드', elfCaptain: '알프헤임', fafnir: '스바르트알프헤임', hrungnir: '요툰헤임', brynhild: '바나헤임', laevateinn: '무스펠헤임', nidhogg: '니플헤임' };
 function hardKill(mob) {
   if (!isHard()) return;
-  const t = mob.type; hxKill(mob);
+  const t = mob.type; hxKill(mob); hbKill(mob);
   if (CRACK_LAND[t] && !P.flags['crack_' + t]) {   // 막 보스: 금이 간 오딘의 룬 (막마다 한 번)
     P.flags['crack_' + t] = true;
     if (!addStack('loot', 'crackrune', 1)) dropAt(mob.x, mob.y, { kind: 'loot', id: 'crackrune', n: 1 });

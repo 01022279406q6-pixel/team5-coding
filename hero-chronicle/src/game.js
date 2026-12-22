@@ -490,6 +490,7 @@ function loopMon(type) {
     o[st] = Math.max(1, Math.round(ref * ratio * Math.pow(Lh / 95, LOOP_EXP[st]) * (st === 'hp' ? actF : 1)));
   }
   if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
+  hbLoopMon(o);   // v0.54 하드 공통 규칙 (분노 55% · 패턴 간격 −12%)
   return LOOP_MON[key] = o;
 }
 // 퀘스트 보상도 회차 레벨에 맞춰 (경험치 = 그 레벨 필요 경험치 비율, 골드 = 레벨 비율)
@@ -599,8 +600,10 @@ function damageMob(mob, mult, opts) {
   if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
   if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
+  dmg = hbDmgIn(mob, dmg, opts); if (dmg <= 0) { addText(mob.x, mob.y, '막힘', '#9aa'); return; }   // v0.54 하드 보스 기믹: 감소 · 약점 · 무적
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
+  hbHit(mob, dmg, opts);   // v0.54
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
@@ -904,7 +907,7 @@ function nextWaypoint(t) {
 }
 function tryMove(e, dx, dy, r, slide) {
   const m = G.map; r = Math.min(r || 0.28, 1.05);   // v0.51.4: 보스가 커져도 벽 충돌 반경은 예전 최대치(1.05)까지만 — 좁은 길에 끼지 않게
-  const ok = (x, y) => !m.isBlocked(x - r, y - r) && !m.isBlocked(x + r, y - r) && !m.isBlocked(x - r, y + r) && !m.isBlocked(x + r, y + r);
+  const ok = (x, y) => !m.isBlocked(x - r, y - r) && !m.isBlocked(x + r, y - r) && !m.isBlocked(x - r, y + r) && !m.isBlocked(x + r, y + r) && !hbBlocked(x, y);   // v0.54 하드: 금화 벽 · 울타리
   // 이미 벽에 걸쳐 있으면(끼임): 가장 가까운 빈 자리로 밀어냄 (가는 방향 쪽을 조금 더 선호)
   if (!ok(e.x, e.y)) {
     const l = Math.hypot(dx, dy) || 0.05, a0 = Math.atan2(dy, dx);
@@ -1225,6 +1228,7 @@ function updateMob(m, dt) {
   if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a4d'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
+  if (hbMobTick(m, dt)) return;   // v0.54 하드 보스 기믹 (hard_boss.js)
   if (G.twinT && m.d.twin === G.twinT.type) twinTick(m, dt);
   if (m.vuln > 0) m.vuln -= dt;
   if (m.d.core) return;   // v0.41 불씨 핵은 움직이지 않음
@@ -1321,7 +1325,8 @@ function orbShot(m, a, spd, col, mult, sc) { mobShoot(m, a, spd, col, mult); con
 function doPattern(m, p, ang) {
   m.curPat = p;
   if (hlPattern(m, p, ang)) return;   // v0.49 종막 패턴
-  if (hardPattern(m, p, ang)) return;   // v0.52 헤르모드   // v0.49 종막 패턴
+  if (hardPattern(m, p, ang)) return;
+  if (hbPattern(m, p, ang)) return;   // v0.54 하드 보스 기믹   // v0.52 헤르모드   // v0.49 종막 패턴
   const S = m.d.aoe || 1;   // v0.36: 보스별 공격 범위 배율 (흐룽니르 1.35)
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
