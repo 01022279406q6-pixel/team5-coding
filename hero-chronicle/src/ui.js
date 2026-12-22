@@ -908,7 +908,7 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   // v0.49 종막 헬헤임
   hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok' };
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
-const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_hrungnir', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
+const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
 function mbgmVol() { return muted ? 0 : SET.bgm / 100 * 0.8; }
 function bgmFight() {
