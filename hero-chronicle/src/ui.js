@@ -921,6 +921,7 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
 const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
 // v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
+// v0.57.2: media/bgm/bgm_odin_1 · bgm_odin_2 — 헬 회차 진 종막 오딘전(1 · 2페이즈, 타이틀 BGM 오마주)용으로 미리 넣어 둠. 아직 쓰는 곳 없음 (향후계획서 5-1-A)
 const BGM_VARS = { inf_rest: ['inf_rest', 'inf_rest_2'], inf_boss: ['inf_boss', 'inf_boss_2'] };
 const BGM_PICK = { map: null, k: {} };
 function bgmVariant(want) {
