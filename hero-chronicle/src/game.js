@@ -306,7 +306,7 @@ function useItem(idx) {
   if ((u.recall || u.recallTo) && (G.ending || (G.map && G.map.id === 'bifrost'))) { toast('🌈 무너지는 비프로스트에서는 귀환할 수 없다! 다리 끝까지 걸어가자.', 'warn', 2600); sfx('nope'); return; }   // v0.51: 엔딩 도중 귀환하면 엔딩이 멈추던 문제
   if ((u.recall || u.recallTo) && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
-  if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서
+  if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } if (loopIdx() && !P.flags['visit_' + h]) { toast(`🔒 이번 회차에서는 아직 ${getMap(h).name}에 가 본 적이 없다`, 'warn', 2600); sfx('nope'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서 · v0.51 하드는 그 회차에 가 본 곳만
   if (u.wconv) { UI.openWconv(); return; }   // v0.42 무기 변환권: 고른 뒤에 소모
   if (u.apsp) { UI.confirmApsp(); return; }   // v0.47 캐시상점 상품: 고른 뒤에 소모
   if (u.optRand) { UI.openOptChange('rand'); return; }
@@ -463,10 +463,10 @@ function curLoop() { return RUN_LOOPS[loopIdx()]; }
 function lvCap() { return P && P.loopMax ? RUN_LOOPS[Math.min(P.loopMax, RUN_LOOPS.length - 1)].cap : LEVEL_CAP; }
 function loopLv(L) { const t = curLoop().lv; if (!t || L == null) return L; for (let i = 1; i < t.length; i++) if (L <= t[i][0]) { const [a, A] = t[i - 1], [b, B] = t[i]; return Math.round(A + (Math.max(L, a) - a) / (b - a) * (B - A)); } return t[t.length - 1][1] + (L - t[t.length - 1][0]); }
 // 노말 몬스터 수치 곡선 (Lv 30 이상 몬스터로 맞춘 거듭제곱 [지수, ln 계수]) — 회차 몬스터는 「노말 Lv 95 같은 종류」 값에서 출발해 레벨 비율로 늘린다
-const MCURVE = { mob: { hp: [2.377, -0.669], atk: [1.001, 1.115], def: [1.127, -0.394], xp: [1.034, 3.602] },
+const MCURVE = { mob: { hp: [2.377, -0.669], atk: [1.281, 0.092], def: [1.127, -0.394], xp: [1.448, 2.090] },   // v0.51: 일반 몹 공격 · 경험치 곡선 다시 맞춤
   named: { hp: [3.336, -1.623], atk: [1.231, 0.305], def: [1.052, 0.009], xp: [1.448, 3.882] },
   boss: { hp: [4.295, -5.177], atk: [1.284, 0.082], def: [1.134, -0.289], xp: [1.448, 4.574] } };
-const LOOP_EXP = { hp: 2.0, atk: 1.0, def: 1.0, xp: 1.7 };   // 회차 안에서 레벨이 오를 때 늘어나는 정도 (경험치 1.7 = 레벨업 필요 경험치와 같은 비율 → 레벨마다 잡는 수 일정)
+const LOOP_EXP = { hp: 1.55, atk: 1.0, def: 1.0, xp: 1.7 };   // v0.51: hp 2.0 → 1.55 (회차 후반 처치 시간이 크게 늘던 문제)   // 회차 안에서 레벨이 오를 때 늘어나는 정도 (경험치 1.7 = 레벨업 필요 경험치와 같은 비율 → 레벨마다 잡는 수 일정)
 const LOOP_MON = {}, ACT_MEAN = {};
 function monKind(d) { return d.boss ? 'boss' : d.named ? 'named' : 'mob'; }
 function actMean(k, act, st) {
@@ -482,8 +482,9 @@ function loopMon(type) {
   const actF = k === 'mob' ? 1 : 0.6 + 0.4 * Math.min(7, d.act || 0) / 7;   // 이른 막 보스는 조금 덜 단단하게
   for (const st of ['hp', 'atk', 'def', 'xp']) {
     if (d[st] == null) continue;
-    if (special || d[st] <= 3) { o[st] = st === 'hp' && d[st] <= 3 ? d[st] : Math.round(d[st] * (st === 'xp' ? 1 : Lh / Math.max(1, d.lv))); continue; }   // 분신 · 기믹 오브젝트: 레벨 비율만
-    const mean = actMean(k, d.act || 0, st); const ratio = mean ? clamp(d[st] / mean, 0.6, 1.6) : 1;
+    if (d[st] === 0 && st !== 'hp') { o[st] = 0; continue; }
+    if (special || (st === 'hp' && d[st] <= 3)) { o[st] = st === 'hp' && d[st] <= 3 ? d[st] : Math.round(d[st] * (st === 'xp' ? 1 : Lh / Math.max(1, d.lv))); continue; }   // 분신 · 기믹 오브젝트: 레벨 비율만
+    const mean = actMean(k, d.act || 0, st); const ratio = mean ? clamp(d[st] / mean, 0.85, 1.6) : 1;   // v0.51: 하한 0.6 → 0.85 (하드 서막 몹이 노말 종막보다 약하던 문제)
     const c = MCURVE[k][st]; const ref = Math.exp(c[1]) * Math.pow(95, c[0]);
     o[st] = Math.max(1, Math.round(ref * ratio * Math.pow(Lh / 95, LOOP_EXP[st]) * (st === 'hp' ? actF : 1)));
   }
@@ -495,7 +496,7 @@ function questLv(id) { const q = QUESTS[id]; return q.minLv || (q.goal && q.goal
 function questReward(id) {
   const r = QUESTS[id].reward; if (!loopIdx()) return { gold: r.gold, xp: r.xp || 0 };
   const L = questLv(id), Lh = loopLv(L);
-  return { gold: Math.round((r.gold || 0) * Lh / L), xp: Math.round((r.xp || 0) * xpToNext(Lh) / xpToNext(L)) };
+  return { gold: Math.round((r.gold || 0) * Lh / L), xp: Math.round(Math.min((r.xp || 0) / xpToNext(L), 3) * xpToNext(Lh)) };   // v0.51: 필요 경험치의 3배까지만
 }
 // 회차마다 따로 저장하는 것: 막 메인 · 서브 퀘스트, 대화 · 방문 기록
 const LOOP_Q = id => /^([mabcdefg]\d+|[a-g]_s\d+|s\d+)$/.test(id);
@@ -505,9 +506,12 @@ function switchLoop(mode) {
   P.loops = P.loops || {}; const q = {}, fl = {};
   for (const id in P.quests) if (LOOP_Q(id)) { q[id] = P.quests[id]; delete P.quests[id]; }
   for (const k in P.flags) if (LOOP_F(k)) { fl[k] = P.flags[k]; delete P.flags[k]; }
-  P.loops[cur] = { quests: q, flags: fl };
+  const qi = new Set(Object.values(QUESTS).map(Q => Q.goal && Q.goal.item).filter(Boolean)), items = [];   // v0.51: 퀘스트 수집 아이템도 회차마다 따로
+  for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind !== 'equip' && qi.has(e.id)) { items.push({ kind: e.kind, id: e.id, n: e.n }); P.bag.splice(i, 1); } }
+  P.loops[cur] = { quests: q, flags: fl, items };
   const nx = P.loops[mode] || { quests: {}, flags: {} };
   Object.assign(P.quests, nx.quests); Object.assign(P.flags, nx.flags);
+  for (const e of nx.items || []) if (!addStack(e.kind, e.id, e.n)) P.bag.push({ kind: e.kind, id: e.id, n: e.n });
   P.mode = mode; P.loopSeen = P.loopSeen || {}; const first = !P.loopSeen[mode]; P.loopSeen[mode] = true;
   for (const k in MAP_CACHE) delete MAP_CACHE[k];   // 퀘스트에 따라 달라지는 NPC · 포탈을 다시 만든다
   G.ending = null; G.storyBgm = null; G.allies = [];
@@ -635,7 +639,7 @@ function killMob(mob) {
   if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); if (d.pile) pileKill(); else coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
   if (d.boss) tryActEmblem(mob);
-  if (mob.type === 'hel') setTimeout(startEnding, 2600);   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
+  if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
@@ -691,7 +695,7 @@ function killMob(mob) {
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
-  if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < 0.07); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
+  if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
 }
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
@@ -730,6 +734,8 @@ function autoDistribute(silent) {
   recalc(); if (!silent) { toast('능력치를 직업에 맞게 자동 분배했습니다', 'good'); UI.refresh(); }
 }
 
+// v0.51: 방어 상수를 공격자 레벨에 맞춰 늘림 (예전 80 고정 → 후반에 방어가 피해를 95% 넘게 지워 몹이 아프지 않던 문제)
+function defTaken(raw, def, lv) { const K = Math.max(80, 14 * (lv || P.lv)); return raw * K / (K + def); }
 function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
@@ -741,7 +747,7 @@ function hurtPlayer(raw, magic, src) {
   }
   // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
-  let dmg = raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def));
+  let dmg = defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def, src && src.lv);
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
@@ -998,7 +1004,7 @@ function summonAlly(kind, sk, lv) {
 }
 function allyMult(a) { const s = SKILLS[a.sk]; return skillMult(s, P.skills[a.sk] || 1) * (1 + buffSum('allyAtk')); }
 function allyHurt(a, raw, magic) {
-  if (a.dead) return; const dmg = Math.max(1, Math.round(raw * rand(0.9, 1.1) * 80 / (80 + (magic ? P.d.mdef : P.d.def))));
+  if (a.dead) return; const dmg = Math.max(1, Math.round(defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def)));
   a.hp -= dmg; a.flash = 0.12; addText(a.x, a.y, '-' + dmg, '#ffb0b0');
   if (a.hp <= 0) { a.dead = true; addPx('poof', a.x, a.y, { sc: 0.9 }); toast(`💫 ${ALLY_DEF[a.kind].name}의 몫이 다 닳아 돌아갔습니다`, 'warn', 1800); G.allies = G.allies.filter(x => !x.dead); recalc(); }
 }
@@ -1208,7 +1214,7 @@ function mobAttackMelee(m, mult) {
   if (Math.hypot(PS.x - m.x, PS.y - m.y) <= reach + 0.2) hurtPlayer(m.atk * (mult || 1), m.d.magic, m);
   addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
-function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
+function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // ---------- v0.32 파프니르 독 브레스 기믹 (200줄 중 150줄 · 75줄) ----------
 // 장판은 화면에 보이는 원(투기장)을 단위 원으로 펴서 정의: sx 오른쪽, sy 아래. band = 법선 n 방향 거리 t 가 safe 구간이면 안전, 아니면 독.
@@ -1320,7 +1326,6 @@ function updateMob(m, dt) {
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
   if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); m.hp -= d; addText(m.x, m.y, '' + d, '#9be36b'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.poison && m.poison.t <= 0) m.poison = null; }
   if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a4d'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
-  if (m.burn && !m.dead) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 1) { m.burn.acc -= 1; const d = Math.max(1, Math.round(m.burn.dps)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a3c'); if (m.hp <= 0) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
   if (G.twinT && m.d.twin === G.twinT.type) twinTick(m, dt);
@@ -1999,7 +2004,7 @@ function update(dt) {
     if (p.from === 'p' || p.from === 'a') {
       for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
     } else {
-      if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic); p.ttl = 0; continue; }
+      if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
       for (const al of G.allies) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
     }
   }

@@ -583,7 +583,7 @@ const UI = {
     this._opts = opts;
   },
   closeModal() { if (this.modal === 'clear') G.storyBgm = null; this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
-  modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') { if (!(G.ending && G.ending.ph === 'story')) this.closeModal(); } else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape' && !G.deathGate) { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') this.closeModal(); else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
+  modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') { if (!(G.ending && G.ending.ph === 'story')) this.closeModal(); } else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape' && !G.deathGate) { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') { const fin = this.modal === 'clear' && G.ending && G.ending.ph === 'clear'; this.closeModal(); if (fin) endingRewind(); } else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
     el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
@@ -906,7 +906,8 @@ function bgmFight() {
   for (const o of G.mobs) if (!o.dead && (o.unique || o.d.boss || o.d.named) && (o.d.boss || o.d.named) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) return BGM_BOSS[o.d.id] || BGM_BOSS[o.type] || 'named';   // v0.49: 헬(분노)는 d 가 바뀜
   return null;
 }
-function bgmWant() { if (!G.running || !G.map) return null; return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.home && BGM_MAP[G.map.home]) || null; }
+function bgmWant() { if (!G.running || !G.map) return null; if (G.storyBgm && !(G.ending || G.map.id === 'bifrost' || UI.modal === 'clear')) G.storyBgm = null;   // v0.51: 엔딩 곡이 남아 다른 맵 BGM을 덮던 문제
+  return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.home && BGM_MAP[G.map.home]) || null; }
 function audioFade(a, to, ms, stop) {
   clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
   a._fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k >= 1) { clearInterval(a._fade); a._fade = null; if (stop) a.pause(); } }, 50);
