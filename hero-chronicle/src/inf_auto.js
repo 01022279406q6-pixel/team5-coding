@@ -687,7 +687,7 @@ function infAutoSettingsHtml() {
 <div class="snote">작은 것부터 = 모자란 HP · MP 를 채우는 가장 작은 물약 (모자라면 가장 큰 것). 물약 재사용 대기 · 파프니르 중독(물약이 듣지 않음) · 경직 중에는 마시지 않습니다. 상급 물약(💖 · 💠)도 순서에 들어갑니다. 스킬 바 옆 <b>🧪 자동</b> 표시를 눌러도 켜고 끕니다.</div>
 <div class="srow" style="display:block;margin-top:8px"><b>🤖 자동전투</b></div>
 <div class="srow"><span>⚠️ 위험할 때 (HP 20%↓ · 물약 0)</span>${sel('iaDanger', A.danger, [['retreat', '쉼터로 후퇴 (런 끝 · 마을로)'], ['fight', '계속 싸움']])}</div>
-<div class="srow"><span>💎 줍는 장비 등급</span>${sel('iaPick', A.pick, RARITY.slice(0, 5).map((r, i) => [i, r.name + ' 이상']))}</div><div class="snote">재료 · 연대기 조각 · 물약 · 골드는 언제나 주웁니다.</div>
+<div class="srow"><span>💎 줍는 장비 등급</span>${sel('iaPick', A.pick, RARITY.slice(0, 7).map((r, i) => [i, r.name + ' 이상']))}</div><div class="snote">재료 · 연대기 조각 · 물약 · 골드는 언제나 주웁니다.</div>
 <div class="srow"><span>🎒 가방이 차면</span>${sel('iaFull', A.full, [['dis', '주운 장비를 바로 분해'], ['stop', '자동전투 멈춤']])}</div>
 <div class="srow" style="display:block"><span>🌀 다음 섬 고르기 (1 › 2 › 3순위)</span><div style="display:flex;gap:4px;margin-top:4px">${[0, 1, 2].map(i => sel('iaIsl' + i, A.isl[i], isl).replace('<select', '<select style="flex:1;min-width:0"')).join('')}</div></div>
 <div class="snote">HP 50% 아래면 언제나 💧 회복의 샘을 먼저 고릅니다.</div>

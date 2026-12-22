@@ -15,7 +15,7 @@ const INF_POOL = ['kingSlime', 'batChief', 'grom', 'mothQueen', 'thornGuard', 'e
 // v0.56 무한 ②-2: 지형형 보스 7종 — 섬 한가운데 금빛 균열 → 10초 뒤 원래 보스방(「inf_<방 id>」)으로 끌려감 → 처치 → 귀환 포탈 20초 → 틈의 갈림길
 const INF_TERRAIN = ['brynhild', 'svartormr', 'laevateinn', 'hvera', 'murkr', 'nidhogg', 'jormungandr'];
 const INF_PULL_T = 10, INF_RET_T = 20;   // 끌려가기 · 귀환 대기 (초)
-const INF_CROSS_SRC = 'arena';           // 틈의 갈림길 = 그롬의 진영(가장 작은 공터)을 빌림
+const INF_CROSS_SRC = 'svhub';           // 틈의 갈림길: v0.58 다듬기 — 그롬의 진영 그림 대신 틈의 쉼터 그림(보랏빛 공허, 사람 없음)을 빌림
 const INF_BASE = { normal: 105, hard: 185 };   // 기준 레벨 = 그 회차 종막 보스 + 5
 const INF_STEP = 0.04;                          // 단계마다 HP · 공격력 +4% (레벨 +1 은 따로)
 const INF_GAUGE = { mob: 2, elite: 8 };         // 균열 게이지 (기획 1 · 5% → 섬 몹 수가 적어 2 · 8% 로)
@@ -52,7 +52,7 @@ function infLv() { return infBase() + (G.inf ? G.inf.stage : 0); }
 function infIsland(id) { return INF_ISLANDS.find(s => s[0] === id); }
 function infTerrRoom(src) { return INF_TERRAIN.some(t => { const r = infRoomOf(t); return r && r.id === src; }); }   // v0.56 지형형 보스방인가
 function infBuildMap(mid) {
-  const cross = mid === 'inf_cross', src = mid === 'inf_rest' ? 'svhub' : cross ? INF_CROSS_SRC : mid.slice(4), A0 = MAP_ART[src], room = !cross && infTerrRoom(src);
+  const cross = mid === 'inf_cross', src = mid === 'inf_rest' ? 'svhub' : cross ? INF_CROSS_SRC : mid.slice(4), A0 = MAP_ART[cross ? 'inf_rest' : src], room = !cross && infTerrRoom(src);
   if (!MAP_ART[mid]) MAP_ART[mid] = Object.assign({}, A0, { uniques: room ? A0.uniques.filter(u => INF_TERRAIN.includes(u.type)) : [], spawns: mid === 'inf_rest' || cross ? [] : A0.spawns });
   const o = MAP_BUILDERS[src]();   // 원래 맵의 이름 · 색 · 테마만 빌림
   const m = artMap(mid, mid === 'inf_rest' ? '🌀 틈의 쉼터' : cross ? '🌀 틈의 갈림길' : room ? `🌀 기억의 보스방 — ${o.name}` : `🌀 기억의 섬 — ${o.name}`, { ambient: o.ambient, bg: mid === 'inf_rest' ? '#140a26' : o.bg, theme: o.theme, snow: o.snow, home: 'town', inf: true, src });
@@ -316,8 +316,11 @@ function infDie() { if (!infOn()) return false; infEnd('death'); return true; }
 function infRarity(bonus) {
   const st = G.inf.stage + 1; let row = INF_RAR[0][1]; for (const [s, r] of INF_RAR) if (st >= s) row = r;
   const ar = infAutoRar(); if (ar) row = ar;   // v0.56: 자동전투 등급 표
+  // v0.58 등급 개편: 위 두 등급은 LOOP_DROP — 주력 % = 스토리 % × (1 + 0.5 × min(1, 단계/50)) · 위 % = 스토리 % × 1.5 (고정). 단계 보스 상자(bonus 3) = 막 보스 행
+  const L = loopDrop(), p = L.p[rarTier(bonus || 0)], top = p[1] * INF_TOP_MUL, main = p[0] * (1 + (INF_MAIN_MUL_MAX - 1) * Math.min(1, st / 50));
+  const r = Math.random() * 100; if (r < top) return L.top; if (r < top + main) return L.main;
   let x = Math.random() * 100, i = 0; for (; i < 4; i++) { x -= row[i]; if (x < 0) break; }
-  return Math.min(4, i + (curLoop().rarB || 0) + (bonus >= 3 && i < 2 ? 1 : 0));   // 하드는 한 칸 위 · 보스 상자는 일반 · 고급을 한 칸 올림
+  return Math.min(L.main - 1, i + (bonus >= 3 && i < 2 ? 1 : 0) + Math.max(0, L.main - 4));   // 아래 등급: 표대로 (보스 상자는 일반 · 고급을 한 칸 올림), 주력−1 까지 — '하드는 한 칸 위'는 없앰
 }
 function infGoldMul() { return infOn() ? (G.inf.mod === 'gold' ? 2 : 1) * (1 + infThreadVal('gold')) : 1; }   // v0.57 실: 골드
 function infItemLv() { return clamp(infLv(), 1, lvCap()); }
@@ -366,7 +369,7 @@ const INF_LINES = { infkeeper: ['실이 다시 감기기 전까지, 여기는 �
 
 // ---------- 그리기 ----------
 function infTint() {   // 보랏빛 공허 필터 + 가장자리 안개
-  if (G.map.rest) return;   // v0.57 쉼터는 그림이 이미 보랏빛 공허 (#637) — 필터를 덮으면 탁해짐
+  if (G.map.rest || G.map.cross) return;   // v0.58 갈림길도 쉼터 그림 · v0.57 쉼터는 그림이 이미 보랏빛 공허 (#637) — 필터를 덮으면 탁해짐
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(200,180,235)'; ctx.fillRect(0, 0, CW, CH); ctx.restore();
   const g = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.35, CW / 2, CH / 2, Math.max(CW, CH) * 0.75); g.addColorStop(0, 'rgba(60,30,100,0)'); g.addColorStop(1, 'rgba(40,20,80,.55)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);

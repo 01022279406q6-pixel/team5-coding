@@ -367,7 +367,7 @@ const UI = {
   },
   equipHtml() {
     let h = '<div class="equip">';
-    for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? itemIco(it) : icoImg(s === 'weapon' ? 'w_sword' : 's_' + s, SLOT_ICON[s], 'dim')}</span><span class="nm">${it ? esc(itemLabel(it)) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
+    for (const s of SLOTS) { const it = P.equip[s]; h += `<div class="eslot ${it ? 'r' + it.rarity : ''}" data-eq="${s}" onclick="unequip('${s}')"><span class="ic">${it ? itemIco(it) : icoImg(s === 'weapon' ? 'w_sword' : 's_' + s, SLOT_ICON[s], 'dim')}</span><span class="nm">${it ? rarName(it.rarity, esc(itemLabel(it))) : `<i>${SLOT_NAMES[s]}</i>`}</span></div>`; }
     h += '<div class="gold">💰 ' + P.gold.toLocaleString() + ' G</div></div>';
     if (Object.keys(P.deco).length) h += `<div class="sub">특수 · 장식: ${P.deco.ribbon ? '🎀 미나의 리본' : ''}</div>`;
     return h;
@@ -452,17 +452,17 @@ const UI = {
     let h = `<div class="sub">판매한 아이템은 판 금액 그대로, 분해한 장비는 이번 접속 중이면 100% · 게임을 껐다 켜면 120% 가격으로 되살 수 있습니다. (최대 ${BUYBACK_MAX}개, 넘치면 오래된 것부터 사라짐)</div><div class="shop rebuy">`;
     if (!L.length) h += '<div class="sub">되살 수 있는 아이템이 없습니다.</div>';
     for (let i = L.length - 1; i >= 0; i--) { const b = L[i], it = b.item; const eq = it.kind === 'equip'; const d = eq ? null : it.kind === 'cons' ? CONSUMABLES[it.id] : LOOT[it.id]; const ic = itemIco(it); const pr = buybackPrice(b); const up = pr > b.price;
-      h += `<div class="shopi" data-bb="${i}"><span class="ic">${ic}</span><span class="nm" ${eq ? `style="color:${RARITY[it.rarity].color}"` : ''}>${eq ? esc(itemLabel(it)) : d.name + ' x' + it.n}<small>${b.how === 'sell' ? '판매함' : '분해함'}${up ? ' · 지난 접속에서 분해 (+20%)' : ''}</small></span><span class="pr">${pr.toLocaleString()} G</span><button class="btn sm" onclick="rebuy(${i})">재구매</button></div>`; }
+      h += `<div class="shopi" data-bb="${i}"><span class="ic">${ic}</span><span class="nm">${eq ? rarName(it.rarity, esc(itemLabel(it))) : d.name + ' x' + it.n}<small>${b.how === 'sell' ? '판매함' : '분해함'}${up ? ' · 지난 접속에서 분해 (+20%)' : ''}</small></span><span class="pr">${pr.toLocaleString()} G</span><button class="btn sm" onclick="rebuy(${i})">재구매</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
   smithSel: null,
   smithHtml() {
     const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
-    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>🔩 파편 ${shardPerStone()}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div><div class="smithlist">`;
-    for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span class="ic">${itemIco(it)}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
+    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>🔩 파편 ${shardPerStone()}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div>${ancientCraftHtml()}<div class="smithlist">`;
+    for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span class="ic">${itemIco(it)}</span> ${rarName(it.rarity, esc(itemLabel(it)))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
-    if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${maxEnh(it) >= 20 ? '최대 강화(+20)에 도달했습니다!' : `+${maxEnh(it)} 이 이 장비의 한계입니다. <b>+15 이상</b>은 <span style="color:#ff4d6a">신화</span> 등급(또는 특전 장비)만 강화할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
+    if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
       h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${c.gold} G + 💎 ${c.stone}</div>${it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="enhance(${it.uid})">🔨 강화하기</button></div>`; } }
     return h;
@@ -526,7 +526,7 @@ const UI = {
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
     const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
-    renderBuffs();
+    renderBuffs(); mythHudTick();
     const bt = G.bossTarget; const bb = $('#bossbar');
     if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${bt.d.lv} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; const rg = bt.roar && bt.roar.ph === 'gauge' ? bt.roar : null; const rb = $('#roarBar'); if (rb) { rb.style.display = rg ? 'block' : 'none'; if (rg) { $('#roarFill').style.width = (100 * rg.gauge / rg.gaugeMax) + '%'; $('#roarTxt').textContent = `포효 저지 ${Math.ceil(rg.gauge).toLocaleString()} · ${Math.max(0, rg.t).toFixed(1)}초`; } } } else bb.style.display = 'none';
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
@@ -611,7 +611,7 @@ const UI = {
   openOptChange(mode, uid, li) {   // v0.47 옵션 변경권(랜덤 · 선택) · +5 강화 주문서: 장비 고르기 → (선택이면) 줄 고르기 → 옵션 고르기
     const T = { rand: ['🎲 장비 옵션 변경권 (랜덤)', '옵션을 모두 새로 굴릴 장비를 고르세요. (옵션 개수 · 등급도 새로 정해집니다)'], pick: ['🎯 장비 옵션 변경권 (선택)', '옵션 한 줄을 바꿀 장비를 고르세요.'], enh5: ['⚒️ +5 강화 주문서', '+5 로 만들 장비를 고르세요. <b>0강인 장비에만</b> 쓸 수 있습니다.'] }[mode];
     const optLine = (it, o) => `<span style="color:${OPT_GRADES[o.g || 0].color}">${optName(o.k)} +${o.v}${(OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || {}).pct ? '%' : ''}</span>`;
-    const itRow = (it, btn) => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm" style="color:${RARITY[it.rarity].color}">${esc(itemLabel(it))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${Object.values(P.equip).includes(it) ? ' · 장착 중' : ''}${it.opts.length ? ' · ' + it.opts.map(o => optLine(it, o)).join(' / ') : ''}</small></span>${btn}</div>`;
+    const itRow = (it, btn) => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm">${rarName(it.rarity, esc(itemLabel(it)))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${Object.values(P.equip).includes(it) ? ' · 장착 중' : ''}${it.opts.length ? ' · ' + it.opts.map(o => optLine(it, o)).join(' / ') : ''}</small></span>${btn}</div>`;
     const it = uid != null ? optTargets(mode).find(x => x.uid === uid) : null;
     let h;
     if (mode === 'pick' && it && li != null) {
@@ -632,7 +632,7 @@ const UI = {
     const w = CLASS_WEAPON[P.cls] || 'sword', [mk, sk] = clsStats(P.cls), list = wconvTargets();
     let h = `지금 직업 <b>${CLASSES[P.cls].name}</b>의 무기 <b>${WEAPON_TYPES[w].icon} ${WEAPON_TYPES[w].name}</b>(으)로 바꿉니다.<div class="qbox">· 영웅 등급 이상 무기만 · 레벨 · 등급 · 강화 단계는 그대로<br>· 옵션 중 2종은 무조건 <b>${mk.toUpperCase()}(주스탯) · ${sk.toUpperCase()}(부스탯) 옵션(중급 등급)</b>이 됩니다 (나머지 옵션은 부위 전용 · 높은 등급 순으로 남김)</div>`;
     if (!list.length) h += '<div class="sub">바꿀 수 있는 무기가 없습니다. (가방 · 장착 중인 영웅 등급 이상의 다른 직업 무기)</div>';
-    else h += list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm" style="color:${RARITY[it.rarity].color}">${esc(itemLabel(it))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('');
+    else h += list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm">${rarName(it.rarity, esc(itemLabel(it)))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('');
     this.dialog('🔁 무기 변환권', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   },
   openJob(free) {
@@ -704,13 +704,14 @@ function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def
 function ceilV(v) { return v < 0 ? -Math.ceil(-v - 1e-6) : Math.ceil(v - 1e-6); }
 function fmtStat(k, v) { const pct = ['crit', 'critDmg', 'atkP', 'aspd', 'mspd', 'xpP', 'goldP', 'pen', 'bossDmg', 'bossDef', 'normDmg', 'mpBack'].includes(k); return pct ? ceilV(v) + '%' : ceilV(v); }
 function itemTip(e, equipped) {
-  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; const gr = hasGrade(e) ? RARITY[itemGrade(e)] : null; return `<div class="tn"${gr ? ` style="color:${gr.color}"` : ''}>${itemIco(e)} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div>${gr ? `<div class="sd"><span style="color:${gr.color}">${gr.name}</span> ${bagTabOf(e) === 'cons' ? '소비' : d.quest ? '퀘스트' : d.mat ? '재료' : '기타'} 아이템</div>` : ''}<div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${craftHint(e.id)}${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
+  if (e.kind !== 'equip') { const d = e.kind === 'cons' ? CONSUMABLES[e.id] : LOOT[e.id]; const gr = hasGrade(e) ? RARITY[itemGrade(e)] : null; return `<div class="tn"${gr ? ` style="${rarStyle(itemGrade(e))}"` : ''}>${itemIco(e)} ${d.name}${e.n > 1 ? ' x' + e.n : ''}</div>${gr ? `<div class="sd"><span style="${rarStyle(itemGrade(e))}">${gr.name}</span> ${bagTabOf(e) === 'cons' ? '소비' : d.quest ? '퀘스트' : d.mat ? '재료' : '기타'} 아이템</div>` : ''}<div class="sd">${d.desc || (LOOT[e.id] && LOOT[e.id].quest ? '퀘스트 아이템' : '상점에 팔 수 있는 전리품')}</div>${craftHint(e.id)}${e.locked ? '<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매 불가</div>' : ''}<div class="sd">판매가 ${sellPrice(e)} G</div>`; }
   const R = RARITY[e.rarity]; const s = itemStats(e);
   let cpTag = ''; if (!equipped) { const dv = cpIfEquip(e) - combatPower(); cpTag = `<div class="cpd ${dv > 0 ? 'up' : dv < 0 ? 'dn' : 'eq'}" title="착용 중인 장비 대비 전투력">${dv > 0 ? '+' : dv < 0 ? '-' : '±'}${Math.abs(dv).toLocaleString()}</div>`; }
-  let h = cpTag + `<div class="tn${cpTag ? ' hascp' : ''}" style="color:${R.color}">${esc(itemLabel(e))}</div><div class="sd">${R.name} ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}</div>`;
+  let h = cpTag + `<div class="tn${cpTag ? ' hascp' : ''}" style="${rarStyle(e.rarity)}">${R.mark ? R.mark + ' ' : ''}${esc(itemLabel(e))}</div><div class="sd"><span style="${rarStyle(e.rarity)}">${R.name}</span> ${e.slot === 'weapon' ? WEAPON_TYPES[e.wtype].name : SLOT_NAMES[e.slot]} · ${e.grow ? `요구 Lv 없음` : `요구 Lv ${e.lv}`}${equipped ? ' · <b>착용 중</b>' : ''}${enhTag(e)}</div>`;
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => { const G = OPT_GRADES[o.g || 0]; return `<span style="color:${G.color}">${o.sp ? '★' : '◆'} [${G.name}] ${statName(o.k)} +${o.k === 'mpBack' || o.k === 'bossDef' ? o.v + '%' : fmtStat(o.k, o.v)}</span>`; }).join('<br>') + '</div>';
   if (e.rune && RUNES[e.rune]) { const r = RUNES[e.rune]; h += `<div class="to"><span style="color:${r.color}">${runeIco(e.rune)} ${r.name} — ${r.desc}</span></div>`; }
+  h += ancientTip(e) + mythicTip(e);
   if (e.grow) h += `<div class="sd" style="color:#9be36b">🌱 성장형 장비 — 현재 Lv${e.lv} 성능 (캐릭터 레벨업마다 성장, 최대 Lv${GROW_MAX})</div>`; if (e.allCls) h += '<div class="sd">모든 직업 사용 가능</div>'; if (e.noEnh) h += '<div class="sd" style="color:#ffb3b3">강화할 수 없는 장비</div>';
   if (e.noDis) h += '<div class="sd" style="color:#ffb3b3">재구매한 장비 — 분해할 수 없음</div>'; if (e.grow) h += '<div class="sd" style="color:#ffb3b3">특전 장비 — 분해할 수 없음</div>';
   if (e.locked) h += `<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매·분해 불가${P.mapSeq === e.lockSeq ? ' (이 맵을 벗어나야 잠금 해제 가능)' : ' (잠금 모드에서 해제 가능)'}</div>`;
@@ -718,6 +719,44 @@ function itemTip(e, equipped) {
   if (!equipped && P.equip[e.slot]) { const cur = itemStats(P.equip[e.slot]); const keys = new Set([...Object.keys(s), ...Object.keys(cur)]); const diffs = []; for (const k of keys) { const dv = (s[k] || 0) - (cur[k] || 0); if (Math.abs(dv) > 0.05) diffs.push(`<span style="color:${dv > 0 ? '#7dff8a' : '#ff7b7b'}">${statName(k)} ${dv > 0 ? '+' : ''}${fmtStat(k, dv)}</span>`); } if (diffs.length) h += `<div class="cmp">착용 중 대비: ${diffs.join(' · ')}</div>`; }
   h += `<div class="sd">판매가 ${sellPrice(e)} G · 클릭: ${equipped ? '해제' : '장착'}</div>`;
   return h;
+}
+// ── v0.58 등급 개편 화면: 강화 상한 · 고대 세트 · 신화 고유 효과 · 신화 HUD · 고대 무기 제작 ──
+function enhCap(it) { if (typeof maxEnh === 'function') return maxEnh(it); const R = RARITY[it.rarity]; return R && R.enh != null ? R.enh : 14; }
+function enhTag(e) {
+  if (e.rarity >= RAR_MYTHIC && !(P && P.cheat)) return ' · <span style="color:#9aa">강화 불가</span>';
+  if (e.noEnh && !(P && P.cheat)) return ''; const cap = enhCap(e);
+  return cap > 0 ? ` · 강화 +${e.enh || 0} / ${cap >= 999 ? '∞' : cap}` : ' · <span style="color:#9aa">강화 불가</span>';
+}
+const FX_NAME = { atkP: '공격력', hpP: '최대 HP', dmgCut: '받는 피해 감소', crit: '치명타 확률', critDmg: '치명타 피해', aspd: '공격 속도', mspd: '이동 속도', defP: '방어력', regen: '초당 HP 회복', bossDmg: '보스 피해', dmgAll: '주는 피해', cdr: '재사용 감소', mpP: '최대 MP', matkP: '마법 공격력', far: '먼 거리 피해', close: '가까운 거리 피해', stun: '기절 시간', potion: '물약 회복', goldP: '골드', killHp: '처치 시 HP 회복', killMp: '처치 시 MP 회복', lowHp: 'HP 50% 아래 주는 피해', exec: '체력 30% 아래 적에게 피해' };
+function fxLine(fx) { return Object.entries(fx || {}).map(([k, v]) => { const pc = v * 100; const t = Math.abs(pc) < 1 ? pc.toFixed(1) : (Math.round(pc * 10) / 10).toString(); return `${FX_NAME[k] || k} ${v >= 0 ? '+' : ''}${t}%`; }).join(' · '); }
+function setCount(key) { if (!P || !P.equip) return 0; return Object.values(P.equip).filter(x => x && x.set === key).length; }
+function ancientTip(e) {
+  if (!e.set || typeof ANCIENT_SETS === 'undefined' || !ANCIENT_SETS[e.set]) return ''; const S = ANCIENT_SETS[e.set]; const n = setCount(e.set);
+  return `<div class="tset"><div class="tsh">⚜ 〈${S.name}〉 세트 <small>(착용 ${n}/6)</small></div>` + [2, 4, 6].filter(k => S.fx[k]).map(k => `<div class="${n >= k ? 'on' : 'off'}">${k}세트: ${fxLine(S.fx[k])}</div>`).join('') + '</div>';
+}
+function mythicDef(e) { if (!e.myth || typeof MYTHICS === 'undefined') return null; return MYTHICS[e.slot] && MYTHICS[e.slot].id === e.myth ? MYTHICS[e.slot] : Object.values(MYTHICS).find(m => m.id === e.myth) || null; }
+function mythicTip(e) {
+  const M = mythicDef(e); if (!M) return '';
+  return M.kind === 'auto' ? `<div class="tmyth auto"><div class="tmh">⚡ 자동 발동 · 재사용 ${M.cd}초</div>${M.desc}</div>` : `<div class="tmyth pas"><div class="tmh">◆ 패시브</div>${M.desc}</div>`;
+}
+// 신화 HUD: 스킬 바 옆. mythicHud() (로직 담당) 결과로 그림. 없거나 비면 숨김
+function mythHudTick() {
+  const box = document.getElementById('mythHud'); if (!box) return;
+  let L = []; try { if (typeof mythicHud === 'function') L = mythicHud() || []; } catch (err) { L = []; }
+  const sig = L.map(m => m.id).join(',');
+  if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = L.map((m, i) => `<div class="myslot" id="myS${i}" title="${esc(m.name || '')}"><span class="mi">${esc(((m.name || '✦')[0]))}</span><div class="mcd"></div><b class="mt"></b></div>`).join(''); box.style.display = L.length ? '' : 'none'; }
+  L.forEach((m, i) => {
+    const el = document.getElementById('myS' + i); if (!el) return; const cd = m.cd > 0 && m.cdMax > 0 ? Math.min(1, m.cd / m.cdMax) : 0;
+    el.querySelector('.mcd').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.68) ${cd * 360}deg, transparent 0)` : 'none';
+    el.querySelector('.mt').textContent = m.cd > 0 ? Math.ceil(m.cd) : '';
+    el.classList.toggle('buff', m.buff > 0); el.classList.toggle('flash', m.flash > 0);
+    el.title = `${m.name || ''}${m.buff > 0 ? ` — 발동 중 ${Math.ceil(m.buff)}초` : m.cd > 0 ? ` — 재사용 ${Math.ceil(m.cd)}초` : ' — 준비됨'}`;
+  });
+}
+// 대장간: 고대 무기 제작 (ancientRecipes() 에 등록된 제작법이 있을 때만)
+function ancientCraftHtml() {
+  if (typeof ancientRecipes !== 'function') return ''; let L; try { L = ancientRecipes() || []; } catch (err) { return ''; } if (!L.length) return '';
+  return `<div class="ancraft"><div class="ach">⚜ ${rarName(RAR_ANCIENT, '고대 무기')} 제작</div>` + L.map(r => `<div class="acrow"><span class="acn">${rarName(RAR_ANCIENT, esc(r.name || ((ANCIENT_SETS[r.set] || {}).name || '') + ' 고대 무기'))}</span><span class="cm ${r.have >= r.need ? 'ok' : 'no'}">고대 파편 <b>${r.have}/${r.need}</b></span><span class="cm ${P.gold >= r.gold ? 'ok' : 'no'}">💰 <b>${(r.gold || 0).toLocaleString()} G</b></span><button class="btn sm" ${r.ok ? '' : 'disabled'} onclick="if(typeof craftAncientWeapon==='function'){craftAncientWeapon(${r.act});UI.refresh();}">제작</button></div>`).join('') + '</div>';
 }
 // v0.36: 이 아이템이 재료로 쓰이는 제작법 힌트
 function craftHint(id) {
@@ -768,15 +807,15 @@ function toggleLock(i) {
 // ── v0.23 분해: 장비 → 강화석 · 장비 파편 · (영웅 이상) 축복의 가루 ──
 const SHARD_PER_LOOP = [10, 20, 35, 50];   // v0.51.3: 회차가 오를수록 파편 → 강화석 교환 비율 상향 (노말 10 · 하드 20 · 나이트메어 35 · 헬 50)
 function shardPerStone() { const n = P ? curLoop().n : 1; return SHARD_PER_LOOP[Math.min(SHARD_PER_LOOP.length, Math.max(1, n)) - 1]; }
-const DIS_W = { stone: [0.25, 0.5, 1, 2, 3, 4], dust: [0, 0, 0, 0.2, 0.5, 1] };
-const DIS_DEF = { r: [true, true, false, false, false, false], enh: false, maxLv: 0 };
+const DIS_W = { stone: [0.25, 0.5, 1, 2, 3, 4, 5, 8], dust: [0, 0, 0, 0.2, 0.5, 1, 1.5, 3] };   // v0.58: 5 유물 · 6 고대 · 7 신화
+const DIS_DEF = { r: [true, true, false, false, false, false, false, false], enh: false, maxLv: 0 };
 function disCfg() { return Object.assign({}, DIS_DEF, SET.disCfg || {}); }
 function canDis(e) { return e && e.kind === 'equip' && !e.locked && !e.noDis && !e.grow; }
 function disWhyNot(e) { return e.locked ? '🔒 잠근 장비는 분해할 수 없습니다' : e.grow ? '특전 장비는 분해할 수 없습니다' : e.noDis ? '재구매한 장비는 다시 분해할 수 없습니다' : '장비만 분해할 수 있습니다'; }
 function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] * (1 + e.lv / 50) + (e.enh || 0) / 3; /* v0.30: 장비 레벨이 높을수록 강화석 조금 더 */ du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 25) + e.rarity * 2;   /* v0.51.3: 레벨 비중 ↓ · 등급 비중 ↑ */ } return { st, du, sh }; }
 function rollN(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
 function toggleDis(i) { const e = P.bag[i]; if (!e) return; if (!canDis(e)) { toast(disWhyNot(e), 'warn'); sfx('nope'); return; } if (UI.disSel.has(e.uid)) UI.disSel.delete(e.uid); else UI.disSel.add(e.uid); sfx('click'); UI.renderPanel(); }
-function disSelectRange() { const c = disCfg(); let n = 0; for (const e of P.bag) if (canDis(e) && c.r[e.rarity] && (c.enh || !e.enh) && (!c.maxLv || e.lv <= c.maxLv)) { UI.disSel.add(e.uid); n++; } toast(n ? `설정한 범위의 장비 ${n}개를 골랐습니다` : '설정한 범위에 맞는 장비가 없습니다 (⚙️ 에서 범위 설정)'); sfx('click'); UI.renderPanel(); }
+function disSelectRange() { const c = disCfg(); let n = 0; for (const e of P.bag) if (canDis(e) && e.rarity < RAR_MYTHIC && c.r[e.rarity] && (c.enh || !e.enh) && (!c.maxLv || e.lv <= c.maxLv)) { UI.disSel.add(e.uid); n++; } toast(n ? `설정한 범위의 장비 ${n}개를 골랐습니다` : '설정한 범위에 맞는 장비가 없습니다 (⚙️ 에서 범위 설정)'); sfx('click'); UI.renderPanel(); }
 function disSelected() { return P.bag.filter(e => UI.disSel.has(e.uid) && canDis(e)); }
 function dismantleSel() {
   const list = disSelected(); if (!list.length) { toast('분해할 장비를 우클릭으로 골라 주세요', 'warn'); return; }
@@ -792,16 +831,17 @@ function doDismantle(list) {
 }
 function openDisCfg() {
   const c = disCfg();
-  const html = `<div class="qbox discfg"><b>「범위 선택」 버튼으로 한 번에 고를 장비</b><div class="dcr">${RARITY.slice(0, 5).map((r, i) => `<label class="chk"><input type="checkbox" id="dcR${i}" ${c.r[i] ? 'checked' : ''}> <span style="color:${r.color}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="dcEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="dcLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">🔒 잠근 장비 · 특전 장비 · 재구매한 장비는 언제나 빠집니다.</div><div class="sd">분해 결과(1개당): 강화석 일반 0.25 · 고급 0.5 · 희귀 1 · 영웅 2 · 전설 3개 (+강화 3단계마다 1개, 소수점은 확률), 장비 파편 1 + 레벨/10 + 등급, 영웅 이상은 축복의 가루 확률</div></div>`;
-  UI.dialog('⚙️ 분해 범위 설정', html, [{ label: '저장', fn: () => { SET.disCfg = { r: RARITY.map((r, i) => { const el = document.getElementById('dcR' + i); return el ? el.checked : false; }), enh: $('#dcEnh').checked, maxLv: Math.max(0, +$('#dcLv').value || 0) }; saveSettings(); UI.closeModal(); toast('분해 범위를 저장했습니다', 'good'); UI.renderPanel(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+  const html = `<div class="qbox discfg"><b>「범위 선택」 버튼으로 한 번에 고를 장비</b><div class="dcr">${RARITY.slice(0, RAR_MYTHIC).map((r, i) => `<label class="chk"><input type="checkbox" id="dcR${i}" ${c.r[i] ? 'checked' : ''}> <span style="${rarStyle(i)}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="dcEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="dcLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">🔒 잠근 장비 · 특전 장비 · 재구매한 장비는 언제나 빠집니다.</div><div class="sd">분해 결과(1개당): 강화석 일반 0.25 · 고급 0.5 · 희귀 1 · 영웅 2 · 전설 3개 (+강화 3단계마다 1개, 소수점은 확률), 장비 파편 1 + 레벨/10 + 등급, 영웅 이상은 축복의 가루 확률</div></div>`;
+  UI.dialog('⚙️ 분해 범위 설정', html, [{ label: '저장', fn: () => { SET.disCfg = { r: RARITY.map((r, i) => { const el = i < RAR_MYTHIC && document.getElementById('dcR' + i); return el ? el.checked : false; }), enh: $('#dcEnh').checked, maxLv: Math.max(0, +$('#dcLv').value || 0) }; saveSettings(); UI.closeModal(); toast('분해 범위를 저장했습니다', 'good'); UI.renderPanel(); } }, { label: '취소', fn: () => UI.closeModal() }]);
 }
 // ── v0.29 자동 분해: 주운 장비가 설정한 조건에 맞으면 가방에 넣지 않고 바로 분해(재구매 탭에서 되살 수 있음) ──
-const AUTO_DIS_DEF = { on: false, r: [true, false, false, false, false, false], enh: false, maxLv: 0, offCls: false };
+const AUTO_DIS_DEF = { on: false, r: [true, false, false, false, false, false, false, false], enh: false, maxLv: 0, offCls: false };
 function autoDisCfg() { return Object.assign({}, AUTO_DIS_DEF, (P && P.autoDis) || {}); }
 function autoDisMatch(e) {
   const c = autoDisCfg(); if (!c.on || !canDis(e)) return false;
   if (!c.enh && e.enh) return false;
   if (c.maxLv && e.lv > c.maxLv) return false;
+  if (e.rarity >= RAR_MYTHIC) return false;   // v0.58: 신화는 자동 분해하지 않음
   if (c.r[e.rarity]) return true;
   // 다른 직업 전용 무기(영웅 미만)
   return !!(c.offCls && e.slot === 'weapon' && e.rarity < 3 && P.cls !== 'beginner' && !e.allCls && !WEAPON_TYPES[e.wtype].cls.includes(P.cls));
@@ -820,8 +860,8 @@ function autoDismantle(e) {
 }
 function openAutoDis() {
   const c = autoDisCfg();
-  const html = `<div class="qbox discfg"><label class="chk big"><input type="checkbox" id="adOn" ${c.on ? 'checked' : ''}> <b>자동 분해 켜기</b></label><div class="sd">켜 두면 <b>바닥에서 주운 장비</b> 중 아래 조건에 맞는 것을 가방에 넣지 않고 바로 분해합니다.</div><b>분해할 등급</b><div class="dcr">${RARITY.slice(0, 5).map((r, i) => `<label class="chk"><input type="checkbox" id="adR${i}" ${c.r[i] ? 'checked' : ''}> <span style="color:${r.color}">${r.name}</span></label>`).join('')}</div><label class="chk"><input type="checkbox" id="adCls" ${c.offCls ? 'checked' : ''}> 지금 직업이 쓸 수 없는 무기도 분해 (영웅 미만, 등급 체크와 상관없이)</label><label class="chk"><input type="checkbox" id="adEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="adLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">퀘스트 보상 · 특전 장비 · 재구매한 장비는 분해하지 않습니다. 자동 분해한 장비도 상점 「재구매」 탭에서 되살 수 있습니다. 기타 칸이 가득 차 재료를 넣을 수 없으면 분해하지 않고 그냥 줍습니다.</div></div>`;
-  UI.dialog('🤖 자동 분해 설정', html, [{ label: '저장', fn: () => { P.autoDis = { on: $('#adOn').checked, r: RARITY.map((r, i) => { const el = document.getElementById('adR' + i); return el ? el.checked : false; }), enh: $('#adEnh').checked, maxLv: Math.max(0, +$('#adLv').value || 0), offCls: $('#adCls').checked }; UI.closeModal(); toast(P.autoDis.on ? '🤖 자동 분해를 켰습니다' : '자동 분해를 껐습니다', 'good'); UI.refresh(); saveGame(); } }, { label: '취소', fn: () => UI.closeModal() }]);
+  const html = `<div class="qbox discfg"><label class="chk big"><input type="checkbox" id="adOn" ${c.on ? 'checked' : ''}> <b>자동 분해 켜기</b></label><div class="sd">켜 두면 <b>바닥에서 주운 장비</b> 중 아래 조건에 맞는 것을 가방에 넣지 않고 바로 분해합니다.</div><b>분해할 등급</b><div class="dcr">${RARITY.slice(0, RAR_MYTHIC).map((r, i) => `<label class="chk"><input type="checkbox" id="adR${i}" ${c.r[i] ? 'checked' : ''}> <span style="${rarStyle(i)}">${r.name}</span></label>`).join('')}</div><div class="sd">${rarName(RAR_MYTHIC, '신화')} 장비는 자동 분해하지 않습니다.</div><label class="chk"><input type="checkbox" id="adCls" ${c.offCls ? 'checked' : ''}> 지금 직업이 쓸 수 없는 무기도 분해 (영웅 미만, 등급 체크와 상관없이)</label><label class="chk"><input type="checkbox" id="adEnh" ${c.enh ? 'checked' : ''}> 강화된 장비(+1 이상)도 포함</label><label class="chk">장비 레벨 <input type="number" id="adLv" min="0" max="200" value="${c.maxLv || 0}" style="width:60px"> 이하만 (0 = 제한 없음)</label><div class="sd">퀘스트 보상 · 특전 장비 · 재구매한 장비는 분해하지 않습니다. 자동 분해한 장비도 상점 「재구매」 탭에서 되살 수 있습니다. 기타 칸이 가득 차 재료를 넣을 수 없으면 분해하지 않고 그냥 줍습니다.</div></div>`;
+  UI.dialog('🤖 자동 분해 설정', html, [{ label: '저장', fn: () => { P.autoDis = { on: $('#adOn').checked, r: RARITY.map((r, i) => { const el = i < RAR_MYTHIC && document.getElementById('adR' + i); return el ? el.checked : false; }), enh: $('#adEnh').checked, maxLv: Math.max(0, +$('#adLv').value || 0), offCls: $('#adCls').checked }; UI.closeModal(); toast(P.autoDis.on ? '🤖 자동 분해를 켰습니다' : '자동 분해를 껐습니다', 'good'); UI.refresh(); saveGame(); } }, { label: '취소', fn: () => UI.closeModal() }]);
 }
 // ── v0.29 제작 ──
 function craftMax(r) { if (r.lv && P.lv < r.lv) return 0; let m = r.gold ? Math.floor(P.gold / r.gold) : 99; for (const id in r.need) m = Math.min(m, Math.floor(bagCount(id) / r.need[id])); return Math.max(0, Math.min(m, 99)); }
@@ -835,7 +875,7 @@ function craft(rid, times) {
 }
 function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / shardPerStone())); if (n <= 0) { toast(`장비 파편이 ${shardPerStone()}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * shardPerStone()); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
 function enhance(uid) {
-  const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= maxEnh(it)) return; if (it.noEnh && !P.cheat) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
+  const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it) return; if (typeof mythEnhGuard === 'function' && mythEnhGuard(it)) return; if (it.enh >= maxEnh(it)) return; if (it.noEnh && !P.cheat) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
   P.gold -= c.gold; removeStack('stone', c.stone);
   if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }

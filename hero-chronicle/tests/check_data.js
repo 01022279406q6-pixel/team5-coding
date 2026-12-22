@@ -104,6 +104,35 @@ RECIPES.forEach((r, i) => {
   if (typeof out === 'string' && !isItem(out)) err(`RECIPES[${i}]: 결과 아이템 없음 '${out}'`);
 });
 
+// ---------- 3b) v0.58 등급 개편 (RARITY · LOOP_DROP · 고대 세트 · 신화) ----------
+{
+  let R;
+  try { const c2 = { console, Math, JSON }; vm.createContext(c2); R = vm.runInContext(code['data.js'] + '\n;({ RARITY, LOOP_DROP, ANCIENT_SETS, ACT_SET, MYTHICS, SLOTS, OPT_GRADE_ODDS, PFX });', c2, { filename: 'data.js' }); }
+  catch (e) { err('data.js 등급 표 평가 실패: ' + e.message); }
+  if (R) {
+    if (R.RARITY.length !== 8) err(`RARITY: 8등급(0~7)이어야 함 — ${R.RARITY.length}`);
+    R.RARITY.forEach((r, i) => { if (r.id !== i) err(`RARITY[${i}]: id 불일치`); if (r.enh == null || r.mult == null || r.opts == null) err(`RARITY[${i}]: enh · mult · opts 필요`); });
+    for (let i = 0; i < 7; i++) if (!R.OPT_GRADE_ODDS[i] || Math.abs(R.OPT_GRADE_ODDS[i].reduce((a, b) => a + b, 0) - 1) > 1e-6) err(`OPT_GRADE_ODDS[${i}]: 합이 1 이 아님 / 없음`);
+    for (const id of ['normal', 'hard', 'nightmare', 'hell']) {
+      const L = R.LOOP_DROP[id]; if (!L) { err(`LOOP_DROP.${id} 없음`); continue; }
+      if (!(L.top === L.main + 1 && L.top < R.RARITY.length)) err(`LOOP_DROP.${id}: top = main + 1 이어야 함`);
+      if (!Array.isArray(L.p) || L.p.length !== 3 || L.p.some(q => q.length !== 2 || q[0] + q[1] > 100)) err(`LOOP_DROP.${id}: p 는 [주력%, 위%] × 3`);
+    }
+    // 장비 효과 키는 game.js 의 pfx('키') 로 실제 쓰여야 함
+    const used = new Set([...gameCode().matchAll(/pfx\('(\w+)'\)/g)].map(x => x[1]));
+    const sets = Object.keys(R.ANCIENT_SETS); if (sets.length !== 8) err(`ANCIENT_SETS: 8세트여야 함 — ${sets.length}`);
+    for (const k of R.ACT_SET) if (!R.ANCIENT_SETS[k]) err(`ACT_SET: 세트 없음 '${k}'`);
+    for (const [k, S] of Object.entries(R.ANCIENT_SETS)) for (const n in S.fx) for (const fk in S.fx[n]) if (!used.has(fk)) err(`ANCIENT_SETS.${k}.fx[${n}]: '${fk}' 은(는) pfx 에서 쓰이지 않는 키`);
+    const ms = Object.keys(R.MYTHICS); if (ms.length !== R.SLOTS.length || R.SLOTS.some(s => !R.MYTHICS[s])) err(`MYTHICS: SLOTS(${R.SLOTS.length}) 와 부위가 맞지 않음`);
+    const ids = new Set(); const ONS = ['kill', 'bossWarn', 'hit5', 'bigHit', 'bossRoom', 'skill3'];
+    for (const [sl, m] of Object.entries(R.MYTHICS)) {
+      if (ids.has(m.id)) err(`MYTHICS.${sl}: id 겹침 '${m.id}'`); ids.add(m.id);
+      if (m.kind === 'auto' && (!ONS.includes(m.on) || !(m.cd > 0))) err(`MYTHICS.${sl}: auto 는 on(${ONS.join('·')}) · cd 필요`);
+      for (const fk in m.fx || {}) if (!used.has(fk)) err(`MYTHICS.${sl}.fx: '${fk}' 은(는) pfx 에서 쓰이지 않는 키`);
+    }
+  }
+}
+
 // ---------- 4) media 파일 ----------
 const mediaOk = new Map();
 function needMedia(rel, from) {

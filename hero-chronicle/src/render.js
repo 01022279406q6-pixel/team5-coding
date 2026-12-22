@@ -400,12 +400,31 @@ function drawDrop(o) {
   let icon, col, name;
   if (o.kind === 'item') { icon = o.item.slot === 'weapon' ? WEAPON_TYPES[o.item.wtype].icon : SLOT_ICON[o.item.slot]; col = RARITY[o.item.rarity].color; name = o.item.name; }
   else { const d = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; icon = d.icon; col = hasGrade(o) ? RARITY[itemGrade(o)].color : LOOT[o.id] && LOOT[o.id].quest ? '#ffe066' : '#ddd'; name = d.name; }
-  if (o.kind === 'item' ? o.item.rarity >= 2 : itemGrade(o) >= 2) { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + Math.sin(G.time * 4) * 0.1; ctx.fillRect(sx - 2, sy - 70, 4, 64); ctx.globalAlpha = 1; }
+  const gr = o.kind === 'item' ? o.item.rarity : itemGrade(o);
+  if (gr >= RAR_RELIC) drawDropPillar(sx, sy, sy0, gr, col, o);   // v0.58: 유물 · 고대 · 신화 빛기둥
+  else if (gr >= 2) { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + Math.sin(G.time * 4) * 0.1; ctx.fillRect(sx - 2, sy - 70, 4, 64); ctx.globalAlpha = 1; }
   const ik = o.kind === 'item' ? itemIconKey(o.item) : o.id, iim = ICON_ART.has(ik) ? artImg('media/icons/' + ik + '.webp') : null;
   const art = iim && iim.complete && iim.naturalWidth; ctx.textAlign = 'center';
   if (art) ctx.drawImage(iim, sx - 13, sy - 26, 26, 26);
   else { ctx.font = '16px sans-serif'; ctx.fillText(icon, sx, sy - 2); }
-  ctx.font = '600 11px Pretendard, sans-serif'; strokeText(name, sx, sy - (art ? 30 : 20), col);
+  const RB = (RARITY[gr] || {}).bold || 0, mk = o.kind === 'item' && RARITY[gr] && RARITY[gr].mark ? RARITY[gr].mark + ' ' : '';
+  ctx.font = `${RB === 2 ? 800 : RB ? 700 : 600} ${RB === 2 ? 12 : 11}px Pretendard, sans-serif`;
+  if (RB === 2) { ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(mk + name, sx, sy - (art ? 30 : 20)); ctx.fillStyle = col; ctx.fillText(mk + name, sx, sy - (art ? 30 : 20)); }
+  else strokeText(mk + name, sx, sy - (art ? 30 : 20), col);
+}
+// v0.58: 높은 등급 바닥 드랍 — 위로 옅어지는 빛기둥 + 바닥 고리, 신화는 반짝이 입자
+function drawDropPillar(sx, sy, sy0, gr, col, o) {
+  const t = G.time, pulse = 0.75 + Math.sin(t * 3 + o.x) * 0.25, H = gr >= RAR_MYTHIC ? 150 : gr >= RAR_ANCIENT ? 120 : 95, w = gr >= RAR_MYTHIC ? 14 : 10;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createLinearGradient(0, sy0, 0, sy0 - H); g.addColorStop(0, col); g.addColorStop(0.6, col + '55'); g.addColorStop(1, col + '00');
+  ctx.globalAlpha = 0.45 * pulse; ctx.fillStyle = g; ctx.fillRect(sx - w / 2, sy0 - H, w, H);
+  ctx.globalAlpha = 0.8 * pulse; ctx.fillRect(sx - 1.5, sy0 - H * 0.85, 3, H * 0.85);
+  ctx.globalAlpha = 0.55 * pulse; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy0, 14 + Math.sin(t * 4) * 2, 6, 0, 0, 7); ctx.stroke();
+  if (gr >= RAR_MYTHIC) {
+    ctx.fillStyle = '#d8f2ff';
+    for (let i = 0; i < 7; i++) { const ph = (t * 0.6 + i / 7 + o.x * 0.13) % 1; const px = sx + Math.sin(i * 2.3 + t * 2) * 10, py = sy0 - ph * H; ctx.globalAlpha = (1 - ph) * 0.9; const r = 1.2 + (i % 3) * 0.6; ctx.beginPath(); ctx.moveTo(px, py - r * 2.5); ctx.lineTo(px + r, py); ctx.lineTo(px, py + r * 2.5); ctx.lineTo(px - r, py); ctx.closePath(); ctx.fill(); }
+  }
+  ctx.restore();
 }
 
 const TELE_COL = { red: '235,30,30', yellow: '255,200,0', blue: '30,110,255', gimmick: '150,40,235' };   // v0.42: 더 짙게

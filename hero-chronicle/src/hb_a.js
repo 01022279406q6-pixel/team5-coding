@@ -442,6 +442,8 @@ HB.brokk = {
   },
   kill() { hbaGone(G.hb.anvil); G.hb.anvil = null; },
 };
+// v0.58 다듬기: 망치질 중이 아닐 때는 자동 조준이 모루를 잡지 않음 (공격이 헛되던 문제)
+function hbAimSkip(m) { if (m.type !== 'hb_anvil') return false; const b = hbaAlive('brokk')[0]; return !(b && b.hbHam); }
 HB.hb_anvil = {
   draw(m) {
     const [x, y] = hbaDrawProp(m, 'anvil', 96, { noBar: true }); const b = hbaAlive('brokk')[0], H = b && b.hbHam;

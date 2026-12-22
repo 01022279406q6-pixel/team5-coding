@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.57.2';
+const GAME_VERSION = 'v0.58';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -24,14 +24,60 @@ const QUEST_DROPS = {
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 
+// v0.58 등급 개편: 5 유물(빨강) · 6 고대(짙은 베이지 · 세트) · 7 신화(짙은 하늘 · 고유 효과 · 강화 불가)
+// enh = 강화 상한 · bold = 글자 굵기(1 굵게 · 2 아주 굵게 + 검은 테두리) · mark = 이름 옆 표시
 const RARITY = [
-  { id: 0, name: '일반', color: '#e8e8e8', opts: 0, mult: 1.0 },
-  { id: 1, name: '고급', color: '#5fe06a', opts: 1, mult: 1.12 },
-  { id: 2, name: '희귀', color: '#4fa8ff', opts: 2, mult: 1.25 },
-  { id: 3, name: '영웅', color: '#c27bff', opts: 3, mult: 1.4 },
-  { id: 4, name: '전설', color: '#ff9d2e', opts: 4, mult: 1.6 },
-  { id: 5, name: '신화', color: '#ff4d6a', opts: 4, mult: 1.85 },
+  { id: 0, name: '일반', color: '#e8e8e8', opts: 0, mult: 1.0, enh: 14 },
+  { id: 1, name: '고급', color: '#5fe06a', opts: 1, mult: 1.12, enh: 14 },
+  { id: 2, name: '희귀', color: '#4fa8ff', opts: 2, mult: 1.25, enh: 14 },
+  { id: 3, name: '영웅', color: '#c27bff', opts: 3, mult: 1.4, enh: 14 },
+  { id: 4, name: '전설', color: '#ff9d2e', opts: 4, mult: 1.6, enh: 14 },
+  { id: 5, name: '유물', color: '#ff4747', opts: 4, mult: 1.8, enh: 16, bold: 1 },
+  { id: 6, name: '고대', color: '#c4974f', opts: 4, mult: 2.0, enh: 20, bold: 2 },
+  { id: 7, name: '신화', color: '#2fa4e7', opts: 4, mult: 5.2, enh: 0, bold: 2, mark: '✦' },
 ];
+const RAR_RELIC = 5, RAR_ANCIENT = 6, RAR_MYTHIC = 7;
+// 회차별 드랍 (향후계획서 3-5). main = 주력 등급, top = 그 위 등급. p = [주력 %, 위 %] — [일반 몬스터, 엘리트 · 네임드, 막 보스]
+// first = 각 막 최종 보스(ACT_EMBLEMS) 그 회차 첫 처치 때 추가 장비 1개가 top 등급일 확률 % (odin 은 오딘 전용)
+const LOOP_DROP = {
+  normal:    { main: 3, top: 4, p: [[2, 0.1], [12, 0.8], [40, 3]], first: 0 },
+  hard:      { main: 4, top: 5, p: [[2, 0.01], [12, 0.1], [40, 1]], first: 15 },
+  nightmare: { main: 5, top: 6, p: [[1.5, 0.005], [10, 0.05], [35, 0.7]], first: 10 },
+  hell:      { main: 6, top: 7, p: [[1.2, 0.0005], [8, 0.005], [30, 0.05]], first: 0.5, odin: 0.8 },
+};
+const INF_TOP_MUL = 1.5;        // 무한 모드: 위 등급 확률 = 스토리 × 1.5 (단계와 상관없이 고정)
+const INF_MAIN_MUL_MAX = 1.5;   // 무한 모드: 주력 등급 확률은 단계 50+ 에서 최대 × 1.5
+// 고대 세트 (막마다 1세트). fx 값은 pfx 키와 같은 단위(비율, 0.1 = 10%). 2 · 4 · 6 개 착용 시 누적
+const ANCIENT_SETS = {
+  midgard:   { act: 0, name: '미드가르드', fx: { 2: { hpP: 0.08 }, 4: { dmgCut: 0.06 }, 6: { atkP: 0.12, regen: 0.004 } } },
+  alfheim:   { act: 1, name: '알프헤임', fx: { 2: { mspd: 0.08 }, 4: { crit: 0.06 }, 6: { critDmg: 0.25 } } },
+  svartalf:  { act: 2, name: '스바르트알프헤임', fx: { 2: { defP: 0.12 }, 4: { stun: 0.15 }, 6: { atkP: 0.15, bossDmg: 0.08 } } },
+  jotunheim: { act: 3, name: '요툰헤임', fx: { 2: { hpP: 0.1 }, 4: { close: 0.1 }, 6: { dmgAll: 0.12, dmgCut: 0.05 } } },
+  vanaheim:  { act: 4, name: '바나헤임', fx: { 2: { goldP: 0.15 }, 4: { potion: 0.3 }, 6: { regen: 0.006, killHp: 0.02 } } },
+  muspel:    { act: 5, name: '무스펠헤임', fx: { 2: { atkP: 0.06 }, 4: { aspd: 0.08 }, 6: { dmgAll: 0.15, critDmg: 0.15 } } },
+  niflheim:  { act: 6, name: '니플헤임', fx: { 2: { mpP: 0.12 }, 4: { cdr: 0.08 }, 6: { matkP: 0.15, far: 0.1 } } },
+  helheim:   { act: 7, name: '헬헤임', fx: { 2: { lowHp: 0.1 }, 4: { exec: 0.12 }, 6: { bossDmg: 0.15, killMp: 0.03 } } },
+};
+// 등급 글자 꾸밈 (HTML): bold 1 = 굵게 · 2 = 아주 굵게 + 검은 테두리(4방향 text-shadow) · 신화는 이름 앞 ✦
+function rarStyle(r) { const R = RARITY[r] || RARITY[0]; return `color:${R.color}` + (R.bold === 2 ? ';font-weight:800;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000' : R.bold ? ';font-weight:700' : ''); }
+function rarName(r, text) { const R = RARITY[r] || RARITY[0]; return `<span style="${rarStyle(r)}">${R.mark ? R.mark + ' ' : ''}${text}</span>`; }
+const ACT_SET = ['midgard', 'alfheim', 'svartalf', 'jotunheim', 'vanaheim', 'muspel', 'niflheim', 'helheim'];   // 막 번호 → 세트
+const ANCIENT_SHARD_NEED = 120;   // 세트 무기 제작: 그 막 「고대 파편」 개수 (+ 골드)
+// 신화 12종 (부위마다 1). kind: 'auto' = ⚡ 자동 발동(조건 → 버프, cd 초) / 'passive' = ◆ 패시브. fx = pfx 키 (버프면 dur 초 동안)
+const MYTHICS = {
+  weapon:   { id: 'tyrfing', name: '티르빙', kind: 'auto', on: 'kill', cd: 20, dur: 8, fx: { atkP: 0.25 }, desc: '적을 처치하면 8초 동안 공격력 +25%' },
+  helm:     { id: 'aegis', name: '에기스햘름', kind: 'auto', on: 'bossWarn', cd: 30, dur: 2, fx: { dmgCut: 0.4 }, desc: '보스가 큰 공격을 준비하면 2초 동안 받는 피해 −40%' },
+  shoulder: { id: 'skidbladnir', name: '스키드블라드니르', kind: 'passive', fx: { dashCdr: 0.2, dashIframe: 0.3 }, desc: '대시 재사용 −20% · 대시 뒤 무적 +0.3초' },
+  top:      { id: 'valthrone', name: '발할라 왕좌의 흉갑', kind: 'passive', fx: { hpP: 0.12, dmgCut: 0.07 }, desc: '최대 HP +12% · 받는 피해 −7%' },
+  bottom:   { id: 'hrimfaxi', name: '흐림팍시의 각반', kind: 'passive', fx: { mspd: 0.12, slowCut: 0.4 }, desc: '이동 속도 +12% · 둔화 시간 −40%' },
+  glove:    { id: 'jarngreipr', name: '야른그레이프르', kind: 'auto', on: 'hit5', cd: 8, dur: 0, desc: '공격 5번째마다 번개가 떨어져 주변에 피해' },
+  shoes:    { id: 'vidar', name: '비다르의 장화', kind: 'auto', on: 'bigHit', cd: 45, dur: 3, fx: { dmgCut: 0.3 }, desc: '최대 HP 20% 넘는 공격을 맞으면 3초 동안 경직 무시 · 받는 피해 −30%' },
+  neck:     { id: 'brisingamen', name: '브리싱가멘', kind: 'passive', fx: { lowHpCut: 0.15 }, desc: 'HP 50% 아래에서 받는 피해 −15%' },
+  ring:     { id: 'draupnir', name: '드라우프니르', kind: 'passive', desc: '9번째 처치마다 골드 · 장비 드랍 굴림 한 번 더' },
+  earring:  { id: 'gjallarhorn', name: '걀라르호른', kind: 'auto', on: 'bossRoom', cd: 60, dur: 6, fx: { mspd: 0.3 }, desc: '보스방에 들어갈 때 · 60초마다 6초 동안 주변 적 둔화 · 이동 속도 +30%' },
+  bracelet: { id: 'megingjord', name: '메깅요르드', kind: 'auto', on: 'skill3', cd: 90, dur: 10, fx: { atkP: 0.3 }, desc: '스킬을 3번 쓰면 10초 동안 공격력 +30%' },
+  emblem:   { id: 'valknut', name: '발크누트', kind: 'passive', fx: { bossDmg: 0.08 }, desc: '보스 공격 시 피해 +8% (계약 스킬이 생기면: 계약 게이지 +25% · 효과 시간 +2초)' },
+};
 
 // 직업
 const CLASSES = {
@@ -327,7 +373,7 @@ const OPT_GRADES = [
   { name: '상급', color: '#ff9d2e', mul: 1.5 }, { name: '고정', color: '#ff4d4d', mul: 1.7 },
 ];
 // 희귀도별 등급 확률 [하급, 중급, 상급] (신화는 모두 고정)
-const OPT_GRADE_ODDS = [[1, 0, 0], [1, 0, 0], [0.7, 0.3, 0], [0.3, 0.5, 0.2], [0, 0.5, 0.5]];
+const OPT_GRADE_ODDS = [[1, 0, 0], [1, 0, 0], [0.7, 0.3, 0], [0.3, 0.5, 0.2], [0, 0.5, 0.5], [0, 0.6, 0.4], [0, 0.2, 0.8]];   // v0.58: 유물 중급 이상 · 고대 상급 위주 (신화는 모두 고정)
 // 부위 전용 특수 옵션: 등급별 고정 수치. 한 장비에 하나만 붙는다
 const SPECIAL_OPTS = [
   { k: 'bossDmg', name: '보스 공격 시 피해', slot: 'weapon', v: [2, 4, 8, 12] },

@@ -77,7 +77,7 @@ function updateGim(m, dt) {
 // ---------- v0.35 흐룽니르 포효 기믹: 130줄에 단 한 번 ----------
 // 포효(전조 동작) → 보스 체력 아래 노란 게이지가 차오름. 제한 시간 안에 게이지를 다 깎으면 10초 경직(아무 행동도 안 함),
 // 못 깎으면 체력이 최대 체력의 90%까지 즉시 회복되고 공격력 +500% (×6)
-const ROAR_LINES_HARD = 24;   // v0.54 하드: 포효 게이지 18 → 24줄
+const ROAR_LINES_HARD = 20, ROAR_TIME_HARD = 18;   // v0.54 하드: 포효 게이지 18 → 24줄 · v0.58 다듬기: 파편(피해 −60%)과 겹쳐 너무 빡빡 → 20줄 · 18초
 const ROAR_AT = 130, ROAR_WIND = 2.2, ROAR_TIME = 15, ROAR_LINES = 18, ROAR_STUN = 10, ROAR_ATK = 6, ROAR_HEAL = 0.9;
 function roarCheck(m) {
   if (m.roarDone || m.roar) return false;
@@ -91,7 +91,7 @@ function roarCheck(m) {
 function updateRoar(m, dt) {
   const r = m.roar; r.t -= dt;
   if (r.ph === 'wind') {
-    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * (isHard() ? ROAR_LINES_HARD : ROAR_LINES); toast('⚠ 흐룽니르의 돌 심장이 울린다…', 'warn', 3000); sfx('whoosh'); }
+    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = isHard() ? ROAR_TIME_HARD : ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * (isHard() ? ROAR_LINES_HARD : ROAR_LINES); toast('⚠ 흐룽니르의 돌 심장이 울린다…', 'warn', 3000); sfx('whoosh'); }
     return;
   }
   if (r.gauge <= 0) {   // 성공 — 경직

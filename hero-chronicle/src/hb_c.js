@@ -293,10 +293,7 @@ HB.helshadow = {
     if (E.q && G.time >= E.q.at && !m.hidden && !(m.stun > 0) && !(m.wind > 0) && !PS.dead) { const id = E.q.id; E.q = null; E.gap = G.time + HBC_ECHO_GAP; hbcEcho(m, id); }
     return false;
   },
-  dmgIn(m, dmg) {   // 피해 감소를 움직이는 빛줄기 기준으로 (boss.js inLight 는 고정 자리)
-    const a = inLight(m.x, m.y), b = hbcInLight(m.x, m.y);
-    if (a === b) return dmg; return a ? Math.max(1, dmg * SHADOW_CUT) : dmg / SHADOW_CUT;
-  },
+  // v0.58 다듬기: 빛줄기 피해 감소는 boss.js inLight(= hbcLightPos, 움직이는 빛줄기)가 맡음 — 여기 있던 중복 dmgIn 제거
   floor(m) {
     for (let i = 0; i < 4; i++) {
       const q = hbcLightPos(i); if (!q) continue; const on = Math.hypot(m.x - q[0], m.y - q[1]) < LIGHT_R;

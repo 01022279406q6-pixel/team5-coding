@@ -32,7 +32,7 @@ function newPlayer(name) {
 function isSpecialItem(it) { return !!(it.grow || it.evStart || it.noEnh && it.rarity >= 3); }
 function fixXpOpt(it) {
   if (!it.opts || it.optV === 2) return;
-  const gDef = isSpecialItem(it) || it.rarity >= 5 ? 3 : it.rarity >= 4 ? 2 : it.rarity >= 3 ? 1 : 0;
+  const gDef = isSpecialItem(it) || it.rarity >= RAR_ANCIENT ? 3 : it.rarity >= RAR_RELIC ? 2 : it.rarity >= 4 ? 2 : it.rarity >= 3 ? 1 : 0;   // v0.58: 유물 2 · 고대 3 · 신화 3
   let hasSp = false;
   for (const o of it.opts) {
     if (o.g == null) o.g = gDef;
@@ -43,17 +43,19 @@ function fixXpOpt(it) {
   }
   it.optV = 2;
 }
-// v0.31: +15 이상 강화는 신화 등급(또는 특전 장비)만. 나머지는 +14까지
-function maxEnh(it) { if (P && P.cheat) return 999; return it.rarity >= 5 || isSpecialItem(it) ? 20 : 14; }   // v0.40: 제작자 모드는 강화 상한 없음
+// v0.58 등급 개편: 강화 상한 = RARITY[등급].enh (0~4 +14 · 유물 +16 · 고대 +20 · 신화 0 = 강화 불가). 특전 · 성장 장비는 +20
+function isMythic(it) { return !!(it && it.rarity >= RAR_MYTHIC); }
+function maxEnh(it) { if (isMythic(it)) return 0; if (P && P.cheat) return 999; if (isSpecialItem(it)) return 20; const R = RARITY[it.rarity]; return R && R.enh != null ? R.enh : 14; }   // v0.40: 제작자 모드는 강화 상한 없음 (신화는 제작자 모드에서도 불가)
 // 특전 장비: 모든 옵션을 「고정」 등급으로
 function setFixedGrade(it) { for (const o of it.opts) { o.g = 3; const sp = SPECIAL_OPTS.find(q => q.k === o.k); if (o.sp && sp) o.v = sp.v[3]; } it.growSynced = false; }
-function rollGrade(rarity) { if (rarity >= 5) return 3; const od = OPT_GRADE_ODDS[rarity]; let r = Math.random(); for (let g = 0; g < 3; g++) { if (r < od[g]) return g; r -= od[g]; } return 0; }
+function rollGrade(rarity) { if (rarity >= RAR_MYTHIC) return 3;   // v0.58: 신화만 모두 고정 (유물 · 고대는 OPT_GRADE_ODDS)
+  const od = OPT_GRADE_ODDS[rarity]; let r = Math.random(); for (let g = 0; g < 3; g++) { if (r < od[g]) return g; r -= od[g]; } return 0; }
 function optVal(o, L, rarity, r, g) { const v = optValue(o, L, rarity, r) * OPT_GRADES[g || 0].mul; return o.pct ? Math.round(v * 10) / 10 : Math.round(v); }
 // 옵션 굴리기: 희귀도 = 옵션 개수, 줄마다 등급을 굴리고, 부위 전용 옵션은 최대 1개
 function rollOpts(slot, L, rarity) {
   const n = RARITY[rarity].opts; const opts = []; if (!n) return opts;
   const sps = SPECIAL_OPTS.filter(q => q.slot === slot);
-  if (sps.length && (rarity >= 5 || Math.random() < SPECIAL_CHANCE)) { const q = sps[Math.floor(Math.random() * sps.length)]; const g = rollGrade(rarity); opts.push({ k: q.k, v: q.v[g], g, sp: true }); }
+  if (sps.length && (rarity >= RAR_MYTHIC || Math.random() < SPECIAL_CHANCE)) { const q = sps[Math.floor(Math.random() * sps.length)]; const g = rollGrade(rarity); opts.push({ k: q.k, v: q.v[g], g, sp: true }); }
   const pool = OPT_POOL.slice();
   while (opts.length < n && pool.length) { const o = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; const r = rand(0.7, 1.15); const g = rollGrade(rarity); opts.push({ k: o.k, v: optVal(o, L, rarity, r, g), r, g }); }
   return opts;
@@ -105,6 +107,7 @@ function showroomSummon(type, n) {
 }
 function showroomClear() { if (G.map.id !== 'showroom') return; G.mobs = []; G.projs = []; G.tele = []; G.delayed = []; G.bossTarget = null; G.twinT = null; toast('🧹 소환한 몬스터를 모두 지웠습니다'); }
 function recalc() {
+  calcGearFx();   // v0.58: pfx 가 쓰는 장비 효과 합계를 먼저
   const c = CLASSES[P.cls]; const st = P.stats;
   const add = { str: 0, dex: 0, int: 0, luk: 0, hpMax: 0, mpMax: 0, atk: 0, matk: 0, def: 0, mdef: 0, atkP: 0, crit: 0, critDmg: 0, aspd: 0, mspd: 0, goldP: 0, pen: 0, bossDmg: 0, bossDef: 0, normDmg: 0, mpBack: 0 };
   for (const sl of SLOTS) { const it = P.equip[sl]; if (!it) continue; const s = itemStats(it); for (const k in s) add[k] = (add[k] || 0) + s[k]; }
@@ -152,8 +155,8 @@ function combatPower(d) {
 }
 // 이 장비를 끼면 전투력이 얼마가 되는지 (실제 착용 상태는 건드리지 않음)
 function cpIfEquip(it) {
-  const sl = it.slot, old = P.equip[sl], d0 = P.d, hp = P.hp, mp = P.mp;
-  P.equip[sl] = it; let v; try { recalc(); v = combatPower(); } finally { P.equip[sl] = old; P.d = d0; P.hp = hp; P.mp = mp; }
+  const sl = it.slot, old = P.equip[sl], d0 = P.d, hp = P.hp, mp = P.mp, gf = P.gearFx;
+  P.equip[sl] = it; let v; try { recalc(); v = combatPower(); } finally { P.equip[sl] = old; P.d = d0; P.hp = hp; P.mp = mp; P.gearFx = gf; }
   return v;
 }
 
@@ -179,13 +182,20 @@ function equipBase(slot, L, mul, wtype, ringKey) {
   return base;
 }
 function optValue(o, L, rarity, r) { const v = o.base + o.per * L * r * (1 + rarity * 0.12); return o.pct ? Math.round(v * 10) / 10 : Math.round(v); }
-function makeEquip(slot, ilv, rarity, wtype) {
+// v0.58: act = 막 번호(고대 세트를 정함 · 없으면 무작위). 무기는 고대로 떨어지지 않음(제작 전용 → craft=true 일 때만 고대 무기)
+function makeEquip(slot, ilv, rarity, wtype, act, craft) {
+  rarity = clamp(rarity | 0, 0, RARITY.length - 1);
+  if (slot === 'weapon' && rarity === RAR_ANCIENT && !craft) rarity = RAR_RELIC;
+  if (rarity === RAR_MYTHIC && !MYTHICS[slot]) rarity = RAR_ANCIENT;
   const R = RARITY[rarity]; const L = Math.max(1, ilv);
   if (slot === 'weapon') wtype = wtype || Object.keys(WEAPON_TYPES)[Math.floor(Math.random() * 5)];
   const base = equipBase(slot, L, R.mult, wtype);
   const opts = rollOpts(slot, L, rarity);
   let name = slot === 'weapon' ? `${tierName(L)} ${WEAPON_TYPES[wtype].name}` : `${tierName(L)} ${SLOT_NAMES[slot]}`;
-  return { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name, optV: 2 };
+  const it = { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name, optV: 2 };
+  if (rarity === RAR_ANCIENT) it.set = ACT_SET[act >= 0 && act < ACT_SET.length ? act : Math.floor(Math.random() * ACT_SET.length)];
+  if (rarity === RAR_MYTHIC) { const M = MYTHICS[slot]; it.myth = M.id; it.name = M.name; }
+  return it;
 }
 // 성장형 장비(특전 시작의 장비 · 걸음마를 뗀 자의 팬던트): 요구 레벨 없음. 캐릭터 Lv1 = 장비 Lv20 성능 → 레벨업마다 성장 → 캐릭터 Lv21 이후 장비 Lv35 성능 고정
 const GROW_MIN = 20, GROW_MAX = 35;
@@ -209,8 +219,14 @@ function syncGrow(it) {
   if (it.allCls && it.base.atk && it.wtype !== 'staff') it.base.matk = it.base.atk;
   fixXpOpt(it); for (const o of it.opts) { if (o.sp) continue; const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optVal(d, L, it.rarity, o.r, o.g); }
 }
+// v0.58 등급 개편 (향후계획서 3-5): 회차별 LOOP_DROP — 위 두 등급(주력 · 그 위)은 표의 %, 나머지는 예전 아래 등급 공식을 주력−1 까지로 자름
+function loopDrop() { const L = P && curLoop(); return (L && LOOP_DROP[L.id]) || LOOP_DROP.normal; }   // 아직 RUN_LOOPS 에 없는 회차는 노말
+function rarTier(bonus) { return bonus >= 3 ? 2 : bonus >= 1 ? 1 : 0; }   // bonus 0 일반 몬스터 · 1~2 엘리트 · 네임드 · 3 보스 상자 → LOOP_DROP.p 행
+function lowRarity(b) { const r = Math.random() * 100; if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function rollRarity(bonus) { if (infOn()) return infRarity(bonus);   // v0.55 무한 모드 등급 표
-  const r = Math.random() * 100; const b = (bonus || 0) + (P ? curLoop().rarB : 0); if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
+  const L = loopDrop(), p = L.p[rarTier(bonus || 0)], r = Math.random() * 100;
+  if (r < p[1]) return L.top; if (r < p[1] + p[0]) return L.main;
+  return Math.min(L.main - 1, lowRarity(bonus || 0) + Math.max(0, L.main - 4)); }   // 나이트메어 · 헬은 아래 등급도 한두 칸 위로 (주력−1 까지 나오게)
 function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
 // v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
 const ACT_EMBLEMS = { hel: '루프를 본 자', grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
@@ -226,6 +242,142 @@ function tryActEmblem(mob) {
   if (!addEquip(it)) dropAt(mob.x, mob.y, { kind: 'item', item: it });
   toast(`🏅 최초 클리어 보상: <span style="color:#ff9d2e">${it.name}</span> (전설 · 옵션 고정)`, 'good', 4500);
 }
+// ---------- v0.58 등급 개편: 고대 세트 · 신화 · 고대 무기 제작 (향후계획서 3장) ----------
+// 전리품: 「〈막〉의 고대 파편」(세트 무기 재료) · 「〈막〉 고대 무기 제작서」(그림 · 이름용 — 실제로는 kind:'recipe' 드랍으로 주우면 바로 등록, 가방에 들어가지 않음)
+for (let a = 0; a < ACT_SET.length; a++) {
+  const S = ANCIENT_SETS[ACT_SET[a]];
+  LOOT['ashard_' + a] = { name: `${S.name}의 고대 파편`, icon: '🟫', price: 0, mat: true, grade: RAR_ANCIENT, desc: `${S.name} 세트 고대 무기를 만드는 재료 (${ANCIENT_SHARD_NEED}개 + 골드). 나이트메어 · 헬 회차 그 막의 네임드 · 최종 보스가 떨어뜨린다.` };
+  LOOT['arecipe_' + a] = { name: `${S.name} 고대 무기 제작서`, icon: '📜', price: 0, special: true, grade: RAR_ANCIENT, desc: `주우면 「${S.name}」 고대 무기 제작법이 바로 등록된다.` };
+}
+const MYTH_BY_ID = {}; for (const sl in MYTHICS) MYTH_BY_ID[MYTHICS[sl].id] = Object.assign({ slot: sl }, MYTHICS[sl]);
+function isLoopAtLeast(id) { const L = P && curLoop(); const order = ['normal', 'hard', 'nightmare', 'hell']; return !!L && order.indexOf(L.id) >= order.indexOf(id); }
+// 예전 저장 방어: 신화(7) 인데 myth 가 없으면 고대(6)로, 표 밖 등급은 표 끝으로. (옛 5 '신화'는 그대로 5 = 유물)
+function fixRarities() {
+  if (!P) return; const all = [...SLOTS.map(sl => P.equip && P.equip[sl]), ...(P.bag || [])];
+  for (const it of all) { if (!it || it.kind !== 'equip') continue; if (!(it.rarity >= 0)) it.rarity = 0; if (it.rarity > RAR_MYTHIC) it.rarity = RAR_MYTHIC; if (it.rarity >= RAR_MYTHIC && !it.myth) it.rarity = RAR_ANCIENT; }
+}
+// 장비가 떨어지는 막 (고대 세트용): 무한 모드는 그 섬의 막, 스토리는 몬스터의 막. 모르면 -1 (= 무작위)
+function dropAct(mob) {
+  if (G.map && G.map.inf && typeof infIsland === 'function') { const isl = infIsland(G.map.src || G.map.id.slice(4)); if (isl) return isl[1]; }
+  const a = mob && mob.d && mob.d.act; return a >= 0 ? a : -1;
+}
+// 막 최종 보스(ACT_EMBLEMS)를 그 회차(하드 이상)에서 처음 잡으면 장비 1개 더 — LOOP_DROP.first % 로 위 등급, 아니면 주력 등급 (무한 모드 제외)
+function firstTopBonus(mob, ilv, act) {
+  if (!P || G.map.inf || mob.infBoss || loopIdx() < 1) return; const t = mob.type;
+  if (!ACT_EMBLEMS[t] && t !== 'odin') return;
+  const L = loopDrop(), fk = 'ftop_' + curLoop().id + '_' + t; P.flags = P.flags || {}; if (P.flags[fk]) return; P.flags[fk] = true;
+  const pct = t === 'odin' && L.odin != null ? L.odin : L.first || 0;
+  const r = Math.random() * 100 < pct ? L.top : L.main;
+  const it = makeEquip(randomSlot(true), ilv, r, null, act);
+  dropAt(mob.x, mob.y, { kind: 'item', item: it });
+  toast(`🏆 ${curLoop().name} 첫 처치 보상: ${rarName(it.rarity, esc(it.name))}`, 'good', 4200);
+}
+// 나이트메어 · 헬 스토리 전용: 네임드 파편 1~2 · 막 최종 보스 파편 3~5 (헬 2배) · 막 최종 보스는 제작법이 없으면 제작서
+function ancientDrops(mob) {
+  if (!P || !G.map || G.map.inf || mob.infBoss || !isLoopAtLeast('nightmare')) return;
+  const d = mob.d, act = d.act || 0, mul = isLoopAtLeast('hell') ? 2 : 1, top = !!ACT_EMBLEMS[mob.type];
+  if (!top && !d.named) return;
+  const n = (top ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2)) * mul;
+  dropAt(mob.x, mob.y, { kind: 'loot', id: 'ashard_' + act, n });
+  if (top && !(P.recipes || {})['aw_' + act]) { dropAt(mob.x, mob.y, { kind: 'recipe', act, id: 'arecipe_' + act, n: 1 }); sfx('rare'); }
+}
+function learnRecipe(act) {
+  P.recipes = P.recipes || {}; const k = 'aw_' + act; if (P.recipes[k]) return false;
+  P.recipes[k] = true; const S = ANCIENT_SETS[ACT_SET[act]];
+  toast(`📜 제작법 등록: <span style="${rarStyle(RAR_ANCIENT)}">〈${S ? S.name : act}〉 고대 무기</span>`, 'good', 4200); sfx('quest'); saveGame(); return true;
+}
+function ancientGold() { return Math.max(1, P.lv) * 5000; }
+// 화면 담당용: 등록된 고대 무기 제작법 목록
+function ancientRecipes() {
+  if (!P) return []; const R = P.recipes || {}, out = [];
+  for (let act = 0; act < ACT_SET.length; act++) { if (!R['aw_' + act]) continue; const set = ACT_SET[act], S = ANCIENT_SETS[set], have = bagCount('ashard_' + act), gold = ancientGold();
+    out.push({ act, set, setName: S.name, name: `${S.name} 고대 무기`, have, need: ANCIENT_SHARD_NEED, gold, ok: (P.cheat || (have >= ANCIENT_SHARD_NEED && P.gold >= gold)) && bagFree('equip') > 0 }); }
+  return out;
+}
+function craftAncientWeapon(act) {
+  if (!P) return null; act = act | 0; if (!(P.recipes || {})['aw_' + act]) { toast('아직 모르는 제작법입니다', 'warn'); sfx('nope'); return null; }
+  const S = ANCIENT_SETS[ACT_SET[act]], gold = ancientGold();
+  if (!P.cheat && bagCount('ashard_' + act) < ANCIENT_SHARD_NEED) { toast(`${S.name}의 고대 파편이 부족합니다 (${bagCount('ashard_' + act)}/${ANCIENT_SHARD_NEED})`, 'warn'); sfx('nope'); return null; }
+  if (!P.cheat && P.gold < gold) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return null; }
+  if (bagFree('equip') <= 0) { bagFullMsg('equip'); return null; }
+  const it = makeEquip('weapon', Math.min(P.lv, lvCap()), RAR_ANCIENT, CLASS_WEAPON[P.cls], act, true); it.set = ACT_SET[act];
+  if (!addEquip(it)) return null;
+  if (!P.cheat) { removeStack('ashard_' + act, ANCIENT_SHARD_NEED); P.gold -= gold; }
+  sfx('enh_ok'); toast(`⚒️ 제작 완료: ${rarName(it.rarity, esc(it.name))} (${S.name} 세트)`, 'good', 4200); UI.refresh(); saveGame(); return it;
+}
+// 장비 효과 합계 (pfx 에 더해짐): 고대 세트 2 · 4 · 6 + 신화 패시브 + 켜져 있는 신화 자동 발동 버프. 값은 data.js 와 같은 비율 단위(0.1 = 10%) — pv() 도 비율이라 그대로 더함
+function mythDefOf(it) { return it && it.myth ? MYTH_BY_ID[it.myth] || null : null; }
+function equippedMyths() { const out = []; if (!P || !P.equip) return out; for (const sl of SLOTS) { const m = mythDefOf(P.equip[sl]); if (m && !out.includes(m)) out.push(m); } return out; }   // 같은 신화는 하나만 셈
+function hasMyth(id) { return equippedMyths().some(m => m.id === id); }
+function setCounts() { const c = {}; if (!P || !P.equip) return c; for (const sl of SLOTS) { const it = P.equip[sl]; if (it && it.rarity === RAR_ANCIENT && it.set && ANCIENT_SETS[it.set]) c[it.set] = (c[it.set] || 0) + 1; } return c; }
+function calcGearFx() {
+  if (!P) return; const fx = {}; const add = o => { if (o) for (const k in o) fx[k] = (fx[k] || 0) + o[k]; };
+  const cnt = setCounts(); for (const set in cnt) for (const n of [2, 4, 6]) if (cnt[set] >= n) add(ANCIENT_SETS[set].fx[n]);
+  const M = G.myth; for (const m of equippedMyths()) { if (m.kind === 'passive') add(m.fx); else if (M && M.buff[m.id] > 0) add(m.fx); }
+  P.gearFx = fx;
+}
+// ---------- 신화 자동 발동 (G.myth — 저장하지 않음) ----------
+function mythState() { return G.myth || (G.myth = { cd: {}, buff: {}, bmax: {}, flash: {}, cnt: {}, kills: 0 }); }
+function mythReady(m) { return (mythState().cd[m.id] || 0) <= 0; }
+function mythAuto(on) { return equippedMyths().filter(m => m.kind === 'auto' && m.on === on); }
+function mythFire(on, o) { if (!P || PS.dead) return false; let any = false; for (const m of mythAuto(on)) if (mythReady(m)) { mythActivate(m, o); any = true; } return any; }
+function mythActivate(m, o) {
+  const M = mythState(); o = o || {};
+  M.cd[m.id] = m.cd || 0; M.flash[m.id] = 1;
+  const dur = o.dur || m.dur || 0; if (dur) { M.buff[m.id] = dur; M.bmax[m.id] = dur; }
+  addText(PS.x, PS.y - 1.4, '✦ ' + m.name, '#2fa4e7', true); sfx('buff');
+  addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.5, col: '#2fa4e7', max: 0.7 }); addPx('buff', PS.x, PS.y, { sc: 0.8 });
+  if (m.id === 'jarngreipr') { for (const t of o.targets || []) { addFx({ k: 'bolt', x1: PS.x, y1: PS.y, x2: t.x, y2: t.y, max: 0.3 }); addPx('zap', t.x, t.y, { sc: 1.1 }); damageMob(t, 3, { zap: true, noKnock: true }); } }   // 공격력 300% 번개
+  if (m.id === 'vidar') { PS.armorT = Math.max(PS.armorT || 0, dur); if (PS.cc && PS.cc.k === 'stagger') PS.cc = null; }   // 경직 무시
+  if (m.id === 'gjallarhorn') { for (const t of mobsAround(PS.x, PS.y, 6)) t.slow = Math.max(t.slow || 0, dur); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 6, col: '#9fdcff', max: 0.9 }); }   // 주변 적 둔화
+  if (m.fx) recalc();
+}
+function mythTick(dt) {
+  if (!G.myth && !(G.map && G.map.bossRoom && hasMyth('gjallarhorn'))) return;
+  const S = mythState(); let chg = false;
+  for (const id in S.cd) if (S.cd[id] > 0) S.cd[id] = Math.max(0, S.cd[id] - dt);
+  for (const id in S.buff) { S.buff[id] -= dt; if (S.buff[id] <= 0) { delete S.buff[id]; chg = true; } }
+  for (const id in S.flash) { S.flash[id] -= dt / 0.8; if (S.flash[id] <= 0) delete S.flash[id]; }
+  if (G.map && G.map.bossRoom && !PS.dead && G.mobs.some(q => !q.dead && (q.d.boss || q.d.named))) mythFire('bossRoom');   // 보스방: 들어갈 때 · 재사용(60초)마다
+  if (chg) recalc();
+}
+function mythRoomEnter() { if (!P || !hasMyth('gjallarhorn')) return; mythState().cd.gjallarhorn = 0; }   // 입장하면 재사용과 상관없이 바로 (다음 프레임 mythTick)
+function mythCount(kind) {
+  const ms = mythAuto(kind); if (!ms.length) return; const S = mythState();
+  if (kind === 'hit5') { S.cnt.hit5 = (S.cnt.hit5 || 0) + 1; if (S.cnt.hit5 < 5) return; S.cnt.hit5 = 0;
+    const targets = mobsAround(PS.x, PS.y, 3); if (!targets.length) return; for (const m of ms) if (mythReady(m)) mythActivate(m, { targets }); return; }
+  if (kind === 'skill3') { if (!ms.some(mythReady)) return; S.cnt.skill3 = (S.cnt.skill3 || 0) + 1; if (S.cnt.skill3 < 3) return; S.cnt.skill3 = 0; mythFire('skill3'); }
+}
+function mythOnKill(mob) {
+  if (!P || !P.equip) return; mythFire('kill');
+  if (hasMyth('draupnir')) { const S = mythState(); S.kills = (S.kills || 0) + 1; if (S.kills % 9 === 0) { mob.draupnir = true; addText(mob.x, mob.y - 1, '✦ 드라우프니르', '#2fa4e7', true); } }
+}
+function draupnirBonus(mob, gold, ilv, act) {   // 9번째 처치: 골드 한 번 더 + 장비 굴림 한 번 더(확정 1개)
+  const d = mob.d; dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
+  const b = d.boss || mob.infBoss ? 3 : d.named ? 2 : mob.elite ? 1 : 0, w = Math.random() < 0.3;
+  dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(w ? 'weapon' : randomSlot(false), ilv, rollRarity(b), w ? CLASS_WEAPON[P.cls] : null, act) });
+}
+// 보스 장판 경고: 보스 · 네임드가 가까이 있고 새 장판이 내 자리를 덮으면 = 「보스가 큰 공격을 준비」로 봄
+function teleCovers(t, x, y, mg) {
+  if (t.shape === 'circle') return Math.hypot(x - t.x, y - t.y) <= (t.r || 0) + mg;
+  if (t.shape === 'cone') return typeof coneHit === 'function' && coneHit(Object.assign({}, t, { len: (t.len || 0) + mg }), x, y);
+  if (t.shape === 'line') { const rx = x - t.x, ry = y - t.y, along = rx * Math.cos(t.a) + ry * Math.sin(t.a), perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); return along > -0.5 - mg && along < (t.len || 0) + mg && perp < (t.w || 0) / 2 + mg; }
+  return false;
+}
+function mythTeleWarn(t) {
+  if (!P || PS.dead || !t || !t.dmg) return; const ms = mythAuto('bossWarn'); if (!ms.length || !ms.some(mythReady)) return;
+  const boss = (G.bossTarget && !G.bossTarget.dead) ? G.bossTarget : G.mobs.find(q => !q.dead && (q.d.boss || q.d.named) && Math.hypot(q.x - PS.x, q.y - PS.y) < 14);
+  if (!boss || !(boss.d.boss || boss.d.named)) return;
+  if (!teleCovers(t, PS.x, PS.y, 0.6)) return;
+  for (const m of ms) if (mythReady(m)) mythActivate(m, { dur: Math.min(4, Math.max(m.dur || 2, (t.delay || 0) + 0.3)) });   // 장판이 터질 때까지는 지속 (최대 4초)
+}
+// 화면 담당용: 착용 중인 자동 발동 신화의 재사용 · 지속 · 번쩍임 [{ id, name, slot, on, cd, cdMax, buff, buffMax, flash }]
+function mythicHud() {
+  if (!P) return []; const S = G.myth || { cd: {}, buff: {}, bmax: {}, flash: {} };
+  return equippedMyths().filter(m => m.kind === 'auto').map(m => ({ id: m.id, name: m.name, slot: m.slot, on: m.on, cd: Math.max(0, S.cd[m.id] || 0), cdMax: m.cd || 0, buff: Math.max(0, S.buff[m.id] || 0), buffMax: S.bmax[m.id] || m.dur || 0, flash: Math.max(0, Math.min(1, S.flash[m.id] || 0)) }));
+}
+// 화면 담당용: 강화 시도 전에 부르면 됨 — 신화면 토스트 띄우고 true
+function mythEnhGuard(it) { if (!isMythic(it)) return false; toast('신화 장비는 강화할 수 없습니다', 'warn'); sfx('nope'); return true; }
 function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + it.name; }
 function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') return Math.floor((CONSUMABLES[e.id].price || 0) * 0.3); if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
 
@@ -364,7 +516,7 @@ function resetApSp() {
 }
 function optTargets(mode) {
   const all = [...SLOTS.map(sl => P.equip[sl]), ...P.bag].filter(it => it && it.kind === 'equip');
-  if (mode === 'enh5') return all.filter(it => (it.enh || 0) === 0 && (!it.noEnh || P.cheat));
+  if (mode === 'enh5') return all.filter(it => (it.enh || 0) === 0 && (!it.noEnh || P.cheat) && maxEnh(it) > 0);   // v0.58: 신화 제외
   return all.filter(it => (RARITY[it.rarity].opts || 0) > 0 || it.opts.length);
 }
 function optName(k) { return (OPT_POOL.find(q => q.k === k) || SPECIAL_OPTS.find(q => q.k === k) || { name: k }).name; }
@@ -388,6 +540,7 @@ function pickOpt(uid, li, k) {
   it.growSynced = false; recalc(); sfx('enh_ok'); toast(`🎯 옵션 변경: ${old} → <b>${optName(k)}</b> (${OPT_GRADES[o.g || 0].name})`, 'good', 3600); UI.refresh(); saveGame(); return true;
 }
 function applyEnh5(uid) {
+  { const m = [...SLOTS.map(sl => P.equip[sl]), ...P.bag].find(x => x && x.uid === uid); if (isMythic(m)) { toast('신화 장비는 강화할 수 없습니다', 'warn'); sfx('nope'); return false; } }
   const it = optTargets('enh5').find(x => x.uid === uid); if (!it) { toast('0강인 장비에만 쓸 수 있습니다', 'warn'); sfx('nope'); return false; }
   if (!useCashTicket('enh5')) return false;
   it.enh = Math.min(5, maxEnh(it)); it.growSynced = false; recalc(); sfx('enh_ok'); toast(`⚒️ ${esc(itemLabel(it))} — +5 강화 완료!`, 'good', 3200); UI.refresh(); saveGame(); return true;
@@ -577,6 +730,7 @@ function loadMap(id, x, y) {
   const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
   hardMapEnter(m); infMapEnter(m);
+  if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
 
 // ---------- 전투 ----------
@@ -661,6 +815,7 @@ function killMob(mob) {
   hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
+  mythOnKill(mob);   // v0.58 신화: 티르빙(처치 발동) · 드라우프니르(9번째 처치마다 한 번 더)
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
   gainXp(Math.round(xp * (1 + pv('c_learn') + pfx('xpP')) * infAutoMul('xpgold')), d.boss || d.named ? 'boss' : 'kill');
@@ -673,26 +828,28 @@ function killMob(mob) {
   const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul() * infAutoMul('xpgold'));   // v0.56: 자동전투 ×0.7
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
   const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, lvCap());
+  const act = dropAct(mob), LD = loopDrop();   // v0.58: 고대 세트는 그 막 (무한 모드는 그 섬의 막)
   if (d.boss || mob.infBoss) {   // v0.55: 무한 모드 균열 보스는 네임드도 보스 상자
     const AB = mob.infBoss && infAutoBox();   // v0.56: 자동전투면 장비 2개 · 무기 없음
-    if (AB) { for (let i = 0; i < AB.equip; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) }); }
+    if (AB) { for (let i = 0; i < AB.equip; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3)), null, act) }); }
     else {
-    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, 3) });
-    for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) });
-    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls]) });
+    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(3, LD.main - 1), null, act) });   // v0.58: 확정 1개 = 영웅 (나이트메어 · 헬은 주력−1)
+    for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3)), null, act) });
+    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls], act) });
     }
+    if (!mob.infBoss) firstTopBonus(mob, ilv, act);   // v0.58 막 최종 보스 그 회차 첫 처치: 장비 1개 더
     dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); if (d.act > 0) dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: d.act });   // v0.31: 축복의 가루 = 막 번호(서막 0 · 1막 1 · 2막 2 …)
     if (Math.random() < 0.5) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.08) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else if (d.named) {
     if (isHard() && !G.map.inf && !mob.infBoss) dropAt(mob.x, mob.y, { kind: 'loot', id: 'h_namemark', n: (d.act || 0) >= 5 ? 2 : 1 });   // v0.57: 하드 스토리 네임드 → 영웅 공용 스킬북 제작 재료
-    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(2, rollRarity(2))) });
-    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(1, rollRarity(2))) });
+    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(2, rollRarity(2)), null, act) });
+    dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(false), ilv, Math.max(1, rollRarity(2)), null, act) });
     dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 2 });
     if (Math.random() < 0.3) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.6 ? 'ap_e' : 'sp_e', n: 1 });   // v0.42: SP 비약 비중 50 → 40%
     if (Math.random() < 0.03) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else {
-    if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1) * infAutoMul('equip')) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
+    if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1) * infAutoMul('equip')) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null, act); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
     if (Math.random() < 0.09) dropAt(mob.x, mob.y, { kind: 'cons', id: d.lv >= 6 && Math.random() < 0.4 ? 'hp_m' : 'hp_s', n: 1 });
     if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: 'mp_s', n: 1 });
     if (Math.random() < (mob.elite ? 0.3 : 0.025) * infAutoMul('mat')) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
@@ -701,6 +858,8 @@ function killMob(mob) {
     if (Math.random() < 0.001) dropAt(mob.x, mob.y, { kind: 'cons', id: 'sp_e', n: 1 });   // v0.42: SP 비약 0.15% → 0.1%
   }
   dropPassiveBook(mob);
+  ancientDrops(mob);   // v0.58 나이트메어 · 헬 스토리: 고대 파편 · 고대 무기 제작서
+  if (mob.draupnir) draupnirBonus(mob, gold, ilv, act);
   for (const l of d.loot) {
     const L = LOOT[l];
     if (l === 'frostrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.35 3막 룬 재료
@@ -757,6 +916,7 @@ function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
   if (infThreadVal('dashInv') && G.time - (PS.lastDashT ?? -9) < infThreadVal('dashInv')) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.57 실: 대쉬 뒤 무적
+  { const di = pfx('dashIframe'); if (di && G.time - (PS.lastDashT ?? -9) < DASH_TIME + di) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; } }   // v0.58 신화 스키드블라드니르: 대시(0.2초) + 뒤 무적 N초
   PS.combatT = COMBAT_HOLD;
   if (PS.guardT > 0) {   // v0.38 나이트 방패 막기 · v0.42: 처음 100% → 막을수록 · 오래 들수록 30%까지 약해짐
     const pow = guardPow(); guardSuccess(pow); if (PS.guardHold) PS.guardHold.blocks++;
@@ -768,13 +928,15 @@ function hurtPlayer(raw, magic, src) {
   let dmg = defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def, src && src.lv);
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
-  const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
+  const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
+  if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
   sfx('hurt');
   if (P.hp <= 0) die();
+  else if (dmg > P.d.maxHp * 0.2) mythFire('bigHit');   // v0.58 신화 비다르의 장화
 }
 // v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
 function trueHurt(v, col) {
@@ -829,7 +991,9 @@ function applyTeleCC(t) {
 function updateCC(dt) {
   if (PS.cc) { PS.cc.t -= dt; if (PS.cc.t <= 0) PS.cc = null; }
   if (PS.status) {
-    const st = PS.status; st.t -= dt;
+    const st = PS.status;
+    if (!st.scut) { st.scut = 1; const sc = st.k === 'slow' ? pfx('slowCut') : 0; if (sc) { const f = 1 - Math.min(0.8, sc); st.t *= f; if (st.max) st.max *= f; } }   // v0.58 신화 흐림팍시: 둔화 시간 감소 (걸린 첫 프레임에 한 번)
+    st.t -= dt;
     // v0.32: 화상 · 맹독 = 1초마다 최대 HP 의 v 만큼 피해 (방어 무시)
     if ((st.k === 'burn' || st.k === 'poison') && !PS.dead) { st.tick = (st.tick || 0) + dt; while (st.tick >= 1) { st.tick -= 1; trueHurt(P.d.maxHp * st.v, st.k === 'burn' ? '#ff9a3c' : '#8be04a'); } }
     if (st.t <= 0) PS.status = null;
@@ -868,7 +1032,7 @@ function walkGrid(m) {
 function clearLine(x0, y0, x1, y1, r) {
   const m = G.map, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.15);
   for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
-    if (m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r)) return false; }
+    if (m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r) || (HB_BLOCK.length && hbBlocked(x, y))) return false; }
   return true;
 }
 function findPath(sx, sy, tx, ty) {
@@ -896,6 +1060,7 @@ function findPath(sx, sy, tx, ty) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const k = ny * W + nx; if (!g[k] || closed[k]) continue;
+      if (HB_BLOCK.length && hbBlocked((nx + 0.5) / R, (ny + 0.5) / R)) continue;   // v0.58 다듬기: 하드 금화 벽 · 기둥(움직이는 막힘)도 길찾기에서 피함
       if (dx && dy && (!g[cy * W + nx] || !g[ny * W + cx])) continue; // 모서리 자르기 금지
       const ng = gs[c] + (dx && dy ? 1.414 : 1); if (ng >= gs[k]) continue;
       { // 얇은 울타리를 건너뛰지 않도록 두 점 사이 선을 확인
@@ -962,6 +1127,7 @@ function basicAttack() {
   if (c.atk !== 'melee') { const t = autoAimTarget(c.atk === 'bolt' ? 10.5 : 14); if (t) ang = Math.atan2(t.y - PS.y, t.x - PS.x); }   // v0.36 원거리 기본 공격 자동 조준
   PS.face = ang;
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
+  mythCount('hit5');   // v0.58 신화 야른그레이프르: 공격 5번째마다
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
     addPx(jobRoot() === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
@@ -972,7 +1138,7 @@ function basicAttack() {
 // v0.36: 사거리 안 살아 있는 적 중 커서에 가장 가까운 적 (커서가 적 위에 있으면 그 적). 없으면 null → 커서 방향
 function autoAimTarget(range) {
   const w = screenToWorld(Input.mx, Input.my); let best = null, bs = 1e9;
-  for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > range + mobRadius(m)) continue; const sc = Math.hypot(m.x - w.x, m.y - w.y) - mobRadius(m); if (sc < bs) { bs = sc; best = m; } }
+  for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; if (typeof hbAimSkip === 'function' && hbAimSkip(m)) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > range + mobRadius(m)) continue; const sc = Math.hypot(m.x - w.x, m.y - w.y) - mobRadius(m); if (sc < bs) { bs = sc; best = m; } }
   return best;
 }
 function shoot(ang, speed, mult, o) {
@@ -1071,7 +1237,7 @@ function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id
 function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
 function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
-function pfx(k) { const l = PFX[k]; if (!l || !P) return 0; let v = 0; for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계
+function pfx(k) { if (!P) return 0; const l = PFX[k]; let v = P.gearFx && P.gearFx[k] || 0; if (l) for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계 · v0.58: + 장비 효과(고대 세트 · 신화, P.gearFx — 같은 비율 단위)
 function passiveDmgMul(mob) {
   let k = 1;
   if (plv('calm') && mob.d.lv > P.lv) k += pv('calm');
@@ -1138,6 +1304,7 @@ function castSkill(slot, key) {
   const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
   P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - Math.min(0.5, pv('el_p_amp') + pfx('cdr'))); PS.mpBack = mp * (P.d.mpBack || 0);
+  mythCount('skill3');   // v0.58 신화 메깅요르드: 스킬 3번마다
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
   const mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
@@ -1238,7 +1405,7 @@ function mobAttackMelee(m, mult) {
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
-function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
+function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); }   // v0.58 신화 에기스햘름: 보스 장판 경고
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
@@ -1442,6 +1609,7 @@ function update(dt) {
   updateGuard(dt); if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
   if (PS.vowT > 0) { PS.vowT -= dt; if (PS.vowT <= 0) bchg = true; }
   if (bchg) recalc();
+  mythTick(dt);   // v0.58 신화 자동 발동 재사용 · 지속
   for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
   if (PS.dashCd > 0) PS.dashCd -= dt;
   if (PS.dashT > 0) { // 대쉬 이동
@@ -1542,8 +1710,9 @@ function update(dt) {
     if (o.t < 0.4) continue;
     if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
     else if (dd < 1.0) {
-      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
-      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? `<span style="color:${RARITY[itemGrade(o)].color}">${def.name}</span>` : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
+      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: ${rarName(o.item.rarity, esc(o.item.name))}`, 'item'); sfx('pick'); } }
+      else if (o.kind === 'recipe') { learnRecipe(o.act); o.got = true; }   // v0.58 고대 무기 제작서: 주우면 바로 등록 (가방이 가득 차도)
+      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? rarName(itemGrade(o), def.name) : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
     }
   }
   G.drops = G.drops.filter(o => !o.got);
@@ -1676,9 +1845,10 @@ function runMigrations() {
   migrateJobTree();   // 직업 트리는 버전과 상관없이 매번 맞춘다 (예전과 같은 동작)
   for (const m of MIGRATIONS) if ((P.saveVer || 0) < m.v) m.fn();
   P.saveVer = SAVE_VER;
+  fixRarities();   // v0.58 등급 개편: 이상한 등급 값 방어 (매번)
 }
 function startGame(p) {
-  P = p; PS.target = null; G.allies = []; runMigrations(); ensureHot();
+  P = p; PS.target = null; G.allies = []; G.myth = null; runMigrations(); ensureHot();
   PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
