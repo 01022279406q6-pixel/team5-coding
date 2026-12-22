@@ -10,8 +10,8 @@ const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { retu
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 // v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
-const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel'];
-const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind'];
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel','odin_command','darkness','herald_dash','fake_lantern','cool_steam','light_blades','protect_alarm','heart_shard','trial_fail','trial_pass','memory_shard','sound_ring','club_throw','hermod_horn'];
+const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind','memory','hardclear'];
 const AMB_FILES = ['cave','forest','forge','snow','sea','marsh','meadow','sky','frostwood','iceriver','icecave','helfield','bladeriver','helcastle'];
 const SFXBUF = {}; let sfxLoading = false;
 const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
@@ -908,7 +908,7 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   // v0.49 종막 헬헤임
   hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok' };
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
-const BGM_BOSS = { grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_hrungnir', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
+const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_hrungnir', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
 function mbgmVol() { return muted ? 0 : SET.bgm / 100 * 0.8; }
 function bgmFight() {
