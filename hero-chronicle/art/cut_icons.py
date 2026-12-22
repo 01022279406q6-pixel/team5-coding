@@ -24,12 +24,14 @@ SHEETS = {
     13: ['apsp_reset', 'opt_rand', 'opt_pick', 'enh5'],   # v0.48 캐시상점 상품 (윗줄 4칸)
     12: ['frostcore', 'frostscale', 'iciclecrystal', 'bonearrow', 'icehorn', 'rustyhelm', 'crowfeather', 'mistrune'],   # v0.44 6막 전리품
     14: ['hlhelm', 'hlchain', 'soulorb', 'deadnail', 'bladescale', 'helplate', 'halffeather', 'rune7'],   # v0.49 종막 전리품
+    20: ['th_edge', 'th_keen', 'th_haste', 'th_glass', 'th_ward', 'th_vigor', 'th_blink', 'th_brew'],   # v0.57 I2 #644 운명의 실
+    21: ['th_leech', 'th_dew', 'th_rift', 'th_coin', 'th_swift', 'hp_x', 'mp_x', 'h_namemark'],   # v0.57 I2 #645
     19: ['infrag', 'infthread', 'infauto', 'infspool'],   # v0.57 무한 모드 (윗줄 4칸, 1408×704)
     'rune': ['rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge'],                              # v0.32 룬 부여 (5칸, 2000×800)
 }
 GRID = {8: (2, 1), 'rune': (5, 1)}
 SRC = {'rune': (2720, 1088)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
-GLOW = {'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GLOW = {'th_edge', 'th_haste', 'th_blink', 'th_leech', 'th_dew', 'th_rift', 'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
 LUMA = {'wingdust'}
 SIZE = 128
 import sys

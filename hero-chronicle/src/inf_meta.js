@@ -52,7 +52,7 @@ function infThreadPick(i) {
   if (wasOurs) UI.closeModal();
   const hp0 = P.d.maxHp; recalc(); if (P.d.maxHp > hp0) P.hp += P.d.maxHp - hp0;   // 최대 HP 가 오르면 그만큼 채움
   sfx('levelup'); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 2.5, col: INF_THR_CAT[t.cat][1], max: 0.8 });
-  toast(`🧵 운명의 실 — ${t.ico} <b>${t.name}</b>${t.max > 1 ? ` (${I.threads[t.id]}/${t.max})` : ''} · ${t.desc}`, 'good', 3000);
+  toast(`🧵 운명의 실 — ${infThrImg(t, 22)} <b>${t.name}</b>${t.max > 1 ? ` (${I.threads[t.id]}/${t.max})` : ''} · ${t.desc}`, 'good', 3000);
   return true;
 }
 // 매 프레임 (infTick): 창 띄우기 · 자동전투면 고르기
@@ -67,11 +67,13 @@ function infThreadTick() {
   if (UI.modal) return;   // 다른 창이 열려 있으면 기다림 · 닫히면 다시 띄움
   infThreadShow();
 }
+// v0.57 I2 #644 · #645 원화 아이콘 (media/icons/th_<id>.webp) — 없으면 이모지
+const infThrImg = (t, px) => `<img src="media/icons/th_${t.id}.webp" alt="${t.ico}" draggable="false" style="width:${px}px;height:${px}px;object-fit:contain;vertical-align:middle">`;
 function infThreadShow() {
   const O = G.inf && G.inf.offer; if (!O) return;
   const card = (t, i) => { const c = INF_THR_CAT[t.cat], k = (G.inf.threads[t.id] || 0);
     return `<div onclick="infThreadPick(${i})" style="flex:1;min-width:150px;cursor:pointer;border:2px solid ${c[1]};border-radius:10px;padding:10px 8px;background:rgba(30,16,54,.9);color:#efe4ff;text-align:center">
-      <div style="font-size:12px;opacity:.75">[${i + 1}] ${c[0]}</div><div style="font-size:34px;line-height:1.3">${t.ico}</div><b style="color:${c[1]}">${t.name}</b>
+      <div style="font-size:12px;opacity:.75">[${i + 1}] ${c[0]}</div><div style="line-height:1.1;margin:2px 0">${infThrImg(t, 64)}</div><b style="color:${c[1]}">${t.name}</b>
       <div style="font-size:12px;margin-top:4px">${t.desc}</div>${t.max > 1 ? `<div style="font-size:11px;opacity:.7;margin-top:3px">겹침 ${k} → ${k + 1} / ${t.max}</div>` : ''}</div>`; };
   const html = `보스가 남긴 실 가닥이 손끝에 감긴다. <b>${O.opts.length}개 중 하나</b>를 골라 이번 런 동안만 강해진다. <span style="opacity:.7">(키 1 · 2 · 3)</span>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${O.opts.map(card).join('')}</div>`;
@@ -85,13 +87,13 @@ window.addEventListener('keydown', e => {
   if (k >= 0) { e.preventDefault(); e.stopImmediatePropagation(); infThreadPick(k % 3); }
   else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-// HUD: 무한 모드 칸 아래 작은 아이콘 줄 (원화 전 이모지)
+// HUD: 무한 모드 칸 아래 작은 아이콘 줄 (원화 · 불러오기 전엔 이모지)
 function infThreadHud(x, y) {
   const T = G.inf && G.inf.threads; if (!T) return; const ids = Object.keys(T).filter(id => T[id] > 0); if (!ids.length) return;
   ctx.save(); ctx.textAlign = 'center';
   ids.forEach((id, i) => { const d = infThrDef(id); if (!d) return; const cx = x + 13 + (i % 6) * 28, y2 = y + Math.floor(i / 6) * 28, c = INF_THR_CAT[d.cat][1];
     ctx.fillStyle = 'rgba(24,12,44,.78)'; ctx.fillRect(cx - 12, y2, 24, 24); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.strokeRect(cx - 12, y2, 24, 24);
-    ctx.font = '15px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(d.ico, cx, y2 + 18);
+    { const im = artImg('media/icons/th_' + d.id + '.webp'); if (im.complete && im.naturalWidth) ctx.drawImage(im, cx - 11, y2 + 1, 22, 22); else { ctx.font = '15px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(d.ico, cx, y2 + 18); } }
     if (T[id] > 1) { ctx.font = '800 10px Pretendard, sans-serif'; strokeText('×' + T[id], cx + 8, y2 + 24, '#fff', 2); } });
   ctx.restore();
 }
