@@ -77,6 +77,7 @@ function updateGim(m, dt) {
 // ---------- v0.35 흐룽니르 포효 기믹: 130줄에 단 한 번 ----------
 // 포효(전조 동작) → 보스 체력 아래 노란 게이지가 차오름. 제한 시간 안에 게이지를 다 깎으면 10초 경직(아무 행동도 안 함),
 // 못 깎으면 체력이 최대 체력의 90%까지 즉시 회복되고 공격력 +500% (×6)
+const ROAR_LINES_HARD = 24;   // v0.54 하드: 포효 게이지 18 → 24줄
 const ROAR_AT = 130, ROAR_WIND = 2.2, ROAR_TIME = 15, ROAR_LINES = 18, ROAR_STUN = 10, ROAR_ATK = 6, ROAR_HEAL = 0.9;
 function roarCheck(m) {
   if (m.roarDone || m.roar) return false;
@@ -90,7 +91,7 @@ function roarCheck(m) {
 function updateRoar(m, dt) {
   const r = m.roar; r.t -= dt;
   if (r.ph === 'wind') {
-    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * ROAR_LINES; toast(`⚠ ${ROAR_TIME}초 안에 흐룽니르의 노란 게이지를 깎아라!`, 'warn', 3000); sfx('whoosh'); }
+    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * (isHard() ? ROAR_LINES_HARD : ROAR_LINES); toast(`⚠ ${ROAR_TIME}초 안에 흐룽니르의 노란 게이지를 깎아라!`, 'warn', 3000); sfx('whoosh'); }
     return;
   }
   if (r.gauge <= 0) {   // 성공 — 경직
@@ -110,6 +111,8 @@ function updateRoar(m, dt) {
 const FIRE_TRAIL_T = 4, FIRE_TRAIL_R = 0.95, FIRE_TRAIL_DMG = 0.05;
 const LAVA_WARN = 3.2, LAVA_FLOOD = 4, LAVA_DMG = 0.1, LAVA_CD = 18, LAVA_R = 1.9, LAVA_AREA = 13;
 const EMBER_AT = 150, EMBER_T = 15, EMBER_RISE = 1.4, EMBER_STUN = 5, FLAME_AT = [70, 30], FLAME_T = 8, FLAME_WARN = 1.6, FLAME_LEN = 13, FLAME_W = 1.1, FLAME_DMG = 0.12;
+// v0.54: 불꽃 줄기 각도들 (노말 3줄 = F.a 기준, 하드 4줄 = F.ha 기준 — 하드는 render.js 의 3줄 그림이 안 그려지게 F.a 를 두지 않음)
+function flameAngs(F) { const n = F.n || 3, a0 = F.hb ? F.ha : F.a, out = []; for (let i = 0; i < n; i++) out.push(a0 + i * Math.PI * 2 / n); return out; }
 function burnPlayer(v) { if (ccImmune('status')) return; PS.status = { k: 'burn', t: 3, max: 3, v: v || 0.03, name: '화상' }; }
 function msTick(dt) {
   if (G.fireTrail && G.fireTrail.length) {
@@ -129,11 +132,15 @@ function msTick(dt) {
   }
   const F = G.flameLines;
   if (F) {
-    F.t -= dt; if (F.warn > 0) F.warn -= dt; else F.a += F.spd * dt;
+    F.t -= dt; if (F.warn > 0) F.warn -= dt; else if (F.hb) F.ha += F.spd * dt; else F.a += F.spd * dt;
+    if (F.hb && F.warn <= 0) {   // v0.54 하드 「역류」: 한 번 회전에 한 번 방향을 바꿈 (1초 전부터 검이 하얗게 번쩍 — hb_b.js 가 그림)
+      if (F.revIn != null) { F.revIn -= dt; if (F.revIn <= 0) { F.revIn = null; F.spd = -F.spd; F.revDone = 1.6; sfx('sword_ring'); G.shake = Math.max(G.shake, 5); } }
+      else if (F.revDone > 0) F.revDone -= dt;
+    }
     F.cd = (F.cd || 0) - dt;
     if (F.warn <= 0 && !PS.dead && F.cd <= 0 && PS.dashT <= 0) {
       const rx = PS.x - F.cx, ry = PS.y - F.cy, r = Math.hypot(rx, ry);
-      if (r < FLAME_LEN && r > 0.6) for (let i = 0; i < 3; i++) { const a = F.a + i * Math.PI * 2 / 3; const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { F.cd = 0.5; trueHurt(P.d.maxHp * FLAME_DMG, '#ff8a2a'); burnPlayer(0.04); addText(PS.x, PS.y - 0.9, '회전 불꽃!', '#ff8a2a', true); break; } }
+      if (r < FLAME_LEN && r > 0.6) for (const a of flameAngs(F)) { const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { F.cd = 0.5; trueHurt(P.d.maxHp * FLAME_DMG, '#ff8a2a'); burnPlayer(0.04); addText(PS.x, PS.y - 0.9, '회전 불꽃!', '#ff8a2a', true); break; } }
     }
     if (F.t <= 0) G.flameLines = null;
   }
@@ -155,7 +162,9 @@ function emberCheck(m) {
   const left = bossLines(m).left; m.flN = m.flN || 0;
   if (m.flN < FLAME_AT.length && left <= FLAME_AT[m.flN] && !G.flameLines && !m.ember) {
     m.flN++; const c = AP(G.map.id, 'center') || [m.x, m.y];
-    G.flameLines = { cx: c[0], cy: c[1], a: Math.random() * 6.283, spd: (Math.random() < 0.5 ? -1 : 1) * 0.55, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN };
+    const spd = (Math.random() < 0.5 ? -1 : 1) * 0.55;
+    if (isHard()) G.flameLines = { hb: true, n: 4, cx: c[0], cy: c[1], ha: Math.random() * 6.283, spd, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN, revIn: 2.5 + Math.random() * 3 };   // v0.54 하드: 4줄 + 역류
+    else G.flameLines = { cx: c[0], cy: c[1], a: Math.random() * 6.283, spd, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN };
     toast(faceTag(m.d.face) + '⚠ 레바테인이 바닥에 꽂히며 불꽃 줄기가 돌기 시작한다!', 'boss', 2400); sfx('sword_ring');
   }
   if (m.emberDone || left > EMBER_AT) return false;
@@ -268,12 +277,12 @@ function updateObl(m, dt) {
   if (O.ph !== 'fog') return;
   for (const L of O.lamps) {
     if (L.lit) continue;
-    if (!PS.dead && Math.hypot(PS.x - L.x, PS.y - L.y) < LAMP_R) { L.p += dt; if (L.p >= LAMP_T) { L.lit = true; sfx('lantern_light'); addText(L.x, L.y - 1.2, '등불이 켜졌다!', '#9fe3ff', true); toast(`🏮 얼음 등불 ${O.lamps.filter(q => q.lit).length} / ${O.lamps.length}`, 'good', 1200); } }
+    if (!PS.dead && Math.hypot(PS.x - L.x, PS.y - L.y) < LAMP_R) { L.p += dt; if (L.p >= LAMP_T) { L.lit = true; sfx('lantern_light'); addText(L.x, L.y - 1.2, '등불이 켜졌다!', '#9fe3ff', true); toast(`🏮 얼음 등불 ${O.lamps.filter(q => q.lit).length} / ${O.lamps.filter(q => !q.fake).length}`, 'good', 1200); } }
     else L.p = Math.max(0, L.p - dt * 0.5);
   }
   if (O.lamps.every(q => q.lit)) { oblLand(m, true); return; }
   if (O.t <= 0) {
-    const left = O.lamps.filter(q => !q.lit).length;
+    const left = O.lamps.filter(q => !q.lit && !q.fake).length;   // v0.54 하드: 가짜 등불은 세지 않음
     if (!PS.dead) { trueHurt(P.d.maxHp * (0.5 + 0.1 * left), '#b9a8ff'); addText(PS.x, PS.y - 0.9, '망각!', '#b9a8ff', true); }
     G.shake = Math.max(G.shake, 12); sfx('ice_shatter'); oblLand(m, false);
   }
@@ -348,7 +357,8 @@ function pileTick(dt) {
   }
 }
 function pileKill() { const b = G.mobs.find(o => o.piles); if (!b) return; const left = b.piles.filter(p => !p.dead).length; sfx('obsidian'); toast(left ? `⚓ 손톱 더미 ${3 - left} / 3 부숨` : '⚓ 손톱 더미를 모두 부쉈다! 더 이상 선원이 오지 않는다', 'good', 1800); }
-function inLight(x, y) { for (let i = 0; i < 4; i++) { const q = AP(G.map.id, 'light' + i); if (q && Math.hypot(q[0] - x, q[1] - y) < LIGHT_R) return true; } return false; }
+function inLight(x, y) { for (let i = 0; i < 4; i++) { const q = hbcLightPos(i);   // v0.54 하드: 빛줄기가 돎 (노말은 AP 그대로)
+  if (q && Math.hypot(q[0] - x, q[1] - y) < LIGHT_R) return true; } return false; }
 function serpentCheck(m) {
   if (!G.hl && m.hp / m.maxHp < SERPENT_RING_AT) {
     const c = AP(G.map.id, 'center') || [m.x, m.y];
@@ -509,7 +519,8 @@ function judgCheck(m) {
   toast(faceTag(m.d.face) + '⚠ 브륀힐드가 날개를 펼치고 하늘로 솟구친다! 「발키리의 심판」', 'boss', 2600); sfx('wings');
   return true;
 }
-function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = JUDG_WARN; sfx('warn'); toast(`⚠ 보라 조각에서 벗어나라! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
+const JUDG_WARN_HARD = 1.5, JUDG_SECOND = 1.2;   // v0.54 하드: 경고를 기획 비율(3 → 2.5)만큼 줄임 · 두 번째 심판까지 1.2초
+function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = isHard() ? JUDG_WARN_HARD : JUDG_WARN; sfx('warn'); toast(`⚠ 보라 조각에서 벗어나라! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
 function updateJudg(m, dt) {
   const J = m.judg; J.t -= dt; if (J.boom > 0) J.boom -= dt;
   if (J.ph === 'rise') { if (J.t <= 0) { m.hidden = true; m.x = -1000; m.y = -1000; judgPick(J); } return; }
@@ -519,7 +530,12 @@ function updateJudg(m, dt) {
     G.shake = Math.max(G.shake, 8); sfx('boom'); J.boom = 0.6; J.hitSegs = J.segs;
     for (const s of J.segs) for (const r of [0.35, 0.75]) { const [x, y] = judgWorld(J, s, r); addPx('quake', x, y, { sc: 1.3 }); }
     if (!PS.dead && J.segs.includes(judgSeg(J.cx, J.cy, PS.x, PS.y))) { trueHurt(P.d.maxHp * JUDG_DMG, '#ffe27a'); addText(PS.x, PS.y - 0.9, '심판의 창!', '#ffe27a', true); }
-    J.wave++; if (J.wave >= JUDG_WAVES) { J.ph = 'land'; J.t = JUDG_LAND; m.hidden = false; m.x = J.cx; m.y = J.cy; } else { J.ph = 'gap'; J.t = 0.7; }
+    J.wave++;
+    if (J.wave >= JUDG_WAVES && isHard() && !J.second) {   // v0.54 하드 「두 번째 심판」: 1.2초 뒤, 안전 지대가 방금의 반대쪽
+      J.second = true; J.segs = J.segs.map(s => (s + 4) % 8); J.ph = 'warn'; J.t = JUDG_SECOND; sfx('warn');
+      toast(faceTag(m.d.face) + '⚠ 두 번째 심판! 안전 지대가 반대쪽으로 바뀐다', 'boss', 1600); return;
+    }
+    if (J.wave >= JUDG_WAVES) { J.ph = 'land'; J.t = JUDG_LAND; m.hidden = false; m.x = J.cx; m.y = J.cy; } else { J.ph = 'gap'; J.t = 0.7; }
     return;
   }
   if (J.ph === 'gap') { if (J.t <= 0) judgPick(J); return; }

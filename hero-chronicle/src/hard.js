@@ -128,14 +128,14 @@ function qText(id, k) {
 }
 // 보스방 입장 · 분노 대사 (스크립트 2-4 · 3-4 …)
 const HARD_BOSS_MSG = {
-  grom: ['grom', '⚔️ 그롬: "헬 님의 선봉에… 어? 너 그 녀석이지? 지난번에 날 때려눕힌! …무슨 소리냐, 처음 보는 놈인데."'],
-  elfCaptain: ['elfCaptain', '⚔️ 에이린: "멈춰라, 침입자. …그 눈빛. 너는 이 전당의 바닥 무늬를 이미 알고 있구나."'],
+  grom: [null, '⚔️ 그롬: "헬 님의 선봉에… 어? 너 그 녀석이지? 지난번에 날 때려눕힌! …무슨 소리냐, 처음 보는 놈인데."'],
+  elfCaptain: ['elfCaptain_1', '⚔️ 에이린: "멈춰라, 침입자. …그 눈빛. 너는 이 전당의 바닥 무늬를 이미 알고 있구나."'],
   mothQueen: [null, '🦋 빛을 먹는 나방 여왕이 노랫소리를 머금고 있다…'],
-  fafnir: ['fafnir', '⚔️ 파프니르: "내 황금을 노리는 또 하나의… 아니, 같은 손이로구나. 그 손, 지난번에도 내 비늘을 벗겼지."'],
-  brokk: ['brokk', '⚔️ 브로크: "아홉 번을 두드려도 같은 칼이 나온다… 열 번째는 다를까?"'],
-  hrungnir: ['hrungnir', '⚔️ 흐룽니르: "돌 심장이 울린다… 네 발소리를 기억한다. 몇 번이나 이 심장을 깨뜨린 발소리다!"'],
+  fafnir: [null, '⚔️ 파프니르: "내 황금을 노리는 또 하나의… 아니, 같은 손이로구나. 그 손, 지난번에도 내 비늘을 벗겼지."'],
+  brokk: ['brokk_1', '⚔️ 브로크: "아홉 번을 두드려도 같은 칼이 나온다… 열 번째는 다를까?"'],
+  hrungnir: ['hrungnir_1', '⚔️ 흐룽니르: "돌 심장이 울린다… 네 발소리를 기억한다. 몇 번이나 이 심장을 깨뜨린 발소리다!"'],
   illusionist: [null, '⚔️ 환술사: "진짜는 늘 왼쪽… 그건 지난번 얘기지. 이번엔 다르다!"'],
-  brynhild: ['brynhild', '⚔️ 브륀힐드: "심판받을 자여. …너는 이미 한 번 심판받았다. 그런데 왜 다시 이 자리에 서 있지?"'],
+  brynhild: ['brynhild_1', '⚔️ 브륀힐드: "심판받을 자여. …너는 이미 한 번 심판받았다. 그런데 왜 다시 이 자리에 서 있지?"'],
   witchfire: [null, '⚔️ 글로드: "이번엔 네가 먼저 쓰러져, 프로스타!" / 프로스타: "싫어. 지난번에도 내가 먼저였잖아!"'],
   laevateinn: [null, '🔥 수르트의 검이 너를 알아본다… 불꽃이 반대로 휘감긴다'],
   skoll: [null, '⚔️ 스콜: "해를 쫓다가 너를 쫓는다. 매번 똑같이!"'],
@@ -502,12 +502,12 @@ function hxTick(dt) {
     }
   }
 }
-// 레바테인의 불꽃 줄기가 등잔을 스침 (boss.js 의 판정과 같은 모양)
+// 레바테인의 불꽃 줄기가 등잔을 스침 (boss.js 의 판정과 같은 모양 — v0.54: flameAngs 로 하드 4줄 · 역류도 그대로)
 function hxFlameLamp() {
   const F = G.flameLines, w = G.ward; if (!F || !w || F.warn > 0 || w.inv > 0) return;
   if (!PS.dead && Math.hypot(PS.x - w.x, PS.y - w.y) < LAMP_GUARD) return;   // 등잔 곁에 서 있으면 몸으로 막아 줌 (플레이어가 대신 맞음)
   const rx = w.x - F.cx, ry = w.y - F.cy, r = Math.hypot(rx, ry); if (r >= FLAME_LEN || r <= 0.6) return;
-  for (let i = 0; i < 3; i++) { const a = F.a + i * Math.PI * 2 / 3; const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { wardHurt(w, 0); return; } }
+  for (const a of flameAngs(F)) { const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { wardHurt(w, 0); return; } }
 }
 // 처치: 노래의 빛 · 금빛 눈물
 function hxKill(mob) {

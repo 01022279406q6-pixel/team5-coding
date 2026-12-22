@@ -472,7 +472,7 @@ const LOOP_MON = {}, ACT_MEAN = {};
 function monKind(d) { return d.boss ? 'boss' : d.named ? 'named' : 'mob'; }
 function actMean(k, act, st) {
   const key = k + act + st; if (ACT_MEAN[key] != null) return ACT_MEAN[key];
-  const xs = Object.values(MONSTERS).filter(d => monKind(d) === k && (d.act || 0) === act && d[st] > 3 && !d.core && !d.pile && !d.clone && !d.phantom && !d.noSpawn).map(d => d[st]);
+  const xs = Object.values(MONSTERS).filter(d => monKind(d) === k && (d.act || 0) === act && d[st] > 3 && !d.core && !d.pile && !d.clone && !d.phantom && !d.noSpawn && !d.still).map(d => d[st]);   // v0.54: 하드 소품형 몬스터는 평균에서 뺌
   return ACT_MEAN[key] = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
 function loopMon(type) {
@@ -641,6 +641,7 @@ function applyRune(it, kind) {
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
   const d = mob.d;
+  if (d.still && mob.type.startsWith('hb_')) { hbKill(mob); return; }   // v0.54 하드 소품: 보상 없음
   if (d.mistclone) { mistCounter(mob); return; }   // v0.43 무르크의 안개 분신: 가짜를 때리면 안개 주먹 반격
   if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }

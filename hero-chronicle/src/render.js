@@ -511,10 +511,12 @@ function drawHlFloor() {
   const garm = alive('chain'), hrym = alive('piles'), shd = alive('mirror'), hel = alive('scale'), H = G.hl, S = G.scale;
   if (!garm && !hrym && !shd && !hel && !H) return;
   worldTransform();
-  if (garm) { const s = AP(id, 'stake'); if (s) { ctx.globalAlpha = 0.75; ctx.strokeStyle = '#1a0a2a'; ctx.lineWidth = 0.32; ctx.setLineDash([0.6, 0.4]); ctx.beginPath(); ctx.arc(s[0], s[1], CHAIN_R, 0, 7); ctx.stroke(); ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.setLineDash([]);
+  if (garm && !isHard()) { const s = AP(id, 'stake');   // v0.54 하드: 사슬 고리 둘은 hb_c.js 가 그림
+  if (s) { ctx.globalAlpha = 0.75; ctx.strokeStyle = '#1a0a2a'; ctx.lineWidth = 0.32; ctx.setLineDash([0.6, 0.4]); ctx.beginPath(); ctx.arc(s[0], s[1], CHAIN_R, 0, 7); ctx.stroke(); ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 0.85; ctx.strokeStyle = '#6a6070'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(garm.x, garm.y); ctx.stroke(); ctx.globalAlpha = 1; } }
   if (hrym && hrym.piles) for (const p of hrym.piles) { if (p.dead) continue; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(G.time * 6); ctx.fillStyle = '#6a2aa8'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.12; ctx.stroke(); }
-  if (shd) for (let i = 0; i < 4; i++) { const q = AP(id, 'light' + i); if (!q) continue; const on = Math.hypot(shd.x - q[0], shd.y - q[1]) < LIGHT_R; const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], LIGHT_R); g.addColorStop(0, `rgba(255,230,140,${on ? 0.7 : 0.45})`); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], LIGHT_R, 0, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff3a0' : '#ffd84d'; ctx.lineWidth = 0.1; ctx.stroke(); }
+  if (shd && !isHard()) for (let i = 0; i < 4; i++) { const q = AP(id, 'light' + i);   // v0.54 하드: 도는 빛줄기는 hb_c.js 가 그림
+  if (!q) continue; const on = Math.hypot(shd.x - q[0], shd.y - q[1]) < LIGHT_R; const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], LIGHT_R); g.addColorStop(0, `rgba(255,230,140,${on ? 0.7 : 0.45})`); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], LIGHT_R, 0, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff3a0' : '#ffd84d'; ctx.lineWidth = 0.1; ctx.stroke(); }
   if (H && H.k === 'ring') { ctx.save(); ctx.globalAlpha = 0.38 + 0.08 * Math.sin(G.time * 4); ctx.fillStyle = '#4a9a1a'; ctx.beginPath(); ctx.arc(H.cx, H.cy, 30, 0, 7); ctx.arc(H.cx, H.cy, H.r, 0, 7, true); ctx.fill('evenodd'); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(H.cx, H.cy, H.r, 0, 7); ctx.stroke(); ctx.restore(); }
   if (S) {   // 위험한 반쪽을 칠함: 삶 → 검은(오른쪽), 죽음 → 금빛(왼쪽). 경계선 x - y = cx - cy
     const k = 1 - S.t / S.max, L = 40, sg = S.life ? 1 : -1; ctx.save(); ctx.globalAlpha = 0.18 + 0.32 * k * (0.7 + 0.3 * Math.sin(G.time * 14)); ctx.fillStyle = S.life ? '#3a0a4a' : '#ffcc33';
@@ -564,7 +566,7 @@ function drawNfFog() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
   for (const L of O.lamps) { const [lx, ly] = W2S(L.x, L.y); ctx.fillStyle = L.lit ? '#bff3ff' : '#8a5ad8'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(lx, ly - 30, L.lit ? 9 : 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  strokeText(`망각의 안개 — 얼음 등불 ${lit} / ${O.lamps.length} · 남은 시간 ${Math.max(0, O.t).toFixed(1)}초`, CW / 2, 120, '#bfe8ff', 4);
+  strokeText(`망각의 안개 — 얼음 등불 ${lit} / ${O.lamps.filter(q => !q.fake).length} · 남은 시간 ${Math.max(0, O.t).toFixed(1)}초`, CW / 2, 120, '#bfe8ff', 4);
 }
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
