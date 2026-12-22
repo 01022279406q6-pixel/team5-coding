@@ -63,6 +63,7 @@ const HARD_CLEAR_TALK = {
 function hardLines(npc) {
   const base = TALK[npc] || [];
   if (!isHard()) return base;
+  const af = hxAfterLine(npc); if (af) return [af];   // v0.53 「오늘은 다르게」를 끝낸 뒤 먼저 하는 말
   if (P.flags.hardClear && HARD_CLEAR_TALK[npc]) return HARD_CLEAR_TALK[npc].map(hName);
   let add = (HARD_TALK[npc] || []).slice();
   if (npc === 'hermod' && memCount() >= 4) add.push('네 손에 감긴 그 실, 어디서 났지? …아니다. 묻지 않겠다.');
@@ -166,7 +167,7 @@ function hardOnSwitch(first) {
   }, first ? 5200 : 600);
 }
 function hardMapEnter(m) {
-  G.trial = null; G.horn = null; if (G.storyBgm === 'heltrial') G.storyBgm = null;
+  G.trial = null; G.horn = null; G.hx = null; G.ward = null; if (G.storyBgm === 'heltrial') G.storyBgm = null;
   if (!isHard() || m.id !== 'eljudnir') return;
   if (!P.quests.h_g6 && P.quests.g6) setTimeout(() => trialIntro(), 700);
   else if (P.quests.h_g6 && P.quests.h_g6.state === 'done' && !P.quests.h_g7) hardAccept('h_g7');
@@ -269,13 +270,13 @@ function hermodTick() {
   const m = G.mobs.find(o => o.type === 'hermod' && !o.dead); if (!m || m.halfSaid || m.hp / m.maxHp > 0.5) return;
   m.halfSaid = true; toast(faceTag('hermod_wrath') + '헤르모드: "몇 번이나 너를 이 옥좌까지 데려왔는지 아느냐. 그 길을 닦은 것이 누구였는지!"', 'boss', 4000);
 }
-function hardTick(dt) { if (!isHard()) { G.horn = null; return; } trialTick(dt); hornTick(dt); hermodTick(); }
+function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = null; return; } trialTick(dt); hornTick(dt); hermodTick(); hxTick(dt); }
 
 // ---------- 처치 ----------
 const CRACK_LAND = { grom: '미드가르드', elfCaptain: '알프헤임', fafnir: '스바르트알프헤임', hrungnir: '요툰헤임', brynhild: '바나헤임', laevateinn: '무스펠헤임', nidhogg: '니플헤임' };
 function hardKill(mob) {
   if (!isHard()) return;
-  const t = mob.type;
+  const t = mob.type; hxKill(mob);
   if (CRACK_LAND[t] && !P.flags['crack_' + t]) {   // 막 보스: 금이 간 오딘의 룬 (막마다 한 번)
     P.flags['crack_' + t] = true;
     if (!addStack('loot', 'crackrune', 1)) dropAt(mob.x, mob.y, { kind: 'loot', id: 'crackrune', n: 1 });
@@ -318,4 +319,250 @@ function hardFinish() {
   if (questActive('g6')) completeQuest('g6'); else loopClear();
   delete MAP_CACHE.hlhub; delete MAP_CACHE.town;   // 헤르모드가 헬그린드에서 사라지고, 새싹 마을 대사가 바뀜
   G.storyBgm = 'ending'; saveGame(); setTimeout(() => { UI.showFinalClear(); G.hardEnd = false; }, 600);
+}
+
+// ========== v0.53 하드 2단계: 「오늘은 다르게」 hx_0~hx_7 (스크립트 2-3 · 3-3 · 4-3 · 5-3 · 6-3 · 7-3 · 8-3 · 9-3) ==========
+// 지난 루프에서 매번 다치거나 잃던 것을 이번엔 지켜 내는 서브 퀘스트. 성공할 때마다 기억 조각 1 (8개면 헬의 시험 2번 · 좋은 엔딩).
+// 공통 장치 G.ward = 지킬 대상 (토르발 · 뫼크 · 시그니 = HP 100 / 이스카의 등잔 · 이름 없는 비석 = 3번 맞으면 끝)
+//   몬스터가 노림(mobTarget → hardWardFor) · 근접(allyHurt) · 투사체 · 장판(hitAllies)에 맞음 · 따라다니는 대상은 플레이어 뒤를 따름
+// G.hx = 진행 중인 장면 { id, ph: wait/go/run/ok/fail, t, wave … } — 맵을 옮기면 사라지고, 조건이 맞으면 다시 준비됨
+Object.assign(LOOT, {
+  songlight: { name: '노래의 빛', icon: '✨', price: 0, quest: true, desc: '나방 여왕이 삼켰던 알프헤임 노래의 마지막 소절. 손바닥 위에서 작게 흥얼거린다.' },
+  ivaldihelm: { name: '이발디의 투구', icon: '⛑️', price: 0, quest: true, desc: '드베르그 장인 이발디의 투구. 용광로 골렘의 심장에서 녹기 직전에 꺼냈다.' },
+  alphafang: { name: '늑대 우두머리의 이빨', icon: '🦷', price: 0, quest: true, desc: '서리 늑대 우두머리의 송곳니. 이빨 사이에 금빛 조각이 끼어 있다.' },
+  goldtear: { name: '금빛 눈물', icon: '💧', price: 0, quest: true, desc: '프레이야가 흘린 황금 눈물 한 방울. 들여다보면 베틀이 도는 장면이 비친다.' },
+});
+const HX_RW = (gold, xp, extra) => ({ gold, xp, items: extra || ['legend'] });
+Object.assign(QUESTS, {
+  hx_0: { loop: 'hard', hx: true, name: '[오늘은 다르게 1] 그날의 고블린', giver: 'mina', after: 'm5', minLv: 10, goalTxt: '토르발 지키기 (고블린 3웨이브 · 90초)', desc: '해 질 무렵 고블린 습격조가 마을 뒷길로 온다. 장작을 패는 나무꾼 토르발 곁으로 가서 90초 안에 고블린 3웨이브를 막자. (토르발이 쓰러지면 실패 · 다시 도전 가능)', goal: { hx: true }, reward: HX_RW(2500, 1800) },
+  hx_1: { loop: 'hard', name: '[오늘은 다르게 2] 꺼지지 않는 노래', giver: 'bard', after: 'a2', minLv: 14, desc: '빛꽃 들판의 나방 여왕이 노래 「빛이 지는 날」의 마지막 소절을 삼켰다. 나방 여왕을 쓰러뜨려 노래의 빛 3개를 모으자. (여왕 1마리당 1개 · 들판의 엘리트 몬스터도 가끔)', goal: { item: 'songlight', n: 3 }, reward: HX_RW(3500, 2400) },
+  hx_2: { loop: 'hard', hx: true, name: '[오늘은 다르게 3] 아버지의 투구', giver: 'nar', after: 'b3', minLv: 28, goalTxt: '용광로 골렘 60초 안에 처치', desc: '용광로 갱도 끝방의 용광로 골렘이 이발디의 투구를 심장에 삼켰다. 싸움이 시작되고 60초 안에 골렘을 쓰러뜨려 투구를 꺼내자. (늦으면 투구가 녹아 실패 · 갱도에 다시 들어가면 재도전)', goal: { hx: true }, reward: HX_RW(6000, 3400) },
+  hx_3: { loop: 'hard', hx: true, name: '[오늘은 다르게 4] 첫 사냥, 두 번째', giver: 'mokk', after: 'c2', minLv: 43, goalTxt: '뫼크 호위 · 서리 늑대 우두머리 처치', desc: '오로라 설원에 들어가면 뫼크가 따라온다. 설원 가운데 서리 늑대 무리에서 늑대 우두머리를 쓰러뜨리자. 늑대들은 뫼크를 노린다. (뫼크가 쓰러지면 실패 · 설원에 다시 들어가면 재도전)', goal: { hx: true }, reward: HX_RW(9000, 4200) },
+  hx_4: { loop: 'hard', name: '[오늘은 다르게 5] 프레이야의 눈물', giver: 'freyja', after: 'd4', needFlag: 'hx4_solbi', minLv: 63, desc: '갈대 늪의 마녀 무리가 프레이야의 금빛 눈물을 주워 간다. 쌍둥이 마녀의 갈대 늪에서 금빛 눈물 5개를 되찾자. (마녀는 반드시 · 늪의 다른 몬스터도 가끔)', goal: { item: 'goldtear', n: 5 }, reward: HX_RW(14000, 5200) },
+  hx_5: { loop: 'hard', hx: true, name: '[오늘은 다르게 6] 꺼지는 등잔', giver: 'iska', after: 'e4', minLv: 76, goalTxt: '레바테인전에서 이스카의 등잔 지키기 (불새 깃털 3)', desc: '불새 깃털 3개를 가지고 수르트의 옥좌에 들어가면 보스방 한쪽에 이스카의 등잔이 놓인다. 불꽃 줄기가 돌면 등잔 곁에 서서 몸으로 막고, 등잔이 3번 스치기 전에 레바테인을 쓰러뜨리자. (꺼지면 실패 · 옥좌에 다시 들어가면 재도전)', goal: { hx: true }, reward: HX_RW(20000, 6200) },
+  hx_6: { loop: 'hard', hx: true, name: '[오늘은 다르게 7] 다리를 건너는 꿈', giver: 'signy', turnin: 'modgudr', after: 'f4', before: 'f5', minLv: 86, goalTxt: '시그니 호위 · 얼음 등불 5곳 켜기', desc: '니드호그가 깨어나기 전에, 엘리바가르 얼음 강에 들어가면 시그니가 따라온다. 얼음 등불 5곳을 차례로 켜며 다리 끝 망자의 집까지 데려다주자. 안개 속 망령은 시그니를 노린다. (시그니가 쓰러지면 실패 · 다시 들어가면 재도전) — 끝나면 모드구드에게', goal: { hx: true }, reward: HX_RW(30000, 7000) },
+  hx_7: { loop: 'hard', hx: true, name: '[오늘은 다르게 8] 이름을 지키다', giver: 'baldr', after: 'g_s1', minLv: 95, goalTxt: '이름 없는 비석 지키기 (영혼불 5웨이브)', desc: '발드르의 정자 곁 이름 없는 무덤에 오늘 밤 망각의 영혼불이 몰려온다. 비석 곁에 서서 영혼불 5웨이브를 막자. 영혼불이 비석에 닿을 때마다 이름이 한 글자씩 지워진다. (3글자가 지워지면 실패 · 다시 도전 가능)', goal: { hx: true }, reward: HX_RW(40000, 8000, ['title_namekeeper']) },
+});
+for (const id in QUESTS) if (/^hx_\d$/.test(id)) QUESTS[id].reward.items.unshift('hxmem_' + id);
+const HX_RT = '🧵 기억 조각 1 · 전설 장비 1점 · 골드 · 경험치';
+Object.assign(HARD_QUEST_TEXT, {
+  hx_0: { offer: '오늘이야. 해 질 무렵 고블린 습격조가 뒷길로 와. 토르발 아저씨는 장작을 패다가 도망을 못 쳐. 매번 그래. 이번엔… 네가 먼저 가 줄래?', done: '봤지? 바뀌었어! 진짜로 바뀌었어. 이거 받아. 아까부터 손에 쥐어져 있었어.', rewardText: HX_RT },
+  hx_1: { offer: '알프헤임의 노래 「빛이 지는 날」에는 마지막 소절이 있어요. 매번 그 소절을 부르기 직전에 빛이 꺼지고, 다음 아침이 와요. 나방 여왕이 그 빛을 삼켰을 거예요. 세 조각 — 꼭 세 조각이에요.', done: '(노래를 끝까지 부른다) "…빛이 지면 실을 따라가라, 실 끝의 손을 보아라." …이게 마지막 소절이었어요. 무슨 뜻일까요? 실 끝의 손이라니.', rewardText: HX_RT },
+  hx_2: { offer: '아버지 이발디의 투구. 용광로 골렘이 삼켜서 자기 심장에 넣었어. 1분이면 녹아. 매번 1분이 조금 모자라. 이번엔… 이번엔 같이 가 줘.', done: '아버지 투구야! 진짜다! 형들한테 보여 줄 거야. 이번엔 내 말이 맞았다고. …있잖아, 투구 안쪽에 실 한 가닥이 붙어 있었어. 너한테 줄게. 왠지 네 거 같아.', rewardText: HX_RT },
+  hx_3: { offer: '형아, 나 첫 사냥 가. 저번엔… 저번엔 늑대가 내 다리를 물었어. 근데 오늘은 형아가 있잖아. 나 진짜 잘할 수 있어. 늑대 우두머리를 잡을 거야!', done: '잡았다! 내가! 아니, 우리가! 스카디 누나한테 자랑할 거야. 형아, 이거. 늑대 이빨 사이에 금빛 조각이 끼어 있었어.', rewardText: HX_RT },
+  hx_4: { offer: '솔비가 그런 말을? …그래, 내 눈물은 내 것이야. 갈대 늪에 흩어진 금빛 눈물 다섯 방울을 찾아 줘. 누가 그걸 모으는지 알고 싶어.', done: '(눈물 방울을 손에 쥐자 희미한 장면이 비친다) …이건 아스가르드야. 베틀이 돌고, 누군가 내 눈물로 실을 물들이고 있어. 금빛 실을. 그 손은… 아니, 아직 말하지 않을래. 고마워, {이름}.', rewardText: HX_RT },
+  hx_5: { offer: '등잔 기름에 잿불새 깃털을 넣으면 쉽게 안 꺼진대. 세 개. 그리고… 레바테인이랑 싸울 때 내 등잔을 지켜 줘. 불꽃 줄기가 등잔을 스치면 안 돼. 세 번 스치면 꺼져.', done: '안 꺼졌어! 봐, 아직도 타고 있어! 나 안 사라졌어! (등잔 불꽃 속에서 금빛 조각이 떨어진다) 이거… 내 대신 매번 꺼지던 불씨가 이번엔 남았나 봐.', rewardText: HX_RT },
+  hx_6: { offer: '니드호그가 깨어나면 다리에 안개가 끼어. 그 안개 속에서 나는 길을 잃고, 다리 끝에서 사라져. 이번엔 용이 깨어나기 전에 집에 가고 싶어. 등불을 켜 주면 따라갈게.', done: '시그니가 집에 갔다고? …장부에 그 아이 이름 옆에 처음으로 \'건넘\'이라고 적었다. 처음으로. (모드구드가 시그니가 맡기고 간 금빛 조각을 건넨다)', rewardText: HX_RT },
+  hx_7: { offer: '비석에 새긴 네 이름… 오늘 밤 영혼불이 다시 삼키러 올 것이다. 매번 그랬다. 그래서 매번 이 무덤엔 이름이 없었지. 이번엔 지켜 다오. 너의 이름을, 네가.', done: '이름이 남았다. 처음으로 이 무덤에 이름이 남았다. {이름}. …이제 너는 한 번 쓰고 지우는 실이 아니다. 받아라. 이것이 마지막 조각일 것이다.', rewardText: '🧵 기억 조각 1 · 칭호 「이름을 지킨 자」 · 골드 · 경험치' },
+});
+// 완료 뒤 그 NPC가 먼저 하는 말 (스크립트 「완료 후」)
+const HX_AFTER = { mina: ['hx_0', '봤지? 바뀌었어! 진짜로 바뀌었어. 토르발 아저씨가 오늘 저녁엔 장작 대신 고기를 굽는대.'], skadi: ['hx_3', '뫼크가 첫 사냥을 해냈다고? …다행이다. 나는 왠지 오늘 뫼크가 다쳐 돌아올 거라고 생각했어. 그런 꿈을 꾼 것 같아서.'],
+  solbi: ['hx_4', '언니 이제 안 울어! 고양이도 안 잃어버렸어! 이거, 언니가 너 주래.'], torvald: ['hx_0', '허허, 오늘은 장작이 잘 패지는구먼. 이상하게 어깨가 가벼워.'] };
+function hxDone(id) { return P.quests[id] && P.quests[id].state === 'done'; }
+function hxOkFlag(id) { return !!P.flags['hxok_' + id]; }
+// 퀘스트 보상 중 하드 전용 (giveReward 가 먼저 부름)
+function hardReward(id) {
+  if (id.startsWith('hxmem_')) { giveMemShard(id.slice(6)); return true; }
+  if (id === 'legend') { const it = makeEquip(randomSlot(), P.lv, 4); if (addEquip(it)) toast(`🎁 <span style="color:#ff9d2e">전설 장비 [${esc(it.name)}]</span>을 받았다!`, 'good', 3400); return true; }
+  if (id === 'title_namekeeper') { P.title = '이름을 지킨 자'; toast('🏷️ 칭호 「이름을 지킨 자」를 얻었다! (이름 위에 표시)', 'good', 4000); return true; }
+  return false;
+}
+// 대화 창에 하드 전용 선택지 (솔비 → 프레이야의 눈물 시작)
+function hardTalkOpts(npc, opts) {
+  if (!isHard()) return;
+  if (npc === 'solbi' && hxDone('d4') && !P.flags.hx4_solbi) opts.unshift({ label: '💬 프레이야 님 눈물 이야기', fn: () => { P.flags.hx4_solbi = true; saveGame();
+    UI.face = 'solbi'; UI.dialog(NPCS.solbi.name, '프레이야 님 눈물이 금이 되는 거, 슬퍼서가 아니래. 누가 그 눈물을 모아 가서래. 늪의 마녀들이 주워 가. 매번. 언니한테 말해 줘.<div class="qbox">❗ 여신 프레이야에게서 <b>[오늘은 다르게 5] 프레이야의 눈물</b>을 받을 수 있다</div>', [{ label: '확인', fn: () => UI.closeModal() }]); } });
+}
+function hxAfterLine(npc) { const a = HX_AFTER[npc]; return a && hxDone(a[0]) && Math.random() < 0.6 ? hName(a[1]) : null; }
+
+// ---------- 지킬 대상 ----------
+const WARD_HIT = 8;   // 사람: 한 대에 HP 8% (13대에 쓰러짐)
+function wardMake(o) { G.ward = Object.assign({ ward: true, hp: 100, max: 100, inv: 0, dead: false, face: 0, x: PS.x, y: PS.y }, o); return G.ward; }
+function hitAllies() { const w = G.ward; return w && !w.dead && !w.hits ? G.allies.concat([w]) : G.allies; }   // 등잔 · 비석은 투사체 · 장판에 안 맞음 (불꽃 줄기 · 영혼불만)
+function hardWardFor(m) {   // 이 몬스터가 지킬 대상을 노리나 (장면에서 나온 몬스터는 늘, 근처 일반 몬스터는 가까우면)
+  const w = G.ward; if (!w || w.dead || m.d.ai || m.d.boss) return null;
+  const dw = Math.hypot(w.x - m.x, w.y - m.y);
+  return (m.hx && dw < 30) || dw < Math.min(5, Math.hypot(PS.x - m.x, PS.y - m.y)) ? w : null;
+}
+function wardHurt(w, raw) {
+  if (!w || w.dead || w.inv > 0 || !G.hx || G.hx.ph !== 'run' && G.hx.ph !== 'go') return;
+  if (w.hits) { w.hp -= 1; w.inv = 1.0; sfx('hit');
+    toast(w.kind === 'lamp' ? `🪔 이스카의 등잔이 흔들린다! (남은 ${w.hp}번)` : `🪦 이름의 한 글자가 흐려진다… (남은 ${w.hp}글자)`, 'warn', 1800); }
+  else { w.hp -= WARD_HIT; w.inv = 0.3; w.flash = 0.15; }
+  if (w.hp <= 0) { w.hp = 0; w.dead = true; hxFail(); }
+}
+function wardTick(dt) {
+  const w = G.ward; if (!w || w.dead) return;
+  w.inv -= dt; if (w.flash) w.flash -= dt;
+  if (!w.follow) return;
+  const bx = PS.x - Math.cos(PS.face) * 1.3, by = PS.y - Math.sin(PS.face) * 1.3, d = Math.hypot(bx - w.x, by - w.y);
+  if (Math.hypot(PS.x - w.x, PS.y - w.y) > 12) { w.x = PS.x; w.y = PS.y; return; }
+  if (d > 0.35) { const a = Math.atan2(by - w.y, bx - w.x); w.face = a; const v = Math.min(d, 4.6 * (d > 3 ? 1.5 : 1) * dt); tryMove(w, Math.cos(a) * v, Math.sin(a) * v, 0.25); w.walk = true; } else w.walk = false;
+}
+
+// ---------- 장면 ----------
+const HX_SHOUT = {
+  hx_0: ['torvald', ['어이쿠, 이 녀석들 어디서 이렇게 많이!', '도끼는 장작 패는 거지 싸우는 게 아닌데!']],
+  hx_3: ['mokk', ['형아, 늑대가 이쪽으로 와!', '나도 찌를 수 있어! 얍!']],
+  hx_6: ['signy', ['여기 등불이 꺼져 있어…', '안개 속에 누가 있어!']],
+  hx_7: ['baldr', ['영혼불이 비석으로 몰려든다!', '이름의 한 글자가 흐려진다…']],
+};
+const HX_FAIL = {
+  hx_0: ['mina', '…또 늦었어. 괜찮아, 다시 해 보자. 우린 기억하니까.'],
+  hx_2: ['nar', '…녹았어. 또. 괜찮아, 다시 해. 아직 아침은 안 왔잖아.'],
+  hx_3: ['mokk', '아야… 또 물렸어. 괜찮아, 안 울어. 한 번 더!'],
+  hx_5: ['iska', '…꺼졌어. 근데 나 아직 여기 있어. 다시 하면 되지? 아침이 오기 전에.'],
+  hx_6: ['signy', '…또 길을 잃었어. 괜찮아. 나 다시 나루에서 기다릴게.'],
+  hx_7: ['baldr', '…이름이 지워졌다. 괜찮다. 나는 기억한다. 다시 새기자.'],
+};
+const HX_OK = {
+  hx_0: ['torvald', '허허… 살았네. 이상하지, 난 방금 내가 쓰러지는 장면을 본 것 같아. 아주 여러 번. 이번엔 아니었구먼. 고맙네, 젊은이.'],
+  hx_2: [null, '골렘의 심장이 식으며 갈라진다. 붉게 달아올랐던 투구가 아직 형태를 지키고 있다 — <b>이발디의 투구</b>를 꺼냈다. 나르에게 가져가자.'],
+  hx_3: ['mokk', '잡았다! 내가! 아니, 우리가! …형아, 마을로 가자. 이빨 보여 줄 거야!'],
+  hx_5: ['iska', '(멀리서 이스카의 목소리) 안 꺼졌어…! 등잔이 아직 타고 있어! 엘드보르로 와 줘!'],
+  hx_6: ['signy', '집이다. 엄마 냄새가 나. 이번엔 안 사라졌어. (시그니가 금빛 조각을 내민다) 다리 끝에서 매번 이걸 떨어뜨렸었나 봐. 모드구드 아줌마한테 맡겨 둘게.'],
+  hx_7: ['baldr', '…버텼다. 비석에 이름이 남아 있다. 이리 오너라.'],
+};
+// 얼음 강의 얼음 등불 다섯 (시작 → 다리 끝 망자의 집)
+const LAMP_GUARD = 1.6;   // hx_5: 이 거리 안에 서 있으면 불꽃 줄기가 등잔을 스치지 못함
+const HX6_LAMPS = [[27.3, 48.3], [37.8, 48.3], [50.9, 45.7], [59.6, 41.2], [72.5, 51.5]];
+const HX3_DEN = [39.1, 44.1];
+function hxSay(id, i) { const s = HX_SHOUT[id]; if (!s) return; const line = s[1][i == null ? Math.floor(Math.random() * s[1].length) : i % s[1].length]; toast(`💬 ${NPCS[s[0]].name}: 「${line}」`, 'info', 2600); }
+function hxMob(type, x, y, elite) { const [mx, my] = randomFloor(G.map, x, y, 2.5); const m = spawnMob(type, mx, my, null, !!elite); m.hx = true; m.aggro = true; addPx('poof', mx, my, { sc: 0.9 }); return m; }
+function hxRing(type, cx, cy, n, r, elite) { const out = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, rr = r * (0.8 + Math.random() * 0.4); out.push(hxMob(Array.isArray(type) ? type[i % type.length] : type, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, elite)); } return out; }
+function hxAlive() { return G.mobs.some(m => m.hx && !m.dead); }
+function hxClearMobs() { for (const m of G.mobs) if (m.hx && !m.dead) { m.dead = true; addPx('poof', m.x, m.y, { sc: 1 }); } }
+function hxFace(f) { UI.face = f && NPC_FACES.includes(f) ? f : null; }
+function hxPop(f, txt) { const show = () => { if (UI.modal) { setTimeout(show, 700); return; } hxFace(f); UI.dialog(f ? NPCS[f].name : '📖 오늘은 다르게', hName(txt), [{ label: '확인', fn: () => UI.closeModal() }]); }; setTimeout(show, 900); }
+function hxFail() {
+  const H = G.hx; if (!H || H.ph === 'fail' || H.ph === 'ok') return;
+  H.ph = 'fail'; H.retry = 6; G.ward = null; sfx('trial_fail');
+  if (H.id === 'hx_0' || H.id === 'hx_7' || H.id === 'hx_3' || H.id === 'hx_6') hxClearMobs();
+  const f = HX_FAIL[H.id]; if (f) hxPop(f[0], f[1] + (['hx_0', 'hx_7'].includes(H.id) ? '<div class="qbox">곁으로 다시 가면 처음부터 다시 도전</div>' : '<div class="qbox">맵에 다시 들어오면 처음부터 다시 도전</div>'));
+}
+function hxOk() {
+  const H = G.hx; if (!H || H.ph === 'ok') return;
+  H.ph = 'ok'; P.flags['hxok_' + H.id] = true; sfx('trial_pass');
+  if (H.id === 'hx_6' || H.id === 'hx_3') { const w = G.ward; if (w) addPx('poof', w.x, w.y, { sc: 1 }); }
+  G.ward = null; hxClearMobs();
+  const o = HX_OK[H.id]; if (o) hxPop(o[0], o[1]);
+  questCheck(); saveGame();
+}
+// 조건이 맞으면 장면을 준비 (맵에 들어올 때 · 수락했을 때 · 실패 뒤 다시)
+function hxArm() {
+  const id = G.map.id, A = q => questActive(q) && !hxOkFlag(q);
+  if (id === 'town' && A('hx_0')) { wardMake({ npc: 'torvald', still: true, x: TORVALD_AT[0], y: TORVALD_AT[1] }); G.hx = { id: 'hx_0', ph: 'wait' }; }
+  else if (id === 'forge' && A('hx_2')) { const g = G.mobs.find(m => m.type === 'forgeGolem' && !m.dead); if (!g) return; g.hx = true; hxRing('forgeknight', g.x, g.y, 2, 2.5, true); G.hx = { id: 'hx_2', ph: 'wait', boss: g }; toast('⛑️ 용광로 골렘의 심장 속에서 투구가 붉게 달아오른다 — 싸움이 시작되면 60초!', 'warn', 3600); }
+  else if (id === 'jtfield1' && A('hx_3')) { wardMake({ npc: 'mokk', follow: true, x: PS.x, y: PS.y }); G.hx = { id: 'hx_3', ph: 'go' }; toast('🏹 뫼크가 따라온다 — 설원 가운데 서리 늑대 무리를 찾아가자', 'info', 3600); }
+  else if (id === 'surtthrone' && A('hx_5')) { const b = G.mobs.find(m => m.type === 'laevateinn' && !m.dead); if (!b) return;
+    if (bagCount('firefeather') < 3) { G.hx = { id: 'hx_5', ph: 'need' }; toast('🪔 이스카의 등잔에 넣을 불새 깃털이 3개 있어야 한다 (재의 흑요석 사막 · 잿불새)', 'warn', 4200); return; }
+    const c = AP('surtthrone', 'center'), [lx, ly] = randomFloor(G.map, c[0] + 4, c[1] + 3, 2); wardMake({ kind: 'lamp', hits: 3, hp: 3, max: 3, x: lx, y: ly }); G.hx = { id: 'hx_5', ph: 'run', boss: b }; toast('🪔 이스카의 등잔을 놓았다 — 불꽃에 3번 스치면 꺼진다!', 'warn', 3600); }
+  else if (id === 'nffield2' && A('hx_6')) { wardMake({ npc: 'signy', follow: true, x: PS.x, y: PS.y }); G.hx = { id: 'hx_6', ph: 'go', i: 0, lit: [] }; toast('🏮 시그니가 따라온다 — 얼음 등불 5곳을 차례로 켜자', 'info', 3600); setTimeout(() => G.hx && G.hx.id === 'hx_6' && hxSay('hx_6', 0), 2500); }
+  else if (id === 'hlhub' && A('hx_7')) { const b = AP('hlhub', 'baldr'), [sx, sy] = randomFloor(G.map, b[0] - 2.5, b[1] + 1.5, 1.5); wardMake({ kind: 'stone', hits: 3, hp: 3, max: 3, x: sx, y: sy }); G.hx = { id: 'hx_7', ph: 'wait' }; }
+}
+function hxWave(H) {
+  const w = G.ward;
+  if (H.id === 'hx_0') { const a = Math.random() * 6.283; hxRing(['gob', 'gobA', 'gobW', 'gobS'], w.x + Math.cos(a) * 8, w.y + Math.sin(a) * 8, 4 + H.wave * 2, 3, H.wave === 2); }
+  else if (H.id === 'hx_7') for (const m of hxRing('soulwisp', w.x, w.y, 3 + H.wave, 9)) { m.d = Object.assign({}, m.d, { ranged: 0 }); m.wisp = true; }   // 쏘지 않고 비석으로 날아듦
+  H.wave++; if (H.wave > 1) hxSay(H.id);
+}
+function hxTick(dt) {
+  if (!G.map) return;
+  wardTick(dt);
+  if (!G.hx) { hxArm(); return; }
+  const H = G.hx, w = G.ward;
+  if (H.ph === 'fail') { if (['hx_0', 'hx_7'].includes(H.id) && (H.retry -= dt) <= 0) G.hx = null; return; }
+  if (H.ph === 'ok' || H.ph === 'need') return;
+  if (PS.dead) { if (H.ph === 'run') hxFail(); return; }
+  if (H.ph === 'wait') {
+    if (H.id === 'hx_0' && Math.hypot(PS.x - w.x, PS.y - w.y) < 6) { H.ph = 'run'; H.t = 90; H.wave = 0; H.gap = 0; hxSay('hx_0', 0); hxWave(H); }
+    if (H.id === 'hx_7' && Math.hypot(PS.x - w.x, PS.y - w.y) < 6) { H.ph = 'run'; H.wave = 0; H.gap = 0; hxSay('hx_7', 0); hxWave(H); }
+    if (H.id === 'hx_2' && (H.boss.aggro || H.boss.hp < H.boss.maxHp)) { H.ph = 'run'; H.t = 60; toast('⛑️ 투구가 녹기 시작했다! 60초!', 'boss', 2600); }
+    return;
+  }
+  if (H.t != null) { H.t -= dt; if (H.t <= 0) { H.t = 0; hxFail(); return; } }
+  if (H.id === 'hx_7' && w) for (const m of G.mobs) if (m.wisp && !m.dead && Math.hypot(m.x - w.x, m.y - w.y) < 1.1) { m.dead = true; addPx('poof', m.x, m.y, { sc: 1 }); w.inv = 0; wardHurt(w, 0); if (!G.ward) return; }   // 비석에 닿은 영혼불은 이름 한 글자를 삼키고 사라짐
+  if (H.id === 'hx_0' || H.id === 'hx_7') {
+    if (!hxAlive()) { if ((H.gap += dt) > 1.8) { H.gap = 0; if (H.wave >= (H.id === 'hx_0' ? 3 : 5)) hxOk(); else hxWave(H); } }
+  } else if (H.id === 'hx_2') { if (H.boss.dead) { if (!bagCount('ivaldihelm')) addStack('loot', 'ivaldihelm', 1); hxOk(); } }
+  else if (H.id === 'hx_3') {
+    if (H.ph === 'go' && Math.hypot(PS.x - HX3_DEN[0], PS.y - HX3_DEN[1]) < 9) { H.ph = 'run'; const L = hxMob('frostwolf', HX3_DEN[0], HX3_DEN[1], true);
+      L.d = Object.assign({}, L.d, { name: '서리 늑대 우두머리', size: (L.d.size || 1) * 1.35 }); L.maxHp = L.hp = L.maxHp * 3; L.leader = true; H.leader = L;
+      hxRing('frostwolf', HX3_DEN[0], HX3_DEN[1], 3, 2.5); hxSay('hx_3', 0); toast('🐺 서리 늑대 우두머리가 나타났다 — 늑대들이 뫼크를 노린다!', 'boss', 3000); }
+    if (H.ph === 'run' && H.leader.dead) { if (!bagCount('alphafang')) addStack('loot', 'alphafang', 1); hxOk(); }
+    else if (H.ph === 'run' && Math.random() < dt / 7) hxSay('hx_3', 1);
+  } else if (H.id === 'hx_5') { if (H.boss.dead) { removeStack('firefeather', 3); hxOk(); } else hxFlameLamp(); }
+  else if (H.id === 'hx_6') {
+    const L = HX6_LAMPS[H.i];
+    if (L && Math.hypot(PS.x - L[0], PS.y - L[1]) < 1.8 && Math.hypot(w.x - L[0], w.y - L[1]) < 6) {
+      H.lit.push(H.i); H.i++; sfx('trial_pass'); addFx({ k: 'ring', x: L[0], y: L[1], r: 2.2, col: '#9ff0ff', max: 0.6 });
+      if (H.i >= HX6_LAMPS.length) { hxOk(); return; }
+      toast(`🏮 얼음 등불 ${H.i}/${HX6_LAMPS.length}`, 'good', 2000); H.ph = 'run';
+      const N = HX6_LAMPS[H.i]; hxRing('draugr', (L[0] + N[0]) / 2, (L[1] + N[1]) / 2, 1 + Math.ceil(H.i / 2), 3); if (H.i === 2 || H.i === 4) hxSay('hx_6', 1);
+    }
+  }
+}
+// 레바테인의 불꽃 줄기가 등잔을 스침 (boss.js 의 판정과 같은 모양)
+function hxFlameLamp() {
+  const F = G.flameLines, w = G.ward; if (!F || !w || F.warn > 0 || w.inv > 0) return;
+  if (!PS.dead && Math.hypot(PS.x - w.x, PS.y - w.y) < LAMP_GUARD) return;   // 등잔 곁에 서 있으면 몸으로 막아 줌 (플레이어가 대신 맞음)
+  const rx = w.x - F.cx, ry = w.y - F.cy, r = Math.hypot(rx, ry); if (r >= FLAME_LEN || r <= 0.6) return;
+  for (let i = 0; i < 3; i++) { const a = F.a + i * Math.PI * 2 / 3; const along = rx * Math.cos(a) + ry * Math.sin(a), perp = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (along > 0 && perp < FLAME_W / 2) { wardHurt(w, 0); return; } }
+}
+// 처치: 노래의 빛 · 금빛 눈물
+function hxKill(mob) {
+  const t = mob.type, id = G.map && G.map.id;
+  if (questActive('hx_1') && bagCount('songlight') < 3 && (t === 'mothQueen' || (id === 'alffield' && mob.elite && Math.random() < 0.06))) dropAt(mob.x, mob.y, { kind: 'loot', id: 'songlight', n: 1 });
+  if (questActive('hx_4') && id === 'witchmarsh' && bagCount('goldtear') < 5 && (t === 'witchfire' || t === 'witchfrost' || Math.random() < 0.3)) dropAt(mob.x, mob.y, { kind: 'loot', id: 'goldtear', n: 1 });
+}
+// 그리기: 지킬 대상 · 얼음 등불 (render.js 의 정렬 목록에 넣음)
+function hardDrawList(list) {
+  const w = G.ward, H = G.hx;
+  if (H && H.id === 'hx_6' && H.ph !== 'fail') HX6_LAMPS.forEach((L, i) => list.push({ s: L[0] + L[1] - 0.2, f: () => drawHxLamp(L, H.lit.includes(i), i === H.i) }));
+  if (w && !w.dead) list.push({ s: w.x + w.y, f: () => drawWard(w) });
+}
+function drawHxLamp(L, lit, next) {
+  const [sx, sy] = W2S(L[0], L[1]), p = 0.5 + 0.5 * Math.sin(G.time * 5);
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, 12, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3a4a5a'; ctx.fillRect(sx - 3, sy - 34, 6, 34);
+  if (lit) { const g = ctx.createRadialGradient(sx, sy - 40, 0, sx, sy - 40, 38); g.addColorStop(0, 'rgba(170,255,250,.9)'); g.addColorStop(1, 'rgba(80,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 40, 38, 0, 7); ctx.fill(); }
+  ctx.fillStyle = lit ? '#dffcff' : '#5a6a7a'; ctx.beginPath(); ctx.arc(sx, sy - 40, 7, 0, 7); ctx.fill();
+  if (next) { ctx.strokeStyle = `rgba(159,240,255,${0.4 + 0.5 * p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, sy, 34, 15, 0, 0, 7); ctx.stroke(); ctx.font = '800 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('🏮 등불', sx, sy - 56, '#9ff0ff', 3); }
+  ctx.restore();
+}
+function drawWard(w) {
+  const [sx, sy] = W2S(w.x, w.y); let top = sy - 120;
+  if (w.npc && !w.still) { drawNpc({ id: w.npc, x: w.x, y: w.y }); }
+  else if (w.kind) { ctx.save(); ctx.translate(sx, sy); ctx.scale(1.6, 1.6); ctx.translate(-sx, -sy); }   // 등잔 · 비석은 크게
+  if (w.kind === 'lamp') { const p = Math.sin(G.time * 9) * 2; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, 12, 5, 0, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(sx, sy - 24, 0, sx, sy - 24, 30 + w.hp * 6); g.addColorStop(0, 'rgba(255,220,120,.85)'); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 24, 30 + w.hp * 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#6a3a1a'; ctx.fillRect(sx - 8, sy - 14, 16, 12); ctx.fillStyle = '#ffd86a'; ctx.beginPath(); ctx.ellipse(sx, sy - 24 + p * 0.3, 4, 8 + p, 0, 0, 7); ctx.fill(); top = sy - 70; }
+  else if (w.kind === 'stone') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, 18, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7a7a86'; ctx.beginPath(); ctx.moveTo(sx - 14, sy); ctx.lineTo(sx - 14, sy - 34); ctx.arc(sx, sy - 34, 14, Math.PI, 0); ctx.lineTo(sx + 14, sy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 2; ctx.stroke();
+    const nm = [...P.name], keep = Math.max(0, nm.length - (3 - w.hp)); ctx.font = '700 9px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1a1a22'; ctx.fillText(nm.map((c, i) => i < keep ? c : '·').join('').slice(0, 5), sx, sy - 30); top = sy - 66; }
+  if (w.kind) ctx.restore();
+  if (w.still) { const n = G.map.npcs.find(o => o.id === w.npc); if (n) { w.x = n.x; w.y = n.y; } }
+  // HP · 남은 횟수
+  top = sy + 9; const bw = 64; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(sx - bw / 2, top, bw, 8);   // 발밑 (이름표와 겹치지 않게)
+  if (w.hits) { for (let i = 0; i < w.max; i++) { ctx.fillStyle = i < w.hp ? (w.kind === 'lamp' ? '#ffb347' : '#cfd8ff') : '#333'; ctx.fillRect(sx - bw / 2 + 2 + i * (bw - 4) / w.max, top + 2, (bw - 4) / w.max - 2, 4); } }
+  else { ctx.fillStyle = w.flash > 0 ? '#fff' : w.hp > 40 ? '#5fe08a' : '#ff6b5c'; ctx.fillRect(sx - bw / 2 + 2, top + 2, (bw - 4) * w.hp / w.max, 4); }
+  ctx.font = '800 11px Pretendard, sans-serif'; ctx.textAlign = 'right'; strokeText('🛡', sx - bw / 2 - 3, top + 8, '#ffe27a', 3); ctx.textAlign = 'center';
+}
+// 화면 위 안내 줄
+function hxHudText() {
+  const H = G.hx, w = G.ward; if (!H || !isHard()) return null;
+  const T = H.t != null ? ` · ${Math.ceil(H.t)}초` : '';
+  switch (H.id + ':' + H.ph) {
+    case 'hx_0:wait': return '🪓 뒷길의 나무꾼 토르발 곁으로 가자 — 해 질 무렵 습격이 온다';
+    case 'hx_0:run': return `🪓 토르발을 지켜라 — 고블린 ${Math.min(H.wave, 3)}/3웨이브${T}`;
+    case 'hx_2:wait': return '⛑️ 용광로 골렘과 싸움이 시작되면 60초 안에 쓰러뜨려야 한다';
+    case 'hx_2:run': return `⛑️ 이발디의 투구가 녹는다! 남은 시간 ${Math.ceil(H.t)}초`;
+    case 'hx_3:go': return '🏹 뫼크와 함께 설원 가운데 서리 늑대 무리를 찾아가자';
+    case 'hx_3:run': return '🐺 서리 늑대 우두머리를 쓰러뜨려라 — 뫼크를 지켜라!';
+    case 'hx_5:run': return G.flameLines ? `🪔 불꽃 줄기! 등잔 곁에 서서 몸으로 막아라 — 남은 ${w ? w.hp : 0}번` : `🪔 이스카의 등잔을 지켜라 — 남은 ${w ? w.hp : 0}번`;
+    case 'hx_6:go': case 'hx_6:run': return `🏮 시그니와 함께 얼음 등불을 켜라 — ${H.i}/${HX6_LAMPS.length}`;
+    case 'hx_7:wait': return '🪦 이름 없는 비석 곁에 서자 — 영혼불이 몰려온다';
+    case 'hx_7:run': return `🪦 비석을 지켜라 — 영혼불 ${Math.min(H.wave, 5)}/5웨이브 · 남은 글자 ${w ? w.hp : 0}`;
+  }
+  return null;
 }

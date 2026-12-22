@@ -272,11 +272,12 @@ function tryGivePendant() {
 }
 function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
   const need = { equip: 0, cons: 0, etc: 0 };
-  for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
+  for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'legend') { need.equip++; continue; } if (id.startsWith('hxmem_') || id.startsWith('title_')) continue; if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
   return need;
 }
 function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
 function giveReward(id) {
+  if (hardReward(id)) return;   // v0.53 하드: 기억 조각 · 전설 장비 · 칭호
   const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
   if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast(`🎁 <span style="color:#c27bff">시작의 장비 ${EV_START_GEAR.length}종</span>을 받았다!`, 'good', 3200); return; }
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
@@ -1001,6 +1002,7 @@ function summonAlly(kind, sk, lv) {
 }
 function allyMult(a) { const s = SKILLS[a.sk]; return skillMult(s, P.skills[a.sk] || 1) * (1 + buffSum('allyAtk')); }
 function allyHurt(a, raw, magic) {
+  if (a.ward) return wardHurt(a, raw);   // v0.53 하드: 지킬 대상
   if (a.dead) return; const dmg = Math.max(1, Math.round(defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def)));
   a.hp -= dmg; a.flash = 0.12; addText(a.x, a.y, '-' + dmg, '#ffb0b0');
   if (a.hp <= 0) { a.dead = true; addPx('poof', a.x, a.y, { sc: 0.9 }); toast(`💫 ${ALLY_DEF[a.kind].name}의 몫이 다 닳아 돌아갔습니다`, 'warn', 1800); G.allies = G.allies.filter(x => !x.dead); recalc(); }
@@ -1035,6 +1037,7 @@ function updateAllies(dt) {
 }
 // 일반 몬스터가 노릴 대상: 대지 정령이 가까우면 도발, 정령이 나보다 훨씬 가까우면 정령
 function mobTarget(m) {
+  const HW = hardWardFor(m); if (HW) return HW;   // v0.53 하드: 지킬 대상
   if (!G.allies.length || m.d.ai) return PS;
   let best = PS, bd = Math.hypot(PS.x - m.x, PS.y - m.y) - 1.0;
   for (const a of G.allies) { if (a.dead) continue; const d = Math.hypot(a.x - m.x, a.y - m.y); const D = ALLY_DEF[a.kind]; if (D.taunt && d < D.taunt) return a; if (d < bd) { bd = d; best = a; } }
@@ -1237,7 +1240,7 @@ function updateMob(m, dt) {
   const spd = m.spd * (m.slow > 0 ? 0.55 : 1) * (m.enraged ? 1.3 : 1);
   const T = m.aggro ? mobTarget(m) : PS;   // v0.38: 소환수를 노릴 수 있음
   const dx = T.x - m.x, dy = T.y - m.y, d = Math.hypot(dx, dy); const ang = Math.atan2(dy, dx);
-  if (PS.dead || G.map.safe) { m.aggro = false; }
+  if (PS.dead || (G.map.safe && !m.hx)) { m.aggro = false; }   // v0.53: 마을 · 헬그린드의 「오늘은 다르게」 습격 몬스터는 예외
   if (!m.aggro && !PS.dead && d < (m.d.boss ? 9 : m.d.named ? 7 : 6)) m.aggro = true;
   if (m.aggro && m.sp && Math.hypot(m.x - m.sp.x, m.y - m.sp.y) > m.sp.r + 13) { m.aggro = false; m.hp = m.maxHp; m.returning = true; }
   if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { m.onWind && m.onWind(); m.atkT = 0.3; m.curPat = null; } return; }
@@ -1481,7 +1484,7 @@ function update(dt) {
       for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
     } else {
       if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
-      for (const al of G.allies) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
+      for (const al of hitAllies()) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
     }
   }
   G.projs = G.projs.filter(p => p.ttl > 0);
@@ -1498,7 +1501,7 @@ function update(dt) {
       else if (t.shape === 'cone') hit = coneHit(t, PS.x, PS.y);
       else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
       if (hit) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }
-      for (const al of G.allies) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
+      for (const al of hitAllies()) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
       if (t.onHit) t.onHit(t);
     }
   }
@@ -1548,7 +1551,8 @@ function questProgress(id) {
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
   if (g.talk) return P.flags['talk_' + g.talk] ? 1 : 0;   // v0.40 찾아서 말 걸기
   if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
-  if (g.trial) return 0;   // v0.52 헬의 시험: 시험을 통과하면 바로 끝남
+  if (g.trial) return 0;
+  if (g.hx) return P.flags['hxok_' + id] ? 1 : 0;   // v0.53 「오늘은 다르게」 장면을 해냄   // v0.52 헬의 시험: 시험을 통과하면 바로 끝남
   if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
   if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
   return 0;
@@ -1580,6 +1584,8 @@ function availableQuests(npc) {
     if (q.auto || (q.loop && q.loop !== (P.mode || 'normal'))) continue;   // v0.52: 회차 전용 · 이야기 흐름에서 자동 수락하는 퀘스트
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < loopLv(q.minLv)) continue;
+    if (q.needFlag && !P.flags[q.needFlag]) continue;   // v0.53: 먼저 누군가와 이야기해야 함
+    if (q.before && P.quests[q.before] && P.quests[q.before].state === 'done') continue;   // v0.53: 이 퀘스트를 끝내기 전까지만
     if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음
     out.push(id);
   }
