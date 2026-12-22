@@ -303,6 +303,7 @@ function useItem(idx) {
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
+  if ((u.recall || u.recallTo) && (G.ending || (G.map && G.map.id === 'bifrost'))) { toast('🌈 무너지는 비프로스트에서는 귀환할 수 없다! 다리 끝까지 걸어가자.', 'warn', 2600); sfx('nope'); return; }   // v0.51: 엔딩 도중 귀환하면 엔딩이 멈추던 문제
   if ((u.recall || u.recallTo) && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
   if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서
@@ -1843,10 +1844,10 @@ function endingTick(dt) {
   const E = G.ending; if (!E || E.ph !== 'bifrost' || !G.map || G.map.id !== 'bifrost') return;
   E.t += dt; if (Math.random() < dt * 3) { const [x, y] = randomFloor(G.map, PS.x, PS.y, 7); addPx('poof', x, y, { sc: 0.8 }); }
   const e = AP('bifrost', 'end');
-  if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); loopClear(); saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
+  if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); else loopClear(); saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
 }
 function loopClear() {   // v0.50 회차 종막 클리어
-  if (P.mode === 'hard') { P.flags.hardClear = true; if (!P.flags.emb_loop_hard) { P.flags.emb_loop_hard = true; addEquip(makeLoopEmblem('되감기를 거스른 자', 180)); } }
+  if (P.mode === 'hard') { P.flags.hardClear = true; if (!P.flags.emb_loop_hard) { P.flags.emb_loop_hard = true; const it = makeLoopEmblem('되감기를 거스른 자', 180); if (!addEquip(it)) dropAt(PS.x, PS.y, { kind: 'item', item: it }); } }   // v0.51: 가방이 차면 바닥에
   else { P.flags.normalClear = true; unlockLoop(1); }
 }
 function endingRewind() {
@@ -2078,6 +2079,7 @@ function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questRea
 function completeQuest(id) {
   const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
   const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(it);
+  if (id === 'g6') loopClear();   // v0.51: 어떤 길로 g6을 끝내도 회차 클리어 (엔딩이 끊겨도 하드가 열림)
   toast(`🏆 퀘스트 완료: ${q.name}  (+${rw.gold.toLocaleString()} G)`, 'good', 3200); jingle('quest');
   if (rw.xp) gainXp(rw.xp, 'quest');
   if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
@@ -2157,6 +2159,7 @@ function startGame(p) {
   P = p; PS.target = null; G.allies = []; migrateJobTree(); ensureHot();
   PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   if (P.flags.normalClear && !P.loopMax) P.loopMax = 1;   // v0.50: v0.49에서 노말을 깬 저장 → 하드 열기
+  if (P.quests.g6 && P.quests.g6.state === 'done' && !P.flags[P.mode === 'hard' ? 'hardClear' : 'normalClear']) loopClear();   // v0.51: 엔딩이 끊겨 회차 클리어가 빠진 저장 살리기
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');
