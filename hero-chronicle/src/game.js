@@ -70,15 +70,15 @@ function itemStats(it) {
   for (const o of it.opts) s[o.k] = (s[o.k] || 0) + o.v;
   return s;
 }
-// 제작자 실험용 치트: 이름이 '9406M' 이면 소지금 무한 · 모든 스탯 99999 · 레벨 300 고정
-const CHEAT_NAME = '9406M', CHEAT_STAT = 99999, CHEAT_LV = 300, CHEAT_GOLD = 999999999;
+// 제작자 실험용 치트: 이름이 '9406M' 이면 소지금 무한 · AP · SP 무제한 · 레벨 직접 지정 (v0.51.4: 스탯 99999 고정은 뺌 — 레벨 · AP로 직접 맞춤)
+const CHEAT_NAME = '9406M', CHEAT_LV = 300, CHEAT_GOLD = 999999999;
 // v0.40 제작자 모드 확장: 레벨은 왼쪽 위 레벨을 눌러 바꿈(P.cheatLv) · AP · SP 999+ · 모든 소비 아이템 999+ · 강화 제한 없음 · # 키 무적 · 쇼룸
 const CHEAT_PTS = 999, CHEAT_CONS = 999;
 function cheatFix() { // 바뀐 게 있으면 true
   if (!P || !P.cheat) return false; let ch = false;
   if (P.gold !== CHEAT_GOLD) P.gold = CHEAT_GOLD;
   const L = P.cheatLv || CHEAT_LV; if (P.lv !== L) { P.lv = L; P.xp = 0; ch = true; }
-  for (const k of ['str', 'dex', 'int', 'luk', 'hp', 'mp']) if (!(P.stats[k] >= CHEAT_STAT)) { P.stats[k] = CHEAT_STAT; ch = true; }   // AP 로 더 올릴 수는 있음
+  if (!P.cheatStatFix) { P.cheatStatFix = true; if (Object.values(P.stats).some(v => v >= 99999)) { P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; ch = true; } }   // v0.51.4: 한 번만 — 예전 99999 스탯 저장은 처음 값으로 되돌림 (AP 무제한이라 다시 찍으면 됨)
   if (P.ap < CHEAT_PTS) P.ap = CHEAT_PTS; if (P.sp < CHEAT_PTS) P.sp = CHEAT_PTS;
   const have = {}; for (const e of P.bag) if (e.kind === 'cons') have[e.id] = e;
   for (const id in CONSUMABLES) { const e = have[id]; if (!e) P.bag.push({ kind: 'cons', id, n: CHEAT_CONS }); else if (e.n < CHEAT_CONS) e.n = CHEAT_CONS; }   // 가방 칸 제한 없이 채움
@@ -897,7 +897,7 @@ function nextWaypoint(t) {
   return path[0] || t;
 }
 function tryMove(e, dx, dy, r, slide) {
-  const m = G.map; r = r || 0.28;
+  const m = G.map; r = Math.min(r || 0.28, 1.05);   // v0.51.4: 보스가 커져도 벽 충돌 반경은 예전 최대치(1.05)까지만 — 좁은 길에 끼지 않게
   const ok = (x, y) => !m.isBlocked(x - r, y - r) && !m.isBlocked(x + r, y - r) && !m.isBlocked(x - r, y + r) && !m.isBlocked(x + r, y + r);
   // 이미 벽에 걸쳐 있으면(끼임): 가장 가까운 빈 자리로 밀어냄 (가는 방향 쪽을 조금 더 선호)
   if (!ok(e.x, e.y)) {
@@ -1641,7 +1641,7 @@ function runMigrations() {
 }
 function startGame(p) {
   P = p; PS.target = null; G.allies = []; runMigrations(); ensureHot();
-  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');

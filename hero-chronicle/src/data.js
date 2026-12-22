@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.51.3';
+const GAME_VERSION = 'v0.51.4';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -614,6 +614,9 @@ const MONSTERS = {
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
 const MOB_XP_ACT = { 0: 0.6, 6: 0.85 };   // v0.51.1: 서막 · 6막은 몹만 잡아도 권장 레벨보다 5~6 높게 올라서 줄임 (하드 회차 경험치에는 영향 없음 — 막 평균 대비 비율로 계산)
+// v0.51.4: 보스를 더 크게 — 맵 전체를 쓰도록. 크기가 커진 만큼 공격 범위(aoe)도 넓힘. 용(파프니르 · 니드호그)은 훨씬 크게
+const BOSS_SCALE = { fafnir: [1.8, 1.4], nidhogg: [1.75, 1.4], jormungandr: [1.35, 1.25], hrungnir: [1.25, 1.1] };   // [크기 배수, 공격 범위 배수]
+for (const k in MONSTERS) { const m = MONSTERS[k]; if (!m.boss && !m.named) continue; const [ks, ka] = BOSS_SCALE[k] || (m.boss ? [1.3, 1.2] : [1.2, 1.1]);   /* 막 보스 ×1.3 · 네임드 ×1.2 */ m.size = +((m.size || 1) * ks).toFixed(2); m.aoe = +((m.aoe || 1) * ka).toFixed(2); }
 for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1) * (MOB_XP_ACT[m.act] || 1)); if (m.noXp) m.xp = 0; }
 
 function xpToNext(lv) { return Math.floor(40 * Math.pow(lv, 1.7)); }
