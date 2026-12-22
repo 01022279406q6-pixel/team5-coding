@@ -409,3 +409,5 @@ body.incombat .panel:hover{opacity:.95}
 .srow.coupon{display:flex;gap:8px;align-items:center}
 .srow.coupon input{flex:1;padding:6px 8px;font-size:15px;text-transform:uppercase;border-radius:6px;border:1px solid #8a7550;background:#1d1a15;color:#f3e6c4}
 #sCouponMsg{min-height:20px;margin-top:6px}
+
+.hardline{color:#ffb35c}

@@ -179,11 +179,11 @@ const MOB_SPR = {
   hvera: { h: 54 }, murkr: { h: 50 }, nidhogg: { h: 56 },
   // v0.49 종막 몬스터 · 4천왕 · 마왕 헬
   helspear: { h: 88 }, helhound: { h: 48 }, wraith: { h: 58, hover: 12 }, nailcrew: { h: 88 }, bladeeel: { h: 46 }, helknight: { h: 94 }, soulwisp: { h: 50, hover: 14 },
-  garm: { h: 46 }, hrym: { h: 50 }, helshadow: { h: 52 }, jormungandr: { h: 54 }, hel: { h: 54 }, helwrath: { h: 56 },
+  garm: { h: 46 }, hrym: { h: 50 }, helshadow: { h: 52 }, jormungandr: { h: 54 }, hel: { h: 54 }, helwrath: { h: 56 }, hermod: { h: 66 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
-const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
+const NPC_SPR = { chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, torvald: 104, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
@@ -526,6 +526,16 @@ function drawHlFloor() {
   else if (S) strokeText(S.life ? `⚖ 「삶」 — 검은 쪽이 무너진다! 금빛 쪽으로 ${Math.max(0, S.t).toFixed(1)}초` : `⚖ 「죽음」 — 금빛 쪽이 무너진다! 검은 쪽으로 ${Math.max(0, S.t).toFixed(1)}초`, CW / 2, 120, S.life ? '#ffe27a' : '#d9a8ff', 4);
   else if (shd && !inLight(shd.x, shd.y)) strokeText('헬의 그림자를 금빛 빛줄기 안으로 끌어들여라 (밖에서는 피해 90% 감소)', CW / 2, 120, '#ffd84d', 3);
 }
+// v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 「뿔나팔」(화면 전체 금빛 경고 — 울리는 순간 대시)
+function drawHardOverlay() {
+  const T = G.trial, H = G.horn; if (!T && !H) return;
+  screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
+  if (T && !G.scale) strokeText(`헬의 시험 — 피해 없이 연속 ${T.streak} / ${T.need}`, CW / 2, 120, '#ffe27a', 4);
+  if (T) strokeText('🧵'.repeat(T.streak) + '·'.repeat(Math.max(0, T.need - T.streak)), CW / 2, 150, '#ffe27a', 3);
+  if (H) { const k = 1 - H.t / H.max; ctx.save(); ctx.globalAlpha = 0.08 + 0.32 * k * k; ctx.fillStyle = '#ffd86a'; ctx.fillRect(0, 0, CW, CH);
+    ctx.globalAlpha = 0.5 + 0.5 * k; ctx.strokeStyle = '#fff2c0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, Math.max(CW, CH) * (1 - k) * 0.75 + 20, 0, 7); ctx.stroke(); ctx.restore();
+    strokeText(`📯 뿔나팔 — 소리가 닿는 순간 대시(Space)! ${Math.max(0, H.t).toFixed(1)}초`, CW / 2, 120, '#fff2c0', 4); }
+}
 // v0.43 6막 바닥 기믹: 흐베라의 샘(보라 = 숨은 샘) · 니드호그의 얼음 등불
 function drawNfFloor() {
   const hv = G.mobs.find(o => o.d.gimmick === 'spring' && !o.dead), O = G.fog;
@@ -665,6 +675,7 @@ function render() {
   drawMsFloor();   // v0.41
   drawNfFloor();   // v0.43
   drawHlFloor();   // v0.49
+  drawHardOverlay();   // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 뿔나팔
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
   const list = [];

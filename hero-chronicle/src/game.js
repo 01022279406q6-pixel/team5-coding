@@ -488,6 +488,7 @@ function loopMon(type) {
     const c = MCURVE[k][st]; const ref = Math.exp(c[1]) * Math.pow(95, c[0]);
     o[st] = Math.max(1, Math.round(ref * ratio * Math.pow(Lh / 95, LOOP_EXP[st]) * (st === 'hp' ? actF : 1)));
   }
+  if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
   return LOOP_MON[key] = o;
 }
 // 퀘스트 보상도 회차 레벨에 맞춰 (경험치 = 그 레벨 필요 경험치 비율, 골드 = 레벨 비율)
@@ -518,8 +519,8 @@ function switchLoop(mode) {
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   jingle('rewind'); loadMap('town'); recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   const L = curLoop();
-  toast(first && L.firstToast ? L.firstToast : `📜 ${L.name} 회차로 돌아왔다. (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
-  saveGame(); UI.refresh(); UI.questTracker();
+  toast(first && L.firstToast ? L.firstToast : `${L.switchToast || `📜 ${L.name} 회차로 돌아왔다.`} (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
+  saveGame(); UI.refresh(); UI.questTracker(); hardOnSwitch(first);   // v0.52 하드 첫 진입 이야기 · 「같은 아침」
 }
 // 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (v0.51.1: 남은 퀘스트의 경험치 · 골드 절반, 아이템 없음)
 const SKIP_ACTS = { 0: ['m1', 'm2', 'm3', 'm4', 'm5'], 1: ['a0', 'a1', 'a2', 'a3', 'a4'] };
@@ -563,7 +564,9 @@ function loadMap(id, x, y) {
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
-  if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
+  const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
+  if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
+  hardMapEnter(m);
 }
 
 // ---------- 전투 ----------
@@ -574,6 +577,7 @@ function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]
 function mobRadius(m) { return 0.35 * m.size; }
 
 function damageMob(mob, mult, opts) {
+  if (mob.d.noHit) return;   // v0.52 헬의 시험: 헬은 싸우지 않음
   if (mob.hp <= 0 || mob.gim || mob.judg || mob.hidden || (mob.ember && mob.ember.ph !== 'down')) return;   // v0.41 스바르트오름 잠수 · 레바테인 솟구침 중 무적   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
   opts = opts || {};
   if (mob.mistOn && !mob.d.mistclone) mistReveal(mob);   // v0.43 무르크: 분신 사이에서 진짜를 때림 → 3초 경직
@@ -639,6 +643,7 @@ function killMob(mob) {
   if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); if (d.pile) pileKill(); else coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
   if (d.boss) tryActEmblem(mob);
+  hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
@@ -744,7 +749,7 @@ function hurtPlayer(raw, magic, src) {
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
-  P.hp -= dmg; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
+  P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
   sfx('hurt');
   if (P.hp <= 0) die();
@@ -752,7 +757,7 @@ function hurtPlayer(raw, magic, src) {
 // v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
 function trueHurt(v, col) {
   if (PS.dead || P.hp <= 0 || PS.god) return; const dmg = Math.max(1, Math.round(v));
-  P.hp -= dmg; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
+  P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
   if (P.hp <= 0) die();
 }
 // v0.40: 각 막의 최종 보스(보스방 + boss 몬스터)와 싸우다 쓰러지면 경험치를 잃지 않고, 마을 / 보스 포탈 앞 중 골라 일어난다
@@ -1313,6 +1318,7 @@ function orbShot(m, a, spd, col, mult, sc) { mobShoot(m, a, spd, col, mult); con
 function doPattern(m, p, ang) {
   m.curPat = p;
   if (hlPattern(m, p, ang)) return;   // v0.49 종막 패턴
+  if (hardPattern(m, p, ang)) return;   // v0.52 헤르모드   // v0.49 종막 패턴
   const S = m.d.aoe || 1;   // v0.36: 보스별 공격 범위 배율 (흐룽니르 1.35)
   const A = m.atk; const boomFx = (t) => { addFx({ k: 'quake', x: t.x, y: t.y, r: t.r, max: 0.45 }); addPx('quake', t.x, t.y, { sc: Math.min(1.8, 0.6 + t.r * 0.35) }); G.shake = 6; sfx('boom'); };
   if (p === 'slam') {
@@ -1481,7 +1487,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt);   // v0.49 종막
+  hlTick(dt); endingTick(dt); hardTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1542,6 +1548,7 @@ function questProgress(id) {
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
   if (g.talk) return P.flags['talk_' + g.talk] ? 1 : 0;   // v0.40 찾아서 말 걸기
   if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
+  if (g.trial) return 0;   // v0.52 헬의 시험: 시험을 통과하면 바로 끝남
   if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
   if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
   return 0;
@@ -1570,6 +1577,7 @@ function availableQuests(npc) {
   for (const id in QUESTS) {
     const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
     if (q.devEvent && !evOn()) continue;
+    if (q.auto || (q.loop && q.loop !== (P.mode || 'normal'))) continue;   // v0.52: 회차 전용 · 이야기 흐름에서 자동 수락하는 퀘스트
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < loopLv(q.minLv)) continue;
     if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음

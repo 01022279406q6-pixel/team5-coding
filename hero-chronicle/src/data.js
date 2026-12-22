@@ -1,14 +1,14 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.51.6';
+const GAME_VERSION = 'v0.52';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
 // v0.51: 회차마다 다른 것은 여기 필드로 (코드에 'hard' 를 직접 쓰지 않는다)
 //   clearFlag: 종막을 깨면 세우는 깃발 · tag: 맵 이름 뒤 표시 · tint: 화면 필터(render.js) · firstToast: 처음 들어올 때 안내 · emblem: 종막 첫 클리어 엠블럼
 const RUN_LOOPS = [
-  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8', clearFlag: 'normalClear', tag: '', tint: null },
+  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8', clearFlag: 'normalClear', tag: '', tint: null, switchToast: '🌕 첫 번째 루프 — 모든 것이 처음인 아침' },
   { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c', clearFlag: 'hardClear', tag: '🌗 하드', tint: 'dusk',
-    firstToast: '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.',
+    firstToast: '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.', switchToast: '🌗 두 번째 루프 — 누군가 이 아침을 기억한다',
     emblem: { flag: 'emb_loop_hard', name: '되감기를 거스른 자', lv: 180 },
     lv: [[1, 100], [10, 110], [25, 120], [40, 130], [55, 140], [68, 150], [80, 160], [90, 170], [100, 180]] },
 ];
@@ -467,6 +467,8 @@ const LOOT = {
   helplate: { name: '헬의 기사 갑옷 조각', icon: '🛡️', price: 262 },
   soulorb: { name: '영혼불 구슬', icon: '🔮', price: 256, desc: '망각의 영혼불이 남긴 푸른 구슬. 들여다보면 누군가의 얼굴이 떠올랐다가 지워진다.' },
   namepiece: { name: '이름 조각', icon: '📜', price: 0, quest: true, desc: '망각의 영혼불이 삼킨 이름의 한 조각. 발드르의 「이름 없는 무덤」 비석에 되돌려 줄 수 있다.' },
+  memshard: { name: '기억 조각', icon: '🧵', price: 0, special: true, desc: '지난 루프와 다른 선택을 한 순간이 굳어 생긴 금빛 조각. 모을수록 베틀이 너를 쉽게 되감지 못한다.' },   // v0.52 하드
+  crackrune: { name: '금이 간 오딘의 룬', icon: '💠', price: 0, special: true, desc: '노말 루프에서 얻은 룬과 같은 문양이지만 한가운데 금이 갔다. 금 사이로 아주 가는 금빛 실이 아스가르드 쪽으로 뻗어 있다.' },
   rune7: { name: '오딘의 룬 조각 (헬헤임)', icon: '🔶', price: 0, quest: true, special: true, desc: '금빛과 검은빛이 반씩 섞인 일곱 번째 룬. 손에 쥐면 바람 소리 대신 베틀 소리가 들린다.' },
 };
 // v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
@@ -610,6 +612,9 @@ const MONSTERS = {
   jormungandr: { act: 7, name: '세계뱀 요르문간드', lv: 98, hp: 1300000, bars: 340, atk: 400, def: 138, spd: 2.2, shape: 'bat', color: '#1a3a2a', glow: '#8be04a', size: 3.0, named: true, ai: 'pattern', pats: ['emerge', 'poisonwave', 'fan', 'emerge', 'ring', 'poisonwave'], spPats: ['poisonwave', 'ring'], cd: [2.4, 3.2], gimmick: 'serpent', enrageAt: 0.12, enrageMsg: '요르문간드: "꼬리를 물었다… 또다시 처음이다."', status: { k: 'poison', t: 4, v: 0.03, name: '중독' }, loot: ['bladescale', 'bladescale'] },
   hel: { act: 7, name: '마왕 헬', lv: 100, hp: 2400000, bars: 400, atk: 420, def: 146, spd: 2.2, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 2.4, boss: true, ai: 'pattern', pats: ['fan', 'slam', 'ring', 'multi', 'charge', 'spin'], spPats: ['ring', 'fan'], cd: [2.3, 3.1], gimmick: 'scale', face: 'hel_1', loot: ['rune7', 'soulorb', 'soulorb'] },
   helwrath: { act: 7, name: '헬(분노)', lv: 100, hp: 1320000, bars: 220, atk: 420, def: 146, spd: 2.5, shape: 'human', color: '#2a1a20', glow: '#ff4d4d', size: 2.6, boss: true, art: 'helwrath', ai: 'pattern', pats: ['hands', 'charge', 'ring', 'hands', 'fan', 'slam'], spPats: ['hands', 'ring'], cd: [2.0, 2.8], gimmick: 'scale', face: 'hel_2', enrageFace: 'hel_2', enrageAt: 0.06, enrageMsg: '헬: "다음엔… 오딘의 전령을 믿지 마."', noSpawn: true, loot: ['rune7', 'soulorb', 'soulorb'] },
+  // v0.52 하드 종막: 헬의 시험(싸우지 않는 헬 — 무적, 저울만) · 오딘의 전령 헤르모드(하드 최종 보스)
+  heltrial: { act: 7, name: '마왕 헬 (시험)', lv: 100, hp: 2400000, bars: 1, atk: 420, def: 146, spd: 0, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 2.4, boss: true, art: 'hel', ai: 'trial', gimmick: 'scale', noHit: true, face: 'hel_1', noSpawn: true, loot: [] },
+  hermod: { act: 7, name: '오딘의 전령 헤르모드', lv: 100, hp: 2600000, bars: 400, atk: 430, def: 148, spd: 2.6, shape: 'human', color: '#e8d8a8', glow: '#ffe27a', size: 2.0, boss: true, ai: 'pattern', pats: ['horn', 'fan', 'herald', 'multi', 'command', 'ring', 'herald', 'slam'], spPats: ['horn', 'command'], cd: [2.2, 3.0], face: 'hermod', enrageFace: 'hermod_wrath', enrageAt: 0.25, enrageMsg: '헤르모드: "나도 기억한다. 매번 같은 말을 전하고, 매번 같은 나팔을 불었다. 그게 내 실이다!"', noSpawn: true, loot: ['soulorb', 'soulorb', 'soulorb'] },
   nidhogg: { act: 6, name: '니드호그', lv: 90, hp: 1400000, bars: 320, atk: 342, def: 122, spd: 2.0, shape: 'bat', color: '#1e2a3a', glow: '#b26bff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'fan', 'multi', 'spin', 'ring'], spPats: ['ring', 'spin'], cd: [2.4, 3.2], gimmick: 'oblivion', face: 'nidhogg', enrageFace: 'nidhogg', enrageAt: 0.12, enrageMsg: '니드호그: "사슬이… 조여 온다… 오딘, 또 너냐…!"', status: { k: 'root', t: 2, v: 0, name: '빙결' }, loot: ['mistrune', 'mistrune', 'rune6'] },
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
@@ -720,6 +725,7 @@ const NPCS = {
   hermod: { name: '헤르모드', color: '#c9a050', hair: '#e8d8a8', title: '오딘의 전령' },
   grima: { name: '그리마', color: '#4a4258', hair: '#d8d0e0', title: '망자 상점 · 대장간', shop: true, smithy: true },
   baldr: { name: '발드르', color: '#e8e0c8', hair: '#fff2b3', big: true, title: '죽은 빛의 신' },
+  torvald: { name: '나무꾼 토르발', color: '#6b4a2a', hair: '#c0502e', beard: true, title: '마을 뒷길의 나무꾼', hardOnly: true },   // v0.52 하드 전용 NPC
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
 

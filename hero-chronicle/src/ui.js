@@ -237,8 +237,10 @@ const QUEST_TEXT = {
   s1: { offer: '이봐, 모험가! 고블린 녀석들이 녹슨 톱니를 잔뜩 갖고 다니더군. 5개만 모아 오면 강화석으로 보답하지.', done: '좋아 좋아, 이 톱니면 새 풀무를 만들 수 있겠어! 자, 강화석이다.' },
   s2: { offer: '흑흑… 동굴 박쥐 우두머리가 내 리본을 물어 갔어. 엄마가 만들어 준 건데… 찾아 줄 수 있어?', done: '내 리본! 고마워! 이건… 내가 만든 똑같은 리본이야. 언니(오빠)도 하고 다녀!' },
 };
+Object.assign(QUEST_TEXT, HARD_QUEST_TEXT);   // v0.52 하드 퀘스트 대사 (hard.js)
+TALK.torvald = [];   // 하드 전용 NPC — 대사는 hard.js 의 HARD_TALK
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2'];
+const NPC_FACES = ['chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2', 'torvald', 'hermod_wrath', 'hel_1'];
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -283,8 +285,8 @@ function talk(npc) {
   if (npc === 'freyjacat' && questActive('d_s1') && !P.flags.talk_freyjacat) { P.flags.talk_freyjacat = true; toast('🐈 큰 고양이를 찾았다! 솔비에게 알려 주자', 'good', 3000); questCheck(); }
   for (const id in P.quests) { const g = QUESTS[id] && QUESTS[id].goal; if (g && g.talk === npc && questActive(id) && !P.flags['talk_' + npc]) { P.flags['talk_' + npc] = true; toast(`💬 ${NPCS[npc].name}을(를) 만났다! ${NPCS[qTurnin(id)].name}에게 알리자`, 'good', 3000); questCheck(); } }   // v0.49: 「찾아서 말 걸기」 목표가 기록되지 않던 문제(6막 f0 프로스티 등)
   // 완료 보고
-  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !evOn())) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, QUEST_TEXT[id].done, [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
-  for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, QUEST_TEXT[id].offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${questReward(id).gold.toLocaleString()} G, EXP ${questReward(id).xp.toLocaleString()}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
+  for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !evOn())) opts.push({ label: `✔ ${esc(QUESTS[id].name)} (완료 보고)`, fn: () => { UI.dialog(def.name, qText(id, 'done'), [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
+  for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, qText(id, 'offer') + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${questReward(id).gold.toLocaleString()} G, EXP ${questReward(id).xp.toLocaleString()}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
   if (def.runes) opts.push({ label: runeIco('forge') + ' 룬 부여', fn: () => UI.openRunes(def.name) });
@@ -298,7 +300,7 @@ function talk(npc) {
     for (const a of [0, 1]) if (canSkipAct(a)) opts.unshift({ label: `🧵 ${a === 0 ? '서막' : '1막'} 기억으로 건너뛰기`, fn: () => UI.dialog('연대기 석판', `${a === 0 ? '서막' : '1막'}의 메인 퀘스트(${SKIP_ACTS[a].map(id => QUESTS[id].name.replace(/^\[[^\]]*\] /, '')).join(' · ')})를 <b>기억으로 건너뜁니다</b>.<br><span class="sd">진행만 넘어가고 퀘스트 보상은 경험치 · 골드의 절반만 받습니다(아이템 없음). 서브 퀘스트는 그대로 남습니다.</span>`, [{ label: '건너뛰기', fn: () => { UI.closeModal(); skipAct(a); } }, { label: '그만두기', fn: () => UI.closeModal() }]) });
   }
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
-  const lines = TALK[npc]; const line = lines[Math.floor(Math.random() * lines.length)];
+  const lines = hardLines(npc); const line = lines[Math.floor(Math.random() * lines.length)] || '…';   // v0.52: 하드는 하드 대사를 더해서
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
   UI.face = npc; UI.dialog(def.name, line, opts);
 }
@@ -689,7 +691,7 @@ const UI = {
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
-function goalText(q) { const g = q.goal; if (g.kill === 'twinwitch') return '쌍둥이 마녀 함께 처치'; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.talk) return NPCS[g.talk].name + ' 찾기'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.guide) return '안내 듣기'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
+function goalText(q) { const g = q.goal; if (g.trial) return '헬의 시험 통과'; if (g.kill === 'twinwitch') return '쌍둥이 마녀 함께 처치'; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.talk) return NPCS[g.talk].name + ' 찾기'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.guide) return '안내 듣기'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시', bossDmg: '보스 공격 시 피해', bossDef: '보스 공격 시 적 방어력 감소', normDmg: '네임드 이하 공격 시 피해', mpBack: '네임드 이하 공격 시 사용한 MP 회복' })[k] || k; }
 // v0.23: 화면에 보이는 능력치는 소수점 아래를 올림 (내부 계산값은 그대로)
 function ceilV(v) { return v < 0 ? -Math.ceil(-v - 1e-6) : Math.ceil(v - 1e-6); }
