@@ -122,7 +122,10 @@ function bergRockfall(m) {
   toast('🪨 베르그리시가 벽에 부딪혔다! 천장에서 바위가 떨어진다 — 그림자를 피하라 (얼음 바위 기둥에 부딪히게 하면 기절)', 'warn', 2600);
 }
 HB.bergrisi = {
-  init(m) { G.hb.bpil = BERG_PIL.filter(q => !G.map.isBlocked(q[0], q[1])); },
+  init(m) {   // v0.55 무한: 섬에서는 이동량만큼 옮기고, 벽 속이면 가까운 빈 바닥으로
+    const o = G.map.inf && infRoomIs('mtcave') ? G.inf.off : null;
+    G.hb.bpil = o ? BERG_PIL.map(q => infFreePt(q[0] + o[0], q[1] + o[1])) : BERG_PIL.filter(q => !G.map.isBlocked(q[0], q[1]));
+  },
   kill() { G.hb.bpil = null; },   // 쓰러지면 기둥도 사라짐 (그림 · 막힘)
   pattern(m, p, ang) {
     if (p !== 'roll') return false;

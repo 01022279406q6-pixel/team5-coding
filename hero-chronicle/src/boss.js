@@ -64,7 +64,7 @@ function updateGim(m, dt) {
   const g = m.gim; g.t -= dt; for (const b of g.boom) b.t -= dt; g.boom = g.boom.filter(b => b.t > 0);
   gimSweep(g, dt);
   // v0.32.1: 장판이 보이기 시작하면 투기장 원 밖은 즉사
-  if ((g.ph === 'show' || g.ph === 'fire') && !PS.dead && P.mapId === G.map.id) { const [sx, sy] = gimNorm(g, PS.x, PS.y); if (sx * sx + sy * sy > 1) { addText(PS.x, PS.y - 0.9, '독 안개에 삼켜졌다!', '#8be04a', true); toast('☠ 투기장 밖은 파프니르의 독 안개! 즉사했다', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
+  if ((g.ph === 'show' || g.ph === 'fire') && !PS.dead && P.mapId === G.map.id) { const [sx, sy] = gimNorm(g, PS.x, PS.y); if (sx * sx + sy * sy > 1) { addText(PS.x, PS.y - 0.9, '독 안개에 삼켜졌다!', '#8be04a', true); if (G.map.inf) { if (!(g.oobT > G.time)) { g.oobT = G.time + 1; toast('☠ 투기장 밖은 파프니르의 독 안개! (섬: 1초마다 최대 HP 30%)', 'warn', 1500); trueHurt(P.d.maxHp * 0.3); } } else { toast('☠ 투기장 밖은 파프니르의 독 안개! 즉사했다', 'warn', 2500); trueHurt(P.d.maxHp * 10); } } }   // v0.55 무한 모드 섬: 벽이 없으므로 즉사 대신 큰 피해
   if (g.ph === 'wing') { g.wing = Math.max(0, g.t); if (g.t <= 0) { g.ph = 'fly'; g.t = g.flyMax = 0.9; g.wing = 0; sfx('whoosh'); } }
   else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; g.fails = 0; m.hidden = true; toast('⚠ 장판 순서를 기억하라! 투기장 원 밖으로 나가면 즉사', 'warn', 2500); m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
   else if (g.ph === 'show') { if (g.t <= 0) { g.i++; if (g.i >= g.tiles.length) { g.ph = 'fire'; g.i = 0; g.t = 1; toast(faceTag(m.d.face) + '파프니르: "내 황금에 손대는 자, 독에 녹아 사라져라!"', 'boss', 3000); } else g.t = 0.5; } }
@@ -115,6 +115,7 @@ const EMBER_AT = 150, EMBER_T = 15, EMBER_RISE = 1.4, EMBER_STUN = 5, FLAME_AT =
 function flameAngs(F) { const n = F.n || 3, a0 = F.hb ? F.ha : F.a, out = []; for (let i = 0; i < n; i++) out.push(a0 + i * Math.PI * 2 / n); return out; }
 function burnPlayer(v) { if (ccImmune('status')) return; PS.status = { k: 'burn', t: 3, max: 3, v: v || 0.03, name: '화상' }; }
 function msTick(dt) {
+  if (typeof infBossTick === 'function') infBossTick(dt);   // v0.55 무한: 섬 보스 이동량 보정 · 쓰러진 뒤 치우기 (inf_boss.js)
   if (G.fireTrail && G.fireTrail.length) {
     for (const f of G.fireTrail) f.t -= dt; G.fireTrail = G.fireTrail.filter(f => f.t > 0);
     G.trailCd = (G.trailCd || 0) - dt;
@@ -343,7 +344,8 @@ function chainCheck(m) {
 }
 function pileCheck(m) {
   if (!m.piles) {
-    m.piles = [0, 1, 2].map(i => AP(G.map.id, 'pile' + i)).filter(Boolean).map(q => { const c = spawnMob('nailpile', q[0], q[1], null, false); c.summoned = true; c.pileT = PILE_SUMMON * (0.5 + Math.random() * 0.5); return c; });
+    m.piles = [0, 1, 2].map(i => AP(G.map.id, 'pile' + i)).filter(Boolean).map(q => infFreePt(q[0], q[1])).map(q => { const c = spawnMob('nailpile', q[0], q[1], null, false);   // v0.55 무한: 섬에서 벽 속이면 빈 바닥으로
+      c.summoned = true; c.pileT = PILE_SUMMON * (0.5 + Math.random() * 0.5); return c; });
     toast('⚓ 손톱 더미에서 선원들이 기어 나온다! 보라색 더미를 부숴라', 'boss', 2600); sfx('ship_creak');
   }
   return false;
@@ -488,13 +490,14 @@ const TWIN_T = 10;
 function twinKill(mob) {
   const d = mob.d; const other = G.mobs.find(o => o.type === d.twin && !o.dead);
   if (other) { G.twinT = { type: mob.type, t: TWIN_T, x: mob.x, y: mob.y, warned: false }; toast(`⚠ ${d.name} 쓰러짐! ${TWIN_T}초 안에 ${other.d.name}도 쓰러뜨려라`, 'warn', 3000); sfx('warn'); }
-  else { G.twinT = null; questKill('twinwitch'); toast('★ 쌍둥이 마녀를 함께 쓰러뜨렸다!', 'boss', 3000); }
+  else { G.twinT = null; if (!G.map.inf) questKill('twinwitch'); toast('★ 쌍둥이 마녀를 함께 쓰러뜨렸다!', 'boss', 3000); }
 }
 function twinTick(m, dt) {
   const T = G.twinT; T.t -= dt;
   if (T.t <= 3 && !T.warned) { T.warned = true; sfx('warn'); }
   if (T.t > 0) return;
   G.twinT = null; const r = spawnMob(T.type, T.x, T.y, null, false); r.unique = true; r.revived = true; r.aggro = true; r.hp = Math.round(r.maxHp * 0.5);
+  if (typeof infBossAdd === 'function') infBossAdd(r);   // v0.55 무한: 섬에서 되살아난 마녀도 균열 보스
   addPx('poof', T.x, T.y, { sc: 1.8 }); addFx({ k: 'ring', x: T.x, y: T.y, r: 4, col: m.d.glow || '#fff', max: 0.8 }); sfx('revive'); setTimeout(() => sfx('witch_laugh'), 400);
   toast(`☠ ${m.d.name}이(가) ${MONSTERS[T.type].name}을(를) 되살렸다! (HP 50%)`, 'warn', 3200);
 }

@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.54';
+const GAME_VERSION = 'v0.55';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -697,6 +697,8 @@ const QUESTS = {
 // NPC
 const NPCS = {
   chief: { name: '촌장 호빈', color: '#8b6b4a', hair: '#e8e8e8', beard: true, title: '새싹 마을 촌장' },
+  infkeeper: { name: '틈지기', color: '#5a3d8a', hair: '#d9c8ff', beard: true, title: '틈의 쉼터' },   // v0.55 무한 모드
+  infmerchant: { name: '떠도는 상인', color: '#4a3a6a', hair: '#8a7ab0', title: '틈의 잡화', shop: true },
   merchant: { name: '상인 도리', color: '#3f7fbf', hair: '#5b3a1e', title: '잡화 상점', shop: true },
   smith: { name: '대장장이 브론', color: '#6b4a3a', hair: '#c0502e', beard: true, title: '강화 · 대장간', smithy: true },
   trainer: { name: '전직 교관 레아', color: '#c94f7c', hair: '#2b2b44', title: '전직 교관', trainer: true },

@@ -703,11 +703,13 @@ function render() {
   for (const f of G.fx) if (f.k === 'px') drawPx(f);
   for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
   if (!G.trial && !G.horn) { const X = hxHudText(); if (X) { ctx.save(); screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(X, CW / 2, 120, '#ffe27a', 4); ctx.restore(); } }   // v0.53 「오늘은 다르게」 안내 (건물에 가리지 않게 맨 위)
+  infDrawTop();   // v0.55 무한 모드 단계 · 균열 게이지
   hbDrawTop();   // v0.54 하드 보스 기믹 화면 덮개 · 안내
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
-  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
+  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();
+  if (G.map && G.map.inf) infTint();   // v0.55 무한 모드 공허 필터   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();

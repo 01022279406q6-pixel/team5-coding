@@ -9,7 +9,7 @@ function hbcSeal(n, t) {
   for (const id of ids) { PS.cds[id] = Math.max(PS.cds[id] || 0, t); const s = SKILLS[id]; if (s) names.push(s.icon + ' ' + s.name); }
   return names;
 }
-function hbcPts(id, key, n) { const out = []; for (let i = 0; i < n; i++) { const q = MAP_ART[id] && MAP_ART[id].pts[key + i]; if (q) out.push(q); } return out; }
+function hbcPts(id, key, n) { const out = []; for (let i = 0; i < n; i++) { const q = id === G.map.id ? infPt(key + i) : MAP_ART[id] && MAP_ART[id].pts[key + i]; if (q) out.push(q); } return out; }   // v0.55 무한: 섬에서는 보스방 지점 + 이동량
 // 새로 생긴 경고 장판 중 조건에 맞는 것에 한 번만 fn (boss.js 패턴이 만든 장판을 하드에서 고치기)
 function hbcTele(test, fn) { for (const t of G.tele) if (!t.hbc && test(t)) { t.hbc = true; fn(t); } }
 function hbcRing(x, y, r, col, w, dash) { ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); if (dash) ctx.setLineDash([]); }
@@ -186,7 +186,7 @@ function hbcIntoLens(x, y, ss) {   // 두 고리 안쪽(조금 여유)으로 끌
   for (let k = 0; k < 6; k++) for (const s of ss) { const d = Math.hypot(x - s[0], y - s[1]); if (d > R) { x = s[0] + (x - s[0]) * R / d; y = s[1] + (y - s[1]) * R / d; } }
   return [x, y];
 }
-HB_BLOCK.push((x, y) => { if (G.map.id !== 'gnipa' || !G.mobs.some(o => o.type === 'garm' && !o.dead)) return false; const ss = hbcStakes(); return !!ss && Math.hypot(x - ss[1][0], y - ss[1][1]) < 0.55; });
+HB_BLOCK.push((x, y) => { if (!infRoomIs('gnipa') || !G.mobs.some(o => o.type === 'garm' && !o.dead)) return false; const ss = hbcStakes(); return !!ss && Math.hypot(x - ss[1][0], y - ss[1][1]) < 0.55; });
 HB.garm = {
   tick(m, dt) {
     const ss = hbcStakes(); if (!ss) return false;
@@ -262,8 +262,8 @@ HB.hrym = {
 const HBC_LIGHT_LAP = 40, HBC_ECHO_T = 3, HBC_ECHO_GAP = 4;
 // 하드에서 쓸 빛줄기 자리 (노말 · 다른 맵은 AP 그대로). boss.js inLight · render.js 빛줄기 그리기가 이것을 쓰도록 바꿔 끼울 수 있음
 function hbcLightPos(i) {
-  const id = G.map && G.map.id, q = id && MAP_ART[id] && MAP_ART[id].pts['light' + i]; if (!q) return null;
-  if (!isHard() || id !== 'shadowhall') return q;
+  const id = G.map && G.map.id, q = infPt('light' + i); if (!q) return null;   // v0.55 무한: 섬에서는 보스방 지점 + 이동량
+  if (!isHard() || !infRoomIs('shadowhall')) return q;
   const c = AP(id, 'center'), H = G.hb.ls || (G.hb.ls = { t0: G.time }), a = (G.time - H.t0) / HBC_LIGHT_LAP * Math.PI * 2;
   const dx = q[0] - c[0], dy = q[1] - c[1]; let x = c[0] + dx * Math.cos(a) - dy * Math.sin(a), y = c[1] + dx * Math.sin(a) + dy * Math.cos(a);
   for (let k = 0; k < 30 && G.map.isBlocked(x, y); k++) { x += (c[0] - x) * 0.06; y += (c[1] - y) * 0.06; }   // 벽에 걸리면 안쪽으로

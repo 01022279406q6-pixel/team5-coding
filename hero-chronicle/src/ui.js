@@ -302,6 +302,7 @@ function talk(npc) {
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
   const lines = hardLines(npc); const line = lines[Math.floor(Math.random() * lines.length)] || '…';   // v0.52: 하드는 하드 대사를 더해서
   hardTalkOpts(npc, opts);   // v0.53 하드 전용 선택지
+  infTalkOpts(npc, opts);   // v0.55 무한 모드
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
   UI.face = npc; UI.dialog(def.name, line, opts);
 }
@@ -920,7 +921,7 @@ function bgmFight() {
   return null;
 }
 function bgmWant() { if (!G.running || !G.map) return null; if (G.storyBgm && !(G.ending || G.map.id === 'bifrost' || UI.modal === 'clear')) G.storyBgm = null;   // v0.51: 엔딩 곡이 남아 다른 맵 BGM을 덮던 문제
-  return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.home && BGM_MAP[G.map.home]) || null; }
+  return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.src && BGM_MAP[G.map.src]) || (G.map.home && BGM_MAP[G.map.home]) || null; }
 function audioFade(a, to, ms, stop) {
   clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
   a._fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * k)); if (k >= 1) { clearInterval(a._fade); a._fade = null; if (stop) a.pause(); } }, 50);

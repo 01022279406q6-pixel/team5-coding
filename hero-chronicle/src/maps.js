@@ -34,7 +34,7 @@ function artSetup(m, A) {
   for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.isBlocked(i + 0.5, j + 0.5)) m.block[j * m.w + i] = 1;
   for (const b of A.bld || []) m.objs.push({ t: 'sprite', b, sort: b.sort });
 }
-const AP = (id, k) => MAP_ART[id].pts[k];
+const AP = (id, k) => (typeof infAP === 'function' && infAP(id, k)) || MAP_ART[id].pts[k];   // v0.55 무한 모드: 섬에서는 보스방 지점을 옮겨 줌
 // 사용자 그림 맵 (art/make_maps.py → MAP_ART): 스폰 · 이름 몬스터 · 시작점까지 그림 좌표에서 옴
 function artMap(id, name, opt) {
   const A = MAP_ART[id]; const m = newMap(id, name, A.w, A.h, T.GRASS);

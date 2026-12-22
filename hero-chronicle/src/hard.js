@@ -61,7 +61,7 @@ const HARD_CLEAR_TALK = {
   stone: ['룬이 세 줄 빛난다. 세 번째 줄은 핏빛이다 — 「손잡은 적들」. (다음 업데이트)'],
 };
 function hardLines(npc) {
-  const base = TALK[npc] || [];
+  const base = TALK[npc] || INF_LINES[npc] || [];
   if (!isHard()) return base;
   const af = hxAfterLine(npc); if (af) return [af];   // v0.53 「오늘은 다르게」를 끝낸 뒤 먼저 하는 말
   if (P.flags.hardClear && HARD_CLEAR_TALK[npc]) return HARD_CLEAR_TALK[npc].map(hName);
@@ -276,7 +276,8 @@ function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = nu
 const CRACK_LAND = { grom: '미드가르드', elfCaptain: '알프헤임', fafnir: '스바르트알프헤임', hrungnir: '요툰헤임', brynhild: '바나헤임', laevateinn: '무스펠헤임', nidhogg: '니플헤임' };
 function hardKill(mob) {
   if (!isHard()) return;
-  const t = mob.type; hxKill(mob); hbKill(mob);
+  const t = mob.type; if (G.map && G.map.inf) { hbKill(mob); return; }   // v0.55 무한 모드 섬: 기믹 정리만 (룬 · 「오늘은 다르게」 · 엔딩 없음)
+  hxKill(mob); hbKill(mob);
   if (CRACK_LAND[t] && !P.flags['crack_' + t]) {   // 막 보스: 금이 간 오딘의 룬 (막마다 한 번)
     P.flags['crack_' + t] = true;
     if (!addStack('loot', 'crackrune', 1)) dropAt(mob.x, mob.y, { kind: 'loot', id: 'crackrune', n: 1 });

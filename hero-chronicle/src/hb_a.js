@@ -140,7 +140,7 @@ HB.grom = {
   init(m) {
     m.hbClubCd = 5; m.hbCallCd = GROM_CALL_EVERY; m.hbFist = 0;
     // 보스방 네 모서리: 그롬 자리와 입구 사이를 방 가운데로 보고 네 방향 (아이소 화면에서 위 · 아래 · 왼쪽 · 오른쪽 끝)
-    const st = G.map.start, cx = (m.x + st.x) / 2 - 2, cy = (m.y + st.y) / 2 - 2;
+    const s0 = G.map.inf && infPt('start'), st = s0 ? { x: s0[0], y: s0[1] } : G.map.start, cx = (m.x + st.x) / 2 - 2, cy = (m.y + st.y) / 2 - 2;   // v0.55 무한: 섬에서는 보스방 입구 자리(이동량 반영)
     G.hb.flags = [0, 1, 2, 3].map(i => { const [x, y] = hbaSpot(cx, cy, i * Math.PI / 2 + Math.PI / 4, 11, 0.8); return { x, y, mob: hbaProp('hb_flag', x, y), t: 0 }; });
   },
   tick(m, dt) {
@@ -459,7 +459,8 @@ HB.hb_anvil = {
 // 해 그림자(밝은 장판)가 천천히 돎. 스콜이 그 안이면 공격 속도 +40%. 반대편 달 그림자(푸른 장판)로 끌어내면 둔해지고 받는 피해 +25%.
 const SKOLL_ORBIT = 6, SKOLL_SPOT_R = 3.2, SKOLL_SPIN = 0.11, SKOLL_SUN_SPD = 0.4, SKOLL_MOON_MUL = 1.25;
 HB.skoll = {
-  init(m) { const c = (MAP_ART[G.map.id] && MAP_ART[G.map.id].pts.center) || [m.x, m.y]; G.hb.sun = { cx: c[0], cy: c[1], a: Math.random() * 6.283 }; },
+  init(m) { const c = infPt('center') || [m.x, m.y];   // v0.55 무한: 섬에서도 보스방 가운데(이동량 반영)
+    G.hb.sun = { cx: c[0], cy: c[1], a: Math.random() * 6.283 }; },
   tick(m, dt) {
     const S = G.hb.sun; if (!S) return false; S.a += SKOLL_SPIN * dt;
     const sun = hbaSun(0), moon = hbaSun(Math.PI);

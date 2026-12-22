@@ -46,6 +46,7 @@ function hbTick(dt) { if (!hbOn()) return; for (const f of HB_GLOBAL.tick) f(dt)
 function hbBlocked(x, y) { if (!HB_BLOCK.length || !hbOn()) return false; for (const f of HB_BLOCK) if (f(x, y)) return true; return false; }
 function hbDrawMob(m) { const h = hbOf(m); return !!(h && h.draw && h.draw(m)); }
 function hbDrawFloor() {
+  if (typeof infBossFloor === 'function') infBossFloor();   // v0.55 무한: 섬에서 보스방 기둥 · 말뚝 · 종막 바닥 그림 (노말 · 하드)
   if (!hbOn()) return; worldTransform();
   for (const f of HB_GLOBAL.floor) f();
   for (const m of G.mobs) { if (m.dead) continue; const h = HB[m.type]; if (h && h.floor) h.floor(m); }

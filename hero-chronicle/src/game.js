@@ -208,7 +208,8 @@ function syncGrow(it) {
   if (it.allCls && it.base.atk && it.wtype !== 'staff') it.base.matk = it.base.atk;
   fixXpOpt(it); for (const o of it.opts) { if (o.sp) continue; const d = OPT_POOL.find(x => x.k === o.k); if (!d) continue; if (o.r == null) o.r = rand(0.7, 1.15); o.v = optVal(d, L, it.rarity, o.r, o.g); }
 }
-function rollRarity(bonus) { const r = Math.random() * 100; const b = (bonus || 0) + (P ? curLoop().rarB : 0); if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
+function rollRarity(bonus) { if (infOn()) return infRarity(bonus);   // v0.55 무한 모드 등급 표
+  const r = Math.random() * 100; const b = (bonus || 0) + (P ? curLoop().rarB : 0); if (r < 0.4 + b * 0.5) return 4; if (r < 2.5 + b * 2) return 3; if (r < 12 + b * 6) return 2; if (r < 40 + b * 8) return 1; return 0; }
 function randomSlot(boss) { const s = SLOTS.filter(x => x !== 'emblem'); return s[Math.floor(Math.random() * s.length)]; }   // v0.42: 엠블럼은 무작위로 나오지 않음(특전 · 막 보스 최초 클리어 전용)
 // v0.42: 각 막 최종 보스를 처음 쓰러뜨렸을 때만 그 막의 엠블럼 지급 — 전설 · 옵션 고정(공격력 % · 방어 무시 % · 보스 피해 · 최대 HP, 모두 「고정」 등급 최고치)
 const ACT_EMBLEMS = { hel: '루프를 본 자', grom: '그롬을 넘어선 자', elfCaptain: '빛의 시험을 통과한 자', fafnir: '용의 황금을 거둔 자', hrungnir: '돌 심장을 깨운 자', brynhild: '맹세를 풀어 준 자', laevateinn: '세계의 불씨를 끈 자', nidhogg: '니드호그를 넘어선 자' };
@@ -475,10 +476,9 @@ function actMean(k, act, st) {
   const xs = Object.values(MONSTERS).filter(d => monKind(d) === k && (d.act || 0) === act && d[st] > 3 && !d.core && !d.pile && !d.clone && !d.phantom && !d.noSpawn && !d.still).map(d => d[st]);   // v0.54: 하드 소품형 몬스터는 평균에서 뺌
   return ACT_MEAN[key] = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 }
-function loopMon(type) {
-  const d = MONSTERS[type]; if (!d || !P || !loopIdx()) return d;
-  const key = P.mode + ':' + type; if (LOOP_MON[key]) return LOOP_MON[key];
-  const k = monKind(d), Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
+// v0.55: 몬스터 수치 곡선을 따로 (회차 · 무한 모드가 함께 씀)
+function monStats(d, o, Lh) {
+  const k = monKind(d);
   const special = d.core || d.pile || d.clone || d.phantom;
   const actF = k === 'mob' ? 1 : 0.6 + 0.4 * Math.min(7, d.act || 0) / 7;   // 이른 막 보스는 조금 덜 단단하게
   for (const st of ['hp', 'atk', 'def', 'xp']) {
@@ -489,6 +489,12 @@ function loopMon(type) {
     const c = MCURVE[k][st]; const ref = Math.exp(c[1]) * Math.pow(95, c[0]);
     o[st] = Math.max(1, Math.round(ref * ratio * Math.pow(Lh / 95, LOOP_EXP[st]) * (st === 'hp' ? actF : 1)));
   }
+}
+function loopMon(type) {
+  const d = MONSTERS[type]; if (!d || !P || !loopIdx()) return d;
+  const key = P.mode + ':' + type; if (LOOP_MON[key]) return LOOP_MON[key];
+  const Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
+  monStats(d, o, Lh);
   if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
   hbLoopMon(o);   // v0.54 하드 공통 규칙 (분노 55% · 패턴 간격 −12%)
   return LOOP_MON[key] = o;
@@ -541,7 +547,7 @@ function unlockLoop(i) {
 }
 function makeLoopEmblem(name, L) { const it = makeActEmblem('hel', L); it.name = `${name}의 엠블럼`; return it; }
 function spawnMob(type, x, y, spawn, elite) {
-  const d = loopMon(type); const e = elite ? 1 : 0;
+  const d = infMon(type) || loopMon(type); const e = elite ? 1 : 0;   // v0.55 무한 모드: 기준 레벨 + 단계
   const mob = {
     id: UID++, type, d, x, y, sp: spawn, elite: !!elite,
     maxHp: Math.round(d.hp * (e ? 2.6 : 1)), atk: Math.round(d.atk * (e ? 1.35 : 1)), def: d.def, mdef: Math.round(d.def * 0.7),
@@ -554,7 +560,8 @@ function spawnMob(type, x, y, spawn, elite) {
 function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, rr = Math.random() * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (!m.isBlocked(x, y)) return [x, y]; } return [cx, cy]; }
 
 function loadMap(id, x, y) {
-  const m = getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
+  let m = infLoadMap(id); if (!m && id.startsWith('inf_')) id = 'town';   // v0.55 무한 모드: 기억의 섬 · 틈의 쉼터
+  m = m || getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
   G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < curLoop().elite); }
@@ -568,7 +575,7 @@ function loadMap(id, x, y) {
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
   const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
-  hardMapEnter(m);
+  hardMapEnter(m); infMapEnter(m);
 }
 
 // ---------- 전투 ----------
@@ -647,7 +654,8 @@ function killMob(mob) {
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
   if (d.core) { addPx('poof', mob.x, mob.y, { sc: 1.6 }); if (d.pile) pileKill(); else coreKill(); return; }   // v0.41 레바테인의 불씨 핵   // v0.40 발키리의 환영: 경험치 · 전리품 없음
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
-  if (d.boss) tryActEmblem(mob);
+  if (d.boss && !mob.infBoss) tryActEmblem(mob);   // v0.55: 균열 보스는 스토리 진행 · 문장 · 퀘스트에 넣지 않음
+  infKill(mob);   // v0.55 무한 모드: 균열 게이지 · 보스
   hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
@@ -658,12 +666,12 @@ function killMob(mob) {
   if (!PS.dead && pfx('killMp')) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pfx('killMp'));
   if (plv('sb_p_hunger') && !PS.dead) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('sb_p_hunger'));   // v0.38 마검사 패시브 (광전사 피의 갈증은 3차로 옮김)
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
-  questKill(mob.type);
+  if (!mob.infBoss) questKill(mob.type);
   // 드랍
-  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')));
+  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul());
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
   const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, lvCap());
-  if (d.boss) {
+  if (d.boss || mob.infBoss) {   // v0.55: 무한 모드 균열 보스는 네임드도 보스 상자
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, 3) });
     for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) });
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls]) });
@@ -677,7 +685,7 @@ function killMob(mob) {
     if (Math.random() < 0.3) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.6 ? 'ap_e' : 'sp_e', n: 1 });   // v0.42: SP 비약 비중 50 → 40%
     if (Math.random() < 0.03) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else {
-    if (Math.random() < (mob.elite ? 0.65 : 0.1)) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
+    if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1)) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
     if (Math.random() < 0.09) dropAt(mob.x, mob.y, { kind: 'cons', id: d.lv >= 6 && Math.random() < 0.4 ? 'hp_m' : 'hp_s', n: 1 });
     if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: 'mp_s', n: 1 });
     if (Math.random() < (mob.elite ? 0.3 : 0.025)) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
@@ -778,8 +786,8 @@ function bossGateOf(id) {   // 보스방으로 들어가는 포탈이 있는 맵
 }
 function die() {
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
-  const boss = isActBossMap(G.map);
-  const loss = boss ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
+  const boss = isActBossMap(G.map), inf = infDie();   // v0.55 무한 모드: 런 끝 (경험치 손실 없음)
+  const loss = boss || inf ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
   G.deathGate = boss ? bossGateOf(G.map.id) : null;
   UI.showDeath(loss, G.deathGate);
 }
@@ -1470,6 +1478,7 @@ function update(dt) {
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
     const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
+    if (onPortal.inf) { G.portalLock = true; infPortal(onPortal); return; }   // v0.55 무한 모드 균열 포탈
     if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
     else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
