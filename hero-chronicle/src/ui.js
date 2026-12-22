@@ -295,7 +295,7 @@ function talk(npc) {
     UI.closeModal(); UI.openJob2(); } });
   if (npc === 'stone') {   // v0.50 연대기 석판: 회차 선택 · 기억으로 건너뛰기
     if ((P.loopMax || 0) >= 1 || P.cheat) opts.unshift({ label: '📜 회차 선택', fn: () => UI.openLoops() });
-    for (const a of [0, 1]) if (canSkipAct(a)) opts.unshift({ label: `🧵 ${a === 0 ? '서막' : '1막'} 기억으로 건너뛰기`, fn: () => UI.dialog('연대기 석판', `${a === 0 ? '서막' : '1막'}의 메인 퀘스트(${SKIP_ACTS[a].map(id => QUESTS[id].name.replace(/^\[[^\]]*\] /, '')).join(' · ')})를 <b>기억으로 건너뜁니다</b>.<br><span class="sd">진행만 넘어가고 퀘스트 보상은 받지 않습니다. 서브 퀘스트는 그대로 남습니다.</span>`, [{ label: '건너뛰기', fn: () => { UI.closeModal(); skipAct(a); } }, { label: '그만두기', fn: () => UI.closeModal() }]) });
+    for (const a of [0, 1]) if (canSkipAct(a)) opts.unshift({ label: `🧵 ${a === 0 ? '서막' : '1막'} 기억으로 건너뛰기`, fn: () => UI.dialog('연대기 석판', `${a === 0 ? '서막' : '1막'}의 메인 퀘스트(${SKIP_ACTS[a].map(id => QUESTS[id].name.replace(/^\[[^\]]*\] /, '')).join(' · ')})를 <b>기억으로 건너뜁니다</b>.<br><span class="sd">진행만 넘어가고 퀘스트 보상은 경험치 · 골드의 절반만 받습니다(아이템 없음). 서브 퀘스트는 그대로 남습니다.</span>`, [{ label: '건너뛰기', fn: () => { UI.closeModal(); skipAct(a); } }, { label: '그만두기', fn: () => UI.closeModal() }]) });
   }
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
   const lines = TALK[npc]; const line = lines[Math.floor(Math.random() * lines.length)];

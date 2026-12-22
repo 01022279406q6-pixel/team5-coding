@@ -298,7 +298,7 @@ function useItem(idx) {
   if (u.pbook) { readPassiveBook(e, u.pbook); return; }
   if (ccLocked()) { toast('지금은 움직일 수 없다!', 'warn', 900); return; }   // v0.31 경직 · 에어본 중에는 아이템 사용 불가
   if ((u.hp || u.hpP) && PS.noHeal) { toast('☠ 독 브레스에 중독되어 물약이 듣지 않는다!', 'warn', 1200); sfx('nope'); return; }   // v0.32 파프니르 기믹
-  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round(u.hp * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
+  if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round((u.hp + (u.hpPct || 0) * P.d.maxHp) * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
   if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } const ma = Math.round(u.mp * (1 + pfx('potion'))); P.mp = Math.min(P.d.maxMp, P.mp + ma); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ma, '#7db7ff'); }
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
@@ -401,7 +401,7 @@ function redeemCoupon(code) {
   sfx('quest'); toast(`🎟 ${c.name} 등록! ${got}`, 'good', 4000); UI.refresh(); saveGame(); return `✅ ${c.name} 등록 완료 — ${got}`;
 }
 function quickPotion(type) {
-  const order = type === 'hp' ? ['hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
+  const order = type === 'hp' ? ['hp_l', 'hp_m', 'hp_s', 'elixir'] : ['mp_m', 'mp_s', 'elixir'];   // 물약이 없으면 엘릭서
   const missing = type === 'hp' ? P.d.maxHp - P.hp : P.d.maxMp - P.mp;
   // 부족한 양에 맞춰 작은 물약부터 고려
   let pick = null; for (const id of order) if (bagCount(id) > 0) { pick = id; if ((CONSUMABLES[id].use[type] || 0) <= missing) break; }
@@ -521,14 +521,14 @@ function switchLoop(mode) {
   toast(first && L.firstToast ? L.firstToast : `📜 ${L.name} 회차로 돌아왔다. (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
   saveGame(); UI.refresh(); UI.questTracker();
 }
-// 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (보상 없이 진행만)
+// 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (v0.51.1: 남은 퀘스트의 경험치 · 골드 절반, 아이템 없음)
 const SKIP_ACTS = { 0: ['m1', 'm2', 'm3', 'm4', 'm5'], 1: ['a0', 'a1', 'a2', 'a3', 'a4'] };
 function canSkipAct(a) { if (!loopIdx()) return false; const ids = SKIP_ACTS[a]; if (!ids || ids.every(id => P.quests[id] && P.quests[id].state === 'done')) return false; return a === 0 || SKIP_ACTS[a - 1].every(id => P.quests[id] && P.quests[id].state === 'done'); }
 function skipAct(a) {
   if (!canSkipAct(a)) return;
-  for (const id of SKIP_ACTS[a]) P.quests[id] = { state: 'done', prog: 0, skipped: true };
+  let xp = 0, gold = 0; for (const id of SKIP_ACTS[a]) { if (!(P.quests[id] && P.quests[id].state === 'done')) { const r = questReward(id); xp += Math.round(r.xp / 2); gold += Math.round(r.gold / 2); } P.quests[id] = { state: 'done', prog: 0, skipped: true }; }   // v0.51.1: 남은 퀘스트 보상의 절반 (아이템 제외)
   for (const k in MAP_CACHE) delete MAP_CACHE[k];
-  sfx('thread_unravel'); toast(`🧵 ${a === 0 ? '서막' : '1막'}의 기억이 되살아났다 — 메인 퀘스트를 건너뛰었다. (보상 없음)`, 'good', 3600);
+  sfx('thread_unravel'); toast(`🧵 ${a === 0 ? '서막' : '1막'}의 기억이 되살아났다 — 메인 퀘스트를 건너뛰었다. (경험치 · 골드 절반)`, 'good', 3600); P.gold += gold; if (xp) gainXp(xp, 'quest');
   saveGame(); UI.questTracker(); UI.refresh();
 }
 // 다음 회차가 열릴 때: 레벨 상한이 오르고 보관 경험치가 한꺼번에 들어온다

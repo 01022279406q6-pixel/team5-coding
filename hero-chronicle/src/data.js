@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.51';
+const GAME_VERSION = 'v0.51.1';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -72,8 +72,8 @@ const STAT_DESC = {
 const SKILLS = {
   b_power: { name: '힘껏 치기', cls: 'beginner', max: 10, mp: 4, cd: 1.5, kind: 'cone', r: 1.9, arc: 100, mult: 1.8, per: 0.2, icon: '💥', desc: '앞을 힘껏 내려친다.' },
   b_heal:  { name: '응급 처치', cls: 'beginner', max: 10, mp: 8, cd: 10, kind: 'heal', mult: 0.15, per: 0.03, icon: '🩹', desc: '최대 HP의 일부를 회복한다.' },
-  w_smash: { name: '강타', cls: 'warrior', max: 10, mp: 6, cd: 1.2, kind: 'cone', r: 2.3, arc: 120, mult: 2.1, per: 0.24, icon: '🗡️', desc: '넓은 부채꼴로 강하게 벤다.' },
-  w_whirl: { name: '회전 베기', cls: 'warrior', max: 10, mp: 12, cd: 3, kind: 'around', r: 2.7, mult: 1.25, per: 0.14, hits: 2, icon: '🌀', desc: '제자리에서 회전하며 주변을 2번 벤다.' },
+  w_smash: { name: '강타', cls: 'warrior', max: 10, mp: 6, cd: 1.2, kind: 'cone', r: 2.3, arc: 120, mult: 3.15, per: 0.36, icon: '🗡️', desc: '넓은 부채꼴로 강하게 벤다.' },
+  w_whirl: { name: '회전 베기', cls: 'warrior', max: 10, mp: 12, cd: 3, kind: 'around', r: 2.7, mult: 1.75, per: 0.2, hits: 2, icon: '🌀', desc: '제자리에서 회전하며 주변을 2번 벤다.' },
   w_charge:{ name: '돌진', cls: 'warrior', max: 10, mp: 10, cd: 6, kind: 'dash', dist: 5, mult: 2.0, per: 0.2, stun: 0.8, icon: '🐗', desc: '커서 방향으로 돌진해 부딪힌 적을 기절시킨다.' },
   w_cry:   { name: '함성', cls: 'warrior', max: 10, mp: 20, cd: 30, kind: 'buff', dur: 20, buff: { atkP: 0.2, atkPer: 0.03, defP: 0.2 }, icon: '📣', desc: '20초간 공격력·방어력 증가.' },
   m_fire:  { name: '파이어 볼트', cls: 'mage', max: 10, mp: 7, cd: 0.6, kind: 'proj', speed: 11, mult: 2.3, per: 0.28, boom: 1.2, color: '#ff7a2e', icon: '🔥', desc: '폭발하는 불덩이를 날린다.' },
@@ -96,12 +96,12 @@ const SKILLS = {
   gs_cleave:  { name: '대지 가르기', cls: 'greatsword', max: 10, mp: 14, cd: 1.7, kind: 'cone', r: 4.1, arc: 173, mult: 9.14, per: 0.86, icon: '⚔️', desc: '대검을 크게 휘둘러 앞의 넓은 부채꼴을 가른다.' },
   gs_quake:   { name: '지진 내려찍기', cls: 'greatsword', max: 10, mp: 22, cd: 5, kind: 'around', r: 4.7, mult: 12.8, per: 1.28, stun: 1.2, icon: '🌋', desc: '대검을 땅에 내리꽂아 주변을 흔들고 기절시킨다.' },
   gs_guard:   { name: '철벽 태세', cls: 'greatsword', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 20, buff: { defP: 0.5, atkP: 0.1, atkPer: 0.02, regen: 0.01 }, icon: '🛡️', desc: '20초간 방어력 50% · 공격력 증가, 초당 HP 1% 재생.' },
-  el_meteor:  { name: '메테오', cls: 'elemental', max: 10, mp: 30, cd: 6, kind: 'rain', r: 3.8, range: 9, ticks: 3, mult: 2.5, per: 0.25, icon: '☄️', desc: '커서 위치에 불타는 운석을 3번 떨어뜨린다.' },
+  el_meteor:  { name: '메테오', cls: 'elemental', max: 10, mp: 30, cd: 7, kind: 'rain', r: 3.8, range: 9, ticks: 3, mult: 2.5, per: 0.25, icon: '☄️', desc: '커서 위치에 불타는 운석을 3번 떨어뜨린다.' },
   el_blizzard:{ name: '블리자드', cls: 'elemental', max: 10, mp: 24, cd: 4.3, kind: 'around', r: 5, mult: 1.51, per: 0.15, hits: 3, ice: true, icon: '🌨️', desc: '주변에 눈보라를 3번 몰아친다.' },
   el_flame:   { name: '화염 폭풍', cls: 'elemental', max: 10, mp: 26, cd: 5.1, kind: 'around', r: 4, mult: 0.83, per: 0.08, hits: 8, gap: 0.3, fire: true, icon: '🌪️', desc: '내 주변에 불길 소용돌이를 일으켜 8번 태운다(따라다님).' },
-  el_icelance:{ name: '빙창 낙하', cls: 'elemental', max: 10, mp: 22, cd: 3.4, kind: 'rain', r: 3.1, range: 9, ticks: 5, gap: 0.18, mult: 1.46, per: 0.15, col: '#9fe8ff', fall: 'ice', icon: '🧊', desc: '커서 위치에 얼음창 5개를 내리꽂는다.' },
-  el_bolt:    { name: '뇌격', cls: 'elemental', max: 10, mp: 18, cd: 1.7, kind: 'line', len: 12, w: 1.8, mult: 7.04, per: 0.71, col: '#ffe066', bolt: true, icon: '⚡', desc: '커서 방향 일직선으로 낙뢰를 떨어뜨린다.' },
-  el_storm:   { name: '썬더 스톰', cls: 'elemental', max: 10, mp: 20, cd: 1.9, kind: 'chain', r: 9.6, mult: 5.38, per: 0.56, jumps: 6, icon: '🌩️', desc: '번개가 적 6마리 사이를 튕겨 다닌다.' },
+  el_icelance:{ name: '빙창 낙하', cls: 'elemental', max: 10, mp: 22, cd: 3.9, kind: 'rain', r: 3.1, range: 9, ticks: 5, gap: 0.18, mult: 1.46, per: 0.15, col: '#9fe8ff', fall: 'ice', icon: '🧊', desc: '커서 위치에 얼음창 5개를 내리꽂는다.' },
+  el_bolt:    { name: '뇌격', cls: 'elemental', max: 10, mp: 18, cd: 2.2, kind: 'line', len: 12, w: 1.8, mult: 7.04, per: 0.71, col: '#ffe066', bolt: true, icon: '⚡', desc: '커서 방향 일직선으로 낙뢰를 떨어뜨린다.' },
+  el_storm:   { name: '썬더 스톰', cls: 'elemental', max: 10, mp: 20, cd: 2.4, kind: 'chain', r: 9.6, mult: 5.38, per: 0.56, jumps: 6, icon: '🌩️', desc: '번개가 적 6마리 사이를 튕겨 다닌다.' },
   su_wolf:    { name: '정령 늑대', cls: 'summoner', max: 10, mp: 20, cd: 3, kind: 'summon', ally: 'wolf', mult: 1.82, per: 0.18, icon: '🐺', desc: '빠른 정령 늑대를 불러 함께 싸운다. 다시 쓰면 체력을 채워 다시 부른다.' },
   su_golem:   { name: '대지 정령', cls: 'summoner', max: 10, mp: 26, cd: 3, kind: 'summon', ally: 'golem', mult: 2.38, per: 0.24, icon: '🗿', desc: '느리고 단단한 대지 정령을 부른다. 주변 적의 공격을 끌어당기고 땅을 내려쳐 기절시킨다.' },
   su_salamander: { name: '불꽃 정령 살라만더', cls: 'summoner', max: 10, mp: 24, cd: 3, kind: 'summon', ally: 'salamander', mult: 2.1, per: 0.21, icon: '🦎', desc: '멀리서 불덩이를 뱉는 살라만더를 부른다.' },
@@ -344,6 +344,7 @@ const SPECIAL_CHANCE = 0.35;   // 옵션이 있는 장비가 부위 전용 옵�
 const CONSUMABLES = {
   hp_s: { name: '작은 HP 물약', icon: '🧃', color: '#ff6b6b', price: 20, use: { hp: 150 }, desc: 'HP 150 회복' },
   hp_m: { name: '중간 HP 물약', icon: '🍷', color: '#ff3b5c', price: 55, use: { hp: 450 }, desc: 'HP 450 회복' },
+  hp_l: { name: '큰 HP 물약', icon: '❤️‍🔥', color: '#ff2050', price: 160, use: { hp: 300, hpPct: 0.15 }, desc: 'HP 300 + 최대 HP의 15% 회복' },   // v0.51.1: 후반용 (고정 회복량은 후반에 너무 작음)
   mp_s: { name: '작은 MP 물약', icon: '🫐', color: '#5c9dff', price: 25, use: { mp: 80 }, desc: 'MP 80 회복' },
   mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 70, use: { mp: 240 }, desc: 'MP 240 회복' },
   ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
@@ -470,7 +471,7 @@ const LOOT = {
 };
 // v0.36: 소비 · 기타 아이템 등급 (RARITY 번호 · 0 일반 ~ 4 전설). 게임 진행에 중요할수록 높게. 표기 없는 전리품은 일반
 const ITEM_GRADE = {
-  hp_s: 0, mp_s: 0, recall: 0, rc_town: 1, rc_alfhub: 1, rc_svhub: 1, rc_jthub: 1, rc_vnhub: 1, rc_mshub: 1, wconv: 3, hp_m: 1, mp_m: 1, shard: 1,
+  hp_s: 0, mp_s: 0, recall: 0, rc_town: 1, rc_alfhub: 1, rc_svhub: 1, rc_jthub: 1, rc_vnhub: 1, rc_mshub: 1, wconv: 3, hp_m: 1, hp_l: 2, mp_m: 1, shard: 1,
   stone: 2, jobscroll: 3, elixir: 3, redrune: 3, frostrune: 3, greenrune: 3, orangerune: 3, mistrune: 3, rc_nfhub: 1, rc_hlhub: 1,
   dust: 4, ap_e: 4, sp_e: 4, crown: 4, rune: 4, rune2: 4, rune3: 4, rune4: 4, rune5: 4, rune6: 4, rune7: 4, namepiece: 2,
 };
@@ -608,11 +609,12 @@ const MONSTERS = {
   helshadow: { act: 7, name: '헬의 그림자', lv: 97, hp: 880000, bars: 300, atk: 390, def: 132, spd: 2.6, shape: 'human', color: '#14121a', glow: '#ffd84d', size: 2.0, named: true, ai: 'pattern', pats: ['mimic', 'charge', 'fan', 'mimic', 'spin', 'ring'], spPats: ['mimic', 'ring'], cd: [2.3, 3.1], gimmick: 'mirror', enrageAt: 0.15, enrageMsg: '헬의 그림자: "나는 네가 지난번에 했던 그대로 한다."', loot: ['soulorb', 'soulorb'] },
   jormungandr: { act: 7, name: '세계뱀 요르문간드', lv: 98, hp: 1300000, bars: 340, atk: 400, def: 138, spd: 2.2, shape: 'bat', color: '#1a3a2a', glow: '#8be04a', size: 3.0, named: true, ai: 'pattern', pats: ['emerge', 'poisonwave', 'fan', 'emerge', 'ring', 'poisonwave'], spPats: ['poisonwave', 'ring'], cd: [2.4, 3.2], gimmick: 'serpent', enrageAt: 0.12, enrageMsg: '요르문간드: "꼬리를 물었다… 또다시 처음이다."', status: { k: 'poison', t: 4, v: 0.03, name: '중독' }, loot: ['bladescale', 'bladescale'] },
   hel: { act: 7, name: '마왕 헬', lv: 100, hp: 2400000, bars: 400, atk: 420, def: 146, spd: 2.2, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 2.4, boss: true, ai: 'pattern', pats: ['fan', 'slam', 'ring', 'multi', 'charge', 'spin'], spPats: ['ring', 'fan'], cd: [2.3, 3.1], gimmick: 'scale', face: 'hel_1', loot: ['rune7', 'soulorb', 'soulorb'] },
-  helwrath: { act: 7, name: '헬(분노)', lv: 100, hp: 2400000, bars: 400, atk: 420, def: 146, spd: 2.5, shape: 'human', color: '#2a1a20', glow: '#ff4d4d', size: 2.6, boss: true, art: 'helwrath', ai: 'pattern', pats: ['hands', 'charge', 'ring', 'hands', 'fan', 'slam'], spPats: ['hands', 'ring'], cd: [2.0, 2.8], gimmick: 'scale', face: 'hel_2', enrageFace: 'hel_2', enrageAt: 0.06, enrageMsg: '헬: "다음엔… 오딘의 전령을 믿지 마."', noSpawn: true, loot: ['rune7', 'soulorb', 'soulorb'] },
+  helwrath: { act: 7, name: '헬(분노)', lv: 100, hp: 1320000, bars: 220, atk: 420, def: 146, spd: 2.5, shape: 'human', color: '#2a1a20', glow: '#ff4d4d', size: 2.6, boss: true, art: 'helwrath', ai: 'pattern', pats: ['hands', 'charge', 'ring', 'hands', 'fan', 'slam'], spPats: ['hands', 'ring'], cd: [2.0, 2.8], gimmick: 'scale', face: 'hel_2', enrageFace: 'hel_2', enrageAt: 0.06, enrageMsg: '헬: "다음엔… 오딘의 전령을 믿지 마."', noSpawn: true, loot: ['rune7', 'soulorb', 'soulorb'] },
   nidhogg: { act: 6, name: '니드호그', lv: 90, hp: 1400000, bars: 320, atk: 342, def: 122, spd: 2.0, shape: 'bat', color: '#1e2a3a', glow: '#b26bff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'fan', 'multi', 'spin', 'ring'], spPats: ['ring', 'spin'], cd: [2.4, 3.2], gimmick: 'oblivion', face: 'nidhogg', enrageFace: 'nidhogg', enrageAt: 0.12, enrageMsg: '니드호그: "사슬이… 조여 온다… 오딘, 또 너냐…!"', status: { k: 'root', t: 2, v: 0, name: '빙결' }, loot: ['mistrune', 'mistrune', 'rune6'] },
 };
 const ACT1_MOBS = ['fslime', 'lightbat', 'deer', 'vine', 'shade', 'thornGolem', 'elfguard', 'mothQueen', 'thornGuard', 'elfCaptain'];   // v0.31: 막 번호(act) — 서막 0, 알프헤임 1 (2막부터는 데이터에 act 직접 표기)
-for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1)); if (m.noXp) m.xp = 0; }
+const MOB_XP_ACT = { 0: 0.6, 6: 0.85 };   // v0.51.1: 서막 · 6막은 몹만 잡아도 권장 레벨보다 5~6 높게 올라서 줄임 (하드 회차 경험치에는 영향 없음 — 막 평균 대비 비율로 계산)
+for (const k in MONSTERS) { const m = MONSTERS[k]; if (m.act == null) m.act = ACT1_MOBS.includes(k) ? 1 : 0; m.id = k; m.xp = Math.round((8 * Math.pow(m.lv, 1.45) + 4) * (m.boss ? 12 : m.named ? 6 : 1) * (MOB_XP_ACT[m.act] || 1)); if (m.noXp) m.xp = 0; }
 
 function xpToNext(lv) { return Math.floor(40 * Math.pow(lv, 1.7)); }
 
@@ -718,7 +720,7 @@ const NPCS = {
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
 
-const SHOP_LIST = ['hp_s', 'hp_m', 'mp_s', 'mp_m', 'recall', 'stone'];
+const SHOP_LIST = ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m', 'recall', 'stone'];
 
 // 강화 성공률
 function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
