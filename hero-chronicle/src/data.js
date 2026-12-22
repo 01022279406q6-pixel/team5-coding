@@ -1,14 +1,26 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.50';
+const GAME_VERSION = 'v0.51';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
+// v0.51: 회차마다 다른 것은 여기 필드로 (코드에 'hard' 를 직접 쓰지 않는다)
+//   clearFlag: 종막을 깨면 세우는 깃발 · tag: 맵 이름 뒤 표시 · tint: 화면 필터(render.js) · firstToast: 처음 들어올 때 안내 · emblem: 종막 첫 클리어 엠블럼
 const RUN_LOOPS = [
-  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8' },
-  { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c',
+  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8', clearFlag: 'normalClear', tag: '', tint: null },
+  { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c', clearFlag: 'hardClear', tag: '🌗 하드', tint: 'dusk',
+    firstToast: '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.',
+    emblem: { flag: 'emb_loop_hard', name: '되감기를 거스른 자', lv: 180 },
     lv: [[1, 100], [10, 110], [25, 120], [40, 130], [55, 140], [68, 150], [80, 160], [90, 170], [100, 180]] },
 ];
-const LOOP_OPEN_NEXT = { nightmare: '나이트메어', hell: '헬' };   // 아직 열리지 않은 회차 (다음 업데이트)
+const RUN_LOOPS_LOCKED = [{ n: 3, name: '나이트메어' }, { n: 4, name: '헬' }];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시
+// v0.51: 퀘스트를 끝냈을 때 일어나는 일 (prologue: 서막 클리어 창 · act: 막 클리어 창 · npc: [맵, NPC] 를 그 맵에 세움 · loopClear: 회차 클리어)
+const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5: { act: 3 }, d5: { act: 4 },
+  e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true } };
+// v0.51: 퀘스트 전리품(LOOT 의 quest: true) 드롭 규칙 — 표에 없는 퀘스트 전리품은 몬스터가 떨어뜨리지 않음
+const QUEST_DROPS = {
+  flag: { q: 'm2', p: 0.4 }, gear: { q: 's1', p: 0.35 }, ribbon: { q: 's2', p: 1, max: 1 }, crown: { p: 1 }, rune: { p: 1 },
+  song: { q: 'a_s1', p: 0.35, max: 6 }, bronzegear: { q: 'b2', p: 0.4 }, cursedcoin: { q: 'b_s2', p: 0.35 }, goathorn: { q: 'c2', p: 0.4 },
+  rune2: { p: 1 }, rune3: { p: 1 }, rune4: { p: 1 }, rune5: { p: 1 }, rune6: { p: 1 }, lampglass: { q: 'f_s1', p: 0.35, max: 6 } };
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 
@@ -666,8 +678,8 @@ const QUESTS = {
   c_s1: { name: '[서브] 아이 거인의 첫 사냥', giver: 'mokk', after: 'c0', desc: '아이 거인 뫼크가 첫 사냥에 나가고 싶어 한다. 대신 오로라 설원의 서리 늑대 15마리를 사냥해 뫼크에게 사냥 이야기를 들려주자.', goal: { kill: 'frostwolf', n: 15 }, reward: { gold: 9000, xp: 4250, items: ['ap_e', 'stone', 'stone', 'frostrune', 'frostrune'] }, minLv: 40 },
   b_s2: { name: '[서브] 저주받은 금화', giver: 'dvalin', desc: '탐욕의 드베르그 망령이 지닌 금화에는 파프니르의 저주가 묻어 있다. 저주받은 금화 8개를 모아 상인 드발린에게 가져가자.', goal: { item: 'cursedcoin', n: 8 }, reward: { gold: 7000, xp: 2900, items: ['sp_e', 'stone', 'stone', 'redrune'] }, minLv: 32 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 545, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
-  ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '노말 모드 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
-  p_guide: { name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
+  ev_start: { global: true, name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '노말 모드 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
+  p_guide: { global: true, name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 85, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 170, items: ['deco_ribbon'] }, minLv: 6 },
 };

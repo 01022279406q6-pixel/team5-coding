@@ -2,39 +2,13 @@
 const T = { GRASS: 0, PATH: 1, WATER: 2, WALL: 3, FLOWER: 4, CAVE: 5, ARENA: 6, STONE: 7, DIRT: 8 };
 const WALKABLE = [1, 1, 0, 0, 1, 1, 1, 1, 1];
 
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
 function newMap(id, name, w, h, fill) {
   const m = { id, name, w, h, tiles: new Uint8Array(w * h).fill(fill), block: new Uint8Array(w * h), objs: [], portals: [], spawns: [], npcs: [], uniques: [] };
   m.get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? T.WALL : m.tiles[y * w + x];
   m.set = (x, y, t) => { if (x >= 0 && y >= 0 && x < w && y < h) m.tiles[y * w + x] = t; };
   m.isBlocked = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= w || y >= h) return true; const t = m.tiles[y * w + x]; return !WALKABLE[t] || m.block[y * w + x] === 1; };
-  m.blockRect = (x, y, bw, bh) => { for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) if (i >= 0 && j >= 0 && i < w && j < h) m.block[j * w + i] = 1; };
   return m;
 }
-function tree(m, x, y, s, kind) { if (m.block[y * m.w + x]) return; m.objs.push({ t: 'tree', x: x + 0.5, y: y + 0.5, s: s || 1, kind: kind || 0, sort: x + y + 1 }); m.block[y * m.w + x] = 1; }
-function rock(m, x, y) { m.objs.push({ t: 'rock', x: x + 0.5, y: y + 0.5, sort: x + y + 1 }); m.block[y * m.w + x] = 1; }
-function house(m, x, y, w, h, roof, sign) { m.objs.push({ t: 'house', x, y, w, h, roof, sign, sort: x + y + w + h - 1 }); m.blockRect(x, y, w, h); }
-function carveEllipse(m, cx, cy, rx, ry, t) { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const dx = (i + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) m.set(i, j, t); } }
-function carveLine(m, x0, y0, x1, y1, wdt, t) { // L자 통로
-  const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); let x = x0, y = y0;
-  while (x !== x1) { for (let k = 0; k < wdt; k++) m.set(x, y + k, t); x += sx; }
-  while (y !== y1) { for (let k = 0; k < wdt; k++) m.set(x + k, y, t); y += sy; }
-  for (let k = 0; k < wdt; k++) m.set(x + k, y, t);
-}
-function wigglePath(m, pts, wdt, t, rnd) {
-  for (let p = 0; p < pts.length - 1; p++) {
-    let [x, y] = pts[p]; const [tx, ty] = pts[p + 1];
-    let guard = 0;
-    while ((Math.abs(x - tx) > 0 || Math.abs(y - ty) > 0) && guard++ < 999) {
-      for (let a = 0; a < wdt; a++) for (let b = 0; b < wdt; b++) m.set(x + a, y + b, t);
-      const dx = tx - x, dy = ty - y;
-      if (rnd() < Math.abs(dx) / (Math.abs(dx) + Math.abs(dy))) x += Math.sign(dx); else y += Math.sign(dy);
-    }
-    for (let a = 0; a < wdt; a++) for (let b = 0; b < wdt; b++) m.set(tx + a, ty + b, t);
-  }
-}
-function nearPath(m, x, y, d) { for (let j = y - d; j <= y + d; j++) for (let i = x - d; i <= x + d; i++) { const t = m.get(i, j); if (t === T.PATH || t === T.STONE || t === T.DIRT) return true; } return false; }
 
 // ===== 이미지 아트 맵 =====
 const ART_IMG = {};

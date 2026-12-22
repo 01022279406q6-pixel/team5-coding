@@ -10,12 +10,12 @@ const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { retu
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 // v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
-const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','raven','loom','cat','seal','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','crow_caw','dragon_roar_deep','draugr_moan','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel'];
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel'];
 const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind'];
 const AMB_FILES = ['cave','forest','forge','snow','sea','marsh','meadow','sky','frostwood','iceriver','icecave','helfield','bladeriver','helcastle'];
 const SFXBUF = {}; let sfxLoading = false;
 const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
-const SFX_GAP = { boar_charge: 0.5, boar_snort: 0.6, warn: 0.3, spear_fall: 0.12, raven: 4, seal: 3, cat: 2, wings: 0.5, witch_laugh: 2, loom: 2, rare: 0.4, roar: 1, breath: 1, panel: 0.08, hit: 0.05, crit: 0.06, swing: 0.06, coin: 0.06, pick: 0.08, hurt: 0.12, bow: 0.05, magic: 0.05, gun: 0.05, shuriken: 0.05, boom: 0.08, click: 0.03 };
+const SFX_GAP = { boar_charge: 0.5, boar_snort: 0.6, warn: 0.3, spear_fall: 0.12, cat: 2, wings: 0.5, witch_laugh: 2, loom: 2, rare: 0.4, roar: 1, breath: 1, panel: 0.08, hit: 0.05, crit: 0.06, swing: 0.06, coin: 0.06, pick: 0.08, hurt: 0.12, bow: 0.05, magic: 0.05, gun: 0.05, shuriken: 0.05, boom: 0.08, click: 0.03 };
 const sfxLast = {}; let sfxVoices = 0;
 function audioCtx() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return null; } return AC; }
 function sfxPreload() {
@@ -50,13 +50,13 @@ function sfx(n) {
 }
 function jingle(n) { if (muted || SET.sfx <= 0) return; audioCtx(); if (SFXBUF['jingle_' + n]) playBuf('jingle_' + n, 0.95 * SET.sfx / 80); else beep(n === 'death' ? 'die' : n === 'actclear' || n === 'jobchange' ? 'victory' : n); }
 // 반복 재생(환경음·발소리)
-const LOOPS = {};
+const SFX_LOOPS = {};
 function loopSet(k, on, vol) {
-  const L = LOOPS[k]; const want = on && !muted && SET.sfx > 0 && SFXBUF[k];
-  if (!want) { if (L) { try { L.g.gain.setTargetAtTime(0, AC.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } delete LOOPS[k]; } return; }
+  const L = SFX_LOOPS[k]; const want = on && !muted && SET.sfx > 0 && SFXBUF[k];
+  if (!want) { if (L) { try { L.g.gain.setTargetAtTime(0, AC.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } delete SFX_LOOPS[k]; } return; }
   const v = vol * SET.sfx / 80;
   if (L) { L.g.gain.setTargetAtTime(v, AC.currentTime, 0.2); return; }
-  const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); LOOPS[k] = p;
+  const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); SFX_LOOPS[k] = p;
 }
 function ambKey(m) {
   if (!m) return null; const id = m.id || '';
@@ -307,7 +307,7 @@ function talk(npc) {
 const UI = {
   open: null, modal: null,
   blocking() { return !!this.modal; },
-  mapName(n) { $('#mapName').textContent = n + (P && P.mode === 'hard' ? ' · 🌗 하드' : ''); const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
+  mapName(n) { $('#mapName').textContent = n + (P && curLoop().tag ? ' · ' + curLoop().tag : ''); const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
   // v0.40: 여러 창을 동시에 띄움 (opens: 열린 창 이름, 뒤쪽이 위) · 머리글을 끌어 옮기고 위치를 기억
   opens: [], panelZ: 10,
   restack() { this.opens.forEach((n, i) => { this.panelEl(n).style.zIndex = 10 + i; }); },   // v0.42: 창 z-index 가 계속 올라 아이템 정보(#tip) · 대화창을 덮던 문제 — 열린 창 순서대로 10 · 11 · 12 … 로 다시 매김
@@ -488,7 +488,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~종막 · 회차 시스템</div>`;
   },
   // 툴팁
   bindTips() {
@@ -661,22 +661,31 @@ const UI = {
     show(0);
   },
   openLoops() {   // v0.50 연대기 석판 — 회차 선택
-    const cur = P.mode || 'normal'; const max = P.cheat ? 1 : (P.loopMax || 0);
+    const cur = P.mode || 'normal'; const max = P.cheat ? RUN_LOOPS.length - 1 : (P.loopMax || 0);
     const st = id => { const L = P.loops && P.loops[id]; const q = id === cur ? P.quests : (L ? L.quests : {}); const n = Object.keys(q || {}).filter(k => LOOP_Q(k) && q[k].state === 'done').length; return n; };
     const row = (L, i) => `<div class="qbox"><b style="color:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}<br><span class="sd">${i > max ? '🔒 앞 회차 종막을 깨면 열립니다' : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
-    const h = `${RUN_LOOPS.map(row).join('')}<div class="qbox"><b>3회차 · 나이트메어</b> · <b>4회차 · 헬</b><br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div><span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
+    const h = `${RUN_LOOPS.map(row).join('')}${RUN_LOOPS_LOCKED.length ? `<div class="qbox">${RUN_LOOPS_LOCKED.map(L => `<b>${L.n}회차 · ${L.name}</b>`).join(' · ')}<br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div>` : ''}<span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
     const opts = RUN_LOOPS.filter((L, i) => i <= max && L.id !== cur).map(L => ({ label: `${L.name} 회차로`, fn: () => { UI.closeModal(); switchLoop(L.id); } }));
     opts.push({ label: '닫기', fn: () => UI.closeModal() });
     this.face = null; this.dialog('📜 연대기 석판 — 회차 선택', h, opts);
   },
-  showFinalClear() {
-    if (P.mode === 'hard') { jingle('finalclear'); this.modal = 'clear'; const el2 = $('#clearModal'); el2.style.display = 'flex';
-      el2.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hel_2.webp" alt=""><p class="cquote">헬: "…이번에도 같은 실이구나. 그래도, 너는 조금 달라졌어."</p><h1>🏆 하드 2회차 클리어!</h1><p>두 번째 루프에서도 마왕 헬을 쓰러뜨렸다.${P.flags.emb_loop_hard ? '<br>전설 엠블럼 <b>「되감기를 거스른 자의 엠블럼」</b>을 받았다.' : ''}<br>뿔나팔 소리와 함께 세계가 다시 금빛 실로 풀려 나간다.</p><p class="sd">3회차 · 나이트메어는 다음 업데이트에서 열립니다. 연대기 석판에서 언제든 회차를 오갈 수 있습니다.</p><button class="btn big" onclick="UI.closeModal();endingRewind()">🌅 서막의 아침으로</button></div>`; return; }
-    jingle('finalclear'); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex';
-    const emb = (P.flags || {}).emb_hel ? '<br>전설 엠블럼 <b>「루프를 본 자의 엠블럼」</b>을 받았다.' : '';
-    el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hel_1.webp" alt=""><p class="cquote">헬: "다음엔… 오딘의 전령을 믿지 마."</p><h1>🏆 노말 1회차 클리어!</h1><p>헬의 4천왕과 마왕 헬을 쓰러뜨리고 일곱 번째 <b>오딘의 룬</b>을 손에 넣었다.${emb}<br>헤르모드의 뿔나팔과 함께 라그나로크가 일어나고, 무너지는 비프로스트 위에서 세계가 <b>금빛 실</b>로 풀려 나갔다.<br>베틀이 한 바퀴 돌아간다 — 그리고 모든 것이 <b>서막의 그 아침</b>으로 되감긴다.</p><p class="sd">캐릭터 · 장비 · 레벨은 그대로 남습니다. <b>하드 회차(2번째 루프)가 열렸습니다</b> — 새싹 마을의 <b>연대기 석판</b>에서 고를 수 있습니다. 레벨 상한 180.<br>종막의 보스들은 언제든 다시 도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal();endingRewind()">🌅 서막의 아침으로</button></div>`;
+  clearHtml(d, body, onclick) {   // v0.51 막 · 최종 클리어 창 (문구는 story.js 의 STORY_CLEAR)
+    return `<div class="dbox center clear"><img class="cface" src="media/faces/${d.face}.webp" alt=""><p class="cquote">${d.who}: "${d.line}"</p><h1>${d.title}</h1><p>${body}</p><p class="sd">${d.sd}</p><button class="btn big" onclick="${onclick}">${d.btn}</button></div>`;
   },
-  showActClear(n) { if (n === 6) { jingle('unchain'); this.modal = 'clear'; const el6 = $('#clearModal'); el6.style.display = 'flex'; sfx('ice_shatter'); el6.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/nidhogg.webp" alt=""><p class="cquote">니드호그: "…사슬이 풀렸다. 실 없는 자여, 나는 뿌리가 아니라 오딘의 실을 끊으려 했다."</p><h1>🏆 6막 「니플헤임」 클리어!</h1><p>세계수의 세 번째 뿌리에서 니드호그를 꺾고, 여섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>용의 목에 감겨 있던 <b>오딘의 금빛 룬 족쇄</b>가 깨졌다 — 니드호그는 뿌리에 감긴 <b>운명의 베틀 실</b>을 끊으려 했던 것.<br>모드구드가 헬헤임으로 이어지는 <b>굘 다리</b>를 열어 준다.</p><p class="sd">종막 「헬헤임」이 열렸습니다! 엘리바가르 나루의 <b>굘 다리</b>(무지개 포탈)를 건너 헬그린드의 헤르모드를 찾아가세요.<br>세계수의 세 번째 뿌리는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } jingle('actclear'); G.storyBgm = n === 5 ? 'story_surtr' : n === 4 ? 'story_loom' : null; if (n === 5) setTimeout(() => jingle('awaken'), 1600); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 5) { sfx('giant_wake'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/surtr.webp" alt=""><p class="cquote">수르트: "…천 번의 불바다 끝에, 처음으로 눈을 떴다. 실 없는 자여, 내 검은 이제 오딘을 향한다."</p><h1>🏆 5막 「무스펠헤임」 클리어!</h1><p>오딘의 명령을 홀로 되풀이하던 수르트의 검 <b>레바테인</b>을 꺾고, 다섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>사슬에 묶여 잠들어 있던 불의 거인 <b>수르트</b>가 깨어났다.<br>그가 옥좌 뒤, 불과 얼음이 만나는 <b>김 서린 동굴 길</b>을 열어 준다.</p><p class="sd">수르트에게 말을 걸어 보세요. 옥좌 뒤 <b>김 서린 동굴 길</b>이 열렸다 — 6막 「니플헤임」으로!<br>수르트의 옥좌는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 4) { sfx('loom'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brynhild_2.webp" alt=""><p class="cquote">브륀힐드: "맹세가 풀렸다… 실 없는 자여, 이제 내 창은 너와 함께 간다."</p><h1>🏆 4막 「바나헤임」 클리어!</h1><p>오딘의 맹세 룬에 묶여 있던 발키리 <b>브륀힐드</b>를 풀어 주고, 네 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>프레이야가 털어놓았다 — 우르드의 샘 곁 <b>운명의 베틀</b>, 라그나로크마다 그것을 <b>되감는 오딘</b>,<br>그리고 베틀에서 짜이지 않은 <b>실 없는 아이</b>, 바로 너.</p><p class="sd">처음으로 오딘을 의심하게 되었다. 결투장 동쪽 끝에 <b>불꽃 비프로스트</b>가 열렸다 — 5막 「무스펠헤임」으로!<br>발키리의 구름 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막 「바나헤임」이 스림헤임 북서쪽 나루터에서 이어집니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  openClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; return el; },
+  showFinalClear() {
+    const d = STORY_CLEAR.final[P.mode] || STORY_CLEAR.final.normal;
+    const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
+    const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
+    jingle(d.jingle); this.openClear().innerHTML = this.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();endingRewind()');
+  },
+  showActClear(n) {
+    const d = STORY_CLEAR.act[n] || STORY_CLEAR.act[1];
+    jingle(d.jingle); if ('bgm' in d) G.storyBgm = d.bgm;
+    if (d.jingle2) setTimeout(() => jingle(d.jingle2[0]), d.jingle2[1]);
+    const el = this.openClear(); if (d.sfx) sfx(d.sfx);
+    el.innerHTML = this.clearHtml(d, d.body, 'UI.closeModal()');
+  },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };

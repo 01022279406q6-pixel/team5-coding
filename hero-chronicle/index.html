@@ -464,7 +464,7 @@ body.incombat .panel:hover{opacity:.95}
     <button id="newBtn" class="tbtn">새로운 모험 시작</button>
     <button id="continueBtn" class="tbtn tcont">이어하기</button>
     <div id="tKeys"><span>마우스 <b>우클릭</b> 이동 · <b>Shift</b>+우클릭 달리기 · <b>좌클릭</b> 공격 · <b>QWER / ASDF</b> 스킬 · <b>1 2</b> 물약 · <b>Space</b> 대쉬 · <b>G</b> 대화</span><span>PC 키보드 · 마우스 전용 · 저장되는 데이터는 브라우저에 자동 보관</span></div>
-    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download>⬇ Windows 버전(exe) 내려받기</a>
+    <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download style="display:none">⬇ Windows 버전(exe) 내려받기</a>
     <div class="ttools">
       <button id="tMute" title="소리 켜기/끄기">🔊</button>
       <button id="tSet" title="설정">⚙️</button>
@@ -533,16 +533,28 @@ const FX_ART = {"slash": {"w": 124, "h": 93, "n": 17, "cols": 16, "fps": 30, "px
 const MOB_ART = {"batChief_atk_back": {"ax": 136.7, "ay": 431, "h": 431, "w": 478}, "batChief_atk_front": {"ax": 231.3, "ay": 390, "h": 390, "w": 459}, "batChief_atk_left": {"ax": 106.3, "ay": 450, "h": 450, "w": 438}, "batChief_atk_right": {"ax": 309.1, "ay": 452, "h": 452, "w": 436}, "batChief_base": 360.0, "batChief_idle_back": {"ax": 275.7, "ay": 374, "h": 374, "w": 461}, "batChief_idle_front": {"ax": 257.1, "ay": 360, "h": 360, "w": 483}, "batChief_idle_left": {"ax": 210.4, "ay": 428, "h": 428, "w": 400}, "batChief_idle_right": {"ax": 189.5, "ay": 428, "h": 428, "w": 401}, "batChief_sp_back": {"ax": 241.5, "ay": 302, "h": 302, "w": 485}, "batChief_sp_front": {"ax": 235.4, "ay": 317, "h": 317, "w": 473}, "batChief_sp_left": {"ax": 155.3, "ay": 286, "h": 286, "w": 457}, "batChief_sp_right": {"ax": 301.9, "ay": 287, "h": 287, "w": 460}, "bat_atk_back": {"ax": 135.8, "ay": 329, "h": 329, "w": 464}, "bat_atk_front": {"ax": 245.0, "ay": 297, "h": 297, "w": 439}, "bat_atk_left": {"ax": 197.2, "ay": 338, "h": 338, "w": 371}, "bat_atk_right": {"ax": 169.8, "ay": 339, "h": 339, "w": 371}, "bat_base": 260.0, "bat_idle_back": {"ax": 242.5, "ay": 275, "h": 275, "w": 486}, "bat_idle_front": {"ax": 244.3, "ay": 260, "h": 260, "w": 489}, "bat_idle_left": {"ax": 168.0, "ay": 326, "h": 326, "w": 334}, "bat_idle_right": {"ax": 166.2, "ay": 326, "h": 326, "w": 335}, "deer_atk_back": {"ax": 50.4, "ay": 215, "h": 215, "w": 103}, "deer_atk_front": {"ax": 51.4, "ay": 184, "h": 184, "w": 119}, "deer_atk_left": {"ax": 61.7, "ay": 153, "h": 153, "w": 177}, "deer_atk_right": {"ax": 114.3, "ay": 153, "h": 153, "w": 177}, "deer_base": 260.0, "deer_idle_back": {"ax": 58.8, "ay": 261, "h": 261, "w": 118}, "deer_idle_front": {"ax": 60.1, "ay": 260, "h": 260, "w": 120}, "deer_idle_left": {"ax": 97.8, "ay": 259, "h": 259, "w": 160}, "deer_idle_right": {"ax": 61.9, "ay": 259, "h": 259, "w": 160}, "dog_atk_back": {"ax": 52.0, "ay": 228, "h": 228, "w": 257}, "dog_atk_front": {"ax": 36.0, "ay": 239, "h": 239, "w": 118}, "dog_atk_left": {"ax": 39.7, "ay": 189, "h": 189, "w": 267}, "dog_atk_right": {"ax": 226.3, "ay": 188, "h": 188, "w": 266}, "dog_base": 260.0, "dog_idle_back": {"ax": 49.0, "ay": 283, "h": 283, "w": 98}, "dog_idle_front": {"ax": 49.2, "ay": 260, "h": 260, "w": 141}, "dog_idle_left": {"ax": 81.3, "ay": 237, "h": 237, "w": 269}, "dog_idle_right": {"ax": 187.3, "ay": 237, "h": 237, "w": 268}, "elfCaptain_atk_back": {"ax": 139.6, "ay": 345, "h": 345, "w": 253}, "elfCaptain_atk_front": {"ax": 126.3, "ay": 357, "h": 357, "w": 233}, "elfCaptain_atk_left": {"ax": 95.1, "ay": 358, "h": 358, "w": 223}, "elfCaptain_atk_right": {"ax": 123.5, "ay": 359, "h": 359, "w": 237}, "elfCaptain_base": 360.0, "elfCaptain_idle_back": {"ax": 99.5, "ay": 354, "h": 354, "w": 217}, "elfCaptain_idle_front": {"ax": 116.0, "ay": 360, "h": 360, "w": 223}, "elfCaptain_idle_left": {"ax": 139.8, "ay": 360, "h": 360, "w": 231}, "elfCaptain_idle_right": {"ax": 91.7, "ay": 360, "h": 360, "w": 232}, "elfCaptain_sp_back": {"ax": 119.4, "ay": 322, "h": 322, "w": 237}, "elfCaptain_sp_front": {"ax": 123.1, "ay": 329, "h": 329, "w": 242}, "elfCaptain_sp_left": {"ax": 95.1, "ay": 325, "h": 325, "w": 214}, "elfCaptain_sp_right": {"ax": 117.7, "ay": 326, "h": 326, "w": 259}, "elfguard_atk_back": {"ax": 66.5, "ay": 249, "h": 249, "w": 132}, "elfguard_atk_front": {"ax": 74.5, "ay": 254, "h": 254, "w": 145}, "elfguard_atk_left": {"ax": 94.9, "ay": 255, "h": 255, "w": 162}, "elfguard_atk_right": {"ax": 73.6, "ay": 254, "h": 254, "w": 150}, "elfguard_base": 260.0, "elfguard_idle_back": {"ax": 63.4, "ay": 254, "h": 254, "w": 137}, "elfguard_idle_front": {"ax": 56.7, "ay": 260, "h": 260, "w": 141}, "elfguard_idle_left": {"ax": 68.4, "ay": 257, "h": 257, "w": 132}, "elfguard_idle_right": {"ax": 66.9, "ay": 257, "h": 257, "w": 132}, "fslime_atk_back": {"ax": 127.9, "ay": 266, "h": 266, "w": 256}, "fslime_atk_front": {"ax": 152.7, "ay": 266, "h": 266, "w": 287}, "fslime_atk_left": {"ax": 131.3, "ay": 256, "h": 256, "w": 288}, "fslime_atk_right": {"ax": 159.8, "ay": 256, "h": 256, "w": 291}, "fslime_base": 260.0, "fslime_idle_back": {"ax": 135.0, "ay": 259, "h": 259, "w": 270}, "fslime_idle_front": {"ax": 134.5, "ay": 260, "h": 260, "w": 270}, "fslime_idle_left": {"ax": 136.1, "ay": 258, "h": 258, "w": 270}, "fslime_idle_right": {"ax": 133.4, "ay": 258, "h": 258, "w": 269}, "gobA_atk_back": {"ax": 92.9, "ay": 233, "h": 233, "w": 209}, "gobA_atk_front": {"ax": 134.6, "ay": 254, "h": 254, "w": 188}, "gobA_atk_left": {"ax": 67.8, "ay": 245, "h": 245, "w": 180}, "gobA_atk_right": {"ax": 118.6, "ay": 202, "h": 202, "w": 213}, "gobA_base": 260.0, "gobA_idle_back": {"ax": 64.6, "ay": 240, "h": 240, "w": 169}, "gobA_idle_front": {"ax": 107.4, "ay": 260, "h": 260, "w": 174}, "gobA_idle_left": {"ax": 111.9, "ay": 265, "h": 265, "w": 176}, "gobA_idle_right": {"ax": 96.3, "ay": 252, "h": 252, "w": 150}, "gobS_atk_back": {"ax": 90.4, "ay": 207, "h": 207, "w": 222}, "gobS_atk_front": {"ax": 125.8, "ay": 207, "h": 207, "w": 216}, "gobS_atk_left": {"ax": 141.9, "ay": 207, "h": 207, "w": 235}, "gobS_atk_right": {"ax": 89.6, "ay": 207, "h": 207, "w": 223}, "gobS_base": 260.0, "gobS_idle_back": {"ax": 78.9, "ay": 260, "h": 260, "w": 191}, "gobS_idle_front": {"ax": 109.2, "ay": 260, "h": 260, "w": 195}, "gobS_idle_left": {"ax": 112.8, "ay": 268, "h": 268, "w": 186}, "gobS_idle_right": {"ax": 73.6, "ay": 267, "h": 267, "w": 187}, "gobW_atk_back": {"ax": 105.9, "ay": 314, "h": 314, "w": 208}, "gobW_atk_front": {"ax": 105.1, "ay": 319, "h": 319, "w": 214}, "gobW_atk_left": {"ax": 111.2, "ay": 317, "h": 317, "w": 183}, "gobW_atk_right": {"ax": 76.2, "ay": 314, "h": 314, "w": 195}, "gobW_base": 260.0, "gobW_idle_back": {"ax": 115.2, "ay": 259, "h": 259, "w": 241}, "gobW_idle_front": {"ax": 128.9, "ay": 260, "h": 260, "w": 249}, "gobW_idle_left": {"ax": 118.8, "ay": 231, "h": 231, "w": 180}, "gobW_idle_right": {"ax": 34.4, "ay": 273, "h": 273, "w": 167}, "gob_atk_back": {"ax": 50.3, "ay": 195, "h": 195, "w": 197}, "gob_atk_front": {"ax": 78.7, "ay": 182, "h": 182, "w": 143}, "gob_atk_left": {"ax": 125.7, "ay": 179, "h": 179, "w": 222}, "gob_atk_right": {"ax": 63.3, "ay": 173, "h": 173, "w": 213}, "gob_base": 260.0, "gob_idle_back": {"ax": 77.8, "ay": 260, "h": 260, "w": 181}, "gob_idle_front": {"ax": 110.5, "ay": 260, "h": 260, "w": 191}, "gob_idle_left": {"ax": 148.6, "ay": 270, "h": 270, "w": 178}, "gob_idle_right": {"ax": 26.4, "ay": 267, "h": 267, "w": 141}, "golem_atk_back": {"ax": 68.0, "ay": 229, "h": 229, "w": 224}, "golem_atk_front": {"ax": 117.8, "ay": 230, "h": 230, "w": 218}, "golem_atk_left": {"ax": 125.7, "ay": 223, "h": 223, "w": 234}, "golem_atk_right": {"ax": 108.1, "ay": 223, "h": 223, "w": 234}, "golem_base": 260.0, "golem_idle_back": {"ax": 134.1, "ay": 259, "h": 259, "w": 269}, "golem_idle_front": {"ax": 136.0, "ay": 260, "h": 260, "w": 272}, "golem_idle_left": {"ax": 76.5, "ay": 260, "h": 260, "w": 151}, "golem_idle_right": {"ax": 73.8, "ay": 260, "h": 260, "w": 151}, "grom_atk_back": {"ax": 95.6, "ay": 303, "h": 303, "w": 341}, "grom_atk_front": {"ax": 180.4, "ay": 267, "h": 267, "w": 252}, "grom_atk_left": {"ax": 124.8, "ay": 261, "h": 261, "w": 201}, "grom_atk_right": {"ax": 75.9, "ay": 260, "h": 260, "w": 251}, "grom_base": 360.0, "grom_idle_back": {"ax": 108.5, "ay": 344, "h": 344, "w": 266}, "grom_idle_front": {"ax": 135.8, "ay": 360, "h": 360, "w": 249}, "grom_idle_left": {"ax": 155.9, "ay": 355, "h": 355, "w": 221}, "grom_idle_right": {"ax": 133.8, "ay": 355, "h": 355, "w": 229}, "grom_sp_back": {"ax": 136.0, "ay": 472, "h": 472, "w": 255}, "grom_sp_front": {"ax": 117.0, "ay": 502, "h": 502, "w": 226}, "grom_sp_left": {"ax": 98.0, "ay": 421, "h": 421, "w": 185}, "grom_sp_right": {"ax": 138.5, "ay": 502, "h": 502, "w": 239}, "kingSlime_atk_back": {"ax": 161.2, "ay": 369, "h": 369, "w": 404}, "kingSlime_atk_front": {"ax": 182.0, "ay": 318, "h": 318, "w": 365}, "kingSlime_atk_left": {"ax": 223.7, "ay": 280, "h": 280, "w": 425}, "kingSlime_atk_right": {"ax": 201.5, "ay": 280, "h": 280, "w": 424}, "kingSlime_base": 360.0, "kingSlime_idle_back": {"ax": 187.2, "ay": 360, "h": 360, "w": 376}, "kingSlime_idle_front": {"ax": 187.2, "ay": 360, "h": 360, "w": 375}, "kingSlime_idle_left": {"ax": 187.2, "ay": 351, "h": 351, "w": 375}, "kingSlime_idle_right": {"ax": 187.2, "ay": 350, "h": 350, "w": 375}, "kingSlime_sp_back": {"ax": 146.9, "ay": 659, "h": 659, "w": 294}, "kingSlime_sp_front": {"ax": 146.9, "ay": 659, "h": 659, "w": 294}, "kingSlime_sp_left": {"ax": 144.8, "ay": 631, "h": 631, "w": 289}, "kingSlime_sp_right": {"ax": 143.1, "ay": 631, "h": 631, "w": 290}, "lightbat_atk_back": {"ax": 99.4, "ay": 299, "h": 299, "w": 202}, "lightbat_atk_front": {"ax": 102.9, "ay": 262, "h": 262, "w": 213}, "lightbat_atk_left": {"ax": 191.6, "ay": 272, "h": 272, "w": 248}, "lightbat_atk_right": {"ax": 51.9, "ay": 272, "h": 272, "w": 211}, "lightbat_base": 260.0, "lightbat_idle_back": {"ax": 99.6, "ay": 263, "h": 263, "w": 201}, "lightbat_idle_front": {"ax": 103.1, "ay": 260, "h": 260, "w": 202}, "lightbat_idle_left": {"ax": 82.0, "ay": 273, "h": 273, "w": 165}, "lightbat_idle_right": {"ax": 97.8, "ay": 273, "h": 273, "w": 174}, "mothQueen_atk_back": {"ax": 216.2, "ay": 359, "h": 359, "w": 433}, "mothQueen_atk_front": {"ax": 215.9, "ay": 363, "h": 363, "w": 432}, "mothQueen_atk_left": {"ax": 186.9, "ay": 412, "h": 412, "w": 357}, "mothQueen_atk_right": {"ax": 158.0, "ay": 409, "h": 409, "w": 346}, "mothQueen_base": 360.0, "mothQueen_idle_back": {"ax": 215.9, "ay": 359, "h": 359, "w": 433}, "mothQueen_idle_front": {"ax": 216.2, "ay": 360, "h": 360, "w": 433}, "mothQueen_idle_left": {"ax": 187.2, "ay": 409, "h": 409, "w": 323}, "mothQueen_idle_right": {"ax": 134.9, "ay": 410, "h": 410, "w": 323}, "mothQueen_sp_back": {"ax": 216.9, "ay": 396, "h": 396, "w": 434}, "mothQueen_sp_front": {"ax": 214.2, "ay": 428, "h": 428, "w": 444}, "mothQueen_sp_left": {"ax": 186.9, "ay": 415, "h": 415, "w": 351}, "mothQueen_sp_right": {"ax": 163.2, "ay": 415, "h": 415, "w": 351}, "mslime_atk_back": {"ax": 82.4, "ay": 257, "h": 257, "w": 281}, "mslime_atk_front": {"ax": 144.1, "ay": 218, "h": 218, "w": 282}, "mslime_atk_left": {"ax": 164.0, "ay": 208, "h": 208, "w": 308}, "mslime_atk_right": {"ax": 144.7, "ay": 203, "h": 203, "w": 308}, "mslime_base": 260.0, "mslime_idle_back": {"ax": 146.7, "ay": 259, "h": 259, "w": 295}, "mslime_idle_front": {"ax": 147.0, "ay": 260, "h": 260, "w": 295}, "mslime_idle_left": {"ax": 148.7, "ay": 259, "h": 259, "w": 295}, "mslime_idle_right": {"ax": 145.6, "ay": 259, "h": 259, "w": 295}, "mush_atk_back": {"ax": 91.5, "ay": 236, "h": 236, "w": 191}, "mush_atk_front": {"ax": 98.1, "ay": 222, "h": 222, "w": 190}, "mush_atk_left": {"ax": 125.1, "ay": 218, "h": 218, "w": 199}, "mush_atk_right": {"ax": 73.8, "ay": 219, "h": 219, "w": 200}, "mush_base": 260.0, "mush_idle_back": {"ax": 101.7, "ay": 260, "h": 260, "w": 204}, "mush_idle_front": {"ax": 101.9, "ay": 260, "h": 260, "w": 204}, "mush_idle_left": {"ax": 92.8, "ay": 263, "h": 263, "w": 199}, "mush_idle_right": {"ax": 105.7, "ay": 263, "h": 263, "w": 199}, "npc_bard_base": 300.0, "npc_bard_idle_back": {"ax": 71.3, "ay": 292, "h": 292, "w": 135}, "npc_bard_idle_front": {"ax": 58.2, "ay": 300, "h": 300, "w": 131}, "npc_bard_idle_left": {"ax": 46.9, "ay": 296, "h": 296, "w": 100}, "npc_bard_idle_right": {"ax": 46.9, "ay": 298, "h": 298, "w": 107}, "npc_chief_base": 300.0, "npc_chief_idle_back": {"ax": 73.2, "ay": 298, "h": 298, "w": 144}, "npc_chief_idle_front": {"ax": 73.7, "ay": 300, "h": 300, "w": 147}, "npc_chief_idle_left": {"ax": 62.5, "ay": 299, "h": 299, "w": 125}, "npc_chief_idle_right": {"ax": 63.1, "ay": 299, "h": 299, "w": 126}, "npc_elara_base": 300.0, "npc_elara_idle_back": {"ax": 64.2, "ay": 293, "h": 293, "w": 129}, "npc_elara_idle_front": {"ax": 69.2, "ay": 300, "h": 300, "w": 139}, "npc_elara_idle_left": {"ax": 44.7, "ay": 302, "h": 302, "w": 99}, "npc_elara_idle_right": {"ax": 53.8, "ay": 302, "h": 302, "w": 99}, "npc_fio_base": 300.0, "npc_fio_idle_back": {"ax": 74.4, "ay": 298, "h": 298, "w": 146}, "npc_fio_idle_front": {"ax": 70.6, "ay": 300, "h": 300, "w": 144}, "npc_fio_idle_left": {"ax": 49.8, "ay": 300, "h": 300, "w": 151}, "npc_fio_idle_right": {"ax": 101.4, "ay": 300, "h": 300, "w": 151}, "npc_merchant_base": 300.0, "npc_merchant_idle_back": {"ax": 62.9, "ay": 298, "h": 298, "w": 155}, "npc_merchant_idle_front": {"ax": 90.6, "ay": 300, "h": 300, "w": 167}, "npc_merchant_idle_left": {"ax": 31.2, "ay": 299, "h": 299, "w": 71}, "npc_merchant_idle_right": {"ax": 39.3, "ay": 299, "h": 299, "w": 68}, "npc_mina_base": 300.0, "npc_mina_idle_back": {"ax": 57.1, "ay": 296, "h": 296, "w": 114}, "npc_mina_idle_front": {"ax": 56.3, "ay": 300, "h": 300, "w": 114}, "npc_mina_idle_left": {"ax": 41.8, "ay": 298, "h": 298, "w": 98}, "npc_mina_idle_right": {"ax": 58.1, "ay": 298, "h": 298, "w": 100}, "npc_smith_base": 300.0, "npc_smith_idle_back": {"ax": 75.9, "ay": 293, "h": 293, "w": 173}, "npc_smith_idle_front": {"ax": 97.6, "ay": 300, "h": 300, "w": 176}, "npc_smith_idle_left": {"ax": 71.4, "ay": 302, "h": 302, "w": 120}, "npc_smith_idle_right": {"ax": 57.2, "ay": 302, "h": 302, "w": 100}, "npc_trainer_base": 300.0, "npc_trainer_idle_back": {"ax": 55.3, "ay": 286, "h": 286, "w": 101}, "npc_trainer_idle_front": {"ax": 46.1, "ay": 300, "h": 300, "w": 113}, "npc_trainer_idle_left": {"ax": 38.3, "ay": 295, "h": 295, "w": 105}, "npc_trainer_idle_right": {"ax": 56.5, "ay": 294, "h": 294, "w": 102}, "pslime_atk_back": {"ax": 126.8, "ay": 276, "h": 276, "w": 326}, "pslime_atk_front": {"ax": 143.4, "ay": 271, "h": 271, "w": 322}, "pslime_atk_left": {"ax": 132.2, "ay": 235, "h": 235, "w": 355}, "pslime_atk_right": {"ax": 223.0, "ay": 235, "h": 235, "w": 356}, "pslime_base": 260.0, "pslime_idle_back": {"ax": 152.9, "ay": 260, "h": 260, "w": 307}, "pslime_idle_front": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "pslime_idle_left": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "pslime_idle_right": {"ax": 152.6, "ay": 260, "h": 260, "w": 306}, "shade_atk_back": {"ax": 70.4, "ay": 254, "h": 254, "w": 132}, "shade_atk_front": {"ax": 62.0, "ay": 265, "h": 265, "w": 132}, "shade_atk_left": {"ax": 94.8, "ay": 247, "h": 247, "w": 162}, "shade_atk_right": {"ax": 57.4, "ay": 245, "h": 245, "w": 161}, "shade_base": 260.0, "shade_idle_back": {"ax": 70.5, "ay": 255, "h": 255, "w": 132}, "shade_idle_front": {"ax": 58.4, "ay": 260, "h": 260, "w": 132}, "shade_idle_left": {"ax": 55.1, "ay": 248, "h": 248, "w": 122}, "shade_idle_right": {"ax": 55.4, "ay": 245, "h": 245, "w": 122}, "slime_atk_back": {"ax": 76.7, "ay": 289, "h": 289, "w": 272}, "slime_atk_front": {"ax": 100.8, "ay": 266, "h": 266, "w": 212}, "slime_atk_left": {"ax": 182.3, "ay": 212, "h": 212, "w": 367}, "slime_atk_right": {"ax": 183.9, "ay": 211, "h": 211, "w": 367}, "slime_base": 260.0, "slime_idle_back": {"ax": 154.1, "ay": 260, "h": 260, "w": 309}, "slime_idle_front": {"ax": 154.4, "ay": 260, "h": 260, "w": 309}, "slime_idle_left": {"ax": 154.1, "ay": 260, "h": 260, "w": 309}, "slime_idle_right": {"ax": 153.8, "ay": 259, "h": 259, "w": 309}, "thornGolem_atk_back": {"ax": 97.1, "ay": 303, "h": 303, "w": 184}, "thornGolem_atk_front": {"ax": 108.7, "ay": 323, "h": 323, "w": 202}, "thornGolem_atk_left": {"ax": 109.4, "ay": 290, "h": 290, "w": 197}, "thornGolem_atk_right": {"ax": 85.2, "ay": 282, "h": 282, "w": 198}, "thornGolem_base": 260.0, "thornGolem_idle_back": {"ax": 101.4, "ay": 258, "h": 258, "w": 203}, "thornGolem_idle_front": {"ax": 101.3, "ay": 260, "h": 260, "w": 204}, "thornGolem_idle_left": {"ax": 86.2, "ay": 259, "h": 259, "w": 157}, "thornGolem_idle_right": {"ax": 71.9, "ay": 259, "h": 259, "w": 159}, "thornGuard_atk_back": {"ax": 147.8, "ay": 282, "h": 282, "w": 244}, "thornGuard_atk_front": {"ax": 150.8, "ay": 292, "h": 292, "w": 246}, "thornGuard_atk_left": {"ax": 124.9, "ay": 284, "h": 284, "w": 252}, "thornGuard_atk_right": {"ax": 112.3, "ay": 284, "h": 284, "w": 242}, "thornGuard_base": 360.0, "thornGuard_idle_back": {"ax": 125.1, "ay": 359, "h": 359, "w": 251}, "thornGuard_idle_front": {"ax": 125.3, "ay": 360, "h": 360, "w": 251}, "thornGuard_idle_left": {"ax": 111.7, "ay": 360, "h": 360, "w": 224}, "thornGuard_idle_right": {"ax": 111.9, "ay": 361, "h": 361, "w": 224}, "thornGuard_sp_back": {"ax": 118.5, "ay": 308, "h": 308, "w": 242}, "thornGuard_sp_front": {"ax": 120.5, "ay": 318, "h": 318, "w": 248}, "thornGuard_sp_left": {"ax": 115.7, "ay": 302, "h": 302, "w": 241}, "thornGuard_sp_right": {"ax": 114.5, "ay": 304, "h": 304, "w": 235}, "vine_atk_back": {"ax": 68.7, "ay": 256, "h": 256, "w": 144}, "vine_atk_front": {"ax": 66.3, "ay": 256, "h": 256, "w": 153}, "vine_atk_left": {"ax": 101.7, "ay": 253, "h": 253, "w": 178}, "vine_atk_right": {"ax": 76.1, "ay": 253, "h": 253, "w": 177}, "vine_base": 260.0, "vine_idle_back": {"ax": 76.3, "ay": 257, "h": 257, "w": 153}, "vine_idle_front": {"ax": 76.3, "ay": 260, "h": 260, "w": 153}, "vine_idle_left": {"ax": 76.7, "ay": 253, "h": 253, "w": 153}, "vine_idle_right": {"ax": 76.1, "ay": 253, "h": 253, "w": 153}, "elfCaptain_run_front": {"w": 236, "h": 388, "ax": 119.3, "ay": 381.6, "n": 11, "fps": 10}, "elfCaptain_run_back": {"w": 236, "h": 358, "ax": 123.8, "ay": 353.6, "n": 11, "fps": 10}, "elfCaptain_run_left": {"w": 236, "h": 340, "ax": 118.6, "ay": 337.4, "n": 11, "fps": 10}, "elfCaptain_run_right": {"w": 236, "h": 342, "ax": 114.9, "ay": 337.4, "n": 11, "fps": 10}, "brokk_idle_front": {"w": 160, "h": 193, "ax": 79.5, "ay": 193.0, "n": 8, "fps": 10}, "brokk_base": 193.0, "brokk_idle_back": {"w": 146, "h": 189, "ax": 72.5, "ay": 189.0, "n": 8, "fps": 10}, "brokk_idle_left": {"w": 126, "h": 195, "ax": 59.2, "ay": 195.0, "n": 8, "fps": 10}, "brokk_idle_right": {"w": 155, "h": 196, "ax": 84.2, "ay": 196.0, "n": 8, "fps": 10}, "fafnir_idle_front": {"w": 160, "h": 142, "ax": 79.5, "ay": 140.6, "n": 8, "fps": 10}, "fafnir_base": 138.0, "fafnir_idle_back": {"w": 160, "h": 140, "ax": 79.5, "ay": 140.0, "n": 8, "fps": 10}, "fafnir_idle_left": {"w": 160, "h": 150, "ax": 72.0, "ay": 149.0, "n": 8, "fps": 10}, "fafnir_idle_right": {"w": 160, "h": 149, "ax": 79.0, "ay": 149.0, "n": 8, "fps": 10}, "forgeGolem_idle_front": {"w": 160, "h": 228, "ax": 82.0, "ay": 228.0, "n": 8, "fps": 10}, "forgeGolem_base": 227.0, "forgeGolem_idle_back": {"w": 160, "h": 225, "ax": 79.5, "ay": 225.0, "n": 8, "fps": 10}, "forgeGolem_idle_left": {"w": 160, "h": 231, "ax": 79.5, "ay": 231.0, "n": 8, "fps": 10}, "forgeGolem_idle_right": {"w": 160, "h": 197, "ax": 63.5, "ay": 197.0, "n": 8, "fps": 10}, "automaton_idle_front": {"w": 156, "h": 200, "ax": 78.5, "ay": 200.0, "n": 22, "fps": 10}, "automaton_base": 176.0, "automaton_idle_back": {"w": 150, "h": 191, "ax": 74.5, "ay": 191.0, "n": 22, "fps": 10}, "automaton_idle_left": {"w": 144, "h": 195, "ax": 75.0, "ay": 195.0, "n": 22, "fps": 10}, "automaton_idle_right": {"w": 144, "h": 195, "ax": 69.0, "ay": 195.0, "n": 22, "fps": 10}, "beetle_idle_front": {"w": 160, "h": 139, "ax": 71.5, "ay": 138.0, "n": 22, "fps": 10}, "beetle_base": 136.0, "beetle_idle_back": {"w": 160, "h": 187, "ax": 88.5, "ay": 187.0, "n": 22, "fps": 10}, "beetle_idle_left": {"w": 160, "h": 131, "ax": 75.5, "ay": 130.0, "n": 22, "fps": 10}, "beetle_idle_right": {"w": 160, "h": 141, "ax": 77.5, "ay": 140.0, "n": 22, "fps": 10}, "cinder_idle_front": {"w": 130, "h": 170, "ax": 65.0, "ay": 169.0, "n": 11, "fps": 10}, "cinder_base": 138.0, "cinder_idle_back": {"w": 127, "h": 170, "ax": 64.0, "ay": 170.0, "n": 11, "fps": 10}, "cinder_idle_left": {"w": 127, "h": 167, "ax": 63.0, "ay": 167.0, "n": 11, "fps": 10}, "cinder_idle_right": {"w": 126, "h": 166, "ax": 63.5, "ay": 165.0, "n": 11, "fps": 10}, "emberbat_idle_front": {"w": 160, "h": 223, "ax": 79.5, "ay": 196.0, "n": 12, "fps": 10}, "emberbat_base": 161.0, "emberbat_idle_back": {"w": 160, "h": 163, "ax": 79.5, "ay": 161.4, "n": 12, "fps": 10}, "emberbat_idle_left": {"w": 139, "h": 226, "ax": 68.8, "ay": 204.4, "n": 12, "fps": 10}, "emberbat_idle_right": {"w": 135, "h": 238, "ax": 58.5, "ay": 219.6, "n": 12, "fps": 10}, "forgeknight_idle_front": {"w": 150, "h": 203, "ax": 74.0, "ay": 203.0, "n": 22, "fps": 10}, "forgeknight_base": 201.0, "forgeknight_idle_back": {"w": 151, "h": 200, "ax": 74.0, "ay": 200.0, "n": 22, "fps": 10}, "forgeknight_idle_left": {"w": 154, "h": 204, "ax": 75.2, "ay": 204.0, "n": 22, "fps": 10}, "forgeknight_idle_right": {"w": 154, "h": 204, "ax": 78.8, "ay": 204.0, "n": 22, "fps": 10}, "greedghost_idle_front": {"w": 136, "h": 240, "ax": 72.0, "ay": 232.0, "n": 22, "fps": 10}, "greedghost_base": 225.0, "greedghost_idle_back": {"w": 130, "h": 259, "ax": 62.5, "ay": 249.6, "n": 22, "fps": 10}, "greedghost_idle_left": {"w": 154, "h": 241, "ax": 95.0, "ay": 235.8, "n": 22, "fps": 10}, "greedghost_idle_right": {"w": 154, "h": 241, "ax": 59.0, "ay": 235.8, "n": 22, "fps": 10}, "lavalizard_idle_front": {"w": 133, "h": 178, "ax": 44.8, "ay": 159.6, "n": 8, "fps": 10}, "lavalizard_base": 150.0, "lavalizard_idle_back": {"w": 124, "h": 156, "ax": 68.5, "ay": 151.2, "n": 8, "fps": 10}, "lavalizard_idle_left": {"w": 160, "h": 127, "ax": 79.5, "ay": 127.0, "n": 8, "fps": 10}, "lavalizard_idle_right": {"w": 160, "h": 126, "ax": 79.5, "ay": 126.0, "n": 8, "fps": 10}, "npc_dvalin_idle_front": {"w": 160, "h": 269, "ax": 79.5, "ay": 269.0, "n": 8, "fps": 10}, "npc_dvalin_base": 268.0, "npc_dvalin_idle_back": {"w": 160, "h": 268, "ax": 79.5, "ay": 267.0, "n": 8, "fps": 10}, "npc_dvalin_idle_left": {"w": 117, "h": 273, "ax": 56.5, "ay": 273.0, "n": 8, "fps": 10}, "npc_dvalin_idle_right": {"w": 117, "h": 273, "ax": 60.5, "ay": 273.0, "n": 8, "fps": 10}, "npc_eitri_idle_front": {"w": 160, "h": 257, "ax": 76.0, "ay": 257.0, "n": 21, "fps": 10}, "npc_eitri_base": 256.0, "npc_eitri_idle_back": {"w": 158, "h": 256, "ax": 78.0, "ay": 256.0, "n": 21, "fps": 10}, "npc_eitri_idle_left": {"w": 113, "h": 261, "ax": 55.5, "ay": 261.0, "n": 21, "fps": 10}, "npc_eitri_idle_right": {"w": 128, "h": 269, "ax": 62.0, "ay": 266.0, "n": 21, "fps": 10}, "npc_nar_idle_front": {"w": 155, "h": 296, "ax": 76.5, "ay": 296.0, "n": 8, "fps": 10}, "npc_nar_base": 283.0, "npc_nar_idle_back": {"w": 154, "h": 284, "ax": 76.5, "ay": 284.0, "n": 8, "fps": 10}, "npc_nar_idle_left": {"w": 160, "h": 287, "ax": 76.5, "ay": 287.0, "n": 8, "fps": 10}, "npc_nar_idle_right": {"w": 160, "h": 287, "ax": 83.5, "ay": 287.0, "n": 8, "fps": 10}, "brokk_atk_front": {"w": 160, "h": 232, "ax": 77.5, "ay": 232.0, "n": 15, "fps": 15}, "brokk_atk_back": {"w": 160, "h": 227, "ax": 84.0, "ay": 227.0, "n": 15, "fps": 15}, "brokk_atk_left": {"w": 160, "h": 227, "ax": 68.5, "ay": 227.0, "n": 15, "fps": 15}, "brokk_atk_right": {"w": 160, "h": 235, "ax": 85.5, "ay": 235.0, "n": 15, "fps": 15}, "brokk_sp_front": {"w": 160, "h": 360, "ax": 78.5, "ay": 360.0, "n": 15, "fps": 15}, "brokk_sp_back": {"w": 160, "h": 360, "ax": 87.5, "ay": 360.0, "n": 15, "fps": 15}, "brokk_sp_left": {"w": 160, "h": 350, "ax": 79.5, "ay": 350.0, "n": 15, "fps": 15}, "brokk_sp_right": {"w": 160, "h": 360, "ax": 79.5, "ay": 360.0, "n": 15, "fps": 15}, "fafnir_atk_front": {"w": 160, "h": 199, "ax": 79.5, "ay": 177.2, "n": 15, "fps": 15}, "fafnir_atk_back": {"w": 160, "h": 232, "ax": 79.5, "ay": 221.2, "n": 15, "fps": 15}, "fafnir_atk_left": {"w": 160, "h": 180, "ax": 80.5, "ay": 177.2, "n": 15, "fps": 15}, "fafnir_atk_right": {"w": 160, "h": 180, "ax": 79.5, "ay": 177.2, "n": 15, "fps": 15}, "fafnir_sp_front": {"w": 160, "h": 261, "ax": 75.5, "ay": 261.0, "n": 15, "fps": 15}, "fafnir_sp_back": {"w": 160, "h": 347, "ax": 79.5, "ay": 339.6, "n": 15, "fps": 15}, "fafnir_sp_left": {"w": 160, "h": 155, "ax": 90.0, "ay": 154.2, "n": 15, "fps": 15}, "fafnir_sp_right": {"w": 160, "h": 155, "ax": 70.0, "ay": 154.2, "n": 15, "fps": 15}, "fafnir_wing_front": {"w": 160, "h": 313, "ax": 79.5, "ay": 285.6, "n": 15, "fps": 15}, "fafnir_wing_back": {"w": 160, "h": 299, "ax": 79.5, "ay": 272.8, "n": 15, "fps": 15}, "fafnir_wing_left": {"w": 160, "h": 305, "ax": 87.5, "ay": 253.4, "n": 15, "fps": 15}, "fafnir_wing_right": {"w": 160, "h": 305, "ax": 72.5, "ay": 253.4, "n": 15, "fps": 15}, "forgeGolem_atk_front": {"w": 160, "h": 350, "ax": 79.5, "ay": 350.0, "n": 15, "fps": 15}, "forgeGolem_atk_back": {"w": 160, "h": 350, "ax": 79.5, "ay": 350.0, "n": 15, "fps": 15}, "forgeGolem_atk_left": {"w": 160, "h": 321, "ax": 79.5, "ay": 320.0, "n": 15, "fps": 15}, "forgeGolem_atk_right": {"w": 160, "h": 315, "ax": 79.5, "ay": 313.2, "n": 15, "fps": 15}, "forgeGolem_sp_front": {"w": 160, "h": 288, "ax": 81.5, "ay": 278.2, "n": 15, "fps": 15}, "forgeGolem_sp_back": {"w": 160, "h": 279, "ax": 93.5, "ay": 267.8, "n": 15, "fps": 15}, "forgeGolem_sp_left": {"w": 160, "h": 273, "ax": 67.0, "ay": 260.6, "n": 15, "fps": 15}, "forgeGolem_sp_right": {"w": 160, "h": 273, "ax": 93.0, "ay": 260.6, "n": 15, "fps": 15}, "automaton_atk_front": {"w": 160, "h": 259, "ax": 83.0, "ay": 244.0, "n": 15, "fps": 15}, "automaton_atk_back": {"w": 160, "h": 224, "ax": 77.0, "ay": 220.0, "n": 15, "fps": 15}, "automaton_atk_left": {"w": 157, "h": 209, "ax": 82.0, "ay": 208.2, "n": 15, "fps": 15}, "automaton_atk_right": {"w": 157, "h": 209, "ax": 75.0, "ay": 208.2, "n": 15, "fps": 15}, "beetle_atk_front": {"w": 160, "h": 164, "ax": 75.0, "ay": 164.0, "n": 15, "fps": 15}, "beetle_atk_back": {"w": 160, "h": 145, "ax": 88.0, "ay": 140.6, "n": 15, "fps": 15}, "beetle_atk_left": {"w": 160, "h": 127, "ax": 72.5, "ay": 127.0, "n": 15, "fps": 15}, "beetle_atk_right": {"w": 160, "h": 129, "ax": 91.0, "ay": 128.2, "n": 15, "fps": 15}, "cinder_atk_front": {"w": 160, "h": 221, "ax": 86.5, "ay": 186.4, "n": 15, "fps": 15}, "cinder_atk_back": {"w": 160, "h": 207, "ax": 83.0, "ay": 198.2, "n": 15, "fps": 15}, "cinder_atk_left": {"w": 160, "h": 177, "ax": 90.5, "ay": 166.2, "n": 15, "fps": 15}, "cinder_atk_right": {"w": 160, "h": 177, "ax": 69.5, "ay": 166.2, "n": 15, "fps": 15}, "emberbat_atk_front": {"w": 160, "h": 174, "ax": 79.5, "ay": 147.8, "n": 15, "fps": 15}, "emberbat_atk_back": {"w": 160, "h": 153, "ax": 79.5, "ay": 148.0, "n": 15, "fps": 15}, "emberbat_atk_left": {"w": 160, "h": 178, "ax": 78.0, "ay": 171.0, "n": 15, "fps": 15}, "emberbat_atk_right": {"w": 151, "h": 173, "ax": 84.5, "ay": 168.4, "n": 15, "fps": 15}, "forgeknight_atk_front": {"w": 160, "h": 286, "ax": 82.5, "ay": 268.0, "n": 15, "fps": 15}, "forgeknight_atk_back": {"w": 160, "h": 292, "ax": 75.5, "ay": 292.0, "n": 15, "fps": 15}, "forgeknight_atk_left": {"w": 160, "h": 300, "ax": 71.5, "ay": 289.6, "n": 15, "fps": 15}, "forgeknight_atk_right": {"w": 160, "h": 300, "ax": 88.5, "ay": 289.6, "n": 15, "fps": 15}, "greedghost_atk_front": {"w": 160, "h": 269, "ax": 79.0, "ay": 269.0, "n": 15, "fps": 15}, "greedghost_atk_back": {"w": 142, "h": 278, "ax": 62.5, "ay": 276.2, "n": 15, "fps": 15}, "greedghost_atk_left": {"w": 160, "h": 203, "ax": 99.0, "ay": 200.4, "n": 15, "fps": 15}, "greedghost_atk_right": {"w": 160, "h": 204, "ax": 79.5, "ay": 198.2, "n": 15, "fps": 15}, "lavalizard_atk_front": {"w": 160, "h": 282, "ax": 78.0, "ay": 282.0, "n": 15, "fps": 15}, "lavalizard_atk_back": {"w": 160, "h": 329, "ax": 79.5, "ay": 248.6, "n": 15, "fps": 15}, "lavalizard_atk_left": {"w": 160, "h": 138, "ax": 80.5, "ay": 126.0, "n": 15, "fps": 15}, "lavalizard_atk_right": {"w": 160, "h": 138, "ax": 79.5, "ay": 126.0, "n": 15, "fps": 15}, "bergrisi_idle_front": {"w": 160, "h": 237, "ax": 79.5, "ay": 237.0, "n": 8, "fps": 10}, "bergrisi_base": 237.0, "bergrisi_idle_back": {"w": 160, "h": 231, "ax": 79.5, "ay": 231.0, "n": 8, "fps": 10}, "bergrisi_idle_left": {"w": 136, "h": 247, "ax": 66.5, "ay": 247.0, "n": 8, "fps": 10}, "bergrisi_idle_right": {"w": 160, "h": 248, "ax": 80.0, "ay": 248.0, "n": 8, "fps": 10}, "hrungnir_idle_front": {"w": 160, "h": 267, "ax": 79.5, "ay": 267.0, "n": 8, "fps": 10}, "hrungnir_base": 266.0, "hrungnir_idle_back": {"w": 160, "h": 257, "ax": 79.5, "ay": 257.0, "n": 8, "fps": 10}, "hrungnir_idle_left": {"w": 138, "h": 269, "ax": 66.0, "ay": 269.0, "n": 8, "fps": 10}, "hrungnir_idle_right": {"w": 138, "h": 269, "ax": 72.0, "ay": 269.0, "n": 8, "fps": 10}, "illusionist_idle_front": {"w": 160, "h": 287, "ax": 79.5, "ay": 287.0, "n": 8, "fps": 10}, "illusionist_base": 286.0, "illusionist_idle_back": {"w": 160, "h": 285, "ax": 81.0, "ay": 284.6, "n": 8, "fps": 10}, "illusionist_idle_left": {"w": 116, "h": 288, "ax": 56.5, "ay": 288.0, "n": 8, "fps": 10}, "illusionist_idle_right": {"w": 115, "h": 289, "ax": 57.5, "ay": 288.0, "n": 8, "fps": 10}, "frostgiant_idle_front": {"w": 160, "h": 228, "ax": 79.5, "ay": 228.0, "n": 8, "fps": 10}, "frostgiant_base": 228.0, "frostgiant_idle_back": {"w": 149, "h": 223, "ax": 73.0, "ay": 222.0, "n": 8, "fps": 10}, "frostgiant_idle_left": {"w": 160, "h": 228, "ax": 80.8, "ay": 228.0, "n": 8, "fps": 10}, "frostgiant_idle_right": {"w": 160, "h": 228, "ax": 79.2, "ay": 228.0, "n": 8, "fps": 10}, "frostwolf_idle_front": {"w": 137, "h": 186, "ax": 57.5, "ay": 186.0, "n": 22, "fps": 10}, "frostwolf_base": 183.0, "frostwolf_idle_back": {"w": 86, "h": 227, "ax": 42.0, "ay": 225.0, "n": 22, "fps": 10}, "frostwolf_idle_left": {"w": 160, "h": 145, "ax": 84.5, "ay": 144.0, "n": 22, "fps": 10}, "frostwolf_idle_right": {"w": 160, "h": 145, "ax": 75.5, "ay": 144.0, "n": 22, "fps": 10}, "goatrider_idle_front": {"w": 127, "h": 222, "ax": 66.8, "ay": 222.0, "n": 8, "fps": 10}, "goatrider_base": 221.0, "goatrider_idle_back": {"w": 106, "h": 228, "ax": 54.8, "ay": 228.0, "n": 8, "fps": 10}, "goatrider_idle_left": {"w": 160, "h": 216, "ax": 81.2, "ay": 216.0, "n": 8, "fps": 10}, "goatrider_idle_right": {"w": 160, "h": 216, "ax": 78.8, "ay": 216.0, "n": 8, "fps": 10}, "icetroll_idle_front": {"w": 160, "h": 208, "ax": 79.5, "ay": 205.8, "n": 12, "fps": 10}, "icetroll_base": 204.0, "icetroll_idle_back": {"w": 160, "h": 192, "ax": 78.5, "ay": 192.0, "n": 12, "fps": 10}, "icetroll_idle_left": {"w": 159, "h": 195, "ax": 87.5, "ay": 195.0, "n": 12, "fps": 10}, "icetroll_idle_right": {"w": 159, "h": 195, "ax": 71.5, "ay": 195.0, "n": 12, "fps": 10}, "icewisp_idle_front": {"w": 150, "h": 184, "ax": 74.0, "ay": 177.8, "n": 22, "fps": 10}, "icewisp_base": 166.0, "icewisp_idle_back": {"w": 147, "h": 176, "ax": 73.5, "ay": 173.8, "n": 22, "fps": 10}, "icewisp_idle_left": {"w": 124, "h": 179, "ax": 63.5, "ay": 178.0, "n": 22, "fps": 10}, "icewisp_idle_right": {"w": 124, "h": 179, "ax": 60.5, "ay": 178.0, "n": 22, "fps": 10}, "icewyvern_idle_front": {"w": 160, "h": 293, "ax": 79.5, "ay": 286.4, "n": 18, "fps": 10}, "icewyvern_base": 234.0, "icewyvern_idle_back": {"w": 160, "h": 326, "ax": 79.5, "ay": 325.0, "n": 18, "fps": 10}, "icewyvern_idle_left": {"w": 160, "h": 311, "ax": 80.5, "ay": 300.8, "n": 18, "fps": 10}, "icewyvern_idle_right": {"w": 160, "h": 311, "ax": 79.5, "ay": 300.8, "n": 18, "fps": 10}, "snowjelly_idle_front": {"w": 148, "h": 149, "ax": 73.0, "ay": 149.0, "n": 21, "fps": 10}, "snowjelly_base": 134.0, "snowjelly_idle_back": {"w": 143, "h": 159, "ax": 70.5, "ay": 159.0, "n": 21, "fps": 10}, "snowjelly_idle_left": {"w": 144, "h": 150, "ax": 80.0, "ay": 150.0, "n": 21, "fps": 10}, "snowjelly_idle_right": {"w": 144, "h": 150, "ax": 64.0, "ay": 150.0, "n": 21, "fps": 10}, "npc_grid_idle_front": {"w": 140, "h": 271, "ax": 69.5, "ay": 271.0, "n": 11, "fps": 10}, "npc_grid_base": 270.0, "npc_grid_idle_back": {"w": 131, "h": 267, "ax": 64.5, "ay": 267.0, "n": 11, "fps": 10}, "npc_grid_idle_left": {"w": 104, "h": 276, "ax": 53.0, "ay": 276.0, "n": 11, "fps": 10}, "npc_grid_idle_right": {"w": 104, "h": 276, "ax": 51.0, "ay": 276.0, "n": 11, "fps": 10}, "npc_mokk_idle_front": {"w": 142, "h": 232, "ax": 71.5, "ay": 232.0, "n": 8, "fps": 10}, "npc_mokk_base": 232.0, "npc_mokk_idle_back": {"w": 141, "h": 232, "ax": 70.0, "ay": 232.0, "n": 8, "fps": 10}, "npc_mokk_idle_left": {"w": 118, "h": 241, "ax": 44.0, "ay": 241.0, "n": 8, "fps": 10}, "npc_mokk_idle_right": {"w": 123, "h": 237, "ax": 65.2, "ay": 237.0, "n": 8, "fps": 10}, "npc_skadi_idle_front": {"w": 121, "h": 308, "ax": 61.8, "ay": 308.0, "n": 8, "fps": 10}, "npc_skadi_base": 308.0, "npc_skadi_idle_back": {"w": 131, "h": 307, "ax": 67.0, "ay": 307.0, "n": 8, "fps": 10}, "npc_skadi_idle_left": {"w": 82, "h": 312, "ax": 41.5, "ay": 312.0, "n": 8, "fps": 10}, "npc_skadi_idle_right": {"w": 82, "h": 312, "ax": 40.5, "ay": 312.0, "n": 8, "fps": 10}, "bergrisi_atk_front": {"w": 160, "h": 317, "ax": 79.5, "ay": 317.0, "n": 15, "fps": 15}, "bergrisi_atk_back": {"w": 160, "h": 314, "ax": 79.5, "ay": 302.4, "n": 15, "fps": 15}, "bergrisi_atk_left": {"w": 160, "h": 308, "ax": 83.5, "ay": 304.2, "n": 15, "fps": 15}, "bergrisi_atk_right": {"w": 160, "h": 309, "ax": 75.5, "ay": 305.4, "n": 15, "fps": 15}, "bergrisi_sp_front": {"w": 160, "h": 301, "ax": 79.5, "ay": 285.6, "n": 15, "fps": 15}, "bergrisi_sp_back": {"w": 160, "h": 261, "ax": 79.5, "ay": 240.0, "n": 15, "fps": 15}, "bergrisi_sp_left": {"w": 160, "h": 262, "ax": 84.5, "ay": 252.0, "n": 15, "fps": 15}, "bergrisi_sp_right": {"w": 160, "h": 262, "ax": 75.5, "ay": 252.0, "n": 15, "fps": 15}, "hrungnir_atk_front": {"w": 160, "h": 328, "ax": 79.5, "ay": 327.2, "n": 15, "fps": 15}, "hrungnir_atk_back": {"w": 160, "h": 308, "ax": 72.0, "ay": 300.0, "n": 15, "fps": 15}, "hrungnir_atk_left": {"w": 160, "h": 322, "ax": 77.5, "ay": 313.2, "n": 15, "fps": 15}, "hrungnir_atk_right": {"w": 160, "h": 322, "ax": 82.5, "ay": 313.2, "n": 15, "fps": 15}, "hrungnir_roar_front": {"w": 160, "h": 360, "ax": 79.5, "ay": 353.4, "n": 15, "fps": 15}, "hrungnir_roar_back": {"w": 160, "h": 298, "ax": 79.5, "ay": 286.4, "n": 15, "fps": 15}, "hrungnir_roar_left": {"w": 160, "h": 281, "ax": 80.5, "ay": 281.0, "n": 15, "fps": 15}, "hrungnir_roar_right": {"w": 160, "h": 281, "ax": 79.5, "ay": 281.0, "n": 15, "fps": 15}, "hrungnir_sp_front": {"w": 160, "h": 345, "ax": 79.5, "ay": 335.4, "n": 15, "fps": 15}, "hrungnir_sp_back": {"w": 160, "h": 341, "ax": 78.0, "ay": 335.0, "n": 15, "fps": 15}, "hrungnir_sp_left": {"w": 160, "h": 339, "ax": 81.5, "ay": 328.0, "n": 15, "fps": 15}, "hrungnir_sp_right": {"w": 160, "h": 325, "ax": 87.0, "ay": 314.4, "n": 15, "fps": 15}, "illusionist_atk_front": {"w": 160, "h": 300, "ax": 80.5, "ay": 290.4, "n": 15, "fps": 15}, "illusionist_atk_back": {"w": 160, "h": 311, "ax": 79.5, "ay": 301.6, "n": 15, "fps": 15}, "illusionist_atk_left": {"w": 160, "h": 325, "ax": 80.5, "ay": 315.6, "n": 15, "fps": 15}, "illusionist_atk_right": {"w": 160, "h": 325, "ax": 79.5, "ay": 315.6, "n": 15, "fps": 15}, "illusionist_sp_front": {"w": 160, "h": 260, "ax": 79.5, "ay": 258.2, "n": 15, "fps": 15}, "illusionist_sp_back": {"w": 160, "h": 261, "ax": 79.5, "ay": 250.0, "n": 15, "fps": 15}, "illusionist_sp_left": {"w": 160, "h": 252, "ax": 80.5, "ay": 251.0, "n": 15, "fps": 15}, "illusionist_sp_right": {"w": 160, "h": 252, "ax": 79.5, "ay": 251.0, "n": 15, "fps": 15}, "frostgiant_atk_front": {"w": 160, "h": 265, "ax": 82.0, "ay": 264.0, "n": 15, "fps": 15}, "frostgiant_atk_back": {"w": 160, "h": 261, "ax": 79.5, "ay": 261.0, "n": 15, "fps": 15}, "frostgiant_atk_left": {"w": 160, "h": 272, "ax": 80.5, "ay": 265.0, "n": 15, "fps": 15}, "frostgiant_atk_right": {"w": 160, "h": 272, "ax": 79.5, "ay": 265.0, "n": 15, "fps": 15}, "frostwolf_atk_front": {"w": 160, "h": 238, "ax": 80.5, "ay": 237.2, "n": 15, "fps": 15}, "frostwolf_atk_back": {"w": 160, "h": 233, "ax": 70.0, "ay": 226.4, "n": 15, "fps": 15}, "frostwolf_atk_left": {"w": 160, "h": 151, "ax": 80.5, "ay": 149.0, "n": 15, "fps": 15}, "frostwolf_atk_right": {"w": 160, "h": 151, "ax": 79.5, "ay": 149.0, "n": 15, "fps": 15}, "goatrider_atk_front": {"w": 149, "h": 256, "ax": 61.5, "ay": 245.4, "n": 15, "fps": 15}, "goatrider_atk_back": {"w": 160, "h": 264, "ax": 76.0, "ay": 259.0, "n": 15, "fps": 15}, "goatrider_atk_left": {"w": 160, "h": 234, "ax": 85.0, "ay": 226.0, "n": 15, "fps": 15}, "goatrider_atk_right": {"w": 160, "h": 234, "ax": 75.0, "ay": 226.0, "n": 15, "fps": 15}, "icetroll_atk_front": {"w": 160, "h": 350, "ax": 79.5, "ay": 343.6, "n": 15, "fps": 15}, "icetroll_atk_back": {"w": 160, "h": 330, "ax": 79.0, "ay": 322.0, "n": 15, "fps": 15}, "icetroll_atk_left": {"w": 160, "h": 277, "ax": 83.0, "ay": 271.2, "n": 15, "fps": 15}, "icetroll_atk_right": {"w": 160, "h": 277, "ax": 77.0, "ay": 271.2, "n": 15, "fps": 15}, "icewisp_atk_front": {"w": 160, "h": 206, "ax": 75.5, "ay": 206.0, "n": 15, "fps": 15}, "icewisp_atk_back": {"w": 160, "h": 190, "ax": 79.5, "ay": 190.0, "n": 15, "fps": 15}, "icewisp_atk_left": {"w": 160, "h": 176, "ax": 70.0, "ay": 170.0, "n": 15, "fps": 15}, "icewisp_atk_right": {"w": 140, "h": 169, "ax": 67.5, "ay": 167.0, "n": 15, "fps": 15}, "icewyvern_atk_front": {"w": 160, "h": 360, "ax": 79.5, "ay": 346.0, "n": 15, "fps": 15}, "icewyvern_atk_back": {"w": 160, "h": 360, "ax": 79.5, "ay": 360.0, "n": 15, "fps": 15}, "icewyvern_atk_left": {"w": 160, "h": 360, "ax": 80.5, "ay": 348.0, "n": 15, "fps": 15}, "icewyvern_atk_right": {"w": 160, "h": 360, "ax": 79.5, "ay": 348.0, "n": 15, "fps": 15}, "snowjelly_atk_front": {"w": 160, "h": 222, "ax": 79.5, "ay": 180.0, "n": 15, "fps": 15}, "snowjelly_atk_back": {"w": 160, "h": 216, "ax": 79.5, "ay": 184.0, "n": 15, "fps": 15}, "snowjelly_atk_left": {"w": 160, "h": 207, "ax": 81.0, "ay": 164.8, "n": 15, "fps": 15}, "snowjelly_atk_right": {"w": 160, "h": 207, "ax": 79.0, "ay": 164.8, "n": 15, "fps": 15}, "sumgolem_idle_front": {"w": 159, "h": 176, "ax": 76.5, "ay": 176.0, "n": 22, "fps": 10}, "sumgolem_base": 168.0, "sumgolem_idle_back": {"w": 160, "h": 169, "ax": 79.2, "ay": 169.0, "n": 22, "fps": 10}, "sumgolem_idle_left": {"w": 105, "h": 183, "ax": 55.8, "ay": 183.0, "n": 22, "fps": 10}, "sumgolem_idle_right": {"w": 105, "h": 183, "ax": 49.2, "ay": 183.0, "n": 22, "fps": 10}, "sumsalamander_idle_front": {"w": 104, "h": 189, "ax": 43.5, "ay": 188.0, "n": 22, "fps": 10}, "sumsalamander_base": 168.0, "sumsalamander_idle_back": {"w": 106, "h": 144, "ax": 56.0, "ay": 144.0, "n": 22, "fps": 10}, "sumsalamander_idle_left": {"w": 160, "h": 262, "ax": 80.5, "ay": 262.0, "n": 22, "fps": 10}, "sumsalamander_idle_right": {"w": 160, "h": 262, "ax": 79.5, "ay": 262.0, "n": 22, "fps": 10}, "sumwolf_idle_front": {"w": 117, "h": 228, "ax": 62.5, "ay": 228.0, "n": 20, "fps": 10}, "sumwolf_base": 197.0, "sumwolf_idle_back": {"w": 160, "h": 221, "ax": 60.5, "ay": 219.0, "n": 20, "fps": 10}, "sumwolf_idle_left": {"w": 160, "h": 165, "ax": 79.5, "ay": 165.0, "n": 20, "fps": 10}, "sumwolf_idle_right": {"w": 160, "h": 167, "ax": 79.5, "ay": 167.0, "n": 20, "fps": 10}, "sumgolem_atk_front": {"w": 160, "h": 257, "ax": 76.0, "ay": 252.4, "n": 15, "fps": 15}, "sumgolem_atk_back": {"w": 160, "h": 248, "ax": 79.5, "ay": 248.0, "n": 15, "fps": 15}, "sumgolem_atk_left": {"w": 160, "h": 251, "ax": 82.5, "ay": 251.0, "n": 15, "fps": 15}, "sumgolem_atk_right": {"w": 160, "h": 251, "ax": 77.5, "ay": 251.0, "n": 15, "fps": 15}, "sumsalamander_atk_front": {"w": 133, "h": 268, "ax": 49.5, "ay": 198.0, "n": 15, "fps": 15}, "sumsalamander_atk_back": {"w": 160, "h": 252, "ax": 46.5, "ay": 251.0, "n": 15, "fps": 15}, "sumsalamander_atk_left": {"w": 160, "h": 251, "ax": 80.5, "ay": 251.0, "n": 15, "fps": 15}, "sumsalamander_atk_right": {"w": 160, "h": 251, "ax": 79.5, "ay": 251.0, "n": 15, "fps": 15}, "sumwolf_atk_front": {"w": 160, "h": 250, "ax": 81.0, "ay": 230.0, "n": 15, "fps": 15}, "sumwolf_atk_back": {"w": 160, "h": 231, "ax": 61.0, "ay": 230.0, "n": 15, "fps": 15}, "sumwolf_atk_left": {"w": 160, "h": 190, "ax": 80.5, "ay": 188.0, "n": 15, "fps": 15}, "sumwolf_atk_right": {"w": 160, "h": 190, "ax": 79.5, "ay": 188.0, "n": 15, "fps": 15}, "brynhild_idle_front": {"w": 158, "h": 304, "ax": 78.5, "ay": 303.0, "n": 22, "fps": 10}, "brynhild_base": 301.0, "brynhild_idle_back": {"w": 181, "h": 304, "ax": 82.2, "ay": 304.0, "n": 22, "fps": 10}, "brynhild_idle_left": {"w": 141, "h": 310, "ax": 62.0, "ay": 310.0, "n": 22, "fps": 10}, "brynhild_idle_right": {"w": 137, "h": 304, "ax": 83.5, "ay": 304.0, "n": 22, "fps": 10}, "hildisvini_idle_front": {"w": 173, "h": 220, "ax": 81.5, "ay": 215.0, "n": 21, "fps": 10}, "hildisvini_base": 208.0, "hildisvini_idle_back": {"w": 132, "h": 215, "ax": 60.5, "ay": 215.0, "n": 21, "fps": 10}, "hildisvini_idle_left": {"w": 172, "h": 210, "ax": 85.5, "ay": 206.0, "n": 21, "fps": 10}, "hildisvini_idle_right": {"w": 163, "h": 210, "ax": 82.0, "ay": 207.0, "n": 21, "fps": 10}, "witchfire_idle_front": {"w": 155, "h": 289, "ax": 74.2, "ay": 288.0, "n": 22, "fps": 10}, "witchfire_base": 284.0, "witchfire_idle_back": {"w": 144, "h": 275, "ax": 71.5, "ay": 275.0, "n": 22, "fps": 10}, "witchfire_idle_left": {"w": 129, "h": 278, "ax": 66.2, "ay": 277.8, "n": 22, "fps": 10}, "witchfire_idle_right": {"w": 129, "h": 278, "ax": 62.8, "ay": 277.8, "n": 22, "fps": 10}, "witchfrost_idle_front": {"w": 160, "h": 274, "ax": 83.2, "ay": 273.0, "n": 22, "fps": 10}, "witchfrost_base": 263.0, "witchfrost_idle_back": {"w": 146, "h": 268, "ax": 68.5, "ay": 268.0, "n": 22, "fps": 10}, "witchfrost_idle_left": {"w": 141, "h": 271, "ax": 68.2, "ay": 269.0, "n": 22, "fps": 10}, "witchfrost_idle_right": {"w": 135, "h": 268, "ax": 70.8, "ay": 267.0, "n": 22, "fps": 10}, "barleyjelly_idle_front": {"w": 152, "h": 199, "ax": 75.0, "ay": 199.0, "n": 22, "fps": 10}, "barleyjelly_base": 188.0, "barleyjelly_idle_back": {"w": 152, "h": 199, "ax": 75.0, "ay": 199.0, "n": 22, "fps": 10}, "barleyjelly_idle_left": {"w": 152, "h": 199, "ax": 75.0, "ay": 199.0, "n": 22, "fps": 10}, "barleyjelly_idle_right": {"w": 152, "h": 199, "ax": 75.0, "ay": 199.0, "n": 22, "fps": 10}, "goldboar_idle_front": {"w": 88, "h": 165, "ax": 43.5, "ay": 164.0, "n": 22, "fps": 10}, "goldboar_base": 161.0, "goldboar_idle_back": {"w": 83, "h": 168, "ax": 41.0, "ay": 168.0, "n": 22, "fps": 10}, "goldboar_idle_left": {"w": 194, "h": 157, "ax": 97.5, "ay": 157.0, "n": 22, "fps": 10}, "goldboar_idle_right": {"w": 194, "h": 157, "ax": 96.5, "ay": 157.0, "n": 22, "fps": 10}, "mistraven_idle_front": {"w": 119, "h": 200, "ax": 59.0, "ay": 168.6, "n": 14, "fps": 10}, "mistraven_base": 145.0, "mistraven_idle_back": {"w": 201, "h": 230, "ax": 100.0, "ay": 203.6, "n": 14, "fps": 10}, "mistraven_idle_left": {"w": 162, "h": 255, "ax": 68.2, "ay": 229.8, "n": 14, "fps": 10}, "mistraven_idle_right": {"w": 158, "h": 262, "ax": 62.5, "ay": 239.6, "n": 14, "fps": 10}, "pollenfae_idle_front": {"w": 154, "h": 226, "ax": 75.0, "ay": 225.0, "n": 22, "fps": 10}, "pollenfae_base": 217.0, "pollenfae_idle_back": {"w": 158, "h": 232, "ax": 76.2, "ay": 231.0, "n": 22, "fps": 10}, "pollenfae_idle_left": {"w": 126, "h": 226, "ax": 64.0, "ay": 225.0, "n": 22, "fps": 10}, "pollenfae_idle_right": {"w": 126, "h": 226, "ax": 62.0, "ay": 225.0, "n": 22, "fps": 10}, "valkyriesquire_idle_front": {"w": 144, "h": 303, "ax": 85.0, "ay": 303.0, "n": 8, "fps": 10}, "valkyriesquire_base": 303.0, "valkyriesquire_idle_back": {"w": 133, "h": 296, "ax": 65.5, "ay": 296.0, "n": 8, "fps": 10}, "valkyriesquire_idle_left": {"w": 168, "h": 300, "ax": 84.0, "ay": 300.0, "n": 8, "fps": 10}, "valkyriesquire_idle_right": {"w": 168, "h": 300, "ax": 84.0, "ay": 300.0, "n": 8, "fps": 10}, "vanirmage_idle_front": {"w": 157, "h": 287, "ax": 84.0, "ay": 286.0, "n": 22, "fps": 10}, "vanirmage_base": 280.0, "vanirmage_idle_back": {"w": 148, "h": 281, "ax": 70.0, "ay": 280.0, "n": 22, "fps": 10}, "vanirmage_idle_left": {"w": 157, "h": 282, "ax": 64.5, "ay": 281.8, "n": 22, "fps": 10}, "vanirmage_idle_right": {"w": 154, "h": 277, "ax": 90.0, "ay": 277.0, "n": 22, "fps": 10}, "npc_freyja_idle_front": {"w": 154, "h": 310, "ax": 78.0, "ay": 310.0, "n": 8, "fps": 10}, "npc_freyja_base": 309.0, "npc_freyja_idle_back": {"w": 149, "h": 315, "ax": 73.0, "ay": 315.0, "n": 8, "fps": 10}, "npc_freyja_idle_left": {"w": 107, "h": 311, "ax": 50.5, "ay": 311.0, "n": 8, "fps": 10}, "npc_freyja_idle_right": {"w": 107, "h": 311, "ax": 56.5, "ay": 311.0, "n": 8, "fps": 10}, "npc_freyjacat_idle_front": {"w": 112, "h": 177, "ax": 60.0, "ay": 177.0, "n": 8, "fps": 10}, "npc_freyjacat_base": 173.0, "npc_freyjacat_idle_back": {"w": 150, "h": 261, "ax": 68.8, "ay": 259.2, "n": 8, "fps": 10}, "npc_freyjacat_idle_left": {"w": 168, "h": 212, "ax": 72.0, "ay": 210.6, "n": 8, "fps": 10}, "npc_freyjacat_idle_right": {"w": 168, "h": 212, "ax": 96.0, "ay": 210.6, "n": 8, "fps": 10}, "npc_njord_idle_front": {"w": 144, "h": 289, "ax": 71.5, "ay": 289.0, "n": 21, "fps": 10}, "npc_njord_base": 278.0, "npc_njord_idle_back": {"w": 151, "h": 289, "ax": 78.0, "ay": 288.0, "n": 21, "fps": 10}, "npc_njord_idle_left": {"w": 113, "h": 292, "ax": 48.5, "ay": 291.0, "n": 21, "fps": 10}, "npc_njord_idle_right": {"w": 113, "h": 292, "ax": 64.5, "ay": 291.0, "n": 21, "fps": 10}, "npc_solbi_idle_front": {"w": 103, "h": 257, "ax": 51.2, "ay": 256.0, "n": 22, "fps": 10}, "npc_solbi_base": 255.0, "npc_solbi_idle_back": {"w": 96, "h": 251, "ax": 47.0, "ay": 251.0, "n": 22, "fps": 10}, "npc_solbi_idle_left": {"w": 96, "h": 256, "ax": 47.5, "ay": 256.0, "n": 22, "fps": 10}, "npc_solbi_idle_right": {"w": 94, "h": 257, "ax": 45.2, "ay": 257.0, "n": 22, "fps": 10}, "brynhild_atk_front": {"w": 156, "h": 313, "ax": 77.5, "ay": 313.0, "n": 15, "fps": 15}, "brynhild_atk_back": {"w": 191, "h": 299, "ax": 95.0, "ay": 299.0, "n": 15, "fps": 15}, "brynhild_atk_left": {"w": 133, "h": 307, "ax": 66.0, "ay": 307.0, "n": 15, "fps": 15}, "brynhild_atk_right": {"w": 160, "h": 314, "ax": 78.0, "ay": 313.0, "n": 15, "fps": 15}, "brynhild_sp_front": {"w": 168, "h": 320, "ax": 83.5, "ay": 320.0, "n": 15, "fps": 15}, "brynhild_sp_back": {"w": 177, "h": 316, "ax": 86.0, "ay": 316.0, "n": 15, "fps": 15}, "brynhild_sp_left": {"w": 156, "h": 321, "ax": 79.5, "ay": 321.0, "n": 15, "fps": 15}, "brynhild_sp_right": {"w": 139, "h": 330, "ax": 57.0, "ay": 330.0, "n": 15, "fps": 15}, "hildisvini_atk_front": {"w": 160, "h": 266, "ax": 78.5, "ay": 229.8, "n": 15, "fps": 15}, "hildisvini_atk_back": {"w": 146, "h": 234, "ax": 72.0, "ay": 228.0, "n": 15, "fps": 15}, "hildisvini_atk_left": {"w": 179, "h": 230, "ax": 90.0, "ay": 210.4, "n": 15, "fps": 15}, "hildisvini_atk_right": {"w": 155, "h": 226, "ax": 78.0, "ay": 211.4, "n": 15, "fps": 15}, "hildisvini_sp_front": {"w": 167, "h": 360, "ax": 78.5, "ay": 311.4, "n": 15, "fps": 15}, "hildisvini_sp_back": {"w": 139, "h": 261, "ax": 65.0, "ay": 237.0, "n": 15, "fps": 15}, "hildisvini_sp_left": {"w": 167, "h": 270, "ax": 83.0, "ay": 221.2, "n": 15, "fps": 15}, "hildisvini_sp_right": {"w": 167, "h": 259, "ax": 84.0, "ay": 226.2, "n": 15, "fps": 15}, "witchfire_atk_front": {"w": 159, "h": 325, "ax": 75.5, "ay": 322.6, "n": 15, "fps": 15}, "witchfire_atk_back": {"w": 165, "h": 319, "ax": 87.0, "ay": 313.0, "n": 15, "fps": 15}, "witchfire_atk_left": {"w": 160, "h": 320, "ax": 82.0, "ay": 284.6, "n": 15, "fps": 15}, "witchfire_atk_right": {"w": 160, "h": 320, "ax": 78.0, "ay": 284.6, "n": 15, "fps": 15}, "witchfire_sp_front": {"w": 160, "h": 342, "ax": 78.0, "ay": 340.4, "n": 15, "fps": 15}, "witchfire_sp_back": {"w": 164, "h": 355, "ax": 81.5, "ay": 355.0, "n": 15, "fps": 15}, "witchfire_sp_left": {"w": 156, "h": 349, "ax": 78.5, "ay": 349.0, "n": 15, "fps": 15}, "witchfire_sp_right": {"w": 156, "h": 349, "ax": 77.5, "ay": 349.0, "n": 15, "fps": 15}, "witchfrost_atk_front": {"w": 161, "h": 289, "ax": 84.5, "ay": 274.0, "n": 15, "fps": 15}, "witchfrost_atk_back": {"w": 127, "h": 331, "ax": 68.0, "ay": 323.2, "n": 15, "fps": 15}, "witchfrost_atk_left": {"w": 148, "h": 256, "ax": 66.0, "ay": 254.2, "n": 15, "fps": 15}, "witchfrost_atk_right": {"w": 183, "h": 254, "ax": 111.0, "ay": 253.0, "n": 15, "fps": 15}, "witchfrost_sp_front": {"w": 158, "h": 334, "ax": 78.5, "ay": 332.4, "n": 15, "fps": 15}, "witchfrost_sp_back": {"w": 164, "h": 336, "ax": 81.5, "ay": 333.6, "n": 15, "fps": 15}, "witchfrost_sp_left": {"w": 163, "h": 325, "ax": 73.0, "ay": 322.6, "n": 15, "fps": 15}, "witchfrost_sp_right": {"w": 155, "h": 326, "ax": 81.0, "ay": 326.0, "n": 15, "fps": 15}, "barleyjelly_atk_front": {"w": 160, "h": 285, "ax": 69.0, "ay": 265.8, "n": 15, "fps": 15}, "barleyjelly_atk_back": {"w": 160, "h": 203, "ax": 79.5, "ay": 194.0, "n": 15, "fps": 15}, "barleyjelly_atk_left": {"w": 153, "h": 213, "ax": 71.5, "ay": 196.0, "n": 15, "fps": 15}, "barleyjelly_atk_right": {"w": 153, "h": 213, "ax": 81.5, "ay": 196.0, "n": 15, "fps": 15}, "goldboar_atk_front": {"w": 153, "h": 174, "ax": 74.0, "ay": 171.2, "n": 15, "fps": 15}, "goldboar_atk_back": {"w": 104, "h": 194, "ax": 52.5, "ay": 187.0, "n": 15, "fps": 15}, "goldboar_atk_left": {"w": 195, "h": 162, "ax": 103.0, "ay": 156.2, "n": 15, "fps": 15}, "goldboar_atk_right": {"w": 195, "h": 162, "ax": 92.0, "ay": 156.2, "n": 15, "fps": 15}, "mistraven_atk_front": {"w": 135, "h": 201, "ax": 67.0, "ay": 160.6, "n": 15, "fps": 15}, "mistraven_atk_back": {"w": 171, "h": 212, "ax": 85.0, "ay": 192.4, "n": 15, "fps": 15}, "mistraven_atk_left": {"w": 171, "h": 218, "ax": 70.5, "ay": 194.0, "n": 15, "fps": 15}, "mistraven_atk_right": {"w": 171, "h": 218, "ax": 100.5, "ay": 194.0, "n": 15, "fps": 15}, "pollenfae_atk_front": {"w": 161, "h": 220, "ax": 76.5, "ay": 216.0, "n": 15, "fps": 15}, "pollenfae_atk_back": {"w": 156, "h": 223, "ax": 77.5, "ay": 221.2, "n": 15, "fps": 15}, "pollenfae_atk_left": {"w": 161, "h": 222, "ax": 80.5, "ay": 218.4, "n": 15, "fps": 15}, "pollenfae_atk_right": {"w": 161, "h": 222, "ax": 80.5, "ay": 218.4, "n": 15, "fps": 15}, "valkyriesquire_atk_front": {"w": 159, "h": 296, "ax": 82.0, "ay": 295.0, "n": 15, "fps": 15}, "valkyriesquire_atk_back": {"w": 158, "h": 289, "ax": 80.5, "ay": 289.0, "n": 15, "fps": 15}, "valkyriesquire_atk_left": {"w": 161, "h": 296, "ax": 81.0, "ay": 295.0, "n": 15, "fps": 15}, "valkyriesquire_atk_right": {"w": 161, "h": 296, "ax": 80.0, "ay": 295.0, "n": 15, "fps": 15}, "vanirmage_atk_front": {"w": 171, "h": 312, "ax": 84.5, "ay": 310.2, "n": 15, "fps": 15}, "vanirmage_atk_back": {"w": 154, "h": 272, "ax": 71.5, "ay": 272.0, "n": 15, "fps": 15}, "vanirmage_atk_left": {"w": 139, "h": 295, "ax": 68.0, "ay": 295.0, "n": 15, "fps": 15}, "vanirmage_atk_right": {"w": 122, "h": 277, "ax": 65.5, "ay": 277.0, "n": 15, "fps": 15}, "cinderbird_idle_front": {"w": 154, "h": 166, "ax": 75.2, "ay": 163.0, "n": 12, "fps": 10}, "cinderbird_base": 137.0, "cinderbird_idle_back": {"w": 168, "h": 197, "ax": 83.0, "ay": 196.0, "n": 12, "fps": 10}, "cinderbird_idle_left": {"w": 141, "h": 191, "ax": 44.5, "ay": 184.0, "n": 12, "fps": 10}, "cinderbird_idle_right": {"w": 141, "h": 191, "ax": 96.5, "ay": 184.0, "n": 12, "fps": 10}, "flamesprite_idle_front": {"w": 160, "h": 292, "ax": 77.5, "ay": 275.0, "n": 21, "fps": 10}, "flamesprite_base": 269.0, "flamesprite_idle_back": {"w": 156, "h": 274, "ax": 77.5, "ay": 273.0, "n": 21, "fps": 10}, "flamesprite_idle_left": {"w": 96, "h": 297, "ax": 47.5, "ay": 272.0, "n": 21, "fps": 10}, "flamesprite_idle_right": {"w": 96, "h": 297, "ax": 48.5, "ay": 272.0, "n": 21, "fps": 10}, "laevateinn_idle_front": {"w": 148, "h": 360, "ax": 74.5, "ay": 360.0, "n": 22, "fps": 10}, "laevateinn_base": 358.0, "laevateinn_idle_back": {"w": 141, "h": 360, "ax": 67.8, "ay": 360.0, "n": 22, "fps": 10}, "laevateinn_idle_left": {"w": 140, "h": 360, "ax": 69.5, "ay": 360.0, "n": 22, "fps": 10}, "laevateinn_idle_right": {"w": 140, "h": 360, "ax": 70.5, "ay": 360.0, "n": 22, "fps": 10}, "firewolf_idle_front": {"w": 87, "h": 209, "ax": 46.0, "ay": 209.0, "n": 8, "fps": 10}, "firewolf_base": 205.0, "firewolf_idle_back": {"w": 71, "h": 213, "ax": 35.5, "ay": 212.2, "n": 8, "fps": 10}, "firewolf_idle_left": {"w": 221, "h": 164, "ax": 110.0, "ay": 164.0, "n": 8, "fps": 10}, "firewolf_idle_right": {"w": 136, "h": 163, "ax": 67.5, "ay": 163.0, "n": 8, "fps": 10}, "muspelwarrior_idle_front": {"w": 158, "h": 360, "ax": 76.2, "ay": 360.0, "n": 8, "fps": 10}, "muspelwarrior_base": 360.0, "muspelwarrior_idle_back": {"w": 144, "h": 358, "ax": 71.5, "ay": 358.0, "n": 8, "fps": 10}, "muspelwarrior_idle_left": {"w": 171, "h": 360, "ax": 85.0, "ay": 360.0, "n": 8, "fps": 10}, "muspelwarrior_idle_right": {"w": 171, "h": 360, "ax": 86.0, "ay": 360.0, "n": 8, "fps": 10}, "skoll_idle_front": {"w": 147, "h": 294, "ax": 71.5, "ay": 294.0, "n": 8, "fps": 10}, "skoll_base": 264.0, "skoll_idle_back": {"w": 104, "h": 238, "ax": 47.0, "ay": 238.0, "n": 8, "fps": 10}, "skoll_idle_left": {"w": 185, "h": 225, "ax": 92.0, "ay": 225.0, "n": 8, "fps": 10}, "skoll_idle_right": {"w": 155, "h": 214, "ax": 78.2, "ay": 214.0, "n": 8, "fps": 10}, "obsidiangolem_idle_front": {"w": 160, "h": 185, "ax": 79.5, "ay": 185.0, "n": 8, "fps": 10}, "obsidiangolem_base": 179.0, "obsidiangolem_idle_back": {"w": 160, "h": 192, "ax": 79.5, "ay": 192.0, "n": 8, "fps": 10}, "obsidiangolem_idle_left": {"w": 100, "h": 201, "ax": 50.2, "ay": 201.0, "n": 8, "fps": 10}, "obsidiangolem_idle_right": {"w": 105, "h": 196, "ax": 53.8, "ay": 195.6, "n": 8, "fps": 10}, "svartormr_idle_front": {"w": 135, "h": 216, "ax": 63.8, "ay": 216.0, "n": 8, "fps": 10}, "svartormr_base": 210.0, "svartormr_idle_back": {"w": 140, "h": 226, "ax": 69.5, "ay": 226.0, "n": 8, "fps": 10}, "svartormr_idle_left": {"w": 159, "h": 214, "ax": 68.2, "ay": 214.0, "n": 8, "fps": 10}, "svartormr_idle_right": {"w": 150, "h": 214, "ax": 86.5, "ay": 214.0, "n": 8, "fps": 10}, "magmajelly_idle_front": {"w": 126, "h": 153, "ax": 62.0, "ay": 153.0, "n": 21, "fps": 10}, "magmajelly_base": 141.0, "magmajelly_idle_back": {"w": 129, "h": 157, "ax": 65.5, "ay": 157.0, "n": 21, "fps": 10}, "magmajelly_idle_left": {"w": 131, "h": 148, "ax": 57.5, "ay": 148.0, "n": 21, "fps": 10}, "magmajelly_idle_right": {"w": 131, "h": 148, "ax": 73.5, "ay": 148.0, "n": 21, "fps": 10}, "flamesprite_atk_front": {"w": 160, "h": 306, "ax": 77.0, "ay": 306.0, "n": 15, "fps": 15}, "flamesprite_atk_back": {"w": 154, "h": 294, "ax": 79.5, "ay": 281.0, "n": 15, "fps": 15}, "flamesprite_atk_left": {"w": 142, "h": 295, "ax": 66.5, "ay": 294.0, "n": 15, "fps": 15}, "flamesprite_atk_right": {"w": 153, "h": 300, "ax": 76.0, "ay": 299.0, "n": 15, "fps": 15}, "npc_iska_idle_front": {"w": 100, "h": 303, "ax": 49.5, "ay": 303.0, "n": 14, "fps": 10}, "npc_iska_base": 297.0, "npc_iska_idle_back": {"w": 101, "h": 304, "ax": 50.0, "ay": 304.0, "n": 14, "fps": 10}, "npc_iska_idle_left": {"w": 122, "h": 304, "ax": 59.0, "ay": 304.0, "n": 14, "fps": 10}, "npc_iska_idle_right": {"w": 122, "h": 304, "ax": 63.0, "ay": 304.0, "n": 14, "fps": 10}, "magmalizard_idle_front": {"w": 137, "h": 167, "ax": 60.5, "ay": 153.8, "n": 19, "fps": 10}, "magmalizard_base": 132.0, "magmalizard_idle_back": {"w": 151, "h": 192, "ax": 87.0, "ay": 191.4, "n": 19, "fps": 10}, "magmalizard_idle_left": {"w": 192, "h": 158, "ax": 96.5, "ay": 156.4, "n": 19, "fps": 10}, "magmalizard_idle_right": {"w": 160, "h": 122, "ax": 79.5, "ay": 109.4, "n": 19, "fps": 10}, "muspelwarrior_atk_front": {"w": 164, "h": 348, "ax": 77.5, "ay": 348.0, "n": 15, "fps": 15}, "muspelwarrior_atk_back": {"w": 160, "h": 344, "ax": 82.0, "ay": 344.0, "n": 15, "fps": 15}, "muspelwarrior_atk_left": {"w": 160, "h": 351, "ax": 79.5, "ay": 351.0, "n": 15, "fps": 15}, "muspelwarrior_atk_right": {"w": 160, "h": 351, "ax": 80.5, "ay": 351.0, "n": 15, "fps": 15}, "cinderbird_atk_front": {"w": 161, "h": 196, "ax": 80.0, "ay": 170.6, "n": 15, "fps": 15}, "cinderbird_atk_back": {"w": 157, "h": 188, "ax": 77.0, "ay": 185.0, "n": 15, "fps": 15}, "cinderbird_atk_left": {"w": 164, "h": 185, "ax": 57.5, "ay": 175.6, "n": 15, "fps": 15}, "cinderbird_atk_right": {"w": 164, "h": 185, "ax": 106.5, "ay": 175.6, "n": 15, "fps": 15}, "npc_logi_idle_front": {"w": 144, "h": 320, "ax": 68.5, "ay": 320.0, "n": 22, "fps": 10}, "npc_logi_base": 315.0, "npc_logi_idle_back": {"w": 148, "h": 318, "ax": 77.0, "ay": 318.0, "n": 22, "fps": 10}, "npc_logi_idle_left": {"w": 110, "h": 319, "ax": 59.5, "ay": 319.0, "n": 22, "fps": 10}, "npc_logi_idle_right": {"w": 110, "h": 319, "ax": 50.5, "ay": 319.0, "n": 22, "fps": 10}, "obsidiangolem_atk_front": {"w": 160, "h": 271, "ax": 79.5, "ay": 264.0, "n": 15, "fps": 15}, "obsidiangolem_atk_back": {"w": 160, "h": 244, "ax": 79.5, "ay": 237.0, "n": 15, "fps": 15}, "obsidiangolem_atk_left": {"w": 160, "h": 305, "ax": 95.0, "ay": 253.4, "n": 15, "fps": 15}, "obsidiangolem_atk_right": {"w": 160, "h": 305, "ax": 65.0, "ay": 253.4, "n": 15, "fps": 15}, "firewolf_atk_front": {"w": 139, "h": 247, "ax": 73.0, "ay": 239.6, "n": 15, "fps": 15}, "firewolf_atk_back": {"w": 100, "h": 232, "ax": 43.0, "ay": 232.0, "n": 15, "fps": 15}, "firewolf_atk_left": {"w": 213, "h": 176, "ax": 108.0, "ay": 167.0, "n": 15, "fps": 15}, "firewolf_atk_right": {"w": 150, "h": 165, "ax": 74.5, "ay": 165.0, "n": 15, "fps": 15}, "npc_sinmara_idle_front": {"w": 140, "h": 334, "ax": 73.8, "ay": 334.0, "n": 22, "fps": 10}, "npc_sinmara_base": 309.0, "npc_sinmara_idle_back": {"w": 139, "h": 315, "ax": 66.0, "ay": 315.0, "n": 22, "fps": 10}, "npc_sinmara_idle_left": {"w": 107, "h": 310, "ax": 55.2, "ay": 310.0, "n": 22, "fps": 10}, "npc_sinmara_idle_right": {"w": 107, "h": 310, "ax": 51.8, "ay": 310.0, "n": 22, "fps": 10}, "magmajelly_atk_front": {"w": 168, "h": 220, "ax": 73.0, "ay": 176.2, "n": 15, "fps": 15}, "magmajelly_atk_back": {"w": 141, "h": 230, "ax": 67.5, "ay": 197.8, "n": 15, "fps": 15}, "magmajelly_atk_left": {"w": 163, "h": 222, "ax": 82.5, "ay": 182.6, "n": 15, "fps": 15}, "magmajelly_atk_right": {"w": 163, "h": 222, "ax": 80.5, "ay": 182.6, "n": 15, "fps": 15}, "npc_surtr_idle_front": {"w": 160, "h": 301, "ax": 80.0, "ay": 301.0, "n": 13, "fps": 10}, "npc_surtr_base": 298.0, "npc_surtr_idle_back": {"w": 160, "h": 299, "ax": 79.5, "ay": 299.0, "n": 13, "fps": 10}, "npc_surtr_idle_left": {"w": 154, "h": 293, "ax": 80.5, "ay": 293.0, "n": 13, "fps": 10}, "npc_surtr_idle_right": {"w": 154, "h": 293, "ax": 73.5, "ay": 293.0, "n": 13, "fps": 10}, "magmalizard_atk_front": {"w": 140, "h": 193, "ax": 68.5, "ay": 191.2, "n": 15, "fps": 15}, "magmalizard_atk_back": {"w": 129, "h": 219, "ax": 60.0, "ay": 215.2, "n": 15, "fps": 15}, "magmalizard_atk_left": {"w": 151, "h": 104, "ax": 75.5, "ay": 104.0, "n": 15, "fps": 15}, "magmalizard_atk_right": {"w": 196, "h": 116, "ax": 95.5, "ay": 115.0, "n": 15, "fps": 15}, "laevateinn_atk_front": {"w": 160, "h": 349, "ax": 80.5, "ay": 348.0, "n": 15, "fps": 15}, "laevateinn_atk_back": {"w": 160, "h": 352, "ax": 77.0, "ay": 347.0, "n": 15, "fps": 15}, "laevateinn_atk_left": {"w": 160, "h": 349, "ax": 83.0, "ay": 348.0, "n": 15, "fps": 15}, "laevateinn_atk_right": {"w": 160, "h": 349, "ax": 77.0, "ay": 348.0, "n": 15, "fps": 15}, "laevateinn_sp_front": {"w": 135, "h": 358, "ax": 67.5, "ay": 353.0, "n": 15, "fps": 15}, "laevateinn_sp_back": {"w": 141, "h": 356, "ax": 65.5, "ay": 352.2, "n": 15, "fps": 15}, "laevateinn_sp_left": {"w": 141, "h": 360, "ax": 69.0, "ay": 354.0, "n": 15, "fps": 15}, "laevateinn_sp_right": {"w": 127, "h": 360, "ax": 64.0, "ay": 357.6, "n": 15, "fps": 15}, "skoll_atk_front": {"w": 161, "h": 287, "ax": 77.0, "ay": 278.4, "n": 15, "fps": 15}, "skoll_atk_back": {"w": 109, "h": 258, "ax": 58.5, "ay": 255.2, "n": 15, "fps": 15}, "skoll_atk_left": {"w": 202, "h": 282, "ax": 106.5, "ay": 280.2, "n": 15, "fps": 15}, "skoll_atk_right": {"w": 161, "h": 282, "ax": 78.5, "ay": 280.0, "n": 15, "fps": 15}, "skoll_sp_front": {"w": 155, "h": 283, "ax": 75.5, "ay": 279.0, "n": 15, "fps": 15}, "skoll_sp_back": {"w": 140, "h": 255, "ax": 70.0, "ay": 247.6, "n": 15, "fps": 15}, "skoll_sp_left": {"w": 190, "h": 246, "ax": 94.5, "ay": 242.6, "n": 15, "fps": 15}, "skoll_sp_right": {"w": 155, "h": 251, "ax": 78.5, "ay": 248.0, "n": 15, "fps": 15}, "svartormr_atk_front": {"w": 137, "h": 308, "ax": 73.0, "ay": 216.0, "n": 15, "fps": 15}, "svartormr_atk_back": {"w": 150, "h": 247, "ax": 70.5, "ay": 232.2, "n": 15, "fps": 15}, "svartormr_atk_left": {"w": 170, "h": 213, "ax": 73.0, "ay": 213.0, "n": 15, "fps": 15}, "svartormr_atk_right": {"w": 158, "h": 221, "ax": 93.5, "ay": 212.0, "n": 15, "fps": 15}, "svartormr_sp_front": {"w": 154, "h": 257, "ax": 70.5, "ay": 226.0, "n": 15, "fps": 15}, "svartormr_sp_back": {"w": 155, "h": 280, "ax": 78.0, "ay": 279.0, "n": 15, "fps": 15}, "svartormr_sp_left": {"w": 184, "h": 230, "ax": 80.5, "ay": 217.0, "n": 15, "fps": 15}, "svartormr_sp_right": {"w": 147, "h": 247, "ax": 88.0, "ay": 226.0, "n": 15, "fps": 15}, "hvera_idle_front": {"w": 160, "h": 302, "ax": 80.0, "ay": 297.0, "n": 22, "fps": 10}, "hvera_base": 292.0, "hvera_idle_back": {"w": 158, "h": 303, "ax": 79.0, "ay": 300.8, "n": 22, "fps": 10}, "hvera_idle_left": {"w": 157, "h": 302, "ax": 70.5, "ay": 299.8, "n": 22, "fps": 10}, "hvera_idle_right": {"w": 157, "h": 302, "ax": 86.5, "ay": 299.8, "n": 22, "fps": 10}, "murkr_idle_front": {"w": 145, "h": 219, "ax": 71.0, "ay": 218.6, "n": 8, "fps": 10}, "murkr_base": 214.0, "murkr_idle_back": {"w": 166, "h": 244, "ax": 83.5, "ay": 244.0, "n": 8, "fps": 10}, "murkr_idle_left": {"w": 153, "h": 230, "ax": 91.8, "ay": 227.6, "n": 8, "fps": 10}, "murkr_idle_right": {"w": 153, "h": 230, "ax": 61.2, "ay": 227.6, "n": 8, "fps": 10}, "nidhogg_idle_front": {"w": 153, "h": 209, "ax": 76.0, "ay": 209.0, "n": 21, "fps": 10}, "nidhogg_base": 199.0, "nidhogg_idle_back": {"w": 162, "h": 230, "ax": 82.0, "ay": 229.0, "n": 21, "fps": 10}, "nidhogg_idle_left": {"w": 163, "h": 209, "ax": 81.0, "ay": 208.0, "n": 21, "fps": 10}, "nidhogg_idle_right": {"w": 163, "h": 209, "ax": 82.0, "ay": 208.0, "n": 21, "fps": 10}, "draugr_idle_front": {"w": 161, "h": 318, "ax": 79.8, "ay": 318.0, "n": 8, "fps": 10}, "draugr_base": 318.0, "draugr_idle_back": {"w": 157, "h": 318, "ax": 77.5, "ay": 318.0, "n": 8, "fps": 10}, "draugr_idle_left": {"w": 139, "h": 318, "ax": 70.0, "ay": 318.0, "n": 8, "fps": 10}, "draugr_idle_right": {"w": 139, "h": 318, "ax": 69.0, "ay": 318.0, "n": 8, "fps": 10}, "frostjelly_idle_front": {"w": 135, "h": 160, "ax": 67.0, "ay": 160.0, "n": 15, "fps": 10}, "frostjelly_base": 142.0, "frostjelly_idle_back": {"w": 137, "h": 160, "ax": 69.0, "ay": 160.0, "n": 15, "fps": 10}, "frostjelly_idle_left": {"w": 134, "h": 160, "ax": 65.5, "ay": 160.0, "n": 15, "fps": 10}, "frostjelly_idle_right": {"w": 134, "h": 160, "ax": 68.5, "ay": 160.0, "n": 15, "fps": 10}, "frostserpent_idle_front": {"w": 155, "h": 186, "ax": 83.5, "ay": 186.0, "n": 20, "fps": 10}, "frostserpent_base": 180.0, "frostserpent_idle_back": {"w": 154, "h": 205, "ax": 64.2, "ay": 205.0, "n": 20, "fps": 10}, "frostserpent_idle_left": {"w": 149, "h": 185, "ax": 62.8, "ay": 185.0, "n": 20, "fps": 10}, "frostserpent_idle_right": {"w": 149, "h": 196, "ax": 91.2, "ay": 196.0, "n": 20, "fps": 10}, "icecrow_idle_front": {"w": 154, "h": 248, "ax": 76.5, "ay": 228.2, "n": 20, "fps": 10}, "icecrow_base": 161.0, "icecrow_idle_back": {"w": 169, "h": 252, "ax": 82.5, "ay": 248.0, "n": 20, "fps": 10}, "icecrow_idle_left": {"w": 161, "h": 283, "ax": 64.5, "ay": 263.2, "n": 20, "fps": 10}, "icecrow_idle_right": {"w": 161, "h": 283, "ax": 96.5, "ay": 263.2, "n": 20, "fps": 10}, "iciclewisp_idle_front": {"w": 153, "h": 183, "ax": 73.2, "ay": 183.0, "n": 22, "fps": 10}, "iciclewisp_base": 168.0, "iciclewisp_idle_back": {"w": 149, "h": 176, "ax": 73.8, "ay": 176.0, "n": 22, "fps": 10}, "iciclewisp_idle_left": {"w": 151, "h": 182, "ax": 75.2, "ay": 181.0, "n": 22, "fps": 10}, "iciclewisp_idle_right": {"w": 151, "h": 182, "ax": 75.8, "ay": 181.0, "n": 22, "fps": 10}, "mistgiant_idle_front": {"w": 153, "h": 272, "ax": 75.0, "ay": 269.2, "n": 8, "fps": 10}, "mistgiant_base": 261.0, "mistgiant_idle_back": {"w": 162, "h": 275, "ax": 80.0, "ay": 268.6, "n": 8, "fps": 10}, "mistgiant_idle_left": {"w": 153, "h": 262, "ax": 73.5, "ay": 262.0, "n": 8, "fps": 10}, "mistgiant_idle_right": {"w": 165, "h": 273, "ax": 92.2, "ay": 271.2, "n": 8, "fps": 10}, "misthunter_idle_front": {"w": 149, "h": 217, "ax": 70.5, "ay": 217.0, "n": 22, "fps": 10}, "misthunter_base": 209.0, "misthunter_idle_back": {"w": 158, "h": 217, "ax": 81.0, "ay": 217.0, "n": 22, "fps": 10}, "misthunter_idle_left": {"w": 159, "h": 212, "ax": 80.0, "ay": 212.0, "n": 22, "fps": 10}, "misthunter_idle_right": {"w": 159, "h": 212, "ax": 79.0, "ay": 212.0, "n": 22, "fps": 10}, "npc_frosti_idle_front": {"w": 156, "h": 217, "ax": 76.2, "ay": 217.0, "n": 10, "fps": 10}, "npc_frosti_base": 213.0, "npc_frosti_idle_back": {"w": 152, "h": 212, "ax": 75.0, "ay": 212.0, "n": 10, "fps": 10}, "npc_frosti_idle_left": {"w": 169, "h": 223, "ax": 90.8, "ay": 223.4, "n": 21, "fps": 10}, "npc_frosti_idle_right": {"w": 157, "h": 235, "ax": 73.6, "ay": 234.9, "n": 21, "fps": 10}, "npc_modgudr_idle_front": {"w": 143, "h": 294, "ax": 73.2, "ay": 294.0, "n": 22, "fps": 10}, "npc_modgudr_base": 293.0, "npc_modgudr_idle_back": {"w": 142, "h": 293, "ax": 67.0, "ay": 293.0, "n": 22, "fps": 10}, "npc_modgudr_idle_left": {"w": 120, "h": 301, "ax": 61.0, "ay": 301.0, "n": 22, "fps": 10}, "npc_modgudr_idle_right": {"w": 120, "h": 301, "ax": 59.0, "ay": 301.0, "n": 22, "fps": 10}, "npc_nidhogg_rest_idle_front": {"w": 160, "h": 307, "ax": 79.5, "ay": 278.2, "n": 8, "fps": 10}, "npc_nidhogg_rest_base": 247.0, "npc_nidhogg_rest_idle_back": {"w": 160, "h": 300, "ax": 79.5, "ay": 300.0, "n": 8, "fps": 10}, "npc_nidhogg_rest_idle_left": {"w": 154, "h": 262, "ax": 77.0, "ay": 261.0, "n": 8, "fps": 10}, "npc_nidhogg_rest_idle_right": {"w": 154, "h": 263, "ax": 75.5, "ay": 262.6, "n": 8, "fps": 10}, "npc_signy_idle_front": {"w": 96, "h": 289, "ax": 48.0, "ay": 289.0, "n": 8, "fps": 10}, "npc_signy_base": 289.0, "npc_signy_idle_back": {"w": 95, "h": 286, "ax": 47.2, "ay": 286.0, "n": 8, "fps": 10}, "npc_signy_idle_left": {"w": 101, "h": 288, "ax": 50.0, "ay": 288.0, "n": 8, "fps": 10}, "npc_signy_idle_right": {"w": 103, "h": 288, "ax": 51.0, "ay": 288.0, "n": 8, "fps": 10}, "hvera_atk_front": {"w": 159, "h": 279, "ax": 79.0, "ay": 278.0, "n": 15, "fps": 15}, "hvera_atk_back": {"w": 157, "h": 299, "ax": 79.5, "ay": 297.0, "n": 15, "fps": 15}, "hvera_atk_left": {"w": 166, "h": 281, "ax": 84.5, "ay": 278.2, "n": 15, "fps": 15}, "hvera_atk_right": {"w": 158, "h": 280, "ax": 74.0, "ay": 279.0, "n": 15, "fps": 15}, "hvera_sp_front": {"w": 160, "h": 298, "ax": 75.5, "ay": 298.0, "n": 15, "fps": 15}, "hvera_sp_back": {"w": 160, "h": 303, "ax": 80.0, "ay": 303.0, "n": 15, "fps": 15}, "hvera_sp_left": {"w": 160, "h": 295, "ax": 94.0, "ay": 295.0, "n": 15, "fps": 15}, "hvera_sp_right": {"w": 160, "h": 295, "ax": 66.0, "ay": 295.0, "n": 15, "fps": 15}, "murkr_atk_front": {"w": 160, "h": 231, "ax": 78.5, "ay": 231.0, "n": 15, "fps": 15}, "murkr_atk_back": {"w": 159, "h": 238, "ax": 80.5, "ay": 236.2, "n": 15, "fps": 15}, "murkr_atk_left": {"w": 162, "h": 232, "ax": 80.5, "ay": 230.2, "n": 15, "fps": 15}, "murkr_atk_right": {"w": 162, "h": 232, "ax": 81.5, "ay": 230.2, "n": 15, "fps": 15}, "murkr_sp_front": {"w": 161, "h": 312, "ax": 76.0, "ay": 293.8, "n": 15, "fps": 15}, "murkr_sp_back": {"w": 158, "h": 303, "ax": 79.5, "ay": 295.0, "n": 15, "fps": 15}, "murkr_sp_left": {"w": 161, "h": 305, "ax": 82.5, "ay": 291.8, "n": 15, "fps": 15}, "murkr_sp_right": {"w": 161, "h": 305, "ax": 78.5, "ay": 291.8, "n": 15, "fps": 15}, "nidhogg_atk_front": {"w": 153, "h": 250, "ax": 76.0, "ay": 235.6, "n": 15, "fps": 15}, "nidhogg_atk_back": {"w": 165, "h": 238, "ax": 82.0, "ay": 231.4, "n": 15, "fps": 15}, "nidhogg_atk_left": {"w": 163, "h": 222, "ax": 81.0, "ay": 222.0, "n": 15, "fps": 15}, "nidhogg_atk_right": {"w": 163, "h": 222, "ax": 82.0, "ay": 222.0, "n": 15, "fps": 15}, "nidhogg_sp_front": {"w": 151, "h": 289, "ax": 75.0, "ay": 267.0, "n": 15, "fps": 15}, "nidhogg_sp_back": {"w": 167, "h": 309, "ax": 83.0, "ay": 285.2, "n": 15, "fps": 15}, "nidhogg_sp_left": {"w": 165, "h": 197, "ax": 82.0, "ay": 197.0, "n": 15, "fps": 15}, "nidhogg_sp_right": {"w": 165, "h": 197, "ax": 83.0, "ay": 197.0, "n": 15, "fps": 15}, "draugr_atk_front": {"w": 163, "h": 343, "ax": 81.0, "ay": 343.0, "n": 15, "fps": 15}, "draugr_atk_back": {"w": 172, "h": 349, "ax": 81.5, "ay": 348.0, "n": 15, "fps": 15}, "draugr_atk_left": {"w": 170, "h": 349, "ax": 82.5, "ay": 349.0, "n": 15, "fps": 15}, "draugr_atk_right": {"w": 170, "h": 349, "ax": 87.5, "ay": 349.0, "n": 15, "fps": 15}, "frostjelly_atk_front": {"w": 153, "h": 195, "ax": 67.5, "ay": 180.0, "n": 15, "fps": 15}, "frostjelly_atk_back": {"w": 149, "h": 216, "ax": 76.0, "ay": 189.0, "n": 15, "fps": 15}, "frostjelly_atk_left": {"w": 165, "h": 207, "ax": 87.0, "ay": 179.4, "n": 15, "fps": 15}, "frostjelly_atk_right": {"w": 165, "h": 207, "ax": 78.0, "ay": 179.4, "n": 15, "fps": 15}, "frostserpent_atk_front": {"w": 144, "h": 226, "ax": 81.0, "ay": 217.8, "n": 15, "fps": 15}, "frostserpent_atk_back": {"w": 149, "h": 243, "ax": 80.0, "ay": 228.8, "n": 15, "fps": 15}, "frostserpent_atk_left": {"w": 153, "h": 176, "ax": 60.5, "ay": 176.0, "n": 15, "fps": 15}, "frostserpent_atk_right": {"w": 156, "h": 188, "ax": 95.0, "ay": 181.0, "n": 15, "fps": 15}, "icecrow_atk_front": {"w": 113, "h": 216, "ax": 56.0, "ay": 193.4, "n": 15, "fps": 15}, "icecrow_atk_back": {"w": 209, "h": 230, "ax": 103.0, "ay": 219.8, "n": 15, "fps": 15}, "icecrow_atk_left": {"w": 163, "h": 236, "ax": 68.0, "ay": 205.8, "n": 15, "fps": 15}, "icecrow_atk_right": {"w": 163, "h": 236, "ax": 95.0, "ay": 205.8, "n": 15, "fps": 15}, "iciclewisp_atk_front": {"w": 160, "h": 185, "ax": 76.5, "ay": 174.8, "n": 15, "fps": 15}, "iciclewisp_atk_back": {"w": 158, "h": 198, "ax": 79.0, "ay": 171.8, "n": 15, "fps": 15}, "iciclewisp_atk_left": {"w": 158, "h": 169, "ax": 75.0, "ay": 168.0, "n": 15, "fps": 15}, "iciclewisp_atk_right": {"w": 158, "h": 169, "ax": 83.0, "ay": 168.0, "n": 15, "fps": 15}, "mistgiant_atk_front": {"w": 155, "h": 281, "ax": 73.0, "ay": 279.2, "n": 15, "fps": 15}, "mistgiant_atk_back": {"w": 162, "h": 271, "ax": 83.0, "ay": 268.2, "n": 15, "fps": 15}, "mistgiant_atk_left": {"w": 151, "h": 286, "ax": 66.0, "ay": 277.6, "n": 15, "fps": 15}, "mistgiant_atk_right": {"w": 172, "h": 277, "ax": 96.0, "ay": 272.2, "n": 15, "fps": 15}, "misthunter_atk_front": {"w": 160, "h": 234, "ax": 78.0, "ay": 234.0, "n": 15, "fps": 15}, "misthunter_atk_back": {"w": 163, "h": 263, "ax": 77.0, "ay": 263.0, "n": 15, "fps": 15}, "misthunter_atk_left": {"w": 157, "h": 228, "ax": 72.5, "ay": 227.2, "n": 15, "fps": 15}, "misthunter_atk_right": {"w": 157, "h": 228, "ax": 84.5, "ay": 227.2, "n": 15, "fps": 15}, "garm_idle_front": {"w": 138, "h": 236, "ax": 70.8, "ay": 236.0, "n": 8, "fps": 10}, "garm_base": 233.0, "garm_idle_back": {"w": 150, "h": 244, "ax": 71.2, "ay": 244.0, "n": 8, "fps": 10}, "garm_idle_left": {"w": 160, "h": 223, "ax": 79.5, "ay": 223.0, "n": 8, "fps": 10}, "garm_idle_right": {"w": 160, "h": 230, "ax": 79.5, "ay": 230.0, "n": 8, "fps": 10}, "hel_idle_front": {"w": 160, "h": 330, "ax": 68.0, "ay": 330.0, "n": 22, "fps": 10}, "hel_base": 328.0, "hel_idle_back": {"w": 160, "h": 336, "ax": 87.0, "ay": 336.0, "n": 22, "fps": 10}, "hel_idle_left": {"w": 160, "h": 322, "ax": 89.2, "ay": 322.0, "n": 22, "fps": 10}, "hel_idle_right": {"w": 160, "h": 322, "ax": 70.8, "ay": 322.0, "n": 22, "fps": 10}, "helshadow_idle_front": {"w": 160, "h": 320, "ax": 79.5, "ay": 316.8, "n": 22, "fps": 10}, "helshadow_base": 291.0, "helshadow_idle_back": {"w": 160, "h": 321, "ax": 79.5, "ay": 321.0, "n": 22, "fps": 10}, "helshadow_idle_left": {"w": 131, "h": 278, "ax": 65.5, "ay": 277.0, "n": 22, "fps": 10}, "helshadow_idle_right": {"w": 131, "h": 278, "ax": 65.5, "ay": 277.0, "n": 22, "fps": 10}, "helwrath_idle_front": {"w": 160, "h": 334, "ax": 79.5, "ay": 332.8, "n": 22, "fps": 10}, "helwrath_base": 328.0, "helwrath_idle_back": {"w": 160, "h": 325, "ax": 79.5, "ay": 325.0, "n": 22, "fps": 10}, "helwrath_idle_left": {"w": 127, "h": 313, "ax": 67.5, "ay": 312.0, "n": 22, "fps": 10}, "helwrath_idle_right": {"w": 127, "h": 313, "ax": 59.5, "ay": 312.0, "n": 22, "fps": 10}, "hrym_idle_front": {"w": 160, "h": 277, "ax": 78.0, "ay": 277.0, "n": 11, "fps": 10}, "hrym_base": 274.0, "hrym_idle_back": {"w": 159, "h": 266, "ax": 80.0, "ay": 266.0, "n": 11, "fps": 10}, "hrym_idle_left": {"w": 160, "h": 278, "ax": 79.5, "ay": 278.0, "n": 11, "fps": 10}, "hrym_idle_right": {"w": 160, "h": 281, "ax": 84.0, "ay": 281.0, "n": 11, "fps": 10}, "jormungandr_idle_front": {"w": 160, "h": 270, "ax": 71.5, "ay": 269.0, "n": 21, "fps": 10}, "jormungandr_base": 261.0, "jormungandr_idle_back": {"w": 160, "h": 269, "ax": 82.0, "ay": 268.0, "n": 21, "fps": 10}, "jormungandr_idle_left": {"w": 160, "h": 265, "ax": 90.0, "ay": 265.0, "n": 21, "fps": 10}, "jormungandr_idle_right": {"w": 160, "h": 272, "ax": 75.0, "ay": 271.0, "n": 21, "fps": 10}, "bladeeel_idle_front": {"w": 111, "h": 202, "ax": 50.5, "ay": 202.0, "n": 8, "fps": 10}, "bladeeel_base": 199.0, "bladeeel_idle_back": {"w": 141, "h": 260, "ax": 46.2, "ay": 260.0, "n": 8, "fps": 10}, "bladeeel_idle_left": {"w": 153, "h": 208, "ax": 74.5, "ay": 208.0, "n": 8, "fps": 10}, "bladeeel_idle_right": {"w": 153, "h": 208, "ax": 78.5, "ay": 208.0, "n": 8, "fps": 10}, "helhound_idle_front": {"w": 130, "h": 187, "ax": 58.2, "ay": 187.0, "n": 22, "fps": 10}, "helhound_base": 174.0, "helhound_idle_back": {"w": 144, "h": 212, "ax": 77.5, "ay": 212.0, "n": 22, "fps": 10}, "helhound_idle_left": {"w": 160, "h": 146, "ax": 79.5, "ay": 146.0, "n": 22, "fps": 10}, "helhound_idle_right": {"w": 160, "h": 143, "ax": 79.5, "ay": 143.0, "n": 22, "fps": 10}, "helknight_idle_front": {"w": 148, "h": 311, "ax": 71.0, "ay": 311.0, "n": 8, "fps": 10}, "helknight_base": 309.0, "helknight_idle_back": {"w": 160, "h": 312, "ax": 83.0, "ay": 312.0, "n": 8, "fps": 10}, "helknight_idle_left": {"w": 133, "h": 299, "ax": 57.0, "ay": 299.0, "n": 8, "fps": 10}, "helknight_idle_right": {"w": 133, "h": 299, "ax": 76.0, "ay": 299.0, "n": 8, "fps": 10}, "helspear_idle_front": {"w": 158, "h": 331, "ax": 74.0, "ay": 331.0, "n": 22, "fps": 10}, "helspear_base": 301.0, "helspear_idle_back": {"w": 141, "h": 342, "ax": 69.5, "ay": 342.0, "n": 22, "fps": 10}, "helspear_idle_left": {"w": 160, "h": 304, "ax": 66.8, "ay": 304.0, "n": 22, "fps": 10}, "helspear_idle_right": {"w": 160, "h": 304, "ax": 93.2, "ay": 304.0, "n": 22, "fps": 10}, "nailcrew_idle_front": {"w": 149, "h": 246, "ax": 72.0, "ay": 246.0, "n": 22, "fps": 10}, "nailcrew_base": 243.0, "nailcrew_idle_back": {"w": 151, "h": 244, "ax": 71.5, "ay": 244.0, "n": 22, "fps": 10}, "nailcrew_idle_left": {"w": 123, "h": 248, "ax": 67.2, "ay": 248.0, "n": 22, "fps": 10}, "nailcrew_idle_right": {"w": 123, "h": 248, "ax": 55.8, "ay": 248.0, "n": 22, "fps": 10}, "soulwisp_idle_front": {"w": 160, "h": 293, "ax": 79.5, "ay": 293.0, "n": 22, "fps": 10}, "soulwisp_base": 231.0, "soulwisp_idle_back": {"w": 160, "h": 293, "ax": 79.5, "ay": 292.0, "n": 22, "fps": 10}, "soulwisp_idle_left": {"w": 160, "h": 294, "ax": 80.5, "ay": 292.8, "n": 22, "fps": 10}, "soulwisp_idle_right": {"w": 160, "h": 294, "ax": 79.5, "ay": 292.8, "n": 22, "fps": 10}, "wraith_idle_front": {"w": 151, "h": 296, "ax": 73.8, "ay": 265.6, "n": 22, "fps": 10}, "wraith_base": 233.0, "wraith_idle_back": {"w": 148, "h": 254, "ax": 76.0, "ay": 252.8, "n": 22, "fps": 10}, "wraith_idle_left": {"w": 153, "h": 251, "ax": 54.8, "ay": 245.6, "n": 22, "fps": 10}, "wraith_idle_right": {"w": 152, "h": 246, "ax": 96.0, "ay": 243.0, "n": 22, "fps": 10}, "npc_baldr_idle_front": {"w": 147, "h": 298, "ax": 75.0, "ay": 297.0, "n": 22, "fps": 10}, "npc_baldr_base": 296.0, "npc_baldr_idle_back": {"w": 141, "h": 289, "ax": 66.0, "ay": 289.0, "n": 22, "fps": 10}, "npc_baldr_idle_left": {"w": 152, "h": 288, "ax": 80.8, "ay": 288.0, "n": 22, "fps": 10}, "npc_baldr_idle_right": {"w": 143, "h": 288, "ax": 80.8, "ay": 288.0, "n": 22, "fps": 10}, "npc_grima_idle_front": {"w": 160, "h": 232, "ax": 80.5, "ay": 232.0, "n": 22, "fps": 10}, "npc_grima_base": 230.0, "npc_grima_idle_back": {"w": 141, "h": 231, "ax": 68.0, "ay": 231.0, "n": 22, "fps": 10}, "npc_grima_idle_left": {"w": 142, "h": 238, "ax": 73.0, "ay": 238.0, "n": 22, "fps": 10}, "npc_grima_idle_right": {"w": 142, "h": 238, "ax": 69.0, "ay": 238.0, "n": 22, "fps": 10}, "npc_hermod_idle_front": {"w": 160, "h": 330, "ax": 68.0, "ay": 330.0, "n": 21, "fps": 10}, "npc_hermod_base": 329.0, "npc_hermod_idle_back": {"w": 160, "h": 330, "ax": 68.0, "ay": 330.0, "n": 21, "fps": 10}, "npc_hermod_idle_left": {"w": 133, "h": 332, "ax": 76.0, "ay": 332.0, "n": 21, "fps": 10}, "npc_hermod_idle_right": {"w": 133, "h": 332, "ax": 57.0, "ay": 332.0, "n": 21, "fps": 10}, "garm_atk_front": {"w": 160, "h": 281, "ax": 75.5, "ay": 280.0, "n": 15, "fps": 15}, "garm_atk_back": {"w": 151, "h": 278, "ax": 66.5, "ay": 278.0, "n": 15, "fps": 15}, "garm_atk_left": {"w": 160, "h": 261, "ax": 80.0, "ay": 261.0, "n": 15, "fps": 15}, "garm_atk_right": {"w": 160, "h": 261, "ax": 80.0, "ay": 261.0, "n": 15, "fps": 15}, "garm_sp_front": {"w": 160, "h": 319, "ax": 78.0, "ay": 294.2, "n": 15, "fps": 15}, "garm_sp_back": {"w": 157, "h": 281, "ax": 76.5, "ay": 278.0, "n": 15, "fps": 15}, "garm_sp_left": {"w": 160, "h": 271, "ax": 79.5, "ay": 267.4, "n": 15, "fps": 15}, "garm_sp_right": {"w": 160, "h": 279, "ax": 79.5, "ay": 279.0, "n": 15, "fps": 15}, "hel_atk_front": {"w": 160, "h": 342, "ax": 76.5, "ay": 341.0, "n": 15, "fps": 15}, "hel_atk_back": {"w": 160, "h": 334, "ax": 85.0, "ay": 333.0, "n": 15, "fps": 15}, "hel_atk_left": {"w": 160, "h": 329, "ax": 80.5, "ay": 327.2, "n": 15, "fps": 15}, "hel_atk_right": {"w": 160, "h": 329, "ax": 79.5, "ay": 327.2, "n": 15, "fps": 15}, "hel_sp_front": {"w": 160, "h": 354, "ax": 79.5, "ay": 342.4, "n": 15, "fps": 15}, "hel_sp_back": {"w": 160, "h": 332, "ax": 79.5, "ay": 332.0, "n": 15, "fps": 15}, "hel_sp_left": {"w": 160, "h": 336, "ax": 86.5, "ay": 330.8, "n": 15, "fps": 15}, "hel_sp_right": {"w": 160, "h": 336, "ax": 73.5, "ay": 330.8, "n": 15, "fps": 15}, "helshadow_atk_front": {"w": 160, "h": 275, "ax": 79.5, "ay": 274.0, "n": 15, "fps": 15}, "helshadow_atk_back": {"w": 160, "h": 314, "ax": 79.5, "ay": 311.2, "n": 15, "fps": 15}, "helshadow_atk_left": {"w": 160, "h": 270, "ax": 80.5, "ay": 269.0, "n": 15, "fps": 15}, "helshadow_atk_right": {"w": 160, "h": 270, "ax": 79.5, "ay": 269.0, "n": 15, "fps": 15}, "helshadow_sp_front": {"w": 160, "h": 315, "ax": 79.5, "ay": 304.0, "n": 15, "fps": 15}, "helshadow_sp_back": {"w": 160, "h": 315, "ax": 79.5, "ay": 315.0, "n": 15, "fps": 15}, "helshadow_sp_left": {"w": 160, "h": 270, "ax": 80.5, "ay": 267.0, "n": 15, "fps": 15}, "helshadow_sp_right": {"w": 160, "h": 270, "ax": 79.5, "ay": 267.0, "n": 15, "fps": 15}, "helwrath_atk_front": {"w": 160, "h": 360, "ax": 79.5, "ay": 357.6, "n": 15, "fps": 15}, "helwrath_atk_back": {"w": 160, "h": 347, "ax": 79.5, "ay": 335.2, "n": 15, "fps": 15}, "helwrath_atk_left": {"w": 160, "h": 344, "ax": 77.0, "ay": 340.4, "n": 15, "fps": 15}, "helwrath_atk_right": {"w": 160, "h": 344, "ax": 83.0, "ay": 340.4, "n": 15, "fps": 15}, "helwrath_sp_front": {"w": 160, "h": 360, "ax": 79.5, "ay": 350.6, "n": 15, "fps": 15}, "helwrath_sp_back": {"w": 160, "h": 350, "ax": 79.5, "ay": 344.0, "n": 15, "fps": 15}, "helwrath_sp_left": {"w": 160, "h": 348, "ax": 80.5, "ay": 345.2, "n": 15, "fps": 15}, "helwrath_sp_right": {"w": 160, "h": 348, "ax": 79.5, "ay": 345.2, "n": 15, "fps": 15}, "hrym_atk_front": {"w": 160, "h": 328, "ax": 79.5, "ay": 293.6, "n": 15, "fps": 15}, "hrym_atk_back": {"w": 160, "h": 306, "ax": 82.0, "ay": 272.6, "n": 15, "fps": 15}, "hrym_atk_left": {"w": 160, "h": 286, "ax": 73.5, "ay": 283.0, "n": 15, "fps": 15}, "hrym_atk_right": {"w": 160, "h": 324, "ax": 89.5, "ay": 290.8, "n": 15, "fps": 15}, "hrym_sp_front": {"w": 160, "h": 316, "ax": 79.5, "ay": 316.0, "n": 15, "fps": 15}, "hrym_sp_back": {"w": 160, "h": 327, "ax": 80.0, "ay": 327.0, "n": 15, "fps": 15}, "hrym_sp_left": {"w": 160, "h": 321, "ax": 76.0, "ay": 321.0, "n": 15, "fps": 15}, "hrym_sp_right": {"w": 160, "h": 328, "ax": 88.0, "ay": 301.0, "n": 15, "fps": 15}, "jormungandr_atk_front": {"w": 160, "h": 276, "ax": 73.0, "ay": 264.8, "n": 15, "fps": 15}, "jormungandr_atk_back": {"w": 160, "h": 275, "ax": 77.5, "ay": 264.2, "n": 15, "fps": 15}, "jormungandr_atk_left": {"w": 160, "h": 269, "ax": 80.5, "ay": 266.0, "n": 15, "fps": 15}, "jormungandr_atk_right": {"w": 160, "h": 269, "ax": 79.5, "ay": 266.0, "n": 15, "fps": 15}, "jormungandr_sp_front": {"w": 160, "h": 279, "ax": 72.0, "ay": 275.6, "n": 15, "fps": 15}, "jormungandr_sp_back": {"w": 160, "h": 262, "ax": 77.0, "ay": 261.0, "n": 15, "fps": 15}, "jormungandr_sp_left": {"w": 160, "h": 272, "ax": 80.0, "ay": 271.2, "n": 15, "fps": 15}, "jormungandr_sp_right": {"w": 160, "h": 272, "ax": 80.0, "ay": 271.2, "n": 15, "fps": 15}, "bladeeel_atk_front": {"w": 148, "h": 248, "ax": 60.0, "ay": 204.4, "n": 15, "fps": 15}, "bladeeel_atk_back": {"w": 160, "h": 296, "ax": 62.0, "ay": 270.0, "n": 15, "fps": 15}, "bladeeel_atk_left": {"w": 160, "h": 205, "ax": 78.5, "ay": 204.0, "n": 15, "fps": 15}, "bladeeel_atk_right": {"w": 160, "h": 205, "ax": 81.5, "ay": 204.0, "n": 15, "fps": 15}, "helhound_atk_front": {"w": 107, "h": 213, "ax": 54.5, "ay": 206.4, "n": 15, "fps": 15}, "helhound_atk_back": {"w": 150, "h": 223, "ax": 74.5, "ay": 223.0, "n": 15, "fps": 15}, "helhound_atk_left": {"w": 160, "h": 153, "ax": 79.5, "ay": 152.0, "n": 15, "fps": 15}, "helhound_atk_right": {"w": 160, "h": 165, "ax": 79.5, "ay": 165.0, "n": 15, "fps": 15}, "helknight_atk_front": {"w": 160, "h": 354, "ax": 77.5, "ay": 339.2, "n": 15, "fps": 15}, "helknight_atk_back": {"w": 160, "h": 338, "ax": 81.5, "ay": 335.0, "n": 15, "fps": 15}, "helknight_atk_left": {"w": 160, "h": 338, "ax": 85.0, "ay": 336.0, "n": 15, "fps": 15}, "helknight_atk_right": {"w": 160, "h": 338, "ax": 75.0, "ay": 336.0, "n": 15, "fps": 15}, "helspear_atk_front": {"w": 160, "h": 300, "ax": 77.0, "ay": 300.0, "n": 15, "fps": 15}, "helspear_atk_back": {"w": 160, "h": 307, "ax": 76.0, "ay": 307.0, "n": 15, "fps": 15}, "helspear_atk_left": {"w": 160, "h": 289, "ax": 66.5, "ay": 289.0, "n": 15, "fps": 15}, "helspear_atk_right": {"w": 160, "h": 289, "ax": 93.5, "ay": 289.0, "n": 15, "fps": 15}, "nailcrew_atk_front": {"w": 160, "h": 240, "ax": 75.0, "ay": 240.0, "n": 15, "fps": 15}, "nailcrew_atk_back": {"w": 160, "h": 254, "ax": 80.0, "ay": 254.0, "n": 15, "fps": 15}, "nailcrew_atk_left": {"w": 152, "h": 243, "ax": 79.0, "ay": 243.0, "n": 15, "fps": 15}, "nailcrew_atk_right": {"w": 160, "h": 253, "ax": 76.0, "ay": 253.0, "n": 15, "fps": 15}, "soulwisp_atk_front": {"w": 160, "h": 360, "ax": 76.0, "ay": 261.2, "n": 15, "fps": 15}, "soulwisp_atk_back": {"w": 160, "h": 219, "ax": 75.5, "ay": 182.6, "n": 15, "fps": 15}, "soulwisp_atk_left": {"w": 160, "h": 278, "ax": 80.0, "ay": 247.0, "n": 15, "fps": 15}, "soulwisp_atk_right": {"w": 160, "h": 350, "ax": 79.0, "ay": 285.0, "n": 15, "fps": 15}, "wraith_atk_front": {"w": 160, "h": 291, "ax": 74.5, "ay": 240.6, "n": 15, "fps": 15}, "wraith_atk_back": {"w": 160, "h": 296, "ax": 79.5, "ay": 296.0, "n": 15, "fps": 15}, "wraith_atk_left": {"w": 160, "h": 293, "ax": 61.0, "ay": 225.2, "n": 15, "fps": 15}, "wraith_atk_right": {"w": 154, "h": 214, "ax": 93.5, "ay": 212.2, "n": 15, "fps": 15}};
 
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.50';
+const GAME_VERSION = 'v0.51';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
+// v0.51: 회차마다 다른 것은 여기 필드로 (코드에 'hard' 를 직접 쓰지 않는다)
+//   clearFlag: 종막을 깨면 세우는 깃발 · tag: 맵 이름 뒤 표시 · tint: 화면 필터(render.js) · firstToast: 처음 들어올 때 안내 · emblem: 종막 첫 클리어 엠블럼
 const RUN_LOOPS = [
-  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8' },
-  { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c',
+  { id: 'normal', name: '노말', n: 1, cap: 100, elite: 0.07, rarB: 0, color: '#e8e8e8', clearFlag: 'normalClear', tag: '', tint: null },
+  { id: 'hard', name: '하드', n: 2, cap: 180, elite: 0.105, rarB: 1, color: '#ffb35c', clearFlag: 'hardClear', tag: '🌗 하드', tint: 'dusk',
+    firstToast: '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.',
+    emblem: { flag: 'emb_loop_hard', name: '되감기를 거스른 자', lv: 180 },
     lv: [[1, 100], [10, 110], [25, 120], [40, 130], [55, 140], [68, 150], [80, 160], [90, 170], [100, 180]] },
 ];
-const LOOP_OPEN_NEXT = { nightmare: '나이트메어', hell: '헬' };   // 아직 열리지 않은 회차 (다음 업데이트)
+const RUN_LOOPS_LOCKED = [{ n: 3, name: '나이트메어' }, { n: 4, name: '헬' }];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시
+// v0.51: 퀘스트를 끝냈을 때 일어나는 일 (prologue: 서막 클리어 창 · act: 막 클리어 창 · npc: [맵, NPC] 를 그 맵에 세움 · loopClear: 회차 클리어)
+const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5: { act: 3 }, d5: { act: 4 },
+  e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true } };
+// v0.51: 퀘스트 전리품(LOOT 의 quest: true) 드롭 규칙 — 표에 없는 퀘스트 전리품은 몬스터가 떨어뜨리지 않음
+const QUEST_DROPS = {
+  flag: { q: 'm2', p: 0.4 }, gear: { q: 's1', p: 0.35 }, ribbon: { q: 's2', p: 1, max: 1 }, crown: { p: 1 }, rune: { p: 1 },
+  song: { q: 'a_s1', p: 0.35, max: 6 }, bronzegear: { q: 'b2', p: 0.4 }, cursedcoin: { q: 'b_s2', p: 0.35 }, goathorn: { q: 'c2', p: 0.4 },
+  rune2: { p: 1 }, rune3: { p: 1 }, rune4: { p: 1 }, rune5: { p: 1 }, rune6: { p: 1 }, lampglass: { q: 'f_s1', p: 0.35, max: 6 } };
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 
@@ -1200,8 +1212,8 @@ const QUESTS = {
   c_s1: { name: '[서브] 아이 거인의 첫 사냥', giver: 'mokk', after: 'c0', desc: '아이 거인 뫼크가 첫 사냥에 나가고 싶어 한다. 대신 오로라 설원의 서리 늑대 15마리를 사냥해 뫼크에게 사냥 이야기를 들려주자.', goal: { kill: 'frostwolf', n: 15 }, reward: { gold: 9000, xp: 4250, items: ['ap_e', 'stone', 'stone', 'frostrune', 'frostrune'] }, minLv: 40 },
   b_s2: { name: '[서브] 저주받은 금화', giver: 'dvalin', desc: '탐욕의 드베르그 망령이 지닌 금화에는 파프니르의 저주가 묻어 있다. 저주받은 금화 8개를 모아 상인 드발린에게 가져가자.', goal: { item: 'cursedcoin', n: 8 }, reward: { gold: 7000, xp: 2900, items: ['sp_e', 'stone', 'stone', 'redrune'] }, minLv: 32 },
   a_s1: { name: '[서브] 흩어진 노래', giver: 'bard', desc: '빛나비와 수정뿔 사슴이 요정의 노래 조각을 삼켜 버렸다. 노래 조각 6개를 모아 음유시인 리엘에게 가져가자.', goal: { item: 'song', n: 6 }, reward: { gold: 900, xp: 545, items: ['ap_e', 'stone', 'stone'] }, minLv: 12 },
-  ev_start: { name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '노말 모드 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
-  p_guide: { name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
+  ev_start: { global: true, name: '<특전 이벤트> 준비를 함께하는 자', giver: 'chief', devEvent: true, desc: '노말 모드 특전! 받으면 바로 완료된다. 촌장 호빈에게 다시 말을 걸어 보상을 받자.', goal: { event: true }, reward: { gold: 30000, xp: 0, items: ['ev_start_gear', 'elixir:300'] } },
+  p_guide: { global: true, name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 85, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 170, items: ['deco_ribbon'] }, minLv: 6 },
 };
@@ -1256,39 +1268,13 @@ function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item
 const T = { GRASS: 0, PATH: 1, WATER: 2, WALL: 3, FLOWER: 4, CAVE: 5, ARENA: 6, STONE: 7, DIRT: 8 };
 const WALKABLE = [1, 1, 0, 0, 1, 1, 1, 1, 1];
 
-function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
 function newMap(id, name, w, h, fill) {
   const m = { id, name, w, h, tiles: new Uint8Array(w * h).fill(fill), block: new Uint8Array(w * h), objs: [], portals: [], spawns: [], npcs: [], uniques: [] };
   m.get = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? T.WALL : m.tiles[y * w + x];
   m.set = (x, y, t) => { if (x >= 0 && y >= 0 && x < w && y < h) m.tiles[y * w + x] = t; };
   m.isBlocked = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= w || y >= h) return true; const t = m.tiles[y * w + x]; return !WALKABLE[t] || m.block[y * w + x] === 1; };
-  m.blockRect = (x, y, bw, bh) => { for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) if (i >= 0 && j >= 0 && i < w && j < h) m.block[j * w + i] = 1; };
   return m;
 }
-function tree(m, x, y, s, kind) { if (m.block[y * m.w + x]) return; m.objs.push({ t: 'tree', x: x + 0.5, y: y + 0.5, s: s || 1, kind: kind || 0, sort: x + y + 1 }); m.block[y * m.w + x] = 1; }
-function rock(m, x, y) { m.objs.push({ t: 'rock', x: x + 0.5, y: y + 0.5, sort: x + y + 1 }); m.block[y * m.w + x] = 1; }
-function house(m, x, y, w, h, roof, sign) { m.objs.push({ t: 'house', x, y, w, h, roof, sign, sort: x + y + w + h - 1 }); m.blockRect(x, y, w, h); }
-function carveEllipse(m, cx, cy, rx, ry, t) { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const dx = (i + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) m.set(i, j, t); } }
-function carveLine(m, x0, y0, x1, y1, wdt, t) { // L자 통로
-  const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); let x = x0, y = y0;
-  while (x !== x1) { for (let k = 0; k < wdt; k++) m.set(x, y + k, t); x += sx; }
-  while (y !== y1) { for (let k = 0; k < wdt; k++) m.set(x + k, y, t); y += sy; }
-  for (let k = 0; k < wdt; k++) m.set(x + k, y, t);
-}
-function wigglePath(m, pts, wdt, t, rnd) {
-  for (let p = 0; p < pts.length - 1; p++) {
-    let [x, y] = pts[p]; const [tx, ty] = pts[p + 1];
-    let guard = 0;
-    while ((Math.abs(x - tx) > 0 || Math.abs(y - ty) > 0) && guard++ < 999) {
-      for (let a = 0; a < wdt; a++) for (let b = 0; b < wdt; b++) m.set(x + a, y + b, t);
-      const dx = tx - x, dy = ty - y;
-      if (rnd() < Math.abs(dx) / (Math.abs(dx) + Math.abs(dy))) x += Math.sign(dx); else y += Math.sign(dy);
-    }
-    for (let a = 0; a < wdt; a++) for (let b = 0; b < wdt; b++) m.set(tx + a, ty + b, t);
-  }
-}
-function nearPath(m, x, y, d) { for (let j = y - d; j <= y + d; j++) for (let i = x - d; i <= x + d; i++) { const t = m.get(i, j); if (t === T.PATH || t === T.STONE || t === T.DIRT) return true; } return false; }
 
 // ===== 이미지 아트 맵 =====
 const ART_IMG = {};
@@ -2180,7 +2166,7 @@ function renderGround(m) {
 }
 
 // ---------- v0.50 회차(루프) ----------
-function loopIdx() { return P && P.mode === 'hard' ? 1 : 0; }
+function loopIdx() { if (!P || !P.mode) return 0; const i = RUN_LOOPS.findIndex(L => L.id === P.mode); return i < 0 ? 0 : i; }   // v0.51: 회차 표에서 찾음
 function curLoop() { return RUN_LOOPS[loopIdx()]; }
 function lvCap() { return P && P.loopMax ? RUN_LOOPS[Math.min(P.loopMax, RUN_LOOPS.length - 1)].cap : LEVEL_CAP; }
 function loopLv(L) { const t = curLoop().lv; if (!t || L == null) return L; for (let i = 1; i < t.length; i++) if (L <= t[i][0]) { const [a, A] = t[i - 1], [b, B] = t[i]; return Math.round(A + (Math.max(L, a) - a) / (b - a) * (B - A)); } return t[t.length - 1][1] + (L - t[t.length - 1][0]); }
@@ -2221,7 +2207,7 @@ function questReward(id) {
   return { gold: Math.round((r.gold || 0) * Lh / L), xp: Math.round(Math.min((r.xp || 0) / xpToNext(L), 3) * xpToNext(Lh)) };   // v0.51: 필요 경험치의 3배까지만
 }
 // 회차마다 따로 저장하는 것: 막 메인 · 서브 퀘스트, 대화 · 방문 기록
-const LOOP_Q = id => /^([mabcdefg]\d+|[a-g]_s\d+|s\d+)$/.test(id);
+const LOOP_Q = id => QUESTS[id] ? !QUESTS[id].global : /^([a-z]\d+|[a-z]_s\d+|s\d+)$/.test(id);   // v0.51: 공용 퀘스트는 QUESTS 의 global 표시로 (새 막 접두사도 자동으로 회차별)
 const LOOP_F = k => /^(talk_|visit_)/.test(k);
 function switchLoop(mode) {
   if (!P) return; const cur = P.mode || 'normal'; if (mode === cur) return;
@@ -2240,7 +2226,7 @@ function switchLoop(mode) {
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   jingle('rewind'); loadMap('town'); recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   const L = curLoop();
-  toast(first && mode === 'hard' ? '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.' : `📜 ${L.name} 회차로 돌아왔다. (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
+  toast(first && L.firstToast ? L.firstToast : `📜 ${L.name} 회차로 돌아왔다. (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
   saveGame(); UI.refresh(); UI.questTracker();
 }
 // 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (보상 없이 진행만)
@@ -2403,16 +2389,8 @@ function killMob(mob) {
     if (l === 'frostrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.35 3막 룬 재료
     if (l === 'redrune') { if (Math.random() < (d.boss || d.named ? 1 : mob.elite ? 0.3 : 0.06)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: d.boss || d.named ? 2 : 1 }); continue; }   // v0.32 룬 부여 재료
     if (L.quest) {
-      if (l === 'bronzegear' && questActive('b2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'cursedcoin' && questActive('b_s2') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'rune2' || l === 'rune3' || l === 'rune4' || l === 'rune5' || l === 'rune6') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });   // v0.43: 4 · 5막 룬 조각이 빠져 있던 것 고침
-      if (l === 'lampglass' && questActive('f_s1') && bagCount('lampglass') < 6 && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'goathorn' && questActive('c2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'flag' && questActive('m2') && Math.random() < 0.4) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'gear' && questActive('s1') && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'ribbon' && questActive('s2') && bagCount('ribbon') === 0) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'crown' || l === 'rune') dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-      if (l === 'song' && questActive('a_s1') && bagCount('song') < 6 && Math.random() < 0.35) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+      const qd = QUEST_DROPS[l];   // v0.51: 퀘스트 전리품은 data.js 표로 (q: 진행 중이어야 할 퀘스트 · p: 확률 · max: 가방에 이만큼까지)
+      if (qd && (!qd.q || questActive(qd.q)) && (qd.max == null || bagCount(l) < qd.max) && Math.random() < qd.p) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
     } else if (Math.random() < (d.boss || d.named ? 1 : 0.35)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
@@ -2938,110 +2916,7 @@ function mobAttackMelee(m, mult) {
 }
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
-// ---------- v0.32 파프니르 독 브레스 기믹 (200줄 중 150줄 · 75줄) ----------
-// 장판은 화면에 보이는 원(투기장)을 단위 원으로 펴서 정의: sx 오른쪽, sy 아래. band = 법선 n 방향 거리 t 가 safe 구간이면 안전, 아니면 독.
-const GN_SL = [Math.SQRT1_2, Math.SQRT1_2], GN_BK = [-Math.SQRT1_2, Math.SQRT1_2], GN_SH = [-0.5, 0.866];
-const GIM_TILES = {
-  A1: { k: 'band', n: GN_SL, safe: [[-0.2, 0.2], [0.62, 9], [-9, -0.62]] },   // / 줄무늬, 가운데 안전
-  LL: { k: 'band', n: GN_BK, safe: [[0.45, 9]] },                            // 왼쪽 아래만 안전
-  UL: { k: 'band', n: GN_SL, safe: [[-9, -0.5]] },                           // 왼쪽 위만 안전
-  SH: { k: 'band', n: GN_SH, safe: [[-0.15, 0.2], [0.75, 9], [-9, -0.75]] },  // 완만한 \ 줄무늬
-  S3: { k: 'band', n: GN_SL, safe: [[0.05, 0.4], [-9, -0.75], [0.8, 9]] },    // / 줄무늬, 가운데 오른쪽 안전
-  UR: { k: 'band', n: GN_BK, safe: [[-9, -0.5]] },                           // 오른쪽 위만 안전
-  H: { k: 'hatch' },                                                           // 빗금 = 온 바닥, 터지는 순간 Space 로 넘기기
-};
-const GIM_PATS = { 1: ['A1', 'LL', 'UL', 'SH'], 2: ['LL', 'UL', 'SH', 'UL'], 3: ['H', 'S3', 'SH'], 4: ['H', 'UR'] };
-const GIM_R = 12, GIM_DODGE = 0.35, GIM_DMG = 0.45, GIM_SWEEP = 0.7;   // v0.32.1: 한 번 맞을 때 최대 HP 45%, 빗금 브레스는 0.7초에 걸쳐 왼쪽 아래 → 오른쪽 위로 훑음
-function gimNorm(g, x, y) { const dx = x - g.cx, dy = y - g.cy, k = Math.SQRT2 * GIM_R; return [(dx - dy) / k, (dx + dy) / k]; }
-function gimDanger(tile, sx, sy) {
-  if (tile.k === 'hatch') return true;
-  const t = sx * tile.n[0] + sy * tile.n[1];
-  return !tile.safe.some(([a, b]) => t >= a && t <= b);
-}
-function gimCheck(m) {
-  if (m.d.gimmick === 'roar') return roarCheck(m);
-  if (m.d.gimmick === 'judgment') return judgCheck(m);
-  if (m.d.gimmick === 'lava') return lavaCheck(m);
-  if (m.d.gimmick === 'ember') return emberCheck(m);
-  if (m.d.gimmick === 'spring') return springCheck(m);
-  if (m.d.gimmick === 'oblivion') return oblCheck(m);
-  if (['chain', 'piles', 'serpent', 'scale'].includes(m.d.gimmick)) return hlCheck(m);   // v0.49 종막
-  if (m.d.gimmick !== 'breath' || m.gim) return false;
-  const L = bossLines(m).left; m.gimN = m.gimN || 0;
-  const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
-  m.gimN++; const pat = m.gimN === 1 ? (Math.random() < 0.5 ? 1 : 2) : (Math.random() < 0.5 ? 3 : 4);
-  const c = AP(G.map.id, 'center') || [m.x, m.y];
-  m.gim = { ph: 'wing', t: 1.6, wing: 1.6, wingMax: 1.6, pat, tiles: GIM_PATS[pat], i: 0, cx: c[0], cy: c[1], hx: m.x, hy: m.y, boom: [] };
-  m.wind = 0; m.onWind = null; G.tele = G.tele.filter(t => !t.gimKeep);
-  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('breath');
-  return true;
-}
-function gimHit(g, why) {
-  g.fails++; PS.noHeal = true;   // 한 번이라도 맞으면 기믹이 끝날 때까지 회복 불가(물약 · 회복 스킬 · 자연 회복)
-  trueHurt(P.d.maxHp * GIM_DMG, '#8be04a'); addText(PS.x, PS.y - 0.9, why, '#8be04a', true); G.shake = Math.max(G.shake, 9);
-}
-function gimBoom(m, g) {
-  const key = g.tiles[g.i], tile = GIM_TILES[key]; G.shake = Math.max(G.shake, 7); sfx('boom');
-  if (tile.k === 'hatch') { g.sweep = { t: 0, prev: -9, done: false }; g.boom.push({ key, t: GIM_SWEEP + 0.4, max: GIM_SWEEP + 0.4, sweep: true }); return; }
-  g.boom.push({ key, t: 0.7, max: 0.7 });
-  if (PS.dead) return;
-  const [sx, sy] = gimNorm(g, PS.x, PS.y); if (gimDanger(tile, sx, sy)) gimHit(g, '독 브레스!');
-}
-// 빗금: 브레스 줄기가 왼쪽 아래(-1)에서 오른쪽 위(+1)로 차례로 솟음. 앞머리가 내 자리를 지나가는 순간 회피(Space) 중이어야 무사
-function gimSweep(g, dt) {
-  const w = g.sweep; if (!w || w.done) return;
-  w.t += dt; const f = -1.15 + 2.3 * Math.min(1, w.t / GIM_SWEEP);
-  if (!PS.dead) {
-    const [sx, sy] = gimNorm(g, PS.x, PS.y); const p = (sx - sy) * Math.SQRT1_2;
-    if (w.prev < p && f >= p) { if (PS.dashT > 0 || (G.time - (PS.lastDashT || -9)) < GIM_DODGE) addText(PS.x, PS.y - 0.9, '회피 성공!', '#b0ffb0', true); else gimHit(g, '독 브레스!'); }
-  }
-  w.prev = f; if (w.t >= GIM_SWEEP) w.done = true;
-}
-function updateGim(m, dt) {
-  const g = m.gim; g.t -= dt; for (const b of g.boom) b.t -= dt; g.boom = g.boom.filter(b => b.t > 0);
-  gimSweep(g, dt);
-  // v0.32.1: 장판이 보이기 시작하면 투기장 원 밖은 즉사
-  if ((g.ph === 'show' || g.ph === 'fire') && !PS.dead && P.mapId === G.map.id) { const [sx, sy] = gimNorm(g, PS.x, PS.y); if (sx * sx + sy * sy > 1) { addText(PS.x, PS.y - 0.9, '독 안개에 삼켜졌다!', '#8be04a', true); toast('☠ 투기장 밖은 파프니르의 독 안개! 즉사했다', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
-  if (g.ph === 'wing') { g.wing = Math.max(0, g.t); if (g.t <= 0) { g.ph = 'fly'; g.t = g.flyMax = 0.9; g.wing = 0; sfx('whoosh'); } }
-  else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; g.fails = 0; m.hidden = true; toast('⚠ 장판 순서를 기억하라! 투기장 원 밖으로 나가면 즉사', 'warn', 2500); m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
-  else if (g.ph === 'show') { if (g.t <= 0) { g.i++; if (g.i >= g.tiles.length) { g.ph = 'fire'; g.i = 0; g.t = 1; toast(faceTag(m.d.face) + '파프니르: "내 황금에 손대는 자, 독에 녹아 사라져라!"', 'boss', 3000); } else g.t = 0.5; } }
-  else if (g.ph === 'fire') { if (g.t <= 0) { gimBoom(m, g); g.i++; if (g.i >= g.tiles.length) { g.ph = 'land'; g.t = g.landMax = 1.0; m.hidden = false; m.x = g.cx; m.y = g.cy; } else g.t = 1; } }
-  else if (g.ph === 'land') {
-    // 하나도 못 피했으면 물약으로도 못 버팀: 마지막 브레스(빗금은 훑기가 끝난 뒤)까지 다 맞았으면 쓰러짐
-    if (!g.judged && (!g.sweep || g.sweep.done)) { g.judged = true; if (g.fails >= g.tiles.length && !PS.dead) { toast('☠ 독 브레스를 하나도 피하지 못했다…', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
-    if (g.t <= 0 && !g.boom.length) { PS.noHeal = false; m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
-}
-// ---------- v0.35 흐룽니르 포효 기믹: 130줄에 단 한 번 ----------
-// 포효(전조 동작) → 보스 체력 아래 노란 게이지가 차오름. 제한 시간 안에 게이지를 다 깎으면 10초 경직(아무 행동도 안 함),
-// 못 깎으면 체력이 최대 체력의 90%까지 즉시 회복되고 공격력 +500% (×6)
-const ROAR_AT = 130, ROAR_WIND = 2.2, ROAR_TIME = 15, ROAR_LINES = 18, ROAR_STUN = 10, ROAR_ATK = 6, ROAR_HEAL = 0.9;
-function roarCheck(m) {
-  if (m.roarDone || m.roar) return false;
-  if (bossLines(m).left > ROAR_AT) return false;
-  m.roarDone = true; m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m;
-  m.roar = { ph: 'wind', t: ROAR_WIND, max: ROAR_WIND };
-  toast(faceTag(m.d.face) + '⚠ 흐룽니르가 하늘을 향해 포효한다!', 'boss', 2400); sfx('roar'); G.shake = Math.max(G.shake, 8);
-  addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ffd84d', max: 1.0 });
-  return true;
-}
-function updateRoar(m, dt) {
-  const r = m.roar; r.t -= dt;
-  if (r.ph === 'wind') {
-    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * ROAR_LINES; toast(`⚠ ${ROAR_TIME}초 안에 흐룽니르의 노란 게이지를 깎아라!`, 'warn', 3000); sfx('whoosh'); }
-    return;
-  }
-  if (r.gauge <= 0) {   // 성공 — 경직
-    m.roar = null; m.stun = ROAR_STUN; m.roarStun = true; m.patCd = 2;
-    toast(faceTag(m.d.face) + '💥 포효를 끊어 냈다! 흐룽니르가 10초 동안 경직된다', 'good', 3000); sfx('crit'); G.shake = Math.max(G.shake, 10);
-    addFx({ k: 'ring', x: m.x, y: m.y, r: 4, col: '#fff3a0', max: 0.8 });
-    return;
-  }
-  if (r.t <= 0) {        // 실패 — 회복 + 공격력 ×6
-    m.roar = null; m.hp = Math.max(m.hp, m.maxHp * ROAR_HEAL); m.atk *= ROAR_ATK; m.roarBuff = true; m.patCd = 1.5;
-    toast(faceTag(m.d.enrageFace || m.d.face) + '☠ 포효가 완성됐다! 흐룽니르의 체력이 90%로 회복되고 공격력이 500% 올랐다', 'warn', 4000); sfx('die'); G.shake = Math.max(G.shake, 12);
-    addFx({ k: 'ring', x: m.x, y: m.y, r: 6, col: '#ff4d4d', max: 1.0 });
-  }
-}
+// v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); }
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
@@ -3224,6 +3099,378 @@ function doPattern(m, p, ang) {
     m.wind = 0.8; m.onWind = () => {};
   }
 }
+// ---------- 메인 루프 ----------
+function screenToWorld(sx, sy) {
+  const px = sx - CW / 2 + G.cam.x, py = sy - CH / 2 + G.cam.y;
+  return { x: (px / HW + py / HH) / 2, y: (py / HH - px / HW) / 2 };
+}
+function update(dt) {
+  G.time += dt; P.playTime += dt;
+  if (PS.combatT > 0) PS.combatT -= dt; if (PS.dead) PS.combatT = 0;
+  { const ic = PS.combatT > 0; if (ic !== !!G.inCombat) { G.inCombat = ic; document.body.classList.toggle('incombat', ic); } }   // v0.36: 전투 중에는 열린 창을 반투명하게
+  if (P.cheat && cheatFix()) { recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
+  if (PS.dead) return;
+  // 버프
+  let bchg = false; for (const id in P.buffs) { if (P.buffs[id].aura) continue; P.buffs[id].t -= dt; if (P.buffs[id].t <= 0) { delete P.buffs[id]; bchg = true; } }
+  // v0.38 나이트 오라(켜 둔 동안 MP 소모) · 마검 해방(초당 HP 소모) · 방패 막기 · 반격 시간
+  for (const id in P.buffs) if (P.buffs[id].aura) { P.mp -= (P.d.maxMp * 0.006 + 0.5) * dt; if (P.mp <= 0) { P.mp = 0; delete P.buffs[id]; bchg = true; toast(`${SKILLS[id].icon} MP가 바닥나 ${SKILLS[id].name}가 꺼졌습니다`, 'warn'); } }
+  const hd = buffSum('hpDrain'); if (hd && !PS.dead) P.hp = Math.max(1, P.hp - P.d.maxHp * hd * dt);
+  updateGuard(dt); if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
+  if (PS.vowT > 0) { PS.vowT -= dt; if (PS.vowT <= 0) bchg = true; }
+  if (bchg) recalc();
+  for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
+  if (PS.dashCd > 0) PS.dashCd -= dt;
+  if (PS.dashT > 0) { // 대쉬 이동
+    const step = Math.min(dt, PS.dashT); PS.dashT -= dt; const n = Math.max(1, Math.ceil(Math.hypot(PS.dashVx, PS.dashVy) * step / 0.15));
+    for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
+    if (PS.dashT <= 0) { PS.dashT = 0; if (PS.dashFrom) addFx({ k: 'trail', x1: PS.dashFrom.x, y1: PS.dashFrom.y, x2: PS.x, y2: PS.y, col: '#bff3ff', max: 0.3 }); PS.dashFrom = null; }
+  }
+  updateCC(dt);
+  if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
+  // 재생
+  PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen') + pfx('regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * ((inTown ? 0.05 : 0.015) + pfx('mpRegen')) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
+  // 이동
+  if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {
+    let ix = 0, iy = 0; const K = Input.keys;
+    if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
+    let wx = 0, wy = 0;
+    if (ix || iy) { PS.target = null; wx = ix + iy; wy = -ix + iy; const l = Math.hypot(wx, wy); wx /= l; wy /= l; }
+    else if (PS.target) { // 우클릭 이동 (v0.8.2: 길찾기로 장애물을 돌아감)
+      const t = PS.target, d = Math.hypot(t.x - PS.x, t.y - PS.y);
+      if (t.npc && d < TALK_R - 0.3) { PS.target = null; talk(t.npc); }
+      else if (d < 0.12) PS.target = null;
+      else {
+        const wp = nextWaypoint(t); const dx = wp.x - PS.x, dy = wp.y - PS.y, l = Math.hypot(dx, dy) || 1;
+        wx = dx / l; wy = dy / l;
+      }
+    }
+    PS.moving = !!(wx || wy);
+    PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
+    if (PS.moving) {
+      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
+      if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
+      const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
+      const moved = Math.hypot(PS.x - ox, PS.y - oy);
+      if (PS.target) { if (moved < sp * 0.15) { PS.stuckT += dt; if (PS.stuckT > 0.5) { PS.target.retry = (PS.target.retry || 0) + 1; if (PS.target.retry <= 2) { PS.target.path = null; PS._lastPathT = null; PS.stuckT = 0; } else PS.target = null; } } else PS.stuckT = 0; } // 벽에 막히면 멈춤
+      PS.walk += moved * (PS.running ? 2.2 : 2.6); PS.animT = (PS.animT || 0) + dt * (1 + P.d.mspd);
+      if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
+    }
+    if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
+  } else PS.moving = false;
+  stepSync(PS.moving);
+  // 포탈
+  let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
+  if (!onPortal) G.portalLock = false;
+  else if (!G.portalLock) {
+    const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
+    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
+    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
+    else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
+  }
+  // 몬스터
+  for (const m of G.mobs) updateMob(m, dt);
+  updateAllies(dt);
+  // 서로 밀어내기
+  const ms = G.mobs; for (let i = 0; i < ms.length; i++) { const a = ms[i]; if (a.dead) continue; for (let j = i + 1; j < ms.length; j++) { const b = ms[j]; if (b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y; const r = mobRadius(a) + mobRadius(b); if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d = Math.hypot(dx, dy) || 0.01; if (d < r) { const p = (r - d) * 0.5; tryMove(a, -dx / d * p, -dy / d * p, mobRadius(a) * 0.6); tryMove(b, dx / d * p, dy / d * p, mobRadius(b) * 0.6); } } }
+  G.mobs = G.mobs.filter(m => !m.dead);
+  // 투사체
+  for (const p of G.projs) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.ttl -= dt;
+    if (G.map.isBlocked(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
+    if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); }   // v0.38 풍마 수리검: 돌아오며 한 번 더
+    if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
+    if (p.from === 'p' || p.from === 'a') {
+      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
+    } else {
+      if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
+      for (const al of G.allies) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
+    }
+  }
+  G.projs = G.projs.filter(p => p.ttl > 0);
+  msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
+  nfTick(dt);   // v0.43 6막 망각의 안개
+  hlTick(dt); endingTick(dt);   // v0.49 종막
+  // 장판(예고)
+  for (const t of G.tele) {
+    if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
+    t.t -= dt;
+    if (t.t <= 0) {
+      let hit = false;
+      if (t.shape === 'circle') hit = Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2;
+      else if (t.shape === 'cone') hit = coneHit(t, PS.x, PS.y);
+      else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
+      if (hit) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }
+      for (const al of G.allies) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
+      if (t.onHit) t.onHit(t);
+    }
+  }
+  G.tele = G.tele.filter(t => t.t > 0);
+  // 지연 실행
+  for (const d of G.delayed) { d.t -= dt; if (d.t <= 0 && !d.done) { d.done = true; d.fn(); } }
+  G.delayed = G.delayed.filter(d => !d.done);
+  // 효과
+  for (const f of G.fx) f.t += dt;
+  G.fx = G.fx.filter(f => f.t < f.max);
+  // 드랍 줍기
+  for (const o of G.drops) {
+    o.t += dt; const dd = Math.hypot(o.x - PS.x, o.y - PS.y);
+    if (o.t < 0.4) continue;
+    if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
+    else if (dd < 1.0) {
+      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
+      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? `<span style="color:${RARITY[itemGrade(o)].color}">${def.name}</span>` : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
+    }
+  }
+  G.drops = G.drops.filter(o => !o.got);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 20);
+  // 보스바
+  if (G.bossTarget && (G.bossTarget.dead || !G.mobs.includes(G.bossTarget))) G.bossTarget = null;
+  if (!G.bossTarget) for (const m of G.mobs) if ((m.d.boss || m.d.named) && m.aggro && Math.hypot(m.x - PS.x, m.y - PS.y) < 10) G.bossTarget = m;
+}
+// v0.35: 보스방(포탈로 들어온 네임드 · 보스 방)은 보스를 쓰러뜨리거나 쓰러질 때까지 나갈 수 없다
+// v0.42: 각 막 최종 보스의 맵이면 그 보스 종류 (들어가기 전에 전투 확인 창)
+// v0.42: 진행 중인 퀘스트(처치 목표 · 모아야 할 전리품)에 필요한 몬스터인지
+function questNeedsMob(type) {
+  if (!P) return false; const d = MONSTERS[type]; if (!d) return false;
+  for (const id in P.quests) { if (!questActive(id)) continue; const g = QUESTS[id].goal; if (g.kill === type) return true; if (g.item && (d.loot || []).includes(g.item)) return true; }
+  return false;
+}
+function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null; } const u = (m.uniques || []).find(q => ACT_EMBLEMS[q.type]); return u ? u.type : null; }
+function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
+function p_req(p) { if (p.soon) return false; if (P && P.cheat) return true;   // v0.47: 제작자 모드는 퀘스트와 상관없이 모든 맵 입장
+  if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
+function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
+
+// ---------- 퀘스트 ----------
+function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }
+function questProgress(id) {
+  const q = QUESTS[id], s = P.quests[id]; if (!s) return 0; const g = q.goal;
+  if (g.kill) return Math.min(g.n, s.prog || 0);
+  if (g.item) return Math.min(g.n, bagCount(g.item));
+  if (g.job) return P.cls !== 'beginner' ? 1 : 0;
+  if (g.talk) return P.flags['talk_' + g.talk] ? 1 : 0;   // v0.40 찾아서 말 걸기
+  if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
+  if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
+  if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
+  return 0;
+}
+function questDone(id) { const q = QUESTS[id]; const n = q.goal.n || 1; return questProgress(id) >= n; }
+function questKill(type) { for (const id in P.quests) { const s = P.quests[id]; if (s.state === 'active' && QUESTS[id].goal.kill === type) { s.prog = (s.prog || 0) + 1; } } questCheck(); }
+let questReadyNotified = {};
+function questCheck() { for (const id in P.quests) if (questActive(id) && questDone(id) && !questReadyNotified[id]) { questReadyNotified[id] = true; toast(`✔ 퀘스트 목표 달성: ${QUESTS[id].name} → ${NPCS[qTurnin(id)].name}에게 보고`, 'good', 3500); sfx('quest'); } UI.questTracker(); }
+function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questReadyNotified[id] = false; toast(`📜 퀘스트 수락: ${QUESTS[id].name}`, 'good'); sfx('quest'); questCheck(); saveGame(); }
+function completeQuest(id) {
+  const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
+  const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(it);
+  const od = QUEST_DONE[id] || {};   // v0.51: 퀘스트를 끝냈을 때 일어나는 일은 data.js 표로
+  if (od.loopClear) loopClear();   // 어떤 길로 끝내도 회차 클리어 (엔딩이 끊겨도 다음 회차가 열림)
+  toast(`🏆 퀘스트 완료: ${q.name}  (+${rw.gold.toLocaleString()} G)`, 'good', 3200); jingle('quest');
+  if (rw.xp) gainXp(rw.xp, 'quest');
+  if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
+  if (od.prologue) setTimeout(() => UI.showPrologueClear(), 800);
+  tryGivePendant();
+  if (od.act) setTimeout(() => UI.showActClear(od.act), 800);
+  if (od.npc) { const [mid, nid] = od.npc, tm = MAP_CACHE[mid]; if (tm && !tm.npcs.some(n => n.id === nid)) { const a = AP(mid, nid); tm.npcs.push({ id: nid, x: a[0], y: a[1] }); } }   // 수르트가 깨어남 · 니드호그의 족쇄가 깨짐
+  UI.refresh(); saveGame();
+}
+function availableQuests(npc) {
+  const out = [];
+  for (const id in QUESTS) {
+    const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
+    if (q.devEvent && !evOn()) continue;
+    if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
+    if (q.minLv && P.lv < loopLv(q.minLv)) continue;
+    if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음
+    out.push(id);
+  }
+  return out;
+}
+function qTurnin(id) { return QUESTS[id].turnin || QUESTS[id].giver; }
+// v0.40: 메인 퀘스트 이정표 — 가야 할 곳(같은 맵이면 목표 지점, 아니면 다음 포탈)을 찾음
+let WP_ADJ = null; const WP_LOC = {};
+function wpAdj() { if (!WP_ADJ) { WP_ADJ = {}; for (const id in MAP_BUILDERS) { try { WP_ADJ[id] = getMap(id).portals.map(p => p.to); } catch (e) { WP_ADJ[id] = []; } } } return WP_ADJ; }
+function wpMapsOf(kind, key) {   // 그 NPC · 몬스터가 있는 맵들
+  const ck = kind + ':' + key; if (WP_LOC[ck]) return WP_LOC[ck]; const out = [];
+  for (const id in wpAdj()) { const m = getMap(id);
+    if (kind === 'npc' ? m.npcs.some(n => n.id === key) : (m.spawns.some(s => s.type === key) || m.uniques.some(u => u.type === key))) out.push(id); }
+  return (WP_LOC[ck] = out);
+}
+function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
+  const ids = Object.keys(P.quests).filter(id => questActive(id) && QUESTS[id].main);
+  if (ids.length) {
+    const id = ids[0], q = QUESTS[id], g = q.goal;
+    if (questDone(id)) return { kind: 'npc', key: qTurnin(id), label: NPCS[qTurnin(id)].name };
+    if (g.visit) return { kind: 'map', key: g.visit, label: getMap(g.visit).name };
+    if (g.talk) return { kind: 'npc', key: g.talk, label: NPCS[g.talk].name };
+    if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill; return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
+    if (g.item) { const k = Object.keys(MONSTERS).find(t => (MONSTERS[t].loot || []).includes(g.item) && wpMapsOf('mob', t).length); if (k) return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
+    if (g.job) return { kind: 'npc', key: 'trainer', label: NPCS.trainer.name };
+    return { kind: 'npc', key: q.giver, label: NPCS[q.giver].name };
+  }
+  for (const n in NPCS) if (availableQuests(n).some(id => QUESTS[id].main)) return { kind: 'npc', key: n, label: NPCS[n].name };
+  return null;
+}
+function wpTarget() {   // { x, y, label, portal } — 이 맵에서 향할 곳
+  if (!P || !G.map) return null; const goal = wpGoal(); if (!goal) return null; const cur = G.map.id;
+  const maps = goal.kind === 'map' ? [goal.key] : wpMapsOf(goal.kind, goal.key);
+  if (maps.includes(cur)) {
+    if (goal.kind === 'map') return null;
+    if (goal.kind === 'npc') { const n = G.map.npcs.find(n => n.id === goal.key); return n && { x: n.x, y: n.y, label: goal.label }; }
+    let best = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.type === goal.key) { const d = Math.hypot(mb.x - PS.x, mb.y - PS.y); if (d < bd) { bd = d; best = mb; } }
+    if (best) return { x: best.x, y: best.y, label: goal.label };
+    const sp = G.map.spawns.find(s => s.type === goal.key) || G.map.uniques.find(u => u.type === goal.key); return sp && { x: sp.x, y: sp.y, label: goal.label };
+  }
+  // 맵 사이 최단 경로(BFS) → 첫 포탈
+  const adj = wpAdj(), prev = { [cur]: null }, qu = [cur]; let hit = null;
+  while (qu.length && !hit) { const a = qu.shift(); for (const b of adj[a] || []) if (!(b in prev)) { prev[b] = a; if (maps.includes(b)) { hit = b; break; } qu.push(b); } }
+  if (!hit) return null; let step = hit; while (prev[step] !== cur) step = prev[step];
+  const po = G.map.portals.filter(p => p.to === step).sort((a, b) => Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
+  return po && { x: po.x, y: po.y, label: goal.label, portal: po };
+}
+function toggleWaypoint() { SET.wpOff = !SET.wpOff; saveSettings(); sfx('click'); UI.questTracker(); }
+function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV))) return '!'; return null; }
+
+// ---------- 저장 ----------
+const SAVE_KEY = 'heroChronicle.save.v1';
+function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
+function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
+const MAP_VER = 2;
+// v0.51: 저장 데이터 버전 — 옛 저장을 옮기는 일은 여기 순서대로 (새 옮기기는 맨 끝에 { v: 다음 번호, fn } 를 붙인다)
+const SAVE_VER = 2;
+const MIGRATIONS = [
+  { v: 1, fn: () => { migrateJobTree(); if (P.flags.normalClear && !P.loopMax) P.loopMax = 1; } },   // v0.38 직업 트리 · v0.50 노말을 깬 저장 → 하드 열기
+  { v: 2, fn: () => { if (P.quests.g6 && P.quests.g6.state === 'done' && !P.flags[curLoop().clearFlag]) loopClear(); } },   // v0.51 엔딩이 끊겨 회차 클리어가 빠진 저장 살리기
+];
+function runMigrations() {
+  P.flags = P.flags || {}; P.quests = P.quests || {};
+  migrateJobTree();   // 직업 트리는 버전과 상관없이 매번 맞춘다 (예전과 같은 동작)
+  for (const m of MIGRATIONS) if ((P.saveVer || 0) < m.v) m.fn();
+  P.saveVer = SAVE_VER;
+}
+function startGame(p) {
+  P = p; PS.target = null; G.allies = []; runMigrations(); ensureHot();
+  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
+  questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
+  const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');
+  // v0.6: 들판·동굴·1막 맵이 그림 맵으로 바뀌어 예전 좌표는 쓰지 않음 (그 맵의 시작점으로)
+  const keepPos = sm.id === P.mapId && (P.mapVer === MAP_VER || sm.id === 'town'); P.mapVer = MAP_VER;
+  if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, keepPos ? P.x : null, keepPos ? P.y : null);
+  G.running = true; UI.refresh(); UI.questTracker();
+  if (!P.flags.intro) { P.flags.intro = true; UI.intro(); }
+  setTimeout(tryGivePendant, 1500);   // 이미 서막을 끝낸 저장 파일도 받음
+}
+setInterval(() => { if (G.running) saveGame(); }, 20000);
+window.addEventListener('beforeunload', saveGame);
+
+// ===== 영웅 연대기 — 보스 기믹 · 엔딩 (v0.51: game.js 에서 그대로 옮김, build.py 에서 game.js 바로 다음에 합쳐짐) =====
+// 몬스터 AI 의 공통 부분(updateMob · bossAI · doPattern)은 game.js 에 있다. 새 보스 기믹은 이 파일에 추가한다.
+
+// ---------- v0.32 파프니르 독 브레스 기믹 (200줄 중 150줄 · 75줄) ----------
+// 장판은 화면에 보이는 원(투기장)을 단위 원으로 펴서 정의: sx 오른쪽, sy 아래. band = 법선 n 방향 거리 t 가 safe 구간이면 안전, 아니면 독.
+const GN_SL = [Math.SQRT1_2, Math.SQRT1_2], GN_BK = [-Math.SQRT1_2, Math.SQRT1_2], GN_SH = [-0.5, 0.866];
+const GIM_TILES = {
+  A1: { k: 'band', n: GN_SL, safe: [[-0.2, 0.2], [0.62, 9], [-9, -0.62]] },   // / 줄무늬, 가운데 안전
+  LL: { k: 'band', n: GN_BK, safe: [[0.45, 9]] },                            // 왼쪽 아래만 안전
+  UL: { k: 'band', n: GN_SL, safe: [[-9, -0.5]] },                           // 왼쪽 위만 안전
+  SH: { k: 'band', n: GN_SH, safe: [[-0.15, 0.2], [0.75, 9], [-9, -0.75]] },  // 완만한 \ 줄무늬
+  S3: { k: 'band', n: GN_SL, safe: [[0.05, 0.4], [-9, -0.75], [0.8, 9]] },    // / 줄무늬, 가운데 오른쪽 안전
+  UR: { k: 'band', n: GN_BK, safe: [[-9, -0.5]] },                           // 오른쪽 위만 안전
+  H: { k: 'hatch' },                                                           // 빗금 = 온 바닥, 터지는 순간 Space 로 넘기기
+};
+const GIM_PATS = { 1: ['A1', 'LL', 'UL', 'SH'], 2: ['LL', 'UL', 'SH', 'UL'], 3: ['H', 'S3', 'SH'], 4: ['H', 'UR'] };
+const GIM_R = 12, GIM_DODGE = 0.35, GIM_DMG = 0.45, GIM_SWEEP = 0.7;   // v0.32.1: 한 번 맞을 때 최대 HP 45%, 빗금 브레스는 0.7초에 걸쳐 왼쪽 아래 → 오른쪽 위로 훑음
+function gimNorm(g, x, y) { const dx = x - g.cx, dy = y - g.cy, k = Math.SQRT2 * GIM_R; return [(dx - dy) / k, (dx + dy) / k]; }
+function gimDanger(tile, sx, sy) {
+  if (tile.k === 'hatch') return true;
+  const t = sx * tile.n[0] + sy * tile.n[1];
+  return !tile.safe.some(([a, b]) => t >= a && t <= b);
+}
+function gimCheck(m) {
+  if (m.d.gimmick === 'roar') return roarCheck(m);
+  if (m.d.gimmick === 'judgment') return judgCheck(m);
+  if (m.d.gimmick === 'lava') return lavaCheck(m);
+  if (m.d.gimmick === 'ember') return emberCheck(m);
+  if (m.d.gimmick === 'spring') return springCheck(m);
+  if (m.d.gimmick === 'oblivion') return oblCheck(m);
+  if (['chain', 'piles', 'serpent', 'scale'].includes(m.d.gimmick)) return hlCheck(m);   // v0.49 종막
+  if (m.d.gimmick !== 'breath' || m.gim) return false;
+  const L = bossLines(m).left; m.gimN = m.gimN || 0;
+  const at = [150, 75][m.gimN]; if (at == null || L > at) return false;
+  m.gimN++; const pat = m.gimN === 1 ? (Math.random() < 0.5 ? 1 : 2) : (Math.random() < 0.5 ? 3 : 4);
+  const c = AP(G.map.id, 'center') || [m.x, m.y];
+  m.gim = { ph: 'wing', t: 1.6, wing: 1.6, wingMax: 1.6, pat, tiles: GIM_PATS[pat], i: 0, cx: c[0], cy: c[1], hx: m.x, hy: m.y, boom: [] };
+  m.wind = 0; m.onWind = null; G.tele = G.tele.filter(t => !t.gimKeep);
+  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 날개를 크게 펼친다!', 'boss', 2200); sfx('breath');
+  return true;
+}
+function gimHit(g, why) {
+  g.fails++; PS.noHeal = true;   // 한 번이라도 맞으면 기믹이 끝날 때까지 회복 불가(물약 · 회복 스킬 · 자연 회복)
+  trueHurt(P.d.maxHp * GIM_DMG, '#8be04a'); addText(PS.x, PS.y - 0.9, why, '#8be04a', true); G.shake = Math.max(G.shake, 9);
+}
+function gimBoom(m, g) {
+  const key = g.tiles[g.i], tile = GIM_TILES[key]; G.shake = Math.max(G.shake, 7); sfx('boom');
+  if (tile.k === 'hatch') { g.sweep = { t: 0, prev: -9, done: false }; g.boom.push({ key, t: GIM_SWEEP + 0.4, max: GIM_SWEEP + 0.4, sweep: true }); return; }
+  g.boom.push({ key, t: 0.7, max: 0.7 });
+  if (PS.dead) return;
+  const [sx, sy] = gimNorm(g, PS.x, PS.y); if (gimDanger(tile, sx, sy)) gimHit(g, '독 브레스!');
+}
+// 빗금: 브레스 줄기가 왼쪽 아래(-1)에서 오른쪽 위(+1)로 차례로 솟음. 앞머리가 내 자리를 지나가는 순간 회피(Space) 중이어야 무사
+function gimSweep(g, dt) {
+  const w = g.sweep; if (!w || w.done) return;
+  w.t += dt; const f = -1.15 + 2.3 * Math.min(1, w.t / GIM_SWEEP);
+  if (!PS.dead) {
+    const [sx, sy] = gimNorm(g, PS.x, PS.y); const p = (sx - sy) * Math.SQRT1_2;
+    if (w.prev < p && f >= p) { if (PS.dashT > 0 || (G.time - (PS.lastDashT || -9)) < GIM_DODGE) addText(PS.x, PS.y - 0.9, '회피 성공!', '#b0ffb0', true); else gimHit(g, '독 브레스!'); }
+  }
+  w.prev = f; if (w.t >= GIM_SWEEP) w.done = true;
+}
+function updateGim(m, dt) {
+  const g = m.gim; g.t -= dt; for (const b of g.boom) b.t -= dt; g.boom = g.boom.filter(b => b.t > 0);
+  gimSweep(g, dt);
+  // v0.32.1: 장판이 보이기 시작하면 투기장 원 밖은 즉사
+  if ((g.ph === 'show' || g.ph === 'fire') && !PS.dead && P.mapId === G.map.id) { const [sx, sy] = gimNorm(g, PS.x, PS.y); if (sx * sx + sy * sy > 1) { addText(PS.x, PS.y - 0.9, '독 안개에 삼켜졌다!', '#8be04a', true); toast('☠ 투기장 밖은 파프니르의 독 안개! 즉사했다', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
+  if (g.ph === 'wing') { g.wing = Math.max(0, g.t); if (g.t <= 0) { g.ph = 'fly'; g.t = g.flyMax = 0.9; g.wing = 0; sfx('whoosh'); } }
+  else if (g.ph === 'fly') { if (g.t <= 0) { g.ph = 'show'; g.t = 0.5; g.i = 0; g.fails = 0; m.hidden = true; toast('⚠ 장판 순서를 기억하라! 투기장 원 밖으로 나가면 즉사', 'warn', 2500); m.x = -1000; m.y = -1000; } }   // 화면 밖으로 (스킬 · 충돌 대상에서 빠짐)
+  else if (g.ph === 'show') { if (g.t <= 0) { g.i++; if (g.i >= g.tiles.length) { g.ph = 'fire'; g.i = 0; g.t = 1; toast(faceTag(m.d.face) + '파프니르: "내 황금에 손대는 자, 독에 녹아 사라져라!"', 'boss', 3000); } else g.t = 0.5; } }
+  else if (g.ph === 'fire') { if (g.t <= 0) { gimBoom(m, g); g.i++; if (g.i >= g.tiles.length) { g.ph = 'land'; g.t = g.landMax = 1.0; m.hidden = false; m.x = g.cx; m.y = g.cy; } else g.t = 1; } }
+  else if (g.ph === 'land') {
+    // 하나도 못 피했으면 물약으로도 못 버팀: 마지막 브레스(빗금은 훑기가 끝난 뒤)까지 다 맞았으면 쓰러짐
+    if (!g.judged && (!g.sweep || g.sweep.done)) { g.judged = true; if (g.fails >= g.tiles.length && !PS.dead) { toast('☠ 독 브레스를 하나도 피하지 못했다…', 'warn', 2500); trueHurt(P.d.maxHp * 10); } }
+    if (g.t <= 0 && !g.boom.length) { PS.noHeal = false; m.gim = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#b8ff6a', max: 0.6 }); G.shake = 6; } }
+}
+// ---------- v0.35 흐룽니르 포효 기믹: 130줄에 단 한 번 ----------
+// 포효(전조 동작) → 보스 체력 아래 노란 게이지가 차오름. 제한 시간 안에 게이지를 다 깎으면 10초 경직(아무 행동도 안 함),
+// 못 깎으면 체력이 최대 체력의 90%까지 즉시 회복되고 공격력 +500% (×6)
+const ROAR_AT = 130, ROAR_WIND = 2.2, ROAR_TIME = 15, ROAR_LINES = 18, ROAR_STUN = 10, ROAR_ATK = 6, ROAR_HEAL = 0.9;
+function roarCheck(m) {
+  if (m.roarDone || m.roar) return false;
+  if (bossLines(m).left > ROAR_AT) return false;
+  m.roarDone = true; m.wind = 0; m.onWind = null; m.curPat = null; G.bossTarget = m;
+  m.roar = { ph: 'wind', t: ROAR_WIND, max: ROAR_WIND };
+  toast(faceTag(m.d.face) + '⚠ 흐룽니르가 하늘을 향해 포효한다!', 'boss', 2400); sfx('roar'); G.shake = Math.max(G.shake, 8);
+  addFx({ k: 'ring', x: m.x, y: m.y, r: 5, col: '#ffd84d', max: 1.0 });
+  return true;
+}
+function updateRoar(m, dt) {
+  const r = m.roar; r.t -= dt;
+  if (r.ph === 'wind') {
+    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * ROAR_LINES; toast(`⚠ ${ROAR_TIME}초 안에 흐룽니르의 노란 게이지를 깎아라!`, 'warn', 3000); sfx('whoosh'); }
+    return;
+  }
+  if (r.gauge <= 0) {   // 성공 — 경직
+    m.roar = null; m.stun = ROAR_STUN; m.roarStun = true; m.patCd = 2;
+    toast(faceTag(m.d.face) + '💥 포효를 끊어 냈다! 흐룽니르가 10초 동안 경직된다', 'good', 3000); sfx('crit'); G.shake = Math.max(G.shake, 10);
+    addFx({ k: 'ring', x: m.x, y: m.y, r: 4, col: '#fff3a0', max: 0.8 });
+    return;
+  }
+  if (r.t <= 0) {        // 실패 — 회복 + 공격력 ×6
+    m.roar = null; m.hp = Math.max(m.hp, m.maxHp * ROAR_HEAL); m.atk *= ROAR_ATK; m.roarBuff = true; m.patCd = 1.5;
+    toast(faceTag(m.d.enrageFace || m.d.face) + '☠ 포효가 완성됐다! 흐룽니르의 체력이 90%로 회복되고 공격력이 500% 올랐다', 'warn', 4000); sfx('die'); G.shake = Math.max(G.shake, 12);
+    addFx({ k: 'ring', x: m.x, y: m.y, r: 6, col: '#ff4d4d', max: 1.0 });
+  }
+}
+
 // ---------- v0.41 5막 무스펠헤임 기믹 ----------
 const FIRE_TRAIL_T = 4, FIRE_TRAIL_R = 0.95, FIRE_TRAIL_DMG = 0.05;
 const LAVA_WARN = 3.2, LAVA_FLOOD = 4, LAVA_DMG = 0.1, LAVA_CD = 18, LAVA_R = 1.9, LAVA_AREA = 13;
@@ -3574,8 +3821,9 @@ function endingTick(dt) {
   if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); else loopClear(); saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
 }
 function loopClear() {   // v0.50 회차 종막 클리어
-  if (P.mode === 'hard') { P.flags.hardClear = true; if (!P.flags.emb_loop_hard) { P.flags.emb_loop_hard = true; const it = makeLoopEmblem('되감기를 거스른 자', 180); if (!addEquip(it)) dropAt(PS.x, PS.y, { kind: 'item', item: it }); } }   // v0.51: 가방이 차면 바닥에
-  else { P.flags.normalClear = true; unlockLoop(1); }
+  const L = curLoop(), E = L.emblem; P.flags[L.clearFlag] = true;   // v0.51: 회차 표의 필드로
+  if (E && !P.flags[E.flag]) { P.flags[E.flag] = true; const it = makeLoopEmblem(E.name, E.lv); if (!addEquip(it)) { if (G.map) dropAt(PS.x, PS.y, { kind: 'item', item: it }); else P.bag.push(it); } }
+  if (loopIdx() + 1 < RUN_LOOPS.length) unlockLoop(loopIdx() + 1);   // 다음 회차 열기
 }
 function endingRewind() {
   G.ending = null; G.storyBgm = null; jingle('rewind');
@@ -3643,262 +3891,6 @@ function updateJudg(m, dt) {
   if (J.ph === 'land' && J.t <= 0 && J.boom <= 0) { m.judg = null; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ffe9a8', max: 0.6 }); G.shake = 6; toast(faceTag(m.d.face) + '브륀힐드: "…피했나. 실 없는 자여."', 'boss', 2200); }
 }
 
-// ---------- 메인 루프 ----------
-function screenToWorld(sx, sy) {
-  const px = sx - CW / 2 + G.cam.x, py = sy - CH / 2 + G.cam.y;
-  return { x: (px / HW + py / HH) / 2, y: (py / HH - px / HW) / 2 };
-}
-function update(dt) {
-  G.time += dt; P.playTime += dt;
-  if (PS.combatT > 0) PS.combatT -= dt; if (PS.dead) PS.combatT = 0;
-  { const ic = PS.combatT > 0; if (ic !== !!G.inCombat) { G.inCombat = ic; document.body.classList.toggle('incombat', ic); } }   // v0.36: 전투 중에는 열린 창을 반투명하게
-  if (P.cheat && cheatFix()) { recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
-  if (PS.dead) return;
-  // 버프
-  let bchg = false; for (const id in P.buffs) { if (P.buffs[id].aura) continue; P.buffs[id].t -= dt; if (P.buffs[id].t <= 0) { delete P.buffs[id]; bchg = true; } }
-  // v0.38 나이트 오라(켜 둔 동안 MP 소모) · 마검 해방(초당 HP 소모) · 방패 막기 · 반격 시간
-  for (const id in P.buffs) if (P.buffs[id].aura) { P.mp -= (P.d.maxMp * 0.006 + 0.5) * dt; if (P.mp <= 0) { P.mp = 0; delete P.buffs[id]; bchg = true; toast(`${SKILLS[id].icon} MP가 바닥나 ${SKILLS[id].name}가 꺼졌습니다`, 'warn'); } }
-  const hd = buffSum('hpDrain'); if (hd && !PS.dead) P.hp = Math.max(1, P.hp - P.d.maxHp * hd * dt);
-  updateGuard(dt); if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
-  if (PS.vowT > 0) { PS.vowT -= dt; if (PS.vowT <= 0) bchg = true; }
-  if (bchg) recalc();
-  for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
-  if (PS.dashCd > 0) PS.dashCd -= dt;
-  if (PS.dashT > 0) { // 대쉬 이동
-    const step = Math.min(dt, PS.dashT); PS.dashT -= dt; const n = Math.max(1, Math.ceil(Math.hypot(PS.dashVx, PS.dashVy) * step / 0.15));
-    for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
-    if (PS.dashT <= 0) { PS.dashT = 0; if (PS.dashFrom) addFx({ k: 'trail', x1: PS.dashFrom.x, y1: PS.dashFrom.y, x2: PS.x, y2: PS.y, col: '#bff3ff', max: 0.3 }); PS.dashFrom = null; }
-  }
-  updateCC(dt);
-  if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
-  // 재생
-  PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen') + pfx('regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * ((inTown ? 0.05 : 0.015) + pfx('mpRegen')) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
-  // 이동
-  if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {
-    let ix = 0, iy = 0; const K = Input.keys;
-    if (K.ArrowUp) iy -= 1; if (K.ArrowDown) iy += 1; if (K.ArrowLeft) ix -= 1; if (K.ArrowRight) ix += 1;
-    let wx = 0, wy = 0;
-    if (ix || iy) { PS.target = null; wx = ix + iy; wy = -ix + iy; const l = Math.hypot(wx, wy); wx /= l; wy /= l; }
-    else if (PS.target) { // 우클릭 이동 (v0.8.2: 길찾기로 장애물을 돌아감)
-      const t = PS.target, d = Math.hypot(t.x - PS.x, t.y - PS.y);
-      if (t.npc && d < TALK_R - 0.3) { PS.target = null; talk(t.npc); }
-      else if (d < 0.12) PS.target = null;
-      else {
-        const wp = nextWaypoint(t); const dx = wp.x - PS.x, dy = wp.y - PS.y, l = Math.hypot(dx, dy) || 1;
-        wx = dx / l; wy = dy / l;
-      }
-    }
-    PS.moving = !!(wx || wy);
-    PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
-    if (PS.moving) {
-      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
-      if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
-      const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
-      const moved = Math.hypot(PS.x - ox, PS.y - oy);
-      if (PS.target) { if (moved < sp * 0.15) { PS.stuckT += dt; if (PS.stuckT > 0.5) { PS.target.retry = (PS.target.retry || 0) + 1; if (PS.target.retry <= 2) { PS.target.path = null; PS._lastPathT = null; PS.stuckT = 0; } else PS.target = null; } } else PS.stuckT = 0; } // 벽에 막히면 멈춤
-      PS.walk += moved * (PS.running ? 2.2 : 2.6); PS.animT = (PS.animT || 0) + dt * (1 + P.d.mspd);
-      if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
-    }
-    if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
-  } else PS.moving = false;
-  stepSync(PS.moving);
-  // 포탈
-  let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
-  if (!onPortal) G.portalLock = false;
-  else if (!G.portalLock) {
-    const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
-    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
-    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
-    else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
-  }
-  // 몬스터
-  for (const m of G.mobs) updateMob(m, dt);
-  updateAllies(dt);
-  // 서로 밀어내기
-  const ms = G.mobs; for (let i = 0; i < ms.length; i++) { const a = ms[i]; if (a.dead) continue; for (let j = i + 1; j < ms.length; j++) { const b = ms[j]; if (b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y; const r = mobRadius(a) + mobRadius(b); if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d = Math.hypot(dx, dy) || 0.01; if (d < r) { const p = (r - d) * 0.5; tryMove(a, -dx / d * p, -dy / d * p, mobRadius(a) * 0.6); tryMove(b, dx / d * p, dy / d * p, mobRadius(b) * 0.6); } } }
-  G.mobs = G.mobs.filter(m => !m.dead);
-  // 투사체
-  for (const p of G.projs) {
-    p.x += p.vx * dt; p.y += p.vy * dt; p.ttl -= dt;
-    if (G.map.isBlocked(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
-    if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); }   // v0.38 풍마 수리검: 돌아오며 한 번 더
-    if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
-    if (p.from === 'p' || p.from === 'a') {
-      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
-    } else {
-      if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
-      for (const al of G.allies) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
-    }
-  }
-  G.projs = G.projs.filter(p => p.ttl > 0);
-  msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
-  nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt);   // v0.49 종막
-  // 장판(예고)
-  for (const t of G.tele) {
-    if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
-    t.t -= dt;
-    if (t.t <= 0) {
-      let hit = false;
-      if (t.shape === 'circle') hit = Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2;
-      else if (t.shape === 'cone') hit = coneHit(t, PS.x, PS.y);
-      else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
-      if (hit) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }
-      for (const al of G.allies) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
-      if (t.onHit) t.onHit(t);
-    }
-  }
-  G.tele = G.tele.filter(t => t.t > 0);
-  // 지연 실행
-  for (const d of G.delayed) { d.t -= dt; if (d.t <= 0 && !d.done) { d.done = true; d.fn(); } }
-  G.delayed = G.delayed.filter(d => !d.done);
-  // 효과
-  for (const f of G.fx) f.t += dt;
-  G.fx = G.fx.filter(f => f.t < f.max);
-  // 드랍 줍기
-  for (const o of G.drops) {
-    o.t += dt; const dd = Math.hypot(o.x - PS.x, o.y - PS.y);
-    if (o.t < 0.4) continue;
-    if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
-    else if (dd < 1.0) {
-      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: <span style="color:${RARITY[o.item.rarity].color}">${o.item.name}</span>`, 'item'); sfx('pick'); } }
-      else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? `<span style="color:${RARITY[itemGrade(o)].color}">${def.name}</span>` : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
-    }
-  }
-  G.drops = G.drops.filter(o => !o.got);
-  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 20);
-  // 보스바
-  if (G.bossTarget && (G.bossTarget.dead || !G.mobs.includes(G.bossTarget))) G.bossTarget = null;
-  if (!G.bossTarget) for (const m of G.mobs) if ((m.d.boss || m.d.named) && m.aggro && Math.hypot(m.x - PS.x, m.y - PS.y) < 10) G.bossTarget = m;
-}
-// v0.35: 보스방(포탈로 들어온 네임드 · 보스 방)은 보스를 쓰러뜨리거나 쓰러질 때까지 나갈 수 없다
-// v0.42: 각 막 최종 보스의 맵이면 그 보스 종류 (들어가기 전에 전투 확인 창)
-// v0.42: 진행 중인 퀘스트(처치 목표 · 모아야 할 전리품)에 필요한 몬스터인지
-function questNeedsMob(type) {
-  if (!P) return false; const d = MONSTERS[type]; if (!d) return false;
-  for (const id in P.quests) { if (!questActive(id)) continue; const g = QUESTS[id].goal; if (g.kill === type) return true; if (g.item && (d.loot || []).includes(g.item)) return true; }
-  return false;
-}
-function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null; } const u = (m.uniques || []).find(q => ACT_EMBLEMS[q.type]); return u ? u.type : null; }
-function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
-function p_req(p) { if (p.soon) return false; if (P && P.cheat) return true;   // v0.47: 제작자 모드는 퀘스트와 상관없이 모든 맵 입장
-  if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
-function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25, fill: true }); addPx('boom', p.x, p.y, { sc: Math.min(1.6, 0.6 + p.boom * 0.3) }); for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type }); sfx('boom'); }
-
-// ---------- 퀘스트 ----------
-function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }
-function questProgress(id) {
-  const q = QUESTS[id], s = P.quests[id]; if (!s) return 0; const g = q.goal;
-  if (g.kill) return Math.min(g.n, s.prog || 0);
-  if (g.item) return Math.min(g.n, bagCount(g.item));
-  if (g.job) return P.cls !== 'beginner' ? 1 : 0;
-  if (g.talk) return P.flags['talk_' + g.talk] ? 1 : 0;   // v0.40 찾아서 말 걸기
-  if (g.visit) return P.flags['visit_' + g.visit] ? 1 : 0;
-  if (g.event) return 1;   // 특전 이벤트: 받는 즉시 완료
-  if (g.guide) return 1;   // v0.31 안내 퀘스트: 받으면 바로 보고 가능
-  return 0;
-}
-function questDone(id) { const q = QUESTS[id]; const n = q.goal.n || 1; return questProgress(id) >= n; }
-function questKill(type) { for (const id in P.quests) { const s = P.quests[id]; if (s.state === 'active' && QUESTS[id].goal.kill === type) { s.prog = (s.prog || 0) + 1; } } questCheck(); }
-let questReadyNotified = {};
-function questCheck() { for (const id in P.quests) if (questActive(id) && questDone(id) && !questReadyNotified[id]) { questReadyNotified[id] = true; toast(`✔ 퀘스트 목표 달성: ${QUESTS[id].name} → ${NPCS[qTurnin(id)].name}에게 보고`, 'good', 3500); sfx('quest'); } UI.questTracker(); }
-function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questReadyNotified[id] = false; toast(`📜 퀘스트 수락: ${QUESTS[id].name}`, 'good'); sfx('quest'); questCheck(); saveGame(); }
-function completeQuest(id) {
-  const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
-  const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(it);
-  if (id === 'g6') loopClear();   // v0.51: 어떤 길로 g6을 끝내도 회차 클리어 (엔딩이 끊겨도 하드가 열림)
-  toast(`🏆 퀘스트 완료: ${q.name}  (+${rw.gold.toLocaleString()} G)`, 'good', 3200); jingle('quest');
-  if (rw.xp) gainXp(rw.xp, 'quest');
-  if (q.next && QUESTS[q.next]) { /* 다음 메인 퀘스트는 해당 NPC에게 */ }
-  if (id === 'm5') setTimeout(() => UI.showPrologueClear(), 800);
-  tryGivePendant();
-  if (id === 'a4') setTimeout(() => UI.showActClear(1), 800);
-  if (id === 'b5') setTimeout(() => UI.showActClear(2), 800);   // v0.32
-  if (id === 'c5') setTimeout(() => UI.showActClear(3), 800);   // v0.35
-  if (id === 'd5') setTimeout(() => UI.showActClear(4), 800);   // v0.40
-  if (id === 'f5') { setTimeout(() => UI.showActClear(6), 800); const tm = MAP_CACHE.nidroot; if (tm && !tm.npcs.some(n => n.id === 'nidhogg_rest')) tm.npcs.push({ id: 'nidhogg_rest', x: AP('nidroot', 'nidhogg_rest')[0], y: AP('nidroot', 'nidhogg_rest')[1] }); }   // v0.43: 니드호그의 족쇄가 깨짐
-  if (id === 'e5') { setTimeout(() => UI.showActClear(5), 800); const tm = MAP_CACHE.surtthrone; if (tm && !tm.npcs.some(n => n.id === 'surtr')) tm.npcs.push({ id: 'surtr', x: AP('surtthrone', 'surtr')[0], y: AP('surtthrone', 'surtr')[1] }); }   // v0.41: 수르트가 깨어남
-  UI.refresh(); saveGame();
-}
-function availableQuests(npc) {
-  const out = [];
-  for (const id in QUESTS) {
-    const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
-    if (q.devEvent && !evOn()) continue;
-    if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
-    if (q.minLv && P.lv < loopLv(q.minLv)) continue;
-    if (q.after && !(P.quests[q.after] && P.quests[q.after].state === 'done')) continue;   // v0.31: 앞 퀘스트를 끝내야 받을 수 있음
-    out.push(id);
-  }
-  return out;
-}
-function qTurnin(id) { return QUESTS[id].turnin || QUESTS[id].giver; }
-// v0.40: 메인 퀘스트 이정표 — 가야 할 곳(같은 맵이면 목표 지점, 아니면 다음 포탈)을 찾음
-let WP_ADJ = null; const WP_LOC = {};
-function wpAdj() { if (!WP_ADJ) { WP_ADJ = {}; for (const id in MAP_BUILDERS) { try { WP_ADJ[id] = getMap(id).portals.map(p => p.to); } catch (e) { WP_ADJ[id] = []; } } } return WP_ADJ; }
-function wpMapsOf(kind, key) {   // 그 NPC · 몬스터가 있는 맵들
-  const ck = kind + ':' + key; if (WP_LOC[ck]) return WP_LOC[ck]; const out = [];
-  for (const id in wpAdj()) { const m = getMap(id);
-    if (kind === 'npc' ? m.npcs.some(n => n.id === key) : (m.spawns.some(s => s.type === key) || m.uniques.some(u => u.type === key))) out.push(id); }
-  return (WP_LOC[ck] = out);
-}
-function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
-  const ids = Object.keys(P.quests).filter(id => questActive(id) && QUESTS[id].main);
-  if (ids.length) {
-    const id = ids[0], q = QUESTS[id], g = q.goal;
-    if (questDone(id)) return { kind: 'npc', key: qTurnin(id), label: NPCS[qTurnin(id)].name };
-    if (g.visit) return { kind: 'map', key: g.visit, label: getMap(g.visit).name };
-    if (g.talk) return { kind: 'npc', key: g.talk, label: NPCS[g.talk].name };
-    if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill; return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
-    if (g.item) { const k = Object.keys(MONSTERS).find(t => (MONSTERS[t].loot || []).includes(g.item) && wpMapsOf('mob', t).length); if (k) return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
-    if (g.job) return { kind: 'npc', key: 'trainer', label: NPCS.trainer.name };
-    return { kind: 'npc', key: q.giver, label: NPCS[q.giver].name };
-  }
-  for (const n in NPCS) if (availableQuests(n).some(id => QUESTS[id].main)) return { kind: 'npc', key: n, label: NPCS[n].name };
-  return null;
-}
-function wpTarget() {   // { x, y, label, portal } — 이 맵에서 향할 곳
-  if (!P || !G.map) return null; const goal = wpGoal(); if (!goal) return null; const cur = G.map.id;
-  const maps = goal.kind === 'map' ? [goal.key] : wpMapsOf(goal.kind, goal.key);
-  if (maps.includes(cur)) {
-    if (goal.kind === 'map') return null;
-    if (goal.kind === 'npc') { const n = G.map.npcs.find(n => n.id === goal.key); return n && { x: n.x, y: n.y, label: goal.label }; }
-    let best = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.type === goal.key) { const d = Math.hypot(mb.x - PS.x, mb.y - PS.y); if (d < bd) { bd = d; best = mb; } }
-    if (best) return { x: best.x, y: best.y, label: goal.label };
-    const sp = G.map.spawns.find(s => s.type === goal.key) || G.map.uniques.find(u => u.type === goal.key); return sp && { x: sp.x, y: sp.y, label: goal.label };
-  }
-  // 맵 사이 최단 경로(BFS) → 첫 포탈
-  const adj = wpAdj(), prev = { [cur]: null }, qu = [cur]; let hit = null;
-  while (qu.length && !hit) { const a = qu.shift(); for (const b of adj[a] || []) if (!(b in prev)) { prev[b] = a; if (maps.includes(b)) { hit = b; break; } qu.push(b); } }
-  if (!hit) return null; let step = hit; while (prev[step] !== cur) step = prev[step];
-  const po = G.map.portals.filter(p => p.to === step).sort((a, b) => Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
-  return po && { x: po.x, y: po.y, label: goal.label, portal: po };
-}
-function toggleWaypoint() { SET.wpOff = !SET.wpOff; saveSettings(); sfx('click'); UI.questTracker(); }
-function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV))) return '!'; return null; }
-
-// ---------- 저장 ----------
-const SAVE_KEY = 'heroChronicle.save.v1';
-function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) { } }
-function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
-const MAP_VER = 2;
-function startGame(p) {
-  P = p; PS.target = null; G.allies = []; migrateJobTree(); ensureHot();
-  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · 스탯 99999 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
-  if (P.flags.normalClear && !P.loopMax) P.loopMax = 1;   // v0.50: v0.49에서 노말을 깬 저장 → 하드 열기
-  if (P.quests.g6 && P.quests.g6.state === 'done' && !P.flags[P.mode === 'hard' ? 'hardClear' : 'normalClear']) loopClear();   // v0.51: 엔딩이 끊겨 회차 클리어가 빠진 저장 살리기
-  recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
-  questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
-  const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');
-  // v0.6: 들판·동굴·1막 맵이 그림 맵으로 바뀌어 예전 좌표는 쓰지 않음 (그 맵의 시작점으로)
-  const keepPos = sm.id === P.mapId && (P.mapVer === MAP_VER || sm.id === 'town'); P.mapVer = MAP_VER;
-  if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, keepPos ? P.x : null, keepPos ? P.y : null);
-  G.running = true; UI.refresh(); UI.questTracker();
-  if (!P.flags.intro) { P.flags.intro = true; UI.intro(); }
-  setTimeout(tryGivePendant, 1500);   // 이미 서막을 끝낸 저장 파일도 받음
-}
-setInterval(() => { if (G.running) saveGame(); }, 20000);
-window.addEventListener('beforeunload', saveGame);
 
 // ===== 그리기 =====
 function W2S(x, y) { return [(x - y) * HW - G.cam.x + CW / 2, (x + y) * HH - G.cam.y + CH / 2]; }
@@ -4224,71 +4216,8 @@ function drawSprite(o) {
   for (const [u, v] of b.smoke) { const sx = gx + u * A.S, sy = gy + v * A.S; for (let i = 0; i < 6; i++) { const k = (G.time * 0.35 + i / 6) % 1; ctx.fillStyle = `rgba(215,215,220,${0.42 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx + Math.sin(k * 5 + i) * 6 + k * 18, sy - k * 70, 5 + k * 13, 0, 7); ctx.fill(); } }
   if (b.sign) { const sx = gx + b.signAt[0] * A.S, sy = gy + b.signAt[1] * A.S; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(b.sign).width + 14; ctx.fillStyle = 'rgba(40,28,16,.78)'; rrect(sx - w / 2, sy - 11, w, 18, 5); ctx.fill(); ctx.fillStyle = '#ffe9b8'; ctx.fillText(b.sign, sx, sy + 3); }
 }
-function drawObj(o) {
-  if (o.t === 'sprite') return drawSprite(o);
-  if (o.t === 'tree') {
-    const [sx, sy] = W2S(o.x, o.y); const s = o.s; shadow(sx, sy, 18 * s);
-    ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx - 4 * s, sy - 22 * s, 8 * s, 22 * s);
-    if (o.kind === 2) {
-      const sway = Math.sin(G.time * 1.3 + o.x) * 1.2;
-      ctx.fillStyle = '#ff9fc8'; ctx.beginPath(); ctx.arc(sx - 11 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.arc(sx + 11 * s + sway, sy - 31 * s, 13 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = '#ffc4de'; ctx.beginPath(); ctx.arc(sx + sway, sy - 44 * s, 17 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(sx + sway + Math.cos(k * 1.9 + o.x) * 12 * s, sy - 40 * s + Math.sin(k * 2.3) * 9 * s, 2.2 * s, 0, 7); ctx.fill(); }
-    }
-    else if (o.kind === 1) { for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? '#2f8f5b' : '#3aa56a'; ctx.beginPath(); ctx.moveTo(sx - (22 - k * 5) * s, sy - (18 + k * 16) * s); ctx.lineTo(sx + (22 - k * 5) * s, sy - (18 + k * 16) * s); ctx.lineTo(sx, sy - (44 + k * 16) * s); ctx.closePath(); ctx.fill(); } }
-    else {
-      const sway = Math.sin(G.time * 1.3 + o.x) * 1.2;
-      ctx.fillStyle = '#4aa84a'; ctx.beginPath(); ctx.arc(sx - 10 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.arc(sx + 10 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = '#5fc25a'; ctx.beginPath(); ctx.arc(sx + sway, sy - 44 * s, 17 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(sx - 5 * s + sway, sy - 50 * s, 7 * s, 0, 7); ctx.fill();
-      if ((o.x * 7 + o.y * 3) % 5 < 1) { ctx.fillStyle = '#ff5b5b'; ctx.beginPath(); ctx.arc(sx + 8 * s, sy - 36 * s, 3, 0, 7); ctx.arc(sx - 9 * s, sy - 44 * s, 3, 0, 7); ctx.fill(); }
-    }
-  } else if (o.t === 'rock') {
-    const [sx, sy] = W2S(o.x, o.y); shadow(sx, sy, 16); ctx.fillStyle = '#a9a39a'; ctx.beginPath(); ctx.ellipse(sx, sy - 8, 16, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c8c2b8'; ctx.beginPath(); ctx.ellipse(sx - 4, sy - 12, 8, 5, -0.3, 0, 7); ctx.fill();
-  } else if (o.t === 'house') drawHouse(o);
-  else if (o.t === 'fountain') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#bfb6a8'; ctx.beginPath(); ctx.ellipse(sx, sy, 60, 30, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6fd0f5'; ctx.beginPath(); ctx.ellipse(sx, sy - 3, 52, 25, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#d8d0c4'; ctx.fillRect(sx - 5, sy - 40, 10, 38); ctx.beginPath(); ctx.ellipse(sx, sy - 40, 16, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(200,240,255,.85)'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + G.time; const k = (G.time * 1.5 + i / 8) % 1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 26 * k, sy - 44 + 40 * k * k - 10 * k + Math.sin(a) * 6 * k, 2.4, 0, 7); ctx.fill(); }
-  } else if (o.t === 'fence') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#9b6a3c'; ctx.fillRect(sx - 3, sy - 26, 6, 26); ctx.fillStyle = '#b07a46'; ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0.5, 0, 1, 0, 0); ctx.fillRect(-30, -20, 60, 4); ctx.fillRect(-30, -11, 60, 4); ctx.restore();
-  } else if (o.t === 'tent') {
-    const [sx, sy] = W2S(o.x + 1, o.y + 1); shadow(sx, sy, 40); ctx.fillStyle = '#c0703a'; ctx.beginPath(); ctx.moveTo(sx - 40, sy); ctx.lineTo(sx, sy - 56); ctx.lineTo(sx + 40, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8e4f24'; ctx.beginPath(); ctx.moveTo(sx - 10, sy); ctx.lineTo(sx, sy - 30); ctx.lineTo(sx + 10, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e0c060'; ctx.fillRect(sx - 1, sy - 70, 2, 16); ctx.fillStyle = '#d33'; ctx.fillRect(sx + 1, sy - 70, 12, 7);
-  } else if (o.t === 'fire') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(sx - 14, sy - 4, 28, 5); for (let i = 0; i < 5; i++) { const f = Math.sin(G.time * 10 + i) * 4; ctx.fillStyle = i % 2 ? '#ffb020' : '#ff5a1f'; ctx.beginPath(); ctx.ellipse(sx - 8 + i * 4, sy - 12 - f, 5, 12 + f, 0, 0, 7); ctx.fill(); }
-  } else if (o.t === 'sign') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx - 2, sy - 30, 4, 30); ctx.fillStyle = '#d8a865'; rrect(sx - 40, sy - 44, 80, 18, 4); ctx.fill(); ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#4a2c10'; ctx.fillText(o.text, sx, sy - 31);
-  } else if (o.t === 'cave') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = o.hedge ? '#3f7a42' : '#7d7468'; ctx.beginPath(); ctx.ellipse(sx, sy - 10, 70, 50, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#1e1a22'; ctx.beginPath(); ctx.ellipse(sx, sy - 2, 34, 34, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#4caf7a'; ctx.beginPath(); ctx.ellipse(sx - 40, sy - 40, 18, 8, 0.4, 0, 7); ctx.ellipse(sx + 30, sy - 52, 22, 8, -0.2, 0, 7); ctx.fill();
-  } else if (o.t === 'crystal') {
-    const [sx, sy] = W2S(o.x, o.y); if (o.big) { ctx.save(); ctx.translate(sx, sy); ctx.scale(2.4, 2.4); ctx.translate(-sx, -sy + Math.sin(G.time * 1.5 + o.x) * 1.5); } ctx.fillStyle = o.c; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 3, sy - 18); ctx.lineTo(sx, sy - 22); ctx.lineTo(sx + 4, sy - 14); ctx.lineTo(sx + 6, sy); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.25 + Math.sin(G.time * 2 + o.x) * 0.1; ctx.beginPath(); ctx.arc(sx, sy - 10, 18, 0, 7); ctx.fill(); ctx.globalAlpha = 1; if (o.big) ctx.restore();
-  } else if (o.t === 'torch') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(sx - 2, sy - 34, 4, 34); const f = Math.sin(G.time * 12 + o.x) * 3; ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.ellipse(sx, sy - 40 - f / 2, 5, 9 + f, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,170,60,.18)'; ctx.beginPath(); ctx.arc(sx, sy - 40, 26, 0, 7); ctx.fill();
-  } else if (o.t === 'banner') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(sx - 3, sy - 110, 6, 110); ctx.fillStyle = o.col || '#4a4f6a'; ctx.beginPath(); ctx.moveTo(sx + 3, sy - 108); ctx.lineTo(sx + 60, sy - 100 + Math.sin(G.time * 3) * 4); ctx.lineTo(sx + 3, sy - 70); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.font = '20px sans-serif'; ctx.fillText(o.col ? '✨' : '🌘', sx + 26, sy - 86);
-  }
-}
-function drawHouse(o) {
-  const H = 46, RH = 34; const { x, y, w, h } = o;
-  const P1 = W2S(x, y + h), P2 = W2S(x + w, y + h), P3 = W2S(x + w, y), P0 = W2S(x, y);
-  const up = (p, k) => [p[0], p[1] - k];
-  const poly = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); };
-  poly([P1, P2, up(P2, H), up(P1, H)], '#f4e3c3'); // 앞 왼쪽 벽
-  poly([P2, P3, up(P3, H), up(P2, H)], '#e2cba3'); // 앞 오른쪽 벽
-  // 문 · 창문
-  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-  const d0 = lerp(P1, P2, 0.42), d1 = lerp(P1, P2, 0.58); poly([d0, d1, up(d1, 28), up(d0, 28)], '#8b5a2b');
-  for (const k of [0.18, 0.78]) { const a = lerp(P1, P2, k), b = lerp(P1, P2, k + 0.1); poly([up(a, 22), up(b, 22), up(b, 36), up(a, 36)], '#7fd3f7'); }
-  const wa = lerp(P2, P3, 0.4), wb = lerp(P2, P3, 0.6); poly([up(wa, 22), up(wb, 22), up(wb, 36), up(wa, 36)], '#7fd3f7');
-  // 지붕 (x축 방향 용마루)
-  const R1 = up(W2S(x, y + h / 2), H + RH), R2 = up(W2S(x + w, y + h / 2), H + RH);
-  const ov = 0.25; const A = up(W2S(x - ov, y + h + ov), H - 4), B = up(W2S(x + w + ov, y + h + ov), H - 4), C = up(W2S(x + w + ov, y - ov), H - 4);
-  const R2b = up(W2S(x + w + ov, y + h / 2), H + RH);
-  poly([up(P2, H), up(P3, H), R2], '#f0dcb5');
-  poly([A, B, R2b, [R1[0] - (R2b[0] - R2[0]), R1[1] - (R2b[1] - R2[1])]], o.roof);
-  poly([B, C, R2b], shade(o.roof, -0.25));
-  ctx.strokeStyle = shade(o.roof, -0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(R1[0], R1[1]); ctx.lineTo(R2b[0], R2b[1]); ctx.stroke();
-  if (o.sign) { const c = lerp(P1, P2, 0.5); ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff8e1'; rrect(c[0] - 34, c[1] - 52, 68, 17, 4); ctx.fill(); ctx.fillStyle = '#5a3a1e'; ctx.fillText(o.sign, c[0], c[1] - 39); }
+function drawObj(o) {   // v0.51 정리: 모든 맵이 그림 맵이라 오브젝트는 건물 스프라이트(t: 'sprite')뿐
+  if (o.t === 'sprite') drawSprite(o);
 }
 function drawWallBlock(i, j) {
   const M = G.map; const H = M.wallH || 30; const top = M.wallTop || '#8d7a66';
@@ -4640,7 +4569,7 @@ function render() {
   for (let j = minY; j <= maxY; j++) for (let i = minX; i <= maxX; i++) if (m.tiles[j * m.w + i] === T.WALL) {
     if (WALKABLE[m.get(i - 1, j)] || WALKABLE[m.get(i + 1, j)] || WALKABLE[m.get(i, j - 1)] || WALKABLE[m.get(i, j + 1)] || WALKABLE[m.get(i + 1, j + 1)] || WALKABLE[m.get(i - 1, j - 1)] || WALKABLE[m.get(i + 1, j - 1)] || WALKABLE[m.get(i - 1, j + 1)]) list.push({ s: i + j + 1, f: () => drawWallBlock(i, j) });
   }
-  for (const o of m.objs) { const ox = o.w ? o.x + o.w / 2 : o.x, oy = o.h ? o.y + o.h / 2 : o.y; if (o.t === 'sprite' || inView(ox, oy)) list.push({ s: o.t === 'house' ? o.x + o.y + (o.w + o.h) / 2 : o.sort, f: () => drawObj(o) }); }
+  for (const o of m.objs) list.push({ s: o.sort, f: () => drawObj(o) });   // 건물 스프라이트는 항상 그림 (화면 밖이면 drawImage 가 알아서 잘림)
   for (const n of m.npcs) list.push({ s: n.x + n.y, f: () => drawNpc(n) });
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const al of G.allies) if (inView(al.x, al.y)) list.push({ s: al.x + al.y, f: () => drawAlly(al) });
@@ -4654,13 +4583,77 @@ function render() {
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
-  if (P && P.mode === 'hard') drawLoopTint();   // v0.50 하드 「황혼 필터」
+  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();
   // 조준점
   if (!UI.blocking() && !SET.cursor) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Input.mx, Input.my, 7, 0, 7); ctx.stroke(); }
 }
+
+// ===== 영웅 연대기 — 막 클리어 · 최종 클리어 대사 (v0.51: ui.js 에서 데이터로 분리) =====
+// UI.showActClear(n) · UI.showFinalClear() 가 이 데이터를 읽어 #clearModal 에 그린다 (ui.js 의 clearHtml).
+// 막(act) 항목: face(media/faces/*.webp) · who/line(인용구) · title · body · sd(작은 글씨) · btn(버튼 문구, 누르면 창 닫기)
+//   jingle(먼저 울릴 징글) · sfx(창을 열 때 효과음) · jingle2: [이름, ms](늦게 울릴 징글)
+//   bgm: 이야기 배경음(G.storyBgm) — 키가 있으면 그 값으로 바꿈(null = 끔), 키가 없으면 건드리지 않음
+//   목록에 없는 막 번호는 1막 문구를 씀 (예전 if 사슬의 마지막 else 와 같음).
+// 최종(final) 항목: 회차 id(P.mode) 별. body 의 {emb} 자리에 엠블럼 문구가 들어감 —
+//   emblem: {flag, name} 을 쓰거나, 없으면 RUN_LOOPS 의 그 회차 emblem({flag, name}+'의 엠블럼')을 씀. 깃발이 켜져 있을 때만 붙음.
+//   회차가 늘면 final 에 그 회차 id 항목만 추가하면 된다. 버튼은 창을 닫고 endingRewind() (서막의 아침으로).
+const STORY_CLEAR = {
+  act: {
+    6: { jingle: 'unchain', sfx: 'ice_shatter',
+      face: 'nidhogg', who: '니드호그', line: '…사슬이 풀렸다. 실 없는 자여, 나는 뿌리가 아니라 오딘의 실을 끊으려 했다.',
+      title: '🏆 6막 「니플헤임」 클리어!',
+      body: '세계수의 세 번째 뿌리에서 니드호그를 꺾고, 여섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>용의 목에 감겨 있던 <b>오딘의 금빛 룬 족쇄</b>가 깨졌다 — 니드호그는 뿌리에 감긴 <b>운명의 베틀 실</b>을 끊으려 했던 것.<br>모드구드가 헬헤임으로 이어지는 <b>굘 다리</b>를 열어 준다.',
+      sd: '종막 「헬헤임」이 열렸습니다! 엘리바가르 나루의 <b>굘 다리</b>(무지개 포탈)를 건너 헬그린드의 헤르모드를 찾아가세요.<br>세계수의 세 번째 뿌리는 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+    5: { jingle: 'actclear', bgm: 'story_surtr', sfx: 'giant_wake', jingle2: ['awaken', 1600],
+      face: 'surtr', who: '수르트', line: '…천 번의 불바다 끝에, 처음으로 눈을 떴다. 실 없는 자여, 내 검은 이제 오딘을 향한다.',
+      title: '🏆 5막 「무스펠헤임」 클리어!',
+      body: '오딘의 명령을 홀로 되풀이하던 수르트의 검 <b>레바테인</b>을 꺾고, 다섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>사슬에 묶여 잠들어 있던 불의 거인 <b>수르트</b>가 깨어났다.<br>그가 옥좌 뒤, 불과 얼음이 만나는 <b>김 서린 동굴 길</b>을 열어 준다.',
+      sd: '수르트에게 말을 걸어 보세요. 옥좌 뒤 <b>김 서린 동굴 길</b>이 열렸다 — 6막 「니플헤임」으로!<br>수르트의 옥좌는 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+    4: { jingle: 'actclear', bgm: 'story_loom', sfx: 'loom',
+      face: 'brynhild_2', who: '브륀힐드', line: '맹세가 풀렸다… 실 없는 자여, 이제 내 창은 너와 함께 간다.',
+      title: '🏆 4막 「바나헤임」 클리어!',
+      body: '오딘의 맹세 룬에 묶여 있던 발키리 <b>브륀힐드</b>를 풀어 주고, 네 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>프레이야가 털어놓았다 — 우르드의 샘 곁 <b>운명의 베틀</b>, 라그나로크마다 그것을 <b>되감는 오딘</b>,<br>그리고 베틀에서 짜이지 않은 <b>실 없는 아이</b>, 바로 너.',
+      sd: '처음으로 오딘을 의심하게 되었다. 결투장 동쪽 끝에 <b>불꽃 비프로스트</b>가 열렸다 — 5막 「무스펠헤임」으로!<br>발키리의 구름 결투장은 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+    3: { jingle: 'actclear', bgm: null,
+      face: 'hrungnir_2', who: '흐룽니르', line: '…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지.',
+      title: '🏆 3막 「요툰헤임」 클리어!',
+      body: '오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.',
+      sd: '스카디에게 말을 걸어 보세요. 4막 「바나헤임」이 스림헤임 북서쪽 나루터에서 이어집니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+    2: { jingle: 'actclear', bgm: null,
+      face: 'brokk_2', who: '브로크', line: '동생아… 그 아이에게 진실을 알려 주거라.',
+      title: '🏆 2막 「스바르트알프헤임」 클리어!',
+      body: '황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.',
+      sd: '명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+    1: { jingle: 'actclear', bgm: null,
+      face: 'elfCaptain_2', who: '에이린', line: '…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다.',
+      title: '🏆 1막 「알프헤임」 클리어!',
+      body: '요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.',
+      sd: '2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.',
+      btn: '계속 모험하기' },
+  },
+  final: {
+    normal: { jingle: 'finalclear', emblem: { flag: 'emb_hel', name: '루프를 본 자의 엠블럼' },
+      face: 'hel_1', who: '헬', line: '다음엔… 오딘의 전령을 믿지 마.',
+      title: '🏆 노말 1회차 클리어!',
+      body: '헬의 4천왕과 마왕 헬을 쓰러뜨리고 일곱 번째 <b>오딘의 룬</b>을 손에 넣었다.{emb}<br>헤르모드의 뿔나팔과 함께 라그나로크가 일어나고, 무너지는 비프로스트 위에서 세계가 <b>금빛 실</b>로 풀려 나갔다.<br>베틀이 한 바퀴 돌아간다 — 그리고 모든 것이 <b>서막의 그 아침</b>으로 되감긴다.',
+      sd: '캐릭터 · 장비 · 레벨은 그대로 남습니다. <b>하드 회차(2번째 루프)가 열렸습니다</b> — 새싹 마을의 <b>연대기 석판</b>에서 고를 수 있습니다. 레벨 상한 180.<br>종막의 보스들은 언제든 다시 도전할 수 있습니다.',
+      btn: '🌅 서막의 아침으로' },
+    hard: { jingle: 'finalclear',
+      face: 'hel_2', who: '헬', line: '…이번에도 같은 실이구나. 그래도, 너는 조금 달라졌어.',
+      title: '🏆 하드 2회차 클리어!',
+      body: '두 번째 루프에서도 마왕 헬을 쓰러뜨렸다.{emb}<br>뿔나팔 소리와 함께 세계가 다시 금빛 실로 풀려 나간다.',
+      sd: '3회차 · 나이트메어는 다음 업데이트에서 열립니다. 연대기 석판에서 언제든 회차를 오갈 수 있습니다.',
+      btn: '🌅 서막의 아침으로' },
+  },
+};
 
 // ===== UI · 입력 · 소리 =====
 const $ = s => document.querySelector(s);
@@ -4674,12 +4667,12 @@ const SET = Object.assign({ bgm: 70, sfx: 80, mute: false }, (() => { try { retu
 muted = !!SET.mute;
 function saveSettings() { SET.mute = muted; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 // v0.37 — 실제 효과음(media/sfx). 로드 전/실패 시 기존 오실레이터 비프로 대체
-const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','raven','loom','cat','seal','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','crow_caw','dragon_roar_deep','draugr_moan','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel'];
+const SFX_FILES = ['boom','bow','breath','buff','click','coin','counter','crit','dash','die','enh_fail','enh_ok','equip','fire','flamethrower','footstep_snow','gatling','guard','gun','heal','hit','hurt','ice','levelup','magic','nope','panel','pick','portal','potion','quest','rare','roar','rocket','shuriken','summon','swing','teleport','victory','whoosh','wolf','zap','boar_snort','boar_charge','boar_stun','witch_laugh','revive','spear_fall','warn','wings','loom','cat','lava_burst','sword_ring','eruption','obsidian','chain','giant_wake','dragon_roar_deep','frost_breath','ice_shatter','mist_shift','lantern_light','spring_surge','anchor_slam','bone_hand','chain_heavy','hound_howl','judgment_bell','poison_wave','serpent_hiss','shadow_mimic','ship_creak','thread_unravel'];
 const JINGLE_FILES = ['actclear','death','jobchange','levelup','quest','awaken','unchain','finalclear','rewind'];
 const AMB_FILES = ['cave','forest','forge','snow','sea','marsh','meadow','sky','frostwood','iceriver','icecave','helfield','bladeriver','helcastle'];
 const SFXBUF = {}; let sfxLoading = false;
 const SFX_GAIN = { ice: 1.6, guard: 1.35, pick: 1.3, equip: 1.25, hit: 0.8, swing: 0.75, coin: 0.8, click: 0.7, panel: 0.7, footstep_snow: 0.5 };
-const SFX_GAP = { boar_charge: 0.5, boar_snort: 0.6, warn: 0.3, spear_fall: 0.12, raven: 4, seal: 3, cat: 2, wings: 0.5, witch_laugh: 2, loom: 2, rare: 0.4, roar: 1, breath: 1, panel: 0.08, hit: 0.05, crit: 0.06, swing: 0.06, coin: 0.06, pick: 0.08, hurt: 0.12, bow: 0.05, magic: 0.05, gun: 0.05, shuriken: 0.05, boom: 0.08, click: 0.03 };
+const SFX_GAP = { boar_charge: 0.5, boar_snort: 0.6, warn: 0.3, spear_fall: 0.12, cat: 2, wings: 0.5, witch_laugh: 2, loom: 2, rare: 0.4, roar: 1, breath: 1, panel: 0.08, hit: 0.05, crit: 0.06, swing: 0.06, coin: 0.06, pick: 0.08, hurt: 0.12, bow: 0.05, magic: 0.05, gun: 0.05, shuriken: 0.05, boom: 0.08, click: 0.03 };
 const sfxLast = {}; let sfxVoices = 0;
 function audioCtx() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return null; } return AC; }
 function sfxPreload() {
@@ -4714,13 +4707,13 @@ function sfx(n) {
 }
 function jingle(n) { if (muted || SET.sfx <= 0) return; audioCtx(); if (SFXBUF['jingle_' + n]) playBuf('jingle_' + n, 0.95 * SET.sfx / 80); else beep(n === 'death' ? 'die' : n === 'actclear' || n === 'jobchange' ? 'victory' : n); }
 // 반복 재생(환경음·발소리)
-const LOOPS = {};
+const SFX_LOOPS = {};
 function loopSet(k, on, vol) {
-  const L = LOOPS[k]; const want = on && !muted && SET.sfx > 0 && SFXBUF[k];
-  if (!want) { if (L) { try { L.g.gain.setTargetAtTime(0, AC.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } delete LOOPS[k]; } return; }
+  const L = SFX_LOOPS[k]; const want = on && !muted && SET.sfx > 0 && SFXBUF[k];
+  if (!want) { if (L) { try { L.g.gain.setTargetAtTime(0, AC.currentTime, 0.25); const s = L.src; setTimeout(() => { try { s.stop(); } catch (e) { } }, 900); } catch (e) { } delete SFX_LOOPS[k]; } return; }
   const v = vol * SET.sfx / 80;
   if (L) { L.g.gain.setTargetAtTime(v, AC.currentTime, 0.2); return; }
-  const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); LOOPS[k] = p;
+  const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); SFX_LOOPS[k] = p;
 }
 function ambKey(m) {
   if (!m) return null; const id = m.id || '';
@@ -4971,7 +4964,7 @@ function talk(npc) {
 const UI = {
   open: null, modal: null,
   blocking() { return !!this.modal; },
-  mapName(n) { $('#mapName').textContent = n + (P && P.mode === 'hard' ? ' · 🌗 하드' : ''); const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
+  mapName(n) { $('#mapName').textContent = n + (P && curLoop().tag ? ' · ' + curLoop().tag : ''); const b = $('#zoneBanner'); b.textContent = n; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); },
   // v0.40: 여러 창을 동시에 띄움 (opens: 열린 창 이름, 뒤쪽이 위) · 머리글을 끌어 옮기고 위치를 기억
   opens: [], panelZ: 10,
   restack() { this.opens.forEach((n, i) => { this.panelEl(n).style.zIndex = 10 + i; }); },   // v0.42: 창 z-index 가 계속 올라 아이템 정보(#tip) · 대화창을 덮던 문제 — 열린 창 순서대로 10 · 11 · 12 … 로 다시 매김
@@ -5152,7 +5145,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~1막 프로토타입</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~종막 · 회차 시스템</div>`;
   },
   // 툴팁
   bindTips() {
@@ -5325,22 +5318,31 @@ const UI = {
     show(0);
   },
   openLoops() {   // v0.50 연대기 석판 — 회차 선택
-    const cur = P.mode || 'normal'; const max = P.cheat ? 1 : (P.loopMax || 0);
+    const cur = P.mode || 'normal'; const max = P.cheat ? RUN_LOOPS.length - 1 : (P.loopMax || 0);
     const st = id => { const L = P.loops && P.loops[id]; const q = id === cur ? P.quests : (L ? L.quests : {}); const n = Object.keys(q || {}).filter(k => LOOP_Q(k) && q[k].state === 'done').length; return n; };
     const row = (L, i) => `<div class="qbox"><b style="color:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}<br><span class="sd">${i > max ? '🔒 앞 회차 종막을 깨면 열립니다' : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
-    const h = `${RUN_LOOPS.map(row).join('')}<div class="qbox"><b>3회차 · 나이트메어</b> · <b>4회차 · 헬</b><br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div><span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
+    const h = `${RUN_LOOPS.map(row).join('')}${RUN_LOOPS_LOCKED.length ? `<div class="qbox">${RUN_LOOPS_LOCKED.map(L => `<b>${L.n}회차 · ${L.name}</b>`).join(' · ')}<br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div>` : ''}<span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
     const opts = RUN_LOOPS.filter((L, i) => i <= max && L.id !== cur).map(L => ({ label: `${L.name} 회차로`, fn: () => { UI.closeModal(); switchLoop(L.id); } }));
     opts.push({ label: '닫기', fn: () => UI.closeModal() });
     this.face = null; this.dialog('📜 연대기 석판 — 회차 선택', h, opts);
   },
-  showFinalClear() {
-    if (P.mode === 'hard') { jingle('finalclear'); this.modal = 'clear'; const el2 = $('#clearModal'); el2.style.display = 'flex';
-      el2.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hel_2.webp" alt=""><p class="cquote">헬: "…이번에도 같은 실이구나. 그래도, 너는 조금 달라졌어."</p><h1>🏆 하드 2회차 클리어!</h1><p>두 번째 루프에서도 마왕 헬을 쓰러뜨렸다.${P.flags.emb_loop_hard ? '<br>전설 엠블럼 <b>「되감기를 거스른 자의 엠블럼」</b>을 받았다.' : ''}<br>뿔나팔 소리와 함께 세계가 다시 금빛 실로 풀려 나간다.</p><p class="sd">3회차 · 나이트메어는 다음 업데이트에서 열립니다. 연대기 석판에서 언제든 회차를 오갈 수 있습니다.</p><button class="btn big" onclick="UI.closeModal();endingRewind()">🌅 서막의 아침으로</button></div>`; return; }
-    jingle('finalclear'); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex';
-    const emb = (P.flags || {}).emb_hel ? '<br>전설 엠블럼 <b>「루프를 본 자의 엠블럼」</b>을 받았다.' : '';
-    el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hel_1.webp" alt=""><p class="cquote">헬: "다음엔… 오딘의 전령을 믿지 마."</p><h1>🏆 노말 1회차 클리어!</h1><p>헬의 4천왕과 마왕 헬을 쓰러뜨리고 일곱 번째 <b>오딘의 룬</b>을 손에 넣었다.${emb}<br>헤르모드의 뿔나팔과 함께 라그나로크가 일어나고, 무너지는 비프로스트 위에서 세계가 <b>금빛 실</b>로 풀려 나갔다.<br>베틀이 한 바퀴 돌아간다 — 그리고 모든 것이 <b>서막의 그 아침</b>으로 되감긴다.</p><p class="sd">캐릭터 · 장비 · 레벨은 그대로 남습니다. <b>하드 회차(2번째 루프)가 열렸습니다</b> — 새싹 마을의 <b>연대기 석판</b>에서 고를 수 있습니다. 레벨 상한 180.<br>종막의 보스들은 언제든 다시 도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal();endingRewind()">🌅 서막의 아침으로</button></div>`;
+  clearHtml(d, body, onclick) {   // v0.51 막 · 최종 클리어 창 (문구는 story.js 의 STORY_CLEAR)
+    return `<div class="dbox center clear"><img class="cface" src="media/faces/${d.face}.webp" alt=""><p class="cquote">${d.who}: "${d.line}"</p><h1>${d.title}</h1><p>${body}</p><p class="sd">${d.sd}</p><button class="btn big" onclick="${onclick}">${d.btn}</button></div>`;
   },
-  showActClear(n) { if (n === 6) { jingle('unchain'); this.modal = 'clear'; const el6 = $('#clearModal'); el6.style.display = 'flex'; sfx('ice_shatter'); el6.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/nidhogg.webp" alt=""><p class="cquote">니드호그: "…사슬이 풀렸다. 실 없는 자여, 나는 뿌리가 아니라 오딘의 실을 끊으려 했다."</p><h1>🏆 6막 「니플헤임」 클리어!</h1><p>세계수의 세 번째 뿌리에서 니드호그를 꺾고, 여섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>용의 목에 감겨 있던 <b>오딘의 금빛 룬 족쇄</b>가 깨졌다 — 니드호그는 뿌리에 감긴 <b>운명의 베틀 실</b>을 끊으려 했던 것.<br>모드구드가 헬헤임으로 이어지는 <b>굘 다리</b>를 열어 준다.</p><p class="sd">종막 「헬헤임」이 열렸습니다! 엘리바가르 나루의 <b>굘 다리</b>(무지개 포탈)를 건너 헬그린드의 헤르모드를 찾아가세요.<br>세계수의 세 번째 뿌리는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } jingle('actclear'); G.storyBgm = n === 5 ? 'story_surtr' : n === 4 ? 'story_loom' : null; if (n === 5) setTimeout(() => jingle('awaken'), 1600); this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; if (n === 5) { sfx('giant_wake'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/surtr.webp" alt=""><p class="cquote">수르트: "…천 번의 불바다 끝에, 처음으로 눈을 떴다. 실 없는 자여, 내 검은 이제 오딘을 향한다."</p><h1>🏆 5막 「무스펠헤임」 클리어!</h1><p>오딘의 명령을 홀로 되풀이하던 수르트의 검 <b>레바테인</b>을 꺾고, 다섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>사슬에 묶여 잠들어 있던 불의 거인 <b>수르트</b>가 깨어났다.<br>그가 옥좌 뒤, 불과 얼음이 만나는 <b>김 서린 동굴 길</b>을 열어 준다.</p><p class="sd">수르트에게 말을 걸어 보세요. 옥좌 뒤 <b>김 서린 동굴 길</b>이 열렸다 — 6막 「니플헤임」으로!<br>수르트의 옥좌는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 4) { sfx('loom'); el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brynhild_2.webp" alt=""><p class="cquote">브륀힐드: "맹세가 풀렸다… 실 없는 자여, 이제 내 창은 너와 함께 간다."</p><h1>🏆 4막 「바나헤임」 클리어!</h1><p>오딘의 맹세 룬에 묶여 있던 발키리 <b>브륀힐드</b>를 풀어 주고, 네 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>프레이야가 털어놓았다 — 우르드의 샘 곁 <b>운명의 베틀</b>, 라그나로크마다 그것을 <b>되감는 오딘</b>,<br>그리고 베틀에서 짜이지 않은 <b>실 없는 아이</b>, 바로 너.</p><p class="sd">처음으로 오딘을 의심하게 되었다. 결투장 동쪽 끝에 <b>불꽃 비프로스트</b>가 열렸다 — 5막 「무스펠헤임」으로!<br>발키리의 구름 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 3) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/hrungnir_2.webp" alt=""><p class="cquote">흐룽니르: "…심장이 다시 뛴다. 이번엔… 같은 날이 오지 않겠지."</p><h1>🏆 3막 「요툰헤임」 클리어!</h1><p>오딘의 룬에 묶여 같은 결투를 되풀이하던 서리 거인 <b>흐룽니르</b>를 풀어 주고, 세 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>거인들이 매번 같은 날 죽었던 이유 — 궁니르의 물레가 감아 돌린 <b>시간의 매듭</b>이 이 땅에 있었다.<br>실 없는 자인 너만이 그 매듭 바깥에 서 있다.</p><p class="sd">스카디에게 말을 걸어 보세요. 4막 「바나헤임」이 스림헤임 북서쪽 나루터에서 이어집니다.<br>흐룽니르의 결투장은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } if (n === 2) { el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/brokk_2.webp" alt=""><p class="cquote">브로크: "동생아… 그 아이에게 진실을 알려 주거라."</p><h1>🏆 2막 「스바르트알프헤임」 클리어!</h1><p>황금에 눈먼 용 파프니르를 쓰러뜨리고 <b>궁니르의 마지막 톱니</b>를 되찾았다.<br>궁니르는 창이 아니라 <b>노르니르의 실을 되감는 물레</b>였다.<br>세계를 되감아 온 자는… 외눈의 왕, 오딘.</p><p class="sd">명장 에이트리에게 <b>붉은 룬</b>을 가져가면 장신구에 <b>룬을 부여</b>할 수 있습니다.<br>에이트리에게 말을 걸고, 니다벨리르 서쪽 아치의 <b>얼어붙은 갱도 승강기</b>로 3막 「요툰헤임」의 스림헤임에 올라갈 수 있습니다. 황금 둥지는 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; return; } el.innerHTML = `<div class="dbox center clear"><img class="cface" src="media/faces/elfCaptain_2.webp" alt=""><p class="cquote">에이린: "…눈이 맑아졌어. 운명의 실이 없는 자여, 고맙다."</p><h1>🏆 1막 「알프헤임」 클리어!</h1><p>요정 기사 단장 에이린을 넘어 두 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>나방 여왕의 "이번에도", 숲속의 <b>베틀 북</b>, 몸이 기억하는 검술…<br>이 세계는 무언가를 <b>되풀이</b>하고 있다.</p><p class="sd">2막 「스바르트알프헤임」이 열렸습니다! 엘라라에게 말을 걸고, 리오스 남동쪽 <b>룬 승강기</b>로 내려가 보세요.<br>빛의 전당은 언제든 재도전할 수 있습니다.</p><button class="btn big" onclick="UI.closeModal()">계속 모험하기</button></div>`; },
+  openClear() { this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; return el; },
+  showFinalClear() {
+    const d = STORY_CLEAR.final[P.mode] || STORY_CLEAR.final.normal;
+    const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
+    const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
+    jingle(d.jingle); this.openClear().innerHTML = this.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();endingRewind()');
+  },
+  showActClear(n) {
+    const d = STORY_CLEAR.act[n] || STORY_CLEAR.act[1];
+    jingle(d.jingle); if ('bgm' in d) G.storyBgm = d.bgm;
+    if (d.jingle2) setTimeout(() => jingle(d.jingle2[0]), d.jingle2[1]);
+    const el = this.openClear(); if (d.sfx) sfx(d.sfx);
+    el.innerHTML = this.clearHtml(d, d.body, 'UI.closeModal()');
+  },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#ffd84d">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> WASD 이동 · 마우스 왼쪽 공격(누르고 있기) · Q/E/R/F 스킬 · 1/2 물약 · 3 귀환<br>G 또는 클릭: NPC 대화 · Space 대쉬 · I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> Space — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> Q W E R / A S D F — 8칸 (K 스킬창에서 등록)<br><b>물약</b> 1 HP · 2 MP · 3 귀환 스크롤<br><b>대화</b> NPC 근처에서 G, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> I 가방 · C 능력치 · K 스킬 · J 퀘스트 · N 제작 · M 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };

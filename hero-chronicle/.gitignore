@@ -4,3 +4,5 @@ art/mobs/_debug/
 art/icons/_debug/
 # 테스트 스크린샷 (루트에 생기는 것)
 /*.png
+# exe zip — 커밋하지 않음 (약 120MB, GitHub 100MB 제한) · desktop/build_exe.sh 가 만든다
+downloads/

@@ -322,71 +322,8 @@ function drawSprite(o) {
   for (const [u, v] of b.smoke) { const sx = gx + u * A.S, sy = gy + v * A.S; for (let i = 0; i < 6; i++) { const k = (G.time * 0.35 + i / 6) % 1; ctx.fillStyle = `rgba(215,215,220,${0.42 * (1 - k)})`; ctx.beginPath(); ctx.arc(sx + Math.sin(k * 5 + i) * 6 + k * 18, sy - k * 70, 5 + k * 13, 0, 7); ctx.fill(); } }
   if (b.sign) { const sx = gx + b.signAt[0] * A.S, sy = gy + b.signAt[1] * A.S; ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; const w = ctx.measureText(b.sign).width + 14; ctx.fillStyle = 'rgba(40,28,16,.78)'; rrect(sx - w / 2, sy - 11, w, 18, 5); ctx.fill(); ctx.fillStyle = '#ffe9b8'; ctx.fillText(b.sign, sx, sy + 3); }
 }
-function drawObj(o) {
-  if (o.t === 'sprite') return drawSprite(o);
-  if (o.t === 'tree') {
-    const [sx, sy] = W2S(o.x, o.y); const s = o.s; shadow(sx, sy, 18 * s);
-    ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx - 4 * s, sy - 22 * s, 8 * s, 22 * s);
-    if (o.kind === 2) {
-      const sway = Math.sin(G.time * 1.3 + o.x) * 1.2;
-      ctx.fillStyle = '#ff9fc8'; ctx.beginPath(); ctx.arc(sx - 11 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.arc(sx + 11 * s + sway, sy - 31 * s, 13 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = '#ffc4de'; ctx.beginPath(); ctx.arc(sx + sway, sy - 44 * s, 17 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(sx + sway + Math.cos(k * 1.9 + o.x) * 12 * s, sy - 40 * s + Math.sin(k * 2.3) * 9 * s, 2.2 * s, 0, 7); ctx.fill(); }
-    }
-    else if (o.kind === 1) { for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? '#2f8f5b' : '#3aa56a'; ctx.beginPath(); ctx.moveTo(sx - (22 - k * 5) * s, sy - (18 + k * 16) * s); ctx.lineTo(sx + (22 - k * 5) * s, sy - (18 + k * 16) * s); ctx.lineTo(sx, sy - (44 + k * 16) * s); ctx.closePath(); ctx.fill(); } }
-    else {
-      const sway = Math.sin(G.time * 1.3 + o.x) * 1.2;
-      ctx.fillStyle = '#4aa84a'; ctx.beginPath(); ctx.arc(sx - 10 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.arc(sx + 10 * s + sway, sy - 30 * s, 14 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = '#5fc25a'; ctx.beginPath(); ctx.arc(sx + sway, sy - 44 * s, 17 * s, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(sx - 5 * s + sway, sy - 50 * s, 7 * s, 0, 7); ctx.fill();
-      if ((o.x * 7 + o.y * 3) % 5 < 1) { ctx.fillStyle = '#ff5b5b'; ctx.beginPath(); ctx.arc(sx + 8 * s, sy - 36 * s, 3, 0, 7); ctx.arc(sx - 9 * s, sy - 44 * s, 3, 0, 7); ctx.fill(); }
-    }
-  } else if (o.t === 'rock') {
-    const [sx, sy] = W2S(o.x, o.y); shadow(sx, sy, 16); ctx.fillStyle = '#a9a39a'; ctx.beginPath(); ctx.ellipse(sx, sy - 8, 16, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c8c2b8'; ctx.beginPath(); ctx.ellipse(sx - 4, sy - 12, 8, 5, -0.3, 0, 7); ctx.fill();
-  } else if (o.t === 'house') drawHouse(o);
-  else if (o.t === 'fountain') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#bfb6a8'; ctx.beginPath(); ctx.ellipse(sx, sy, 60, 30, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6fd0f5'; ctx.beginPath(); ctx.ellipse(sx, sy - 3, 52, 25, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#d8d0c4'; ctx.fillRect(sx - 5, sy - 40, 10, 38); ctx.beginPath(); ctx.ellipse(sx, sy - 40, 16, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(200,240,255,.85)'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + G.time; const k = (G.time * 1.5 + i / 8) % 1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 26 * k, sy - 44 + 40 * k * k - 10 * k + Math.sin(a) * 6 * k, 2.4, 0, 7); ctx.fill(); }
-  } else if (o.t === 'fence') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#9b6a3c'; ctx.fillRect(sx - 3, sy - 26, 6, 26); ctx.fillStyle = '#b07a46'; ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0.5, 0, 1, 0, 0); ctx.fillRect(-30, -20, 60, 4); ctx.fillRect(-30, -11, 60, 4); ctx.restore();
-  } else if (o.t === 'tent') {
-    const [sx, sy] = W2S(o.x + 1, o.y + 1); shadow(sx, sy, 40); ctx.fillStyle = '#c0703a'; ctx.beginPath(); ctx.moveTo(sx - 40, sy); ctx.lineTo(sx, sy - 56); ctx.lineTo(sx + 40, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8e4f24'; ctx.beginPath(); ctx.moveTo(sx - 10, sy); ctx.lineTo(sx, sy - 30); ctx.lineTo(sx + 10, sy); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e0c060'; ctx.fillRect(sx - 1, sy - 70, 2, 16); ctx.fillStyle = '#d33'; ctx.fillRect(sx + 1, sy - 70, 12, 7);
-  } else if (o.t === 'fire') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(sx - 14, sy - 4, 28, 5); for (let i = 0; i < 5; i++) { const f = Math.sin(G.time * 10 + i) * 4; ctx.fillStyle = i % 2 ? '#ffb020' : '#ff5a1f'; ctx.beginPath(); ctx.ellipse(sx - 8 + i * 4, sy - 12 - f, 5, 12 + f, 0, 0, 7); ctx.fill(); }
-  } else if (o.t === 'sign') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx - 2, sy - 30, 4, 30); ctx.fillStyle = '#d8a865'; rrect(sx - 40, sy - 44, 80, 18, 4); ctx.fill(); ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#4a2c10'; ctx.fillText(o.text, sx, sy - 31);
-  } else if (o.t === 'cave') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = o.hedge ? '#3f7a42' : '#7d7468'; ctx.beginPath(); ctx.ellipse(sx, sy - 10, 70, 50, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#1e1a22'; ctx.beginPath(); ctx.ellipse(sx, sy - 2, 34, 34, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#4caf7a'; ctx.beginPath(); ctx.ellipse(sx - 40, sy - 40, 18, 8, 0.4, 0, 7); ctx.ellipse(sx + 30, sy - 52, 22, 8, -0.2, 0, 7); ctx.fill();
-  } else if (o.t === 'crystal') {
-    const [sx, sy] = W2S(o.x, o.y); if (o.big) { ctx.save(); ctx.translate(sx, sy); ctx.scale(2.4, 2.4); ctx.translate(-sx, -sy + Math.sin(G.time * 1.5 + o.x) * 1.5); } ctx.fillStyle = o.c; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 3, sy - 18); ctx.lineTo(sx, sy - 22); ctx.lineTo(sx + 4, sy - 14); ctx.lineTo(sx + 6, sy); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.25 + Math.sin(G.time * 2 + o.x) * 0.1; ctx.beginPath(); ctx.arc(sx, sy - 10, 18, 0, 7); ctx.fill(); ctx.globalAlpha = 1; if (o.big) ctx.restore();
-  } else if (o.t === 'torch') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(sx - 2, sy - 34, 4, 34); const f = Math.sin(G.time * 12 + o.x) * 3; ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.ellipse(sx, sy - 40 - f / 2, 5, 9 + f, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,170,60,.18)'; ctx.beginPath(); ctx.arc(sx, sy - 40, 26, 0, 7); ctx.fill();
-  } else if (o.t === 'banner') {
-    const [sx, sy] = W2S(o.x, o.y); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(sx - 3, sy - 110, 6, 110); ctx.fillStyle = o.col || '#4a4f6a'; ctx.beginPath(); ctx.moveTo(sx + 3, sy - 108); ctx.lineTo(sx + 60, sy - 100 + Math.sin(G.time * 3) * 4); ctx.lineTo(sx + 3, sy - 70); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.font = '20px sans-serif'; ctx.fillText(o.col ? '✨' : '🌘', sx + 26, sy - 86);
-  }
-}
-function drawHouse(o) {
-  const H = 46, RH = 34; const { x, y, w, h } = o;
-  const P1 = W2S(x, y + h), P2 = W2S(x + w, y + h), P3 = W2S(x + w, y), P0 = W2S(x, y);
-  const up = (p, k) => [p[0], p[1] - k];
-  const poly = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); };
-  poly([P1, P2, up(P2, H), up(P1, H)], '#f4e3c3'); // 앞 왼쪽 벽
-  poly([P2, P3, up(P3, H), up(P2, H)], '#e2cba3'); // 앞 오른쪽 벽
-  // 문 · 창문
-  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-  const d0 = lerp(P1, P2, 0.42), d1 = lerp(P1, P2, 0.58); poly([d0, d1, up(d1, 28), up(d0, 28)], '#8b5a2b');
-  for (const k of [0.18, 0.78]) { const a = lerp(P1, P2, k), b = lerp(P1, P2, k + 0.1); poly([up(a, 22), up(b, 22), up(b, 36), up(a, 36)], '#7fd3f7'); }
-  const wa = lerp(P2, P3, 0.4), wb = lerp(P2, P3, 0.6); poly([up(wa, 22), up(wb, 22), up(wb, 36), up(wa, 36)], '#7fd3f7');
-  // 지붕 (x축 방향 용마루)
-  const R1 = up(W2S(x, y + h / 2), H + RH), R2 = up(W2S(x + w, y + h / 2), H + RH);
-  const ov = 0.25; const A = up(W2S(x - ov, y + h + ov), H - 4), B = up(W2S(x + w + ov, y + h + ov), H - 4), C = up(W2S(x + w + ov, y - ov), H - 4);
-  const R2b = up(W2S(x + w + ov, y + h / 2), H + RH);
-  poly([up(P2, H), up(P3, H), R2], '#f0dcb5');
-  poly([A, B, R2b, [R1[0] - (R2b[0] - R2[0]), R1[1] - (R2b[1] - R2[1])]], o.roof);
-  poly([B, C, R2b], shade(o.roof, -0.25));
-  ctx.strokeStyle = shade(o.roof, -0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(R1[0], R1[1]); ctx.lineTo(R2b[0], R2b[1]); ctx.stroke();
-  if (o.sign) { const c = lerp(P1, P2, 0.5); ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff8e1'; rrect(c[0] - 34, c[1] - 52, 68, 17, 4); ctx.fill(); ctx.fillStyle = '#5a3a1e'; ctx.fillText(o.sign, c[0], c[1] - 39); }
+function drawObj(o) {   // v0.51 정리: 모든 맵이 그림 맵이라 오브젝트는 건물 스프라이트(t: 'sprite')뿐
+  if (o.t === 'sprite') drawSprite(o);
 }
 function drawWallBlock(i, j) {
   const M = G.map; const H = M.wallH || 30; const top = M.wallTop || '#8d7a66';
@@ -738,7 +675,7 @@ function render() {
   for (let j = minY; j <= maxY; j++) for (let i = minX; i <= maxX; i++) if (m.tiles[j * m.w + i] === T.WALL) {
     if (WALKABLE[m.get(i - 1, j)] || WALKABLE[m.get(i + 1, j)] || WALKABLE[m.get(i, j - 1)] || WALKABLE[m.get(i, j + 1)] || WALKABLE[m.get(i + 1, j + 1)] || WALKABLE[m.get(i - 1, j - 1)] || WALKABLE[m.get(i + 1, j - 1)] || WALKABLE[m.get(i - 1, j + 1)]) list.push({ s: i + j + 1, f: () => drawWallBlock(i, j) });
   }
-  for (const o of m.objs) { const ox = o.w ? o.x + o.w / 2 : o.x, oy = o.h ? o.y + o.h / 2 : o.y; if (o.t === 'sprite' || inView(ox, oy)) list.push({ s: o.t === 'house' ? o.x + o.y + (o.w + o.h) / 2 : o.sort, f: () => drawObj(o) }); }
+  for (const o of m.objs) list.push({ s: o.sort, f: () => drawObj(o) });   // 건물 스프라이트는 항상 그림 (화면 밖이면 drawImage 가 알아서 잘림)
   for (const n of m.npcs) list.push({ s: n.x + n.y, f: () => drawNpc(n) });
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const al of G.allies) if (inView(al.x, al.y)) list.push({ s: al.x + al.y, f: () => drawAlly(al) });
@@ -752,7 +689,7 @@ function render() {
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
-  if (P && P.mode === 'hard') drawLoopTint();   // v0.50 하드 「황혼 필터」
+  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();
