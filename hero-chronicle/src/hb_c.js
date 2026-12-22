@@ -28,7 +28,7 @@ HB.hvera = {
   tick(m, dt) {
     const H = hbcHv(), sp = hbcPts(G.map.id, 'spring', 4); if (!sp.length) return false;
     const rot = Math.floor((G.time - H.t0) / HBC_ICE_CYCLE) % sp.length;
-    if (rot !== H.rot) { if (H.rot < 0) toast('❄ 하드: 샘이 차례로 얼어붙는다! 얼음 위는 미끄럽다 · 흐베라는 녹은 샘에서만 회복', 'warn', 2600); H.rot = rot; sfx('ice'); addFx({ k: 'ring', x: sp[rot][0], y: sp[rot][1], r: HBC_ICE_R, col: '#dff6ff', max: 0.6 }); }
+    if (rot !== H.rot) { if (H.rot < 0) toast('❄ 샘이 차례로 얼어붙는다!', 'warn', 2600); H.rot = rot; sfx('ice'); addFx({ k: 'ring', x: sp[rot][0], y: sp[rot][1], r: HBC_ICE_R, col: '#dff6ff', max: 0.6 }); }
     // 숨은 샘: 언 샘이면 녹은 샘으로 옮김, 다 얼었으면 바로 나옴 / 숨는 동안 그 샘이 얼면 회복이 끊김
     const S = m.spring;
     if (S && !S.hbc) {
@@ -59,7 +59,7 @@ HB.hvera = {
   },
   top(m) {
     const H = G.hb.hv; if (!H) return;
-    if (m.spring && H.prop) hbBanner(`💧 흐베라가 숨은 샘을 때려 얼려라! (${H.prop.hbN} / ${HBC_FREEZE_HITS}) · 또는 그 위에 서 있기`, '#bff3ff');
+    if (m.spring && H.prop && H.prop.hbN > 0) hbBanner(`💧 샘이 떨린다 (${H.prop.hbN} / ${HBC_FREEZE_HITS})`, '#bff3ff');
     else if (H.onIce) hbBanner('❄ 얼음 위 — 미끄러진다!', '#dff6ff');
   },
 };
@@ -100,7 +100,7 @@ HB.murkr = {
       M.wave = m.mistWave; const all = G.mobs.filter(o => (o.d.mistclone || o === m) && !o.dead); let q, k = 0;
       do { q = randomFloor(G.map, PS.x, PS.y, 6); k++; } while (k < 16 && all.some(o => Math.hypot(o.x - q[0], o.y - q[1]) < 2.6));
       const c = spawnMob('murkrClone', q[0], q[1], null, false); c.aggro = true; c.summoned = true; c.face = m.face; addPx('poof', c.x, c.y, { sc: 1.6 });
-      toast('🌫 하드: 분신도 그림자를 흉내 낸다! <b>서리 발자국</b>을 남기는 것이 진짜', 'boss', 2600);
+      toast('🌫 분신도 그림자를 흉내 낸다!', 'boss', 2600);
     }
     hbcTele(t => t.tk === 'red' && t.shape === 'circle' && t.r === 1.7 && Math.abs(t.max - 0.55) < 0.01, t => {   // 가짜를 때려 나온 안개 주먹
       const f = t.onHit; t.onHit = (q) => { if (!PS.dead && Math.hypot(PS.x - q.x, PS.y - q.y) <= q.r + 0.2) hbcFogUp(); if (f) f(q); };
@@ -121,7 +121,7 @@ HB.murkr = {
     if (!m.aggro && !M.fog) return;
     const g = ctx.createRadialGradient(sx, sy - 20, px * 0.45, sx, sy - 20, px); g.addColorStop(0, 'rgba(200,215,235,0)'); g.addColorStop(1, `rgba(178,190,214,${m.mistOn ? 0.9 : 0.55})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
-    if (m.mistOn) hbBanner(`🌫 서리 발자국을 따라가라 — 발자국이 있는 것이 진짜!${M.fog ? ` (짙은 안개 ${M.fog} / ${HBC_FOG_MAX})` : ''}`, '#cfe6f2');
+    if (m.mistOn && M.fog) hbBanner(`🌫 짙은 안개 ${M.fog} / ${HBC_FOG_MAX}`, '#cfe6f2');
   },
 };
 HB.murkrClone = {
@@ -146,7 +146,7 @@ HB.nidhogg = {
     const O = m.obl; if (!O || O.ph !== 'fog' || !O.lamps || !O.lamps.length) return false;
     if (!O.hbc) {
       O.hbc = true; O.t += HBC_OBL_PLUS; O.lamps[Math.floor(Math.random() * O.lamps.length)].fake = true;
-      toast(faceTag(m.d.face) + '⚠ 하드: 등불 하나는 <b>가짜</b>다! 불꽃이 보랏빛으로 흔들리는 등불은 켜지 마라', 'boss', 3200);
+      toast(faceTag(m.d.face) + '⚠ 등불 하나가 이상하게 흔들린다…', 'boss', 3200);
     }
     for (const L of O.lamps) {
       if (L.lit) continue;
@@ -205,7 +205,7 @@ HB.garm = {
       m.hbHowl = m.howlCd; const mid = [(ss[0][0] + ss[1][0]) / 2, (ss[0][1] + ss[1][1]) / 2];
       for (let i = 0; i < 6; i++) { let q = mid; for (let k = 0; k < 20; k++) { q = randomFloor(G.map, mid[0], mid[1], 7); if (hbcInLens(q[0], q[1], ss, HBC_CHAIN_R)) break; }
         tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.8, delay: 1.3 + i * 0.12, dmg: m.atk * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.1 }); G.shake = Math.max(G.shake, 5); sfx('boom'); } }); }
-      toast('🐺 하드: 고리가 겹친 곳은 울부짖음이 두 배!', 'warn', 1600);
+      toast('🐺 울부짖음이 겹쳐 울린다!', 'warn', 1600);
     }
     return false;
   },
@@ -234,8 +234,8 @@ HB.hrym = {
     m.piles.forEach((p, i) => {
       if (p.dead && H.dead[i] == null) {
         H.dead[i] = G.time; const ds = m.piles.map((q, j) => q.dead ? H.dead[j] : null);
-        if (ds.every(v => v != null) && Math.max(...ds) - Math.min(...ds) <= HBC_PILE_WIN) { m.piles.forEach((q, j) => { H.re[j] = G.time + HBC_PILE_LONG; H.warn[j] = false; }); toast(`⚓ ${HBC_PILE_WIN}초 안에 더미를 모두 부쉈다! ${HBC_PILE_LONG}초 동안 다시 생기지 않는다`, 'good', 2600); }
-        else { H.re[i] = G.time + HBC_PILE_RE; toast(`⚓ 하드: 부순 더미는 ${HBC_PILE_RE}초 뒤 다시 생긴다 (셋을 ${HBC_PILE_WIN}초 안에 부수면 ${HBC_PILE_LONG}초)`, 'warn', 2400); }
+        if (ds.every(v => v != null) && Math.max(...ds) - Math.min(...ds) <= HBC_PILE_WIN) { m.piles.forEach((q, j) => { H.re[j] = G.time + HBC_PILE_LONG; H.warn[j] = false; }); toast('⚓ 더미가 모두 무너졌다! 한동안 다시 생기지 않는다', 'good', 2600); }
+        else { H.re[i] = G.time + HBC_PILE_RE; toast('⚓ 부순 더미가 꿈틀거린다…', 'warn', 2400); }
       }
       if (!p.dead || H.re[i] == null) return;
       if (!H.warn[i] && G.time >= H.re[i] - HBC_PILE_WARN) { H.warn[i] = true; sfx('ship_creak'); addText(p.x, p.y - 1, '손톱이 다시 모인다…', '#d9a8ff'); }
@@ -306,7 +306,7 @@ HB.helshadow = {
       ctx.strokeStyle = 'rgba(255,240,170,.8)'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(q[0], q[1], LIGHT_R + 0.35, a - Math.PI / 2 - 0.5, a - Math.PI / 2 + 0.5); ctx.stroke();
     }
   },
-  top(m) { if (!hbcInLight(m.x, m.y)) hbBanner('☀ 하드: 빛줄기가 돌아간다 — 그림자를 움직이는 금빛 안으로!', '#ffe27a'); },
+  top(m) { if (!hbcInLight(m.x, m.y)) hbBanner('☀ 빛줄기가 돌아간다', '#ffe27a'); },
 };
 
 // ---------- 8-4 요르문간드 「머리 둘」 ----------
@@ -326,7 +326,7 @@ HB.jormungandr = {
         (G.hb.jp = G.hb.jp || []).push({ x: q.x, y: q.y, t: HBC_POOL_T, tick: 0.5 });
         addPx('quake', q.x, q.y, { sc: 1.8 }); G.shake = Math.max(G.shake, 8); sfx('serpent_hiss'); sfx('poison_wave');
       } });
-      if (!G.hb.jtSaid) { G.hb.jtSaid = true; toast('🐍 하드: 보라 표시가 둘 — 하나는 머리, 하나는 꼬리! 꼬리는 피해가 1/4이고 독을 남긴다', 'boss', 3000); }
+      if (!G.hb.jtSaid) { G.hb.jtSaid = true; toast('🐍 보라 표시가 둘!', 'boss', 3000); }
     });
     if (G.hb.jt && (G.time > G.hb.jtEnd || G.hb.jt.dead)) hbcTailDown();
     return false;
@@ -342,7 +342,7 @@ HB.hb_jtail = {
   draw(t) {
     const [sx, sy] = W2S(t.x, t.y), s = t.size * (G.map.mobScale || 1); shadow(sx, sy, 12 * s);
     ctx.save(); ctx.globalAlpha = 0.9; drawMobBody(t, sx, sy, s, t.d); ctx.restore();
-    ctx.font = '700 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('꼬리 (피해 1/4)', sx, sy - 70 * s * 0.6, '#b8f08a');
+    ctx.font = '700 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('꼬리', sx, sy - 70 * s * 0.6, '#b8f08a');
     return true;
   },
 };

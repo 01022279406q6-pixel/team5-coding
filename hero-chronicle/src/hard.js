@@ -141,7 +141,7 @@ const HARD_BOSS_MSG = {
   skoll: [null, '⚔️ 스콜: "해를 쫓다가 너를 쫓는다. 매번 똑같이!"'],
   nidhogg: ['nidhogg', '⚔️ 니드호그: "세 번째 뿌리는 달다… 그리고 너도. 몇 번째 맛보는 실 없는 자냐."'],
   hvera: [null, '⚔️ 흐베라: "샘은 같은 날만 흐른다. 너도 그 물에 발을 담갔지!"'],
-  hermod: ['hermod_wrath', '⚔️ 오딘의 전령 헤르모드: "뿔나팔은 라그나로크를 알리는 소리가 아니다. 되감기의 신호다." (📯 뿔나팔 = 울리는 순간 대시로 넘기기 · 「오딘의 명령」 = 스킬 하나 5초 봉인)'],
+  hermod: ['hermod_wrath', '⚔️ 오딘의 전령 헤르모드: "뿔나팔은 라그나로크를 알리는 소리가 아니다. 되감기의 신호다."'],
 };
 const HARD_ENRAGE = {
   grom: '그롬: "크아악! 왜 네 녀석 주먹이 어디로 올지 내가 아는 거냐!"',
@@ -194,7 +194,7 @@ function trialTick(dt) {
     const c = AP(G.map.id, 'center') || [H.x, H.y]; const life = Math.random() < 0.5;
     T.ph = 'round'; T.t = TRIAL_ROUND; T.hurt0 = G.hurtN || 0;
     G.scale = { life, t: SCALE_WARN, max: SCALE_WARN, cx: c[0], cy: c[1] }; sfx('judgment_bell');
-    toast(faceTag('hel_1') + (life ? '⚖ 헬: 「삶!」 — <b>검은 쪽</b>이 무너진다! 금빛 쪽으로' : '⚖ 헬: 「죽음!」 — <b>금빛 쪽</b>이 무너진다! 검은 쪽으로'), 'boss', 2400);
+    toast(faceTag('hel_1') + (life ? '⚖ 헬: 「삶!」' : '⚖ 헬: 「죽음!」'), 'boss', 2400);
     const n = 3 + T.streak * 2;
     G.delayed.push({ t: 0.5, fn: () => { if (!G.trial) return; sfx('bone_hand'); for (let i = 0; i < n; i++) { const q = i ? randomFloor(G.map, PS.x, PS.y, 4.5) : [PS.x, PS.y]; tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.6, delay: 1.3 + i * 0.08, dmg: H.atk * 1.4, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1 }); sfx('bone_hand'); } }); } } });
     return;
@@ -238,7 +238,7 @@ function hardPattern(m, p, ang) {
   const A = m.atk;
   if (p === 'horn') {   // 「뿔나팔」: 화면 전체 경고 → 울리는 순간 대시로 넘기기
     sfx('hermod_horn'); G.horn = { t: HORN_WARN, max: HORN_WARN };
-    toast(faceTag('hermod') + '📯 헤르모드: 「들어라, 되감기의 소리를!」 — 소리가 퍼지는 순간 <b>대시(Space)</b>로 넘겨라!', 'boss', 2400);
+    toast(faceTag('hermod') + '📯 헤르모드: 「들어라, 되감기의 소리를!」', 'boss', 2400);
     m.wind = HORN_WARN + 0.2; m.onWind = () => {}; return true;
   }
   if (p === 'herald') {   // 「전령의 질주」: 세 번 연달아 돌진

@@ -64,7 +64,7 @@ function hbaKsSplit(m) {
     c.aggro = true; c.summoned = true; c.hbBorn = G.time; c.hbKing = m.id; addFx({ k: 'poof', x, y, col: '#c8ffb0', s: 1.2, max: 0.5 });
   }
   addFx({ k: 'ring', x: m.x, y: m.y, r: 2.4, col: '#9dff7a', max: 0.6 }); sfx('summon'); G.shake = Math.max(G.shake, 5);
-  toast('🟢 왕 말랑이가 <b>분열</b>했다! 작은 왕 말랑이 둘이 서로 닿으면 다시 합쳐진다 — 떨어뜨려 잡아라!', 'boss', 3200);
+  toast('🟢 왕 말랑이가 <b>분열</b>했다!', 'boss', 3200);
 }
 HB.hb_kslime = {
   tick(m) {   // 다른 작은 왕 말랑이와 닿으면 합체
@@ -75,7 +75,7 @@ HB.hb_kslime = {
       const mx = m.maxHp + o.maxHp; m.maxHp = mx; m.hp = Math.min(mx, m.hp + o.hp + Math.round(mx * KS_MERGE_HEAL));
       m.size = Math.min(2.2, m.size * 1.22); m.x = (m.x + o.x) / 2; m.y = (m.y + o.y) / 2; m.hbBorn = G.time;
       hbaGone(o, false); addPx('poof', m.x, m.y, { sc: 1.6 }); addText(m.x, m.y - 1.2, '합체! HP 회복', '#7dff8a', true); sfx('summon');
-      if (hbaOnce('ksMergeTip')) toast('🟢 작은 왕 말랑이들이 다시 합쳐졌다! (둘을 떨어뜨려 잡자)', 'warn', 2400);
+      if (hbaOnce('ksMergeTip')) toast('🟢 작은 왕 말랑이들이 다시 합쳐졌다!', 'warn', 2400);
       break;
     }
     return false;
@@ -89,7 +89,7 @@ HB.batChief = {
   init(m) { m.hbDarkCd = 6; },
   tick(m, dt) {
     const H = G.hb;
-    if (!H.dark) { if (m.aggro) { m.hbDarkCd -= dt; if (m.hbDarkCd <= 0) { H.dark = { t: BAT_DARK_T, nx: 0.5 }; sfx('darkness'); toast('🦇 날갯짓에 동굴이 어두워진다… 바닥의 <b>초음파 고리</b>를 보고 피하라!', 'warn', 2400); } } }
+    if (!H.dark) { if (m.aggro) { m.hbDarkCd -= dt; if (m.hbDarkCd <= 0) { H.dark = { t: BAT_DARK_T, nx: 0.5 }; sfx('darkness'); toast('🦇 날갯짓에 동굴이 어두워진다…', 'warn', 2400); } } }
     else {
       const D = H.dark; D.t -= dt; D.nx -= dt;
       if (D.nx <= 0 && D.t > BAT_DIVE_WARN + 0.2) { D.nx = BAT_DIVE_GAP; hbaBatDive(m); }
@@ -168,14 +168,14 @@ HB.grom = {
     const C = m.hbClub; if (!C || C.ph === 'warn') return;
     const [sx, sy] = W2S(C.cx, C.cy), im = HBA_IMG('club'), s = 64;
     ctx.save(); ctx.translate(sx, sy - 34); ctx.rotate(G.time * 18); if (im.complete && im.naturalWidth) ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore();
-    if (m.hbFist > 0) { const [bx, by] = W2S(m.x, m.y); ctx.font = '800 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('맨주먹 — 받는 피해 +20%', bx, by - 120, '#ffd27a', 3); }
+    if (m.hbFist > 0) { const [bx, by] = W2S(m.x, m.y); ctx.font = '800 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('맨주먹', bx, by - 120, '#ffd27a', 3); }
   },
   kill() { for (const f of G.hb.flags || []) hbaGone(f.mob); G.hb.flags = null; },
 };
 function hbaGromCall(m, types, msg) {
   const n = (G.hb.flags || []).filter(f => f.mob && !f.mob.dead).length;
   if (n > 0) summon(m, types.slice(0, n));
-  toast(msg + (n ? ` — 서 있는 깃발 ${n}개, 고블린 ${n}마리가 달려온다!` : ' …어? 깃발이 다 쓰러져서 아무도 안 온다!'), 'boss', 3000);
+  toast(msg + (n ? ' — 고블린들이 달려온다!' : ' …어? 아무도 오지 않는다!'), 'boss', 3000);
   G.hb.gromCalls = (G.hb.gromCalls || []).concat(n);
 }
 function hbaGromThrow(m) {
@@ -227,7 +227,7 @@ HB.mothQueen = {
     }
     if (m.aggro && m.stun <= 0) { m.hbEatCd -= dt; if (m.hbEatCd <= 0 && m.wind <= 0) {
       const live = O.filter(q => q.mob && !q.mob.dead).map(q => q.mob).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y));
-      if (live.length) { m.hbEat = live[0]; sfx('wings'); toast('🦋 나방 여왕이 빛 구슬로 날아간다! 먼저 <b>구슬을 건드리면</b> 터지며 여왕이 기절한다', 'boss', 2600); } else m.hbEatCd = 3;
+      if (live.length) { m.hbEat = live[0]; sfx('wings'); toast('🦋 나방 여왕이 빛 구슬로 날아간다!', 'boss', 2600); } else m.hbEatCd = 3;
     } }
     return false;
   },
@@ -277,14 +277,14 @@ HB.thornGuard = {
     for (let i = 0; i < n; i++) { const a = i / n * 6.283, c = Math.cos(a), s = Math.sin(a); ctx.beginPath(); ctx.moveTo(F.cx + c * (F.r - 0.2), F.cy + s * (F.r - 0.2)); ctx.lineTo(F.cx + c * (F.r - 0.65) - s * 0.15, F.cy + s * (F.r - 0.65) + c * 0.15); ctx.stroke(); }
     ctx.globalAlpha = 1;
   },
-  top(m) { const F = G.hb.fence; if (F && F.ph === 'close') hbBanner(`🌿 가시 울타리가 좁혀 온다 — 뿌리 ${F.roots.filter(r => !r.dead).length} / 4`, '#b6ff9a', 150); },
+  top(m) { const F = G.hb.fence; if (F && F.ph === 'close') hbBanner('🌿 가시 울타리가 좁혀 온다', '#b6ff9a', 150); },
   kill() { const F = G.hb.fence; if (F) for (const r of F.roots) hbaGone(r); G.hb.fence = null; },
 };
 function hbaFenceStart(m) {
   const H = m.hbHome || [m.x, m.y], old = G.hb.fence; if (old) for (const r of old.roots) hbaGone(r, false);
   const roots = [0, 1, 2, 3].map(i => { const [x, y] = hbaSpot(m.x, m.y, i * Math.PI / 2 + Math.PI / 4, 2.4, 0.3); return hbaProp('hb_thornroot', x, y); });
   G.hb.fence = { cx: H[0], cy: H[1], r: THORN_R0, ph: 'close', cd: 0, roots }; sfx('roar');
-  toast('🌿 수호자: "숲이… 너를 가둔다…" — 가시 울타리가 좁혀 온다! 발밑의 <b>뿌리 4개</b>를 부숴라', 'boss', 3200);
+  toast('🌿 수호자: "숲이… 너를 가둔다…" — 가시 울타리가 좁혀 온다!', 'boss', 3200);
 }
 HB.hb_thornroot = {
   draw(m) { hbaDrawProp(m, 'thornroot', 76); return true; },
@@ -300,7 +300,7 @@ HB.elfCaptain = {
     if (S) { for (const s of S) { s.t -= dt; if (s.t <= 0 && !s.done) { s.done = true; hbaSwordHit(m, s); } } if (S.every(s => s.t < -0.4)) G.hb.swords = null; }
     if (!m.hbOath && m.hp / m.maxHp < ELF_OATH_AT) {
       m.hbOath = { t: ELF_OATH_T }; m.wind = 0; m.onWind = null; m.curPat = null; sfx('guard'); addFx({ k: 'ring', x: m.x, y: m.y, r: 2.4, col: '#ffe9a8', max: 0.8 });
-      toast(faceTag(m.d.face) + '에이린: "기사의 맹세 — 이 방패는 물러서지 않는다!" (8초 · <b>정면 피해 90% 감소</b> — 등 뒤를 노려라!)', 'boss', 3400);
+      toast(faceTag(m.d.face) + '에이린: "기사의 맹세 — 이 방패는 물러서지 않는다!"', 'boss', 3400);
     }
     const O = m.hbOath;
     if (O && O.t > 0) {
@@ -338,7 +338,7 @@ HB.elfCaptain = {
       if (s.t > 0) { ctx.font = '900 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('' + s.n, sx, sy + 7, '#fff3a0', 4); }
       if (s.t < 0.3 && s.t > -0.35) { const k = Math.max(0, s.t) / 0.3, im = HBA_IMG('lightsword'); ctx.globalAlpha = s.t < 0 ? Math.max(0, 1 + s.t / 0.35) : 1; if (im.complete && im.naturalWidth) ctx.drawImage(im, sx - 36, sy - 78 - k * 260, 72, 72); ctx.globalAlpha = 1; }
     }
-    const O = m.hbOath; if (O && O.t > 0) hbBanner(`🛡 기사의 맹세 ${Math.ceil(O.t)}초 — 등 뒤에서만 제대로 들어간다`, '#ffe9a8', 150);
+    const O = m.hbOath; if (O && O.t > 0) hbBanner(`🛡 기사의 맹세 ${Math.ceil(O.t)}초`, '#ffe9a8', 150);
   },
   kill() { G.hb.swords = null; },
 };
@@ -346,7 +346,7 @@ function hbaElfSwords(m) {
   const a0 = Math.random() * 6.283, dir = Math.random() < 0.5 ? 1 : -1, cx = PS.x, cy = PS.y;
   G.hb.swords = []; for (let i = 0; i < ELF_SWORD_N; i++) { const a = a0 + dir * i * Math.PI * 2 / ELF_SWORD_N, t = ELF_SWORD_WARN + i * ELF_SWORD_GAP; G.hb.swords.push({ n: i + 1, x: cx + Math.cos(a) * ELF_SWORD_R, y: cy + Math.sin(a) * ELF_SWORD_R, t, max: t }); }
   m.wind = 1.0; m.onWind = () => {}; sfx('light_blades'); G.hb.swordCasts = (G.hb.swordCasts || 0) + 1;
-  toast(faceTag(m.d.face) + '에이린: "빛의 검진 — 순서를 읽어 보아라!" (1 → 6 차례로 떨어진다)', 'boss', 2200);
+  toast(faceTag(m.d.face) + '에이린: "빛의 검진!"', 'boss', 2200);
 }
 function hbaSwordHit(m, s) {
   addFx({ k: 'ring', x: s.x, y: s.y, r: ELF_SWORD_HIT, col: '#fff3a0', max: 0.35 }); addPx('zap', s.x, s.y, { h: 10 }); sfx('sword_ring');
@@ -364,7 +364,7 @@ HB.forgeGolem = {
   pattern(m) {
     if (m.hbHot > 0) return false; m.hbHeat = Math.min(100, m.hbHeat + FG_HEAT_PER);
     if (m.hbHeat >= 100) { m.hbHot = FG_HOT_T; sfx('fire'); addFx({ k: 'ring', x: m.x, y: m.y, r: FG_AURA_R, col: '#ff5a1a', max: 0.8 }); G.hb.fgHotN = (G.hb.fgHotN || 0) + 1;
-      toast('🔥 용광로 골렘이 <b>과열</b>됐다! (받는 피해 −50% · 주변 화염) — 양옆 <b>냉각수 홈</b>으로 끌어들여라!', 'boss', 3200); }
+      toast('🔥 용광로 골렘이 <b>과열</b>됐다!', 'boss', 3200); }
     return false;
   },
   tick(m, dt) {
@@ -395,7 +395,7 @@ HB.forgeGolem = {
   top(m) {   // 과열 게이지
     const [sx, sy] = W2S(m.x, m.y), w = 70, y = sy - 132, k = m.hbHeat / 100;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(sx - w / 2 - 2, y - 2, w + 4, 9); ctx.fillStyle = m.hbHot > 0 ? (Math.sin(G.time * 14) > 0 ? '#ff3a1a' : '#ffb03a') : k >= 0.5 ? '#ff8a3c' : '#ffcf5a'; ctx.fillRect(sx - w / 2, y, w * k, 5);
-    ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(m.hbHot > 0 ? '과열! 냉각수 홈으로' : `과열 ${Math.round(m.hbHeat)}%`, sx, y - 4, m.hbHot > 0 ? '#ffb07a' : '#ffe0b0', 3);
+    ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(m.hbHot > 0 ? '과열!' : `과열 ${Math.round(m.hbHeat)}%`, sx, y - 4, m.hbHot > 0 ? '#ffb07a' : '#ffe0b0', 3);
   },
   kill() { G.hb.grooves = null; },
 };
@@ -415,7 +415,7 @@ HB.brokk = {
       if (m.aggro && m.stun <= 0) { m.hbHamCd -= dt; if (m.hbHamCd <= 0 && m.wind <= 0) {
         const [x, y] = hbaSpot(A.x, A.y, Math.atan2(m.y - A.y, m.x - A.x), 1.5, 0.4); addPx('poof', m.x, m.y, { sc: 1.3 }); m.x = x; m.y = y; m.face = Math.atan2(A.y - y, A.x - x);
         m.hbHam = { n: 0, sw: 0, t: 1.0 }; G.hb.anvilCd = 0; sfx('anchor_slam');
-        toast(faceTag(m.d.face) + '브로크가 모루 앞에 섰다 — <b>모루를 때려</b> 망치질 횟수를 줄여라! (9번째에 충격파)', 'boss', 3000);
+        toast(faceTag(m.d.face) + '브로크가 모루 앞에 섰다…', 'boss', 3000);
       } }
       return false;
     }
@@ -431,14 +431,14 @@ HB.brokk = {
       }
       if (H.sw >= BROKK_SWINGS) {   // 끝까지 막았다
         m.hbHam = null; m.hbHamCd = BROKK_EVERY; m.stun = BROKK_STUN; m.vuln = BROKK_STUN; G.hb.brokkBlock = (G.hb.brokkBlock || 0) + 1;
-        hbSay(m, '브로크: "열 번째는… 다르구나…" (5초 무방비)'); addText(m.x, m.y - 1.6, '무방비!', '#7dff8a', true); return false;
+        hbSay(m, '브로크: "열 번째는… 다르구나…"'); addText(m.x, m.y - 1.6, '무방비!', '#7dff8a', true); return false;
       }
     }
     return true;   // 망치질하는 동안 제자리
   },
   top(m) {
     const H = m.hbHam; if (!H) return;
-    hbBanner(`🔨 망치질 ${H.n} / ${BROKK_N}  (남은 휘두름 ${BROKK_SWINGS - H.sw}) — 모루를 때려라!`, H.n >= 7 ? '#ff8a8a' : '#cfe6ff', 150);
+    hbBanner(`🔨 망치질 ${H.n} / ${BROKK_N}`, H.n >= 7 ? '#ff8a8a' : '#cfe6ff', 150);
   },
   kill() { hbaGone(G.hb.anvil); G.hb.anvil = null; },
 };
@@ -466,8 +466,8 @@ HB.skoll = {
     const sun = hbaSun(0), moon = hbaSun(Math.PI);
     m.hbSun = Math.hypot(m.x - sun[0], m.y - sun[1]) < SKOLL_SPOT_R; m.hbMoon = Math.hypot(m.x - moon[0], m.y - moon[1]) < SKOLL_SPOT_R;
     if (m.hbSun) { m.patCd -= dt * SKOLL_SUN_SPD * (m.enraged ? 1.4 : 1); m.atkCd -= dt * SKOLL_SUN_SPD; S.sunT = (S.sunT || 0) + dt; }
-    if (m.hbMoon) { m.slow = Math.max(m.slow, 0.2); S.moonT = (S.moonT || 0) + dt; if (hbaOnce('skollMoonTip')) toast('🌙 스콜이 달 그림자에 들어섰다 — 둔해지고 받는 피해 +25%!', 'good', 2400); }
-    if (m.aggro && hbaOnce('skollTip')) toast('🌞 해 그림자 안의 스콜은 공격 속도 +40%! 반대편 <b>달 그림자</b>로 끌어내라', 'boss', 3200);
+    if (m.hbMoon) { m.slow = Math.max(m.slow, 0.2); S.moonT = (S.moonT || 0) + dt; if (hbaOnce('skollMoonTip')) toast('🌙 스콜이 달 그림자에 들어섰다!', 'good', 2400); }
+    if (m.aggro && hbaOnce('skollTip')) toast('🌞 스콜이 해 그림자 속에서 날뛴다!', 'boss', 3200);
     return false;
   },
   dmgIn(m, dmg) { return m.hbMoon ? dmg * SKOLL_MOON_MUL : dmg; },
@@ -482,7 +482,7 @@ HB.skoll = {
   top(m) {
     if (!G.hb.sun) return; ctx.font = '800 15px Pretendard, sans-serif'; ctx.textAlign = 'center';
     let [x, y] = W2S(...hbaSun(0)); strokeText('🌞 해 그림자', x, y, '#fff1b0', 3); [x, y] = W2S(...hbaSun(Math.PI)); strokeText('🌙 달 그림자', x, y, '#cfe0ff', 3);
-    if (m.hbSun || m.hbMoon) { const [bx, by] = W2S(m.x, m.y); strokeText(m.hbSun ? '🌞 공격 속도 +40%' : '🌙 둔화 · 받는 피해 +25%', bx, by - 130, m.hbSun ? '#ffd27a' : '#9fd0ff', 3); }
+    if (m.hbSun || m.hbMoon) { const [bx, by] = W2S(m.x, m.y); strokeText(m.hbSun ? '🌞 달아오름' : '🌙 둔해짐', bx, by - 130, m.hbSun ? '#ffd27a' : '#9fd0ff', 3); }
   },
   kill() { G.hb.sun = null; },
 };

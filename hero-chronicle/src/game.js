@@ -1406,7 +1406,7 @@ function doPattern(m, p, ang) {
     addPx('poof', m.x, m.y, { sc: 1.8 }); sfx('lava_burst'); m.hidden = true; m.wind = 1.7; m.onWind = () => {};
     tele({ tk: 'red', shape: 'circle', x: h[0], y: h[1], r: 2.6, delay: 1.6, dmg: A * 2.1, onHit: (q) => { m.hidden = false; m.x = q.x; m.y = q.y; addPx('quake', q.x, q.y, { sc: 1.8 }); G.shake = Math.max(G.shake, 9); sfx('lava_burst'); sfx('boom'); } });
     G.delayed.push({ t: 2.0, fn: () => { if (m.hidden && !m.dead) { m.hidden = false; m.x = h[0]; m.y = h[1]; } } });   // 장판이 지워져도 반드시 다시 나타남
-    toast('🐍 스바르트오름이 용암 속으로 사라졌다… 경고 원을 피하라!', 'warn', 1600);
+    toast('🐍 스바르트오름이 용암 속으로 사라졌다…', 'warn', 1600);
   } else if (p === 'mistclone') {   // v0.43 무르크: 안개로 흩어졌다가 분신 3과 함께 나타남 (진짜만 발밑 그림자)
     for (const o of G.mobs) if (o.d.mistclone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.4 }); }
     addPx('poof', m.x, m.y, { sc: 2 }); sfx('mist_shift'); m.wind = 0.9;

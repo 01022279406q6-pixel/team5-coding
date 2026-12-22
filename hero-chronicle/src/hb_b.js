@@ -44,14 +44,14 @@ function fafRain(m) {
     (G.hb.walls = G.hb.walls || []).push({ x: t.x, y: t.y, t: FAF_WALL_T });
     addFx({ k: 'ring', x: t.x, y: t.y, r: 1.6, col: '#ffd84d', max: 0.5 }); G.shake = Math.max(G.shake, 4); sfx('coin');
   } });
-  toast(faceTag(m.d.face) + '💰 「황금 비」! 떨어진 금화가 굳어 벽이 된다 — 벽 뒤에 숨으면 독 브레스를 막을 수 있다', 'boss', 2600); sfx('coin');
+  toast(faceTag(m.d.face) + '💰 「황금 비」! 떨어진 금화가 굳어 벽이 된다', 'boss', 2600); sfx('coin');
 }
 function fafBreath(m, ang) {
   const x = m.x, y = m.y;
   (G.hb.breaths = G.hb.breaths || []).push({ x, y, a: ang, len: FAF_BR_LEN, arc: FAF_BR_ARC, t: FAF_BR_WARN, max: FAF_BR_WARN, atk: m.atk, lv: m.lv, n: 1 });
   G.hb.breaths.push({ x, y, a: ang + Math.PI, len: FAF_BR_LEN, arc: FAF_BR_ARC, t: FAF_BR_WARN + FAF_BR_GAP, max: FAF_BR_WARN + FAF_BR_GAP, atk: m.atk, lv: m.lv, n: 2 });
   m.wind = FAF_BR_WARN; m.onWind = () => {}; sfx('breath');
-  toast(faceTag(m.d.face) + '⚠ 파프니르가 독 브레스를 두 번 토한다 — 앞, 그리고 뒤! (금화 벽 뒤로)', 'boss', 2000);
+  toast(faceTag(m.d.face) + '⚠ 파프니르가 깊게 숨을 들이마신다…', 'boss', 2000);
 }
 HB.fafnir = {
   init(m) { G.hb.walls = G.hb.walls || []; m.hbRain = 7; },
@@ -119,7 +119,7 @@ function bergRockfall(m) {
   const A = m.atk, spots = [[PS.x, PS.y]].concat(hbbSpots(PS.x, PS.y, 3.5, 2, 2.4));
   for (const [x, y] of spots) tele({ tk: 'red', shape: 'circle', x, y, r: 1.8, delay: 1.4, dmg: A * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.4 }); G.shake = Math.max(G.shake, 8); sfx('boom'); } });
   G.shake = Math.max(G.shake, 10); sfx('boom'); addText(m.x, m.y - 1.6, '쿵!', '#ffd27a', true);
-  toast('🪨 베르그리시가 벽에 부딪혔다! 천장에서 바위가 떨어진다 — 그림자를 피하라 (얼음 바위 기둥에 부딪히게 하면 기절)', 'warn', 2600);
+  toast('🪨 베르그리시가 벽에 부딪혔다! 천장이 흔들린다', 'warn', 2600);
 }
 HB.bergrisi = {
   init(m) {   // v0.55 무한: 섬에서는 이동량만큼 옮기고, 벽 속이면 가까운 빈 바닥으로
@@ -219,7 +219,7 @@ HB.hrungnir = {
         if (G.map.isBlocked(x, y)) [x, y] = randomFloor(G.map, m.x, m.y, 4);
         const s = spawnMob('hb_heartshard', x, y, null, false); s.summoned = true; s.maxHp = s.hp = Math.round(L.lineHp * HR_SHARD_LINES); m.hbShards.push(s); addPx('quake', x, y, { sc: 1.2 });
       }
-      sfx('heart_shard'); toast(faceTag(m.d.face) + `💎 돌 심장 파편 ${HR_SHARD_N}개가 솟았다! 파편이 있는 동안 흐룽니르는 받는 피해 −60% — 파편부터 깨라`, 'boss', 3000);
+      sfx('heart_shard'); toast(faceTag(m.d.face) + `💎 돌 심장 파편 ${HR_SHARD_N}개가 솟았다!`, 'boss', 3000);
     }
     if (m.roar && m.roar.ph === 'gauge') {   // 포효 중 얼음 장판
       m.hbIce -= dt;
@@ -239,7 +239,7 @@ HB.hrungnir = {
     for (const s of S) { ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(m.x, m.y); ctx.stroke(); }
     ctx.setLineDash([]); ctx.globalAlpha = 1;
   },
-  top(m) { const n = hrShards(m).length; if (n) hbBanner(`💎 돌 심장 파편 ${n}개 — 흐룽니르가 받는 피해 −60%`, '#8fd0ff', 150); },
+  top(m) { const n = hrShards(m).length; if (n) hbBanner(`💎 돌 심장 파편 ${n}개`, '#8fd0ff', 150); },
 };
 HB.hb_heartshard = {
   draw(m) {
@@ -327,7 +327,7 @@ const WITCH = {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, 2, 0, 7); ctx.fill();
     ctx.globalAlpha = 0.8; ctx.strokeStyle = fl ? '#ffffff' : fire ? '#ff7a2a' : '#9fe3ff'; ctx.lineWidth = fl ? 0.2 : 0.1; ctx.beginPath(); ctx.arc(m.x, m.y, 1.6 + 0.1 * Math.sin(G.time * 6), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   },
-  top(m) { const [sx, sy] = W2S(m.x, m.y); const fire = witchEl(m) === 'fire'; ctx.font = '800 15px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(fire ? '🔥 약점: 불' : '❄️ 약점: 서리', sx, sy - 112, fire ? '#ff9a3c' : '#9fe3ff', 3); },
+  top(m) { const [sx, sy] = W2S(m.x, m.y); const fire = witchEl(m) === 'fire'; ctx.font = '800 15px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(fire ? '🔥' : '❄️', sx, sy - 112, fire ? '#ff9a3c' : '#9fe3ff', 3); },
 };
 HB.witchfire = WITCH; HB.witchfrost = WITCH;
 HB_GLOBAL.tick.push(dt => {
@@ -342,7 +342,7 @@ HB_GLOBAL.tick.push(dt => {
     H.twinSwap = TWIN_SWAP; H.twinFlip = !H.twinFlip; H.twinFlash = 0.6; sfx('witch_laugh'); sfx('magic');
     for (const m of [a, b]) if (m) { addFx({ k: 'ring', x: m.x, y: m.y, r: 2.5, col: witchEl(m) === 'fire' ? '#ff7a2a' : '#9fe3ff', max: 0.7 }); addPx('poof', m.x, m.y, { sc: 1.3 }); }
     const nm = el => { const w = [a, b].find(o => o && witchEl(o) === el); return w ? w.d.name.split(' ').pop() : '-'; };
-    toast(`🔄 두 마녀가 속성을 맞바꿨다! 🔥 불 약점: ${nm('fire')} · ❄️ 서리 약점: ${nm('frost')}`, 'boss', 2600);
+    toast('🔄 두 마녀의 기운이 뒤바뀌었다!', 'boss', 2600);
   }
   H.shareCd = (H.shareCd || 0) - dt;
   if (a && b && H.shareCd <= 0) {
@@ -351,11 +351,11 @@ HB_GLOBAL.tick.push(dt => {
       H.shareCd = 1; const f = (fa + fb) / 2, weak = fa < fb ? a : b, strong = weak === a ? b : a;
       a.hp = Math.max(1, Math.round(a.maxHp * f)); b.hp = Math.max(1, Math.round(b.maxHp * f));
       addFx({ k: 'trail', x1: strong.x, y1: strong.y, x2: weak.x, y2: weak.y, col: '#8bff9a', max: 0.6 }); addText(weak.x, weak.y - 1.4, 'HP 나눔!', '#8bff9a', true); sfx('heal');
-      toast(`⚠ ${weak.d.name}이(가) ${strong.d.name}에게서 HP를 나눠 받았다! 둘을 고르게 깎아라`, 'warn', 2200);
+      toast(`⚠ ${weak.d.name}이(가) ${strong.d.name}에게서 HP를 나눠 받았다!`, 'warn', 2200);
     }
   }
 });
-HB_GLOBAL.top.push(() => { const H = G.hb; if (H.twinSwap == null || (!hbbAlive('witchfire') && !hbbAlive('witchfrost'))) return; if (H.twinSwap < 3) hbBanner(`🔄 속성 교대까지 ${Math.max(0, H.twinSwap).toFixed(1)}초`, '#ffe27a', 150); });
+HB_GLOBAL.top.push(() => { const H = G.hb; if (H.twinSwap == null || (!hbbAlive('witchfire') && !hbbAlive('witchfrost'))) return;  });
 
 // ======================================================================
 // 5-3 브륀힐드 — 「두 번째 심판」(boss.js updateJudg) · 강화: HP 30%에서 하늘로 → 깃털 비 (무작위 장판 12개, 6초)
@@ -366,7 +366,7 @@ HB.brynhild = {
     if (!m.hbFeatherDone && !m.judg && m.hp / m.maxHp < FEATHER_AT) {
       m.hbFeatherDone = true; m.hbFeather = { t: FEATHER_T, n: 0, next: 0.3 }; m.wind = 0; m.onWind = null; m.curPat = null; m.stun = 0;
       addPx('poof', m.x, m.y, { sc: 2 }); m.hidden = true; G.bossTarget = m; sfx('wings');
-      toast(faceTag(m.d.face) + '⚠ 브륀힐드가 날개를 펴고 공중으로! 「깃털 비」 — 떨어지는 깃털 장판을 피하라', 'boss', 2600);
+      toast(faceTag(m.d.face) + '⚠ 브륀힐드가 날개를 펴고 공중으로! 「깃털 비」!', 'boss', 2600);
     }
     const F = m.hbFeather; if (!F) return false;
     F.t -= dt; F.next -= dt;
@@ -377,7 +377,7 @@ HB.brynhild = {
     if (F.t <= 0) { m.hbFeather = null; m.hidden = false; m.patCd = 2; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ffe9a8', max: 0.6 }); addPx('quake', m.x, m.y, { sc: 1.6 }); G.shake = Math.max(G.shake, 6); }
     return true;
   },
-  top(m) { if (m.hbFeather) hbBanner(`🪶 깃털 비 ${Math.max(0, m.hbFeather.t).toFixed(1)}초`, '#ffe9a8', 150); else if (m.judg && m.judg.second) hbBanner('⚠ 두 번째 심판 — 첫 번째의 반대쪽이 안전!', '#ffe27a', 150); },
+  top(m) { if (m.hbFeather) hbBanner(`🪶 깃털 비 ${Math.max(0, m.hbFeather.t).toFixed(1)}초`, '#ffe9a8', 150);  },
 };
 
 // ======================================================================
@@ -396,8 +396,8 @@ HB.svartormr = {
     addPx('poof', m.x, m.y, { sc: 1.8 }); sfx('lava_burst'); m.hidden = true; m.wind = SV_MARK + SV_WARN + 0.1; m.onWind = () => {};
     G.hb.svDive = { m, h, holes, t: SV_MARK };
     G.delayed.push({ t: SV_MARK + SV_WARN + 0.5, fn: () => { if (m.hidden && !m.dead) { m.hidden = false; const d = G.hb.svDive; if (d && d.m === m) { m.x = d.h[0]; m.y = d.h[1]; } } } });   // 반드시 다시 나타남
-    if (!G.hb.svTip) { G.hb.svTip = true; toast('🐍 스바르트오름이 굴로 숨었다! <b>보라색 굴</b> 위에 서 있으면 그 굴을 막아 다른 굴로 나오게 할 수 있다', 'boss', 3200); }
-    else toast('🐍 스바르트오름이 용암 속으로… 보라색 굴을 막아라!', 'warn', 1500);
+    if (!G.hb.svTip) { G.hb.svTip = true; toast('🐍 스바르트오름이 굴로 숨었다!', 'boss', 3200); }
+    else toast('🐍 스바르트오름이 용암 속으로…', 'warn', 1500);
     return true;
   },
 };
@@ -447,7 +447,7 @@ HB_GLOBAL.floor.push(() => {
     ctx.fillStyle = 'rgba(235,30,30,.45)'; ctx.beginPath(); ctx.arc(w.x, w.y, w.r0 + (w.r1 - w.r0) * k, 0, 7); ctx.arc(w.x, w.y, w.r0, 0, 7, true); ctx.fill('evenodd');
   }
 });
-HB_GLOBAL.top.push(() => { const D = G.hb.svDive; if (D && D.t > 0) hbBanner(hbbNear(D.h[0], D.h[1], SV_BLOCK_R) ? '🟣 굴을 막고 있다! 그대로 서 있어라' : '🟣 보라색 굴 위에 서면 뱀이 그 굴로 나오지 못한다', '#e0b8ff', 150); });
+HB_GLOBAL.top.push(() => { const D = G.hb.svDive; if (D && D.t > 0) { if (hbbNear(D.h[0], D.h[1], SV_BLOCK_R)) hbBanner('🟣 굴이 막혔다', '#e0b8ff', 150); }; });
 
 // ======================================================================
 // 6-3 레바테인 「역류」 — 회전하는 불꽃 줄기가 한 번 방향을 바꿈 (1초 전 검이 하얗게 번쩍) · 강화: 줄기 3 → 4개
@@ -472,7 +472,7 @@ HB.laevateinn = {
       const [sx, sy] = W2S(m.x, m.y), h = 90 * (G.map.mobScale || 1); const k = 0.55 + 0.45 * Math.sin(G.time * 30);
       const g = ctx.createRadialGradient(sx, sy - h * 0.6, 0, sx, sy - h * 0.6, h * 0.9); g.addColorStop(0, `rgba(255,255,255,${0.9 * k})`); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - h * 0.6, h * 0.9, 0, 7); ctx.fill();
-      hbBanner('⚠ 검이 하얗게 번쩍인다 — 불꽃 줄기가 거꾸로 돈다!', '#ffffff', 150);
-    } else if (F.warn <= 0 && F.revIn == null && F.revDone > 0) hbBanner('🔁 역류! 불꽃 줄기가 반대로 돈다', '#ffb15a', 150);
+      hbBanner('⚠ 검이 하얗게 번쩍인다!', '#ffffff', 150);
+    } else if (F.warn <= 0 && F.revIn == null && F.revDone > 0) hbBanner('🔁 역류!', '#ffb15a', 150);
   },
 };

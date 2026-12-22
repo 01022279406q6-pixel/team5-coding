@@ -228,7 +228,7 @@ function buildBoarDen() {
   const m = artMap('boarden', '힐디스빈의 황금 숲 굴', { theme: 'vn', bg: '#1e1a10', home: 'vnhub', bossRoom: true });
   portalTo(m, 'vnfield1', 'vnfield1', 'in_field1', '황금빛 보리 평원');
   m.exit = ['vnfield1', ...AP('vnfield1', 'in_field1')];
-  m.bossMsg = '⚔️ 힐디스빈이 땅을 긁으며 콧김을 뿜는다… (돌진을 그루터기 · 뿌리 기둥에 부딪히게 하면 기절!)';
+  m.bossMsg = '⚔️ 힐디스빈이 땅을 긁으며 콧김을 뿜는다…';
   return m;
 }
 function buildWitchMarsh() {
@@ -274,14 +274,14 @@ function buildSkolDen() {
   portalTo(m, 'msfield1', 'msfield1', 'in_skolden', '용암 강 협곡');
   m.start = { x: AP('skolden', 'in_field1')[0], y: AP('skolden', 'in_field1')[1] };
   m.exit = ['msfield1', ...AP('msfield1', 'in_skolden')];
-  m.bossMsg = '⚔️ 스콜: "또 너냐. 해는 오늘도 도망치겠지." (돌진이 남긴 불길을 피하라! 세 번 달리면 숨을 고른다)';
+  m.bossMsg = '⚔️ 스콜: "또 너냐. 해는 오늘도 도망치겠지."';
   return m;
 }
 function buildSerpentPit() {
   const m = artMap('serpentpit', '용암 뱀의 마그마 굴', { theme: 'ms', bg: '#1a0c08', home: 'mshub', bossRoom: true });
   portalTo(m, 'msfield2', 'msfield2', 'in_serpent', '재의 흑요석 사막');
   m.exit = ['msfield2', ...AP('msfield2', 'in_serpent')];
-  m.bossMsg = '⚔️ 스바르트오름이 용암 구멍 속으로 미끄러져 들어간다… (경고 원을 피하라! 용암이 차오르면 식은 검은 섬 위로)';
+  m.bossMsg = '⚔️ 스바르트오름이 용암 구멍 속으로 미끄러져 들어간다…';
   return m;
 }
 function buildSurtThrone() {
@@ -321,21 +321,21 @@ function buildHvergelmir() {
   const m = artMap('hvergelmir', '얼어붙은 샘 흐베르겔미르', { theme: 'nf', bg: '#121c28', home: 'nfhub', bossRoom: true, snow: true });
   portalTo(m, 'nffield1', 'nffield1', 'in_field1', '서리 안개 숲');
   m.exit = ['nffield1', ...AP('nffield1', 'in_field1')];
-  m.bossMsg = '⚔️ 흐베라: "샘은 기억해. 너 같은 손님은… 처음이야." (보라 장판 = 흐베라가 숨은 샘! 그 위에 서면 회복이 멈춘다)';
+  m.bossMsg = '⚔️ 흐베라: "샘은 기억해. 너 같은 손님은… 처음이야."';
   return m;
 }
 function buildMistvale() {
   const m = artMap('mistvale', '안개 거인의 골짜기', { theme: 'nf', bg: '#141c26', home: 'nfhub', bossRoom: true, snow: true });
   portalTo(m, 'nffield2', 'nffield2', 'in_mist', '엘리바가르 얼음 강');
   m.exit = ['nffield2', ...AP('nffield2', 'in_mist')];
-  m.bossMsg = '⚔️ 무르크: "안개는 그림자를 남기지 않는다… 진짜만 빼고." (발밑 그림자가 있는 것이 진짜!)';
+  m.bossMsg = '⚔️ 무르크: "안개는 그림자를 남기지 않는다… 진짜만 빼고."';
   return m;
 }
 function buildNidRoot() {
   const m = artMap('nidroot', '세계수의 세 번째 뿌리', { theme: 'nf', bg: '#0e1622', home: 'nfhub', bossRoom: true });
   portalTo(m, 'nffield2', 'nffield2', 'in_nid', '엘리바가르 얼음 강');
   m.exit = ['nffield2', ...AP('nffield2', 'in_nid')];
-  m.bossMsg = '⚔️ 니드호그: "실 없는 자… 너도 오딘의 사슬을 들고 왔느냐." (안개가 덮이면 얼음 등불 4개를 켜라!)'; m.bossFace = 'nidhogg';
+  m.bossMsg = '⚔️ 니드호그: "실 없는 자… 너도 오딘의 사슬을 들고 왔느냐."'; m.bossFace = 'nidhogg';
   if (P && P.quests && P.quests.f5 && P.quests.f5.state === 'done') m.npcs = [{ id: 'nidhogg_rest', x: AP('nidroot', 'nidhogg_rest')[0], y: AP('nidroot', 'nidhogg_rest')[1] }];
   return m;
 }
@@ -367,21 +367,21 @@ function buildGnipa() {
   const m = artMap('gnipa', '가름의 굴 그니파헬리르', { theme: 'hl', bg: '#140e10', home: 'hlhub', bossRoom: true });
   portalTo(m, 'hlfield1', 'hlfield1', 'in_field1', '회색 망자의 들');
   m.exit = ['hlfield1', ...AP('hlfield1', 'in_field1')];
-  m.bossMsg = '⚔️ 가름: "살아 있는 냄새… 아니, 실 없는 냄새로구나." (보라 고리 밖으로 끌어내면 사슬에 걸려 경직!)';
+  m.bossMsg = '⚔️ 가름: "살아 있는 냄새… 아니, 실 없는 냄새로구나."';
   return m;
 }
 function buildNaglfar() {
   const m = artMap('naglfar', '나글파르 선착장', { theme: 'hl', bg: '#10141a', home: 'hlhub', bossRoom: true });
   portalTo(m, 'hlfield2', 'hlfield2', 'in_nag', '칼날 강 슬리드');
   m.exit = ['hlfield2', ...AP('hlfield2', 'in_nag')];
-  m.bossMsg = '⚔️ 흐림: "손톱 하나가 모자라 배가 못 떠난다. 네 손톱이면 되겠군." (보라색 손톱 더미를 부숴라!)';
+  m.bossMsg = '⚔️ 흐림: "손톱 하나가 모자라 배가 못 떠난다. 네 손톱이면 되겠군."';
   return m;
 }
 function buildShadowHall() {
   const m = artMap('shadowhall', '그림자 회랑', { theme: 'hl', bg: '#0c0a10', home: 'hlhub', bossRoom: true });
   portalTo(m, 'hlfield2', 'hlfield2', 'in_shadow', '칼날 강 슬리드');
   m.exit = ['hlfield2', ...AP('hlfield2', 'in_shadow')];
-  m.bossMsg = '⚔️ 헬의 그림자가 네 모습을 하고 일어선다… (금빛 빛줄기 안으로 끌어들여야 제대로 피해를 준다!)';
+  m.bossMsg = '⚔️ 헬의 그림자가 네 모습을 하고 일어선다…';
   return m;
 }
 function buildMoat() {
@@ -389,14 +389,14 @@ function buildMoat() {
   portalTo(m, 'hlfield2', 'hlfield2', 'in_moat', '칼날 강 슬리드');
   portalTo(m, 'eljudnir', 'eljudnir', 'in_moat', '헬의 옥좌 엘류드니르', { red: true, req: 'g6', lockMsg: '🔒 성문이 굳게 닫혀 있다. (요르문간드를 쓰러뜨리고 메인 퀘스트 「헬의 옥좌」 진행 시 열림)' });
   m.exit = ['hlfield2', ...AP('hlfield2', 'in_moat')];
-  m.bossMsg = '⚔️ 독의 해자가 끓어오른다… 세계뱀 요르문간드! (보라 표시 = 머리가 솟을 자리 · 파란 부채꼴 = 독 해일)';
+  m.bossMsg = '⚔️ 독의 해자가 끓어오른다… 세계뱀 요르문간드!';
   return m;
 }
 function buildEljudnir() {
   const m = artMap('eljudnir', '헬의 옥좌 엘류드니르', { theme: 'hl', bg: '#100c12', home: 'hlhub', bossRoom: true });
   portalTo(m, 'moat', 'moat', 'in_castle', '엘류드니르 성 해자');
   m.exit = ['moat', ...AP('moat', 'in_castle')];
-  m.bossMsg = '⚔️ 헬: "또 왔구나… 아니, 너는 기억하지 못하겠지." (「삶」 → 검은 쪽 위험 · 「죽음」 → 금빛 쪽 위험)'; m.bossFace = 'hel_1';
+  m.bossMsg = '⚔️ 헬: "또 왔구나… 아니, 너는 기억하지 못하겠지."'; m.bossFace = 'hel_1';
   if (P && P.mode === 'hard' && !(P.quests.h_g7 && P.quests.h_g7.state === 'done')) {   // v0.52 하드: 헬의 시험 → 헤르모드
     const u = m.uniques.find(q => q.type === 'hel'); const hg6 = P.quests.h_g6 && P.quests.h_g6.state === 'done';
     if (u) u.type = hg6 ? 'hermod' : 'heltrial'; m.bossMsg = null;
