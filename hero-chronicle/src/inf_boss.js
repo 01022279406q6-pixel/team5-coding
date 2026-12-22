@@ -13,11 +13,11 @@ function infRoomIs(id) { return !!(G.map && (G.map.id === id || (G.map.inf && G.
 // 보스방 지점: 섬이면 보스방 지점 + 이동량 (없는 지점은 null — 섬 자신의 pts 로 새지 않게), 아니면 그 맵의 지점
 function infPt(k) {
   if (!G.map) return null;
-  if (G.map.inf) return (G.inf && G.inf.room && infAP(G.map.id, k)) || null;
+  if (G.map.inf && !G.map.infRoom) return (G.inf && G.inf.room && infAP(G.map.id, k)) || null;   // v0.56 무한 보스방(지형형)은 자기 지점 그대로
   const A = MAP_ART[G.map.id]; return (A && A.pts[k]) || null;
 }
 // 섬에서 벽 속이면 가까운 빈 바닥으로 (원래 보스방이면 그대로)
-function infFreePt(x, y) { return G.map && G.map.inf ? infFloorNear(x, y, 6) : [x, y]; }
+function infFreePt(x, y) { return G.map && G.map.inf && !G.map.infRoom ? infFloorNear(x, y, 6) : [x, y]; }
 function infFloorNear(x, y, R) {
   const m = G.map; if (!m.isBlocked(x, y)) return [x, y];
   for (let r = 0.5; r <= (R || 6); r += 0.5) { const n = Math.max(8, Math.round(r * 8));
@@ -49,8 +49,9 @@ function infFixOff(I) {
 // 매 프레임 (boss.js msTick 이 부름): 이동량 보정 · 보스가 쓰러지면 섬에 남은 소품 · 장판 · 전역 상태 치우기
 const INF_BT = { was: null, map: null };
 function infBossTick() {
+  if (typeof infTick === 'function' && infTick()) { INF_BT.was = null; return; }   // v0.56 끌려가기 · 귀환 카운트다운 (맵이 바뀌면 이번 프레임은 끝)
   const I = G.inf; if (!I || !G.map || !G.map.inf) { INF_BT.was = null; return; }
-  if (I.room && !I.boss && I.offFix !== I.room) { I.offFix = I.room; infFixOff(I); }
+  if (I.room && !I.boss && I.offFix !== I.room && !G.map.infRoom) { I.offFix = I.room; infFixOff(I); }
   if (!I.room) I.offFix = null;
   if (I.boss && I.boss.length) { INF_BT.was = I.boss; INF_BT.map = G.map; }
   else if (INF_BT.was) { const same = INF_BT.map === G.map; INF_BT.was = null; if (same) infBossClean(); }
@@ -69,7 +70,7 @@ function infBossAdd(m) { if (!infOn() || !G.inf.boss) return; m.infBoss = true; 
 // ---------- 섬에서 보스방 그림 대신 그리기 (노말 · 하드) ----------
 // 보스방 원화에만 있던 기둥 · 쇠말뚝을 그리고, 종막 테마가 아닌 섬에서도 종막 바닥 기믹(사슬 고리 · 손톱 더미 · 빛줄기)을 그림
 function infBossFloor() {
-  if (!G.map || !G.map.inf || !G.inf || !G.inf.room) return;
+  if (!G.map || !G.map.inf || G.map.infRoom || !G.inf || !G.inf.room) return;   // v0.56 지형형 보스방은 원래 그림 그대로
   if (G.map.theme !== 'hl') { const th = G.map.theme; G.map.theme = 'hl'; try { drawHlFloor(); } finally { G.map.theme = th; } }
   const alive = t => G.mobs.some(o => o.type === t && !o.dead && o.infBoss), posts = [];
   if (alive('hildisvini')) {

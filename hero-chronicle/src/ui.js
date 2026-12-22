@@ -59,7 +59,7 @@ function loopSet(k, on, vol) {
   const p = playBuf(k, 0, { loop: true }); if (!p) return; p.g.gain.setTargetAtTime(v, AC.currentTime, 0.6); SFX_LOOPS[k] = p;
 }
 function ambKey(m) {
-  if (!m) return null; const id = m.id || '';
+  if (!m) return null; const id = (m.inf && m.src ? m.src : m.id) || '';
   if (id === 'cave' || id === 'mtcave') return 'amb_cave';
   if (m.theme === 'sv') return 'amb_forge';
   if (m.theme === 'jt') return 'amb_snow';
@@ -97,12 +97,15 @@ function beep(n) {
 const Input = { keys: {}, mx: 0, my: 0, down: false, overNpc: false, rdown: false };
 const HOT_KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
 const HOT_CODES = HOT_KEYS.map(k => 'Key' + k);
+const hk0 = c => HOT_CODES.includes(c);
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   Input.keys[e.code] = true;
   if (!G.running) return;
   if (UI.modal) { if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') UI.modalKey(e.code); return; }
   if (e.key === '#' && P && P.cheat) { toggleGod(); return; }   // v0.40: 제작자 모드 무적 (Shift+3)
+  if (typeof infAutoManual === 'function' && (hk0(e.code) || e.code === 'Space' || e.code.startsWith('Arrow'))) infAutoManual();   // v0.56 무한: 손을 대면 3초 수동
+  if (e.code === 'KeyZ' && typeof infAutoToggle === 'function') { infAutoToggle(); return; }   // v0.56 무한: 자동전투
   const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { if (e.repeat && PS.guardHold && PS.guardHold.key === e.code) return; castSkill(hk, e.code); return; }   // v0.42: 방패 막기를 누르고 있는 동안의 반복 입력은 무시
   switch (e.code) {
     case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
@@ -118,6 +121,7 @@ window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; Inp
 cv.addEventListener('mousemove', e => { Input.mx = e.clientX; Input.my = e.clientY; if (Input.rdown && G.running && !UI.modal) setMoveTarget(e.clientX, e.clientY, false); });
 cv.addEventListener('mousedown', e => {
   if (!G.running || UI.modal) return; Input.mx = e.clientX; Input.my = e.clientY;
+  if (typeof infAutoManual === 'function' && (e.button === 0 || e.button === 2)) infAutoManual();   // v0.56 무한: 클릭하면 3초 수동
   if (e.button === 2) { Input.rdown = true; setMoveTarget(e.clientX, e.clientY, true); return; }
   if (e.button !== 0) return;
   const n = npcAt(e.clientX, e.clientY);
@@ -513,6 +517,7 @@ const UI = {
     let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
     h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">${icoImg('recall', '📜')}</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
     h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
+    if (typeof infAutoSlotHtml === 'function') h += infAutoSlotHtml();   // v0.56 무한: 🤖 자동전투 칸
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
   },
   hudTick() {
@@ -954,7 +959,12 @@ $('#tSet').onclick = openSettings;
 const STABS = () => [...document.querySelectorAll('.stabs button')].map(b => b.dataset.st);
 function stabStep(d) { const L = STABS(), cur = document.querySelector('.stabs button.on'); const i = L.indexOf(cur ? cur.dataset.st : L[0]); sfx('click'); setTab(L[(i + d + L.length) % L.length]); }
 function couponSubmit() { const inp = $('#sCoupon'); const msg = redeemCoupon(inp.value); $('#sCouponMsg').innerHTML = msg; if (msg.startsWith('✅')) inp.value = ''; }   // v0.47 쿠폰 등록
-function setTab(t) { const dots = $('#stDots'); if (dots) dots.innerHTML = STABS().map(k => `<span class="${k === t ? 'on' : ''}" onclick="sfx('click');setTab('${k}')"></span>`).join(''); if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); }
+function setTab(t) { const dots = $('#stDots'); if (dots) dots.innerHTML = STABS().map(k => `<span class="${k === t ? 'on' : ''}" onclick="sfx('click');setTab('${k}')"></span>`).join(''); if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); if (t === 'auto') syncAutoSettings(); }
+// v0.56 무한: 설정 「🤖 자동전투」 탭 (탭 단추 · 쪽을 여기서 붙임)
+(() => { const tabs = document.querySelector('.stabs'), btns = document.querySelector('#settings .sbtns'); if (!tabs || !btns || document.querySelector('[data-st="auto"]')) return;
+  const b = document.createElement('button'); b.dataset.st = 'auto'; b.textContent = '🤖 자동전투'; tabs.appendChild(b);
+  const pg = document.createElement('div'); pg.className = 'spage'; pg.dataset.sp = 'auto'; pg.id = 'sAutoPage'; pg.style.display = 'none'; btns.parentNode.insertBefore(pg, btns); })();
+function syncAutoSettings() { const el = $('#sAutoPage'); if (el) el.innerHTML = typeof infAutoSettingsHtml === 'function' ? infAutoSettingsHtml() : '<div class="snote big">자동전투를 불러오지 못했습니다.</div>'; }
 document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
 $('#stPrev').onclick = () => stabStep(-1); $('#stNext').onclick = () => stabStep(1);   // v0.44: ◀ ▶ 로 설정 탭 넘기기
 
@@ -1052,7 +1062,7 @@ $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBt
 let last = performance.now(), hudT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (G.running) { if (!UI.modal || UI.modal === 'help') update(dt); else G.time += dt; render(); hudT += dt; if (hudT > 0.1) { hudT = 0; UI.hudTick(); UI.drawMinimap(); } }
+  if (G.running) { if (typeof infAutoGuard === 'function') infAutoGuard(); if (!UI.modal || UI.modal === 'help') { if (typeof infAutoTick === 'function') infAutoTick(dt); update(dt); } else G.time += dt; render(); hudT += dt; if (hudT > 0.1) { hudT = 0; UI.hudTick(); UI.drawMinimap(); } }
   requestAnimationFrame(frame);
 }
 showTitle(); requestAnimationFrame(frame);

@@ -338,7 +338,7 @@ function drawWallBlock(i, j) {
 }
 
 function drawPortal(p) {   // v0.40: 길쭉한 빛의 문 — 바닥 띠 + 위로 솟는 빛의 막 + 떠오르는 알갱이
-  const ok = p_req(p); const base = !ok ? [0, 0, 62] : p.red ? [0, 95, 66] : [192, 95, 70];
+  const ok = p_req(p); const base = !ok ? [0, 0, 62] : p.red ? [0, 95, 66] : p.gold ? [45, 95, 60] : [192, 95, 70];
   const hue = u => p.rainbow && ok ? (G.time * 90 + u * 300) % 360 : base[0];
   const col = (u, a) => `hsla(${hue(u)},${base[1]}%,${base[2]}%,${a})`;
   const A = W2S(p.ax, p.ay), B = W2S(p.bx, p.by), [mx, my] = W2S(p.x, p.y);
@@ -710,6 +710,7 @@ function render() {
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
   const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();
   if (G.map && G.map.inf) infTint();   // v0.55 무한 모드 공허 필터   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
+  if (typeof infAutoDraw === 'function') infAutoDraw();   // v0.56 무한: 자동전투 띠 · 🧶 실타래 게이지 (공허 필터 위에)
   // 동굴 어둠
   if (m.dark) { const [sx, sy] = W2S(PS.x, PS.y); const g = ctx.createRadialGradient(sx, sy - 20, 120, sx, sy - 20, Math.max(CW, CH) * 0.7); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
   if (!SET.wpOff) drawWaypoint();

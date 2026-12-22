@@ -12,6 +12,10 @@ const INF_ACT_NAME = ['서막', '1막', '2막', '3막', '4막', '5막', '6막', 
 // 1차: 소품형 보스(섬에서 바로 싸움). 지형형(브륀힐드 · 스바르트오름 · 레바테인 · 흐베라 · 무르크 · 니드호그 · 요르문간드)은 2차에서 보스방으로 끌려감
 const INF_POOL = ['kingSlime', 'batChief', 'grom', 'mothQueen', 'thornGuard', 'elfCaptain', 'forgeGolem', 'brokk', 'fafnir', 'bergrisi', 'illusionist',
   'hrungnir', 'hildisvini', 'witchfire', 'skoll', 'garm', 'hrym', 'helshadow'];
+// v0.56 무한 ②-2: 지형형 보스 7종 — 섬 한가운데 금빛 균열 → 10초 뒤 원래 보스방(「inf_<방 id>」)으로 끌려감 → 처치 → 귀환 포탈 20초 → 틈의 갈림길
+const INF_TERRAIN = ['brynhild', 'svartormr', 'laevateinn', 'hvera', 'murkr', 'nidhogg', 'jormungandr'];
+const INF_PULL_T = 10, INF_RET_T = 20;   // 끌려가기 · 귀환 대기 (초)
+const INF_CROSS_SRC = 'arena';           // 틈의 갈림길 = 그롬의 진영(가장 작은 공터)을 빌림
 const INF_BASE = { normal: 105, hard: 185 };   // 기준 레벨 = 그 회차 종막 보스 + 5
 const INF_STEP = 0.04;                          // 단계마다 HP · 공격력 +4% (레벨 +1 은 따로)
 const INF_GAUGE = { mob: 2, elite: 8 };         // 균열 게이지 (기획 1 · 5% → 섬 몹 수가 적어 2 · 8% 로)
@@ -46,12 +50,16 @@ function infLv() { return infBase() + (G.inf ? G.inf.stage : 0); }
 
 // ---------- 섬 맵 만들기 (MAP_ART 를 빌려 「inf_<id>」 로) ----------
 function infIsland(id) { return INF_ISLANDS.find(s => s[0] === id); }
+function infTerrRoom(src) { return INF_TERRAIN.some(t => { const r = infRoomOf(t); return r && r.id === src; }); }   // v0.56 지형형 보스방인가
 function infBuildMap(mid) {
-  const src = mid === 'inf_rest' ? 'svhub' : mid.slice(4), A0 = MAP_ART[src];
-  if (!MAP_ART[mid]) MAP_ART[mid] = Object.assign({}, A0, { uniques: [], spawns: mid === 'inf_rest' ? [] : A0.spawns });
+  const cross = mid === 'inf_cross', src = mid === 'inf_rest' ? 'svhub' : cross ? INF_CROSS_SRC : mid.slice(4), A0 = MAP_ART[src], room = !cross && infTerrRoom(src);
+  if (!MAP_ART[mid]) MAP_ART[mid] = Object.assign({}, A0, { uniques: room ? A0.uniques.filter(u => INF_TERRAIN.includes(u.type)) : [], spawns: mid === 'inf_rest' || cross ? [] : A0.spawns });
   const o = MAP_BUILDERS[src]();   // 원래 맵의 이름 · 색 · 테마만 빌림
-  const m = artMap(mid, mid === 'inf_rest' ? '🌀 틈의 쉼터' : `🌀 기억의 섬 — ${o.name}`, { ambient: o.ambient, bg: o.bg, theme: o.theme, snow: o.snow, home: 'town', inf: true, src });
-  m.portals = []; m.npcs = []; m.uniques = [];
+  const m = artMap(mid, mid === 'inf_rest' ? '🌀 틈의 쉼터' : cross ? '🌀 틈의 갈림길' : room ? `🌀 기억의 보스방 — ${o.name}` : `🌀 기억의 섬 — ${o.name}`, { ambient: o.ambient, bg: o.bg, theme: o.theme, snow: o.snow, home: 'town', inf: true, src });
+  m.portals = []; m.npcs = [];
+  if (room) { m.infRoom = src; m.bossRoom = true; m.bossMsg = o.bossMsg; m.bossFace = o.bossFace; shapePortals(m); return m; }   // v0.56 보스방: 그 보스만 (잠금 · 기믹은 원래 그대로)
+  m.uniques = [];
+  if (cross) { m.cross = true; m.safe = true; shapePortals(m); return m; }
   if (mid === 'inf_rest') { m.rest = true; m.safe = true; const c = [m.start.x, m.start.y], at = (dx, dy) => infFree(m, c[0] + dx, c[1] + dy);   // 원래 거점의 시작점 둘레
     const k = at(-1.6, -1.8), mm = at(1.8, -1.2); m.npcs.push({ id: 'infkeeper', x: k[0], y: k[1] }, { id: 'infmerchant', x: mm[0], y: mm[1] }); }
   else {   // 단계가 오를수록 다른 막 몬스터가 섞임
@@ -75,7 +83,7 @@ function infOpenSpot(m) {
 }
 // 보스방 지점(AP)을 섬으로 옮겨 줌: 보스 기믹이 AP(G.map.id, 'stake') 처럼 부르면 원래 보스방 자리 + 이동량
 function infAP(id, k) {
-  const R = G.inf && G.inf.room; if (!R || !G.map || id !== G.map.id || !G.map.inf) return null;
+  const R = G.inf && G.inf.room; if (!R || !G.map || id !== G.map.id || !G.map.inf || G.map.infRoom) return null;   // v0.56 보스방은 자기 지점 그대로
   const q = MAP_ART[R] && MAP_ART[R].pts[k]; if (!q) return null;
   const C = G.inf.apc || (G.inf.apc = {}), key = G.map.id + ':' + R + ':' + k + ':' + G.inf.off[0] + ',' + G.inf.off[1];   // 벽 속이면 가까운 빈 바닥으로 (한 번 계산해 둠)
   if (!C[key]) { const x = q[0] + G.inf.off[0], y = q[1] + G.inf.off[1]; C[key] = typeof infFloorNear === 'function' ? infFloorNear(x, y, 4) : [x, y]; }
@@ -114,7 +122,7 @@ function infEnd(why) {
 }
 function infPickIsland(not) { const ex = [].concat(not || []); let L = INF_ISLANDS.filter(s => !ex.includes(s[0])); if (!L.length) L = INF_ISLANDS; return L[Math.floor(Math.random() * L.length)][0]; }
 function infGo(island, mod) {
-  const I = G.inf; I.gauge = 0; I.boss = null; I.room = null; I.mod = mod || 'plain'; I.cur = island;
+  const I = G.inf; I.gauge = 0; I.boss = null; I.room = null; I.pull = null; I.ret = null; I.retAt = null; I.mod = mod || 'plain'; I.cur = island;
   loadMap(island === 'rest' ? 'inf_rest' : 'inf_' + island);
   if (I.mod === 'spring') { P.hp = P.d.maxHp; P.mp = P.d.maxMp; addPx('buff', PS.x, PS.y, { h: 40 }); toast('💧 회복의 샘 — HP · MP 가 가득 찼다', 'good', 2200); }
 }
@@ -127,6 +135,8 @@ function infLoadMap(id) {
 function infMapEnter(m) {
   if (!m.inf || !G.inf) return;
   for (const o of G.mobs) o.aggro = o.aggro || false;
+  if (m.infRoom) { infRoomEnter(m); return; }
+  if (m.cross) { infCrossEnter(m); return; }
   if (!m.rest) setTimeout(() => toast(`🌀 ${G.inf.stage + 1}단계 · ${INF_ACT_NAME[(infIsland(m.src) || [0, 0])[1]]}의 기억 — ${INF_MODS[G.inf.mod].ico} ${INF_MODS[G.inf.mod].name}`, 'good', 2600), 300);
   else { const S = infSave(); if (G.inf.stage > infCp()) infCp(G.inf.stage); setTimeout(() => toast(`🏕 틈의 쉼터 — ${G.inf.stage}단계 기록이 저장되었다. 틈지기에게 말을 걸어 다음 섬으로.`, 'good', 3600), 300); saveGame(); }
 }
@@ -135,13 +145,15 @@ function infMapEnter(m) {
 function infKill(mob) {
   if (!infOn()) return; const I = G.inf, d = mob.d;
   if (mob.infBoss) { infBossDown(mob); return; }
-  if (I.boss || G.map.rest || d.boss || d.named || mob.escort) return;
+  if (I.boss || I.pull || G.map.rest || G.map.infRoom || G.map.cross || d.boss || d.named || mob.escort) return;
   I.gauge = Math.min(100, I.gauge + (mob.elite ? INF_GAUGE.elite : INF_GAUGE.mob) * (I.mod === 'boss' ? 1.5 : 1));
   if (I.gauge >= 100) infSummon();
 }
 function infSummon() {
   const I = G.inf; const pool = INF_POOL.filter(t => MONSTERS[t] && t !== I.last && infRoomOf(t)).filter(t => typeof INF_PROP_OK === 'undefined' || INF_PROP_OK.includes(t));
-  const type = pool[Math.floor(Math.random() * pool.length)]; if (!type) return; I.last = type;
+  const terr = INF_TERRAIN.filter(t => MONSTERS[t] && t !== I.last && infRoomOf(t)), all = pool.concat(terr);   // v0.56 지형형 7종도 같은 확률로 섞음
+  const type = all[Math.floor(Math.random() * all.length)]; if (!type) return; I.last = type;
+  if (terr.includes(type)) { infPullStart(type); return; }
   const R = infRoomOf(type), c = infOpenSpot(G.map), M = G.map; I.boss = []; I.pend = true;   // 대기 중에도 boss 가 있어 다시 소환되지 않음
   I.room = R.id; I.off = [c[0] - R.u.x, c[1] - R.u.y];
   const types = [type].concat(MONSTERS[type].twin ? (MAP_ART[R.id].uniques || []).filter(u => u.type !== type && MONSTERS[u.type] && MONSTERS[u.type].twin).map(u => u.type) : []);
@@ -160,12 +172,14 @@ function infSummon() {
 function infBossDown(mob) {
   const I = G.inf; if (!I.boss || I.boss.some(b => !b.dead && b !== mob && b.hp > 0)) return;   // 쌍둥이는 둘 다 쓰러져야
   I.stage++; const S = infSave();
-  let f = Math.round((3 + Math.floor(I.stage / 10)) * (INF_FRAG_MUL[infLoopId()] || 1)); if (I.first) { I.first = false; const day = Math.floor(Date.now() / 86400000); if (S.firstDay !== day) { S.firstDay = day; f += 10; } }   // 첫 보스 +10 은 하루 한 번
+  let f = Math.round((3 + Math.floor(I.stage / 10)) * (INF_FRAG_MUL[infLoopId()] || 1)); if (I.first) { I.first = false; const day = Math.floor(Date.now() / 86400000); if (!infAutoOn() && S.firstDay !== day) { S.firstDay = day; f += 10; } }
+  f = Math.max(1, Math.round(f * infAutoMul('frag'))); infAutoBossKill(!infAutoOn());   // v0.56: 자동 조각 ×0.5 · 실타래   // 첫 보스 +10 은 하루 한 번 · 수동만
   S.frag += f; I.frags += f; if (I.stage > S.best) { S.best = I.stage; S.bestCls = P.cls; }
   for (const k in INF_MON) delete INF_MON[k];
-  const at = [mob.x, mob.y]; I.boss = null; I.room = null; I.gauge = 0;
+  const at = [mob.x, mob.y], M = G.map; I.boss = null; I.room = null; I.gauge = 0;
   setTimeout(() => { toast(`🧩 연대기 조각 +${f} (가진 조각 ${S.frag}) · ${I.stage}단계 돌파!`, 'good', 3200); sfx('levelup'); }, 900);
-  setTimeout(() => { if (infOn() && G.inf === I) infRifts(at); }, 2200);
+  if (M.infRoom) I.retAt = { t: G.time + 1.5, map: M };   // v0.56 보스방이면 1.5초 뒤 귀환 포탈 (infTick)
+  else setTimeout(() => { if (infOn() && G.inf === I && G.map === M) infRifts(at); }, 2200);
   saveGame();
 }
 // 다음 섬 균열 포탈 3개 (10단계마다 쉼터 하나)
@@ -183,12 +197,96 @@ function infRifts(at) {
 }
 function infFree(m, x, y) { return m.isBlocked(x, y) ? randomFloor(m, x, y, 2.5) : [x, y]; }
 // 포탈을 밟았을 때 (game.js) — true 면 처리함
-function infPortal(p) { if (!p.inf || !G.inf) return false; if (G.inf.pend) { toast('🌀 균열이 찢어지는 중이다 — 잠시 뒤에', 'warn', 1500); return true; } infGo(p.inf.island, p.inf.mod); return true; }
+function infPortal(p) { if (!p.inf || !G.inf) return false;
+  if (p.inf.pull) { infPullGo(); return true; }   // v0.56 금빛 균열 → 보스방
+  if (p.inf.ret) { infReturnGo(); return true; }  // v0.56 귀환 포탈 → 틈의 갈림길
+  if (G.inf.pend || G.inf.pull) { toast('🌀 균열이 찢어지는 중이다 — 잠시 뒤에', 'warn', 1500); return true; } infGo(p.inf.island, p.inf.mod); return true; }
+// ---------- v0.56 지형형 보스: 금빛 균열 → 보스방 → 귀환 포탈 → 틈의 갈림길 ----------
+function infPortalAt(x, y, label, inf) { return { x, y, to: 'inf', tx: 0, ty: 0, label, inf, red: false, gold: !!inf.pull, ax: x - 1.1, ay: y + 1.1, bx: x + 1.1, by: y - 1.1, nx: 0.7, ny: 0.7 }; }
+function infRoomName(room) { try { return getMap(room).name; } catch (e) { return room; } }
+// 균열 게이지 100% 에서 지형형이 뽑히면: 섬 한가운데 금빛 균열 + 10초 카운트다운
+function infPullStart(type) {
+  const I = G.inf, M = G.map, R = infRoomOf(type); if (!I || !R) return;
+  const c = infOpenSpot(M), name = infRoomName(R.id), p = infPortalAt(c[0], c[1], `🌀 금빛 균열 — ${name}`, { pull: true });
+  I.last = type; I.boss = []; I.room = null; I.pend = false;   // boss 가 빈 배열이면 게이지가 다시 차지 않음
+  M.portals = M.portals.filter(q => !q.inf); M.portals.push(p); G.portalLock = true;
+  I.pull = { type, room: R.id, name, end: G.time + INF_PULL_T, p, map: M };
+  addFx({ k: 'ring', x: c[0], y: c[1], r: 6, col: '#ffd84d', max: 1.2 }); G.shake = 10; sfx('portal');
+  toast(`🌀 실이 당긴다 — <b>${INF_PULL_T}초</b> 뒤 <b>${name}</b>(으)로 끌려갑니다 (금빛 균열에 들어가면 바로) · ${MONSTERS[type].name}의 기억`, 'boss', 4200);
+}
+// 섬 · 보스방 바닥의 아이템을 모두 주움 (가방이 차면 남김) — 돌려주는 값: [주운 수, 남긴 수]
+function infAutoLoot() {
+  let got = 0, left = 0, loot = false;
+  for (const o of G.drops) {
+    if (o.got) continue;
+    if (o.kind === 'gold') { P.gold += o.n; o.got = true; }
+    else if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) o.got = true; else if (bagFree('equip') > 0 && addEquip(o.item)) o.got = true; }
+    else if (o.kind === 'cons' || o.kind === 'loot') { const ex = P.bag.find(e => e.kind === o.kind && e.id === o.id); if ((ex || bagFree(bagTabOf(o)) > 0) && addStack(o.kind, o.id, o.n)) { o.got = true; loot = true; } }
+    if (o.got) got++; else left++;
+  }
+  G.drops = G.drops.filter(o => !o.got);
+  if (got || left) { sfx('pick'); toast(`🧲 바닥의 전리품 ${got}개를 모두 주웠다${left ? ` · 가방이 가득 차 ${left}개는 두고 왔다` : ''}`, left ? 'warn' : 'item', 2400); }
+  if (loot) questCheck();
+  return [got, left];
+}
+function infWarp(id) { infAutoLoot(); jingle('rewind'); G.shake = 6; loadMap(id); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 3, col: '#ffd84d', max: 0.8 }); }
+function infPullGo() {
+  const I = G.inf; if (!I || !I.pull || PS.dead) return; const T = I.pull; I.pull = null;
+  infWarp('inf_' + T.room);
+}
+// 보스방 도착: 그 보스만 균열 보스로 (스토리 · 문장 · 룬은 mob.infBoss · G.map.inf 로 막힘)
+function infRoomEnter(m) {
+  const I = G.inf; I.room = m.infRoom; I.off = [0, 0]; I.offFix = m.infRoom; I.pull = null; I.ret = null; I.pend = false;
+  I.boss = G.mobs.filter(o => o.unique && !o.dead && INF_TERRAIN.includes(o.type));
+  for (const b of I.boss) b.infBoss = true;
+  if (!I.boss.length) { I.boss = null; setTimeout(() => { if (G.map === m && G.inf === I) infReturnOpen(); }, 500); return; }
+  G.bossTarget = I.boss[0];
+  setTimeout(() => toast(`🌀 ${I.stage + 1}단계 · 실에 끌려 <b>${infRoomName(m.infRoom)}</b>의 기억 속으로 — 보스를 쓰러뜨리기 전에는 나갈 수 없다`, 'boss', 3400), 300);
+}
+// 보스를 잡으면 보스방 가운데 귀환 포탈 + 20초 줍기 시간
+function infReturnOpen() {
+  const I = G.inf, M = G.map; if (!I || !M || !M.infRoom) return;
+  const q = (MAP_ART[M.infRoom] && MAP_ART[M.infRoom].pts.center) || [PS.x, PS.y], c = infFloorNear(q[0], q[1], 6);
+  const p = infPortalAt(c[0], c[1], '🌀 긴눙가가프로', { ret: true });
+  M.portals = M.portals.filter(o => !o.inf); M.portals.push(p); G.portalLock = true;   // 발밑에 열려도 바로 넘어가지 않게 (한 번 벗어났다 밟기)
+  I.ret = { end: G.time + INF_RET_T, p, map: M };
+  addFx({ k: 'ring', x: c[0], y: c[1], r: 4, col: '#e8c9ff', max: 1 }); sfx('portal');
+  toast(`🌀 긴눙가가프로 가는 귀환 포탈이 열렸다 — <b>${INF_RET_T}초</b> 동안 전리품을 줍자 (포탈에 들어가면 바로)`, 'good', 3600);
+}
+function infReturnGo() {
+  const I = G.inf; if (!I || PS.dead) return; I.ret = null;
+  infWarp('inf_cross');
+}
+// 틈의 갈림길: 사람 없는 작은 공터 — 다음 섬 균열 포탈 3개(10단계마다 쉼터)가 바로 열림
+function infCrossEnter(m) {
+  const I = G.inf; I.room = null; I.boss = null; I.pull = null; I.ret = null; I.pend = false;
+  const c = infOpenSpot(m), s = infFree(m, c[0], c[1] + 2.6);
+  PS.x = s[0]; PS.y = s[1]; const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
+  infRifts(c);
+  setTimeout(() => toast(`🌀 틈의 갈림길 — ${I.stage}단계 돌파. 다음 균열을 고르자.`, 'good', 3000), 300);
+}
+// 매 프레임 (inf_boss.js infBossTick 이 부름): 끌려가기 · 귀환 카운트다운
+function infTick() {
+  const I = G.inf; if (!I || !G.map || !G.map.inf || PS.dead) return false;
+  if (I.retAt) { if (I.retAt.map !== G.map) I.retAt = null; else if (G.time >= I.retAt.t) { I.retAt = null; infReturnOpen(); } }
+  const T = I.pull || I.ret; if (!T) return false;
+  if (T.map !== G.map) { I.pull = null; I.ret = null; return false; }
+  if (!(I.fxT > G.time)) { I.fxT = G.time + 0.7; addFx({ k: 'ring', x: T.p.x, y: T.p.y, r: 2.2, col: I.pull ? '#ffd84d' : '#e8c9ff', max: 0.7 }); }
+  if (G.time < T.end) return false;
+  if (I.pull) infPullGo(); else infReturnGo();
+  return true;
+}
+// 자동전투(inf_auto.js)가 부르는 곳
+function infPullPortal() { const I = G.inf; return I && I.pull && I.pull.map === G.map ? I.pull.p : null; }
+function infReturnPortal() { const I = G.inf; return I && I.ret && I.ret.map === G.map ? I.ret.p : null; }
+function infRiftPortals() { return infOn() ? G.map.portals.filter(p => p.inf && p.inf.island) : []; }
+function infEnterPortal(p) { if (!p || !p.inf || !infOn() || !G.map.portals.includes(p)) return false; G.portalLock = true; return infPortal(p); }
 function infDie() { if (!infOn()) return false; infEnd('death'); return true; }
 
 // ---------- 보상 ----------
 function infRarity(bonus) {
   const st = G.inf.stage + 1; let row = INF_RAR[0][1]; for (const [s, r] of INF_RAR) if (st >= s) row = r;
+  const ar = infAutoRar(); if (ar) row = ar;   // v0.56: 자동전투 등급 표
   let x = Math.random() * 100, i = 0; for (; i < 4; i++) { x -= row[i]; if (x < 0) break; }
   return Math.min(4, i + (curLoop().rarB || 0) + (bonus >= 3 && i < 2 ? 1 : 0));   // 하드는 한 칸 위 · 보스 상자는 일반 · 고급을 한 칸 올림
 }
@@ -243,14 +341,23 @@ function infTint() {   // 보랏빛 공허 필터 + 가장자리 안개
   ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
 }
 function infDrawTop() {
-  if (!infOn()) return; const I = G.inf, S = infSave();
+  if (!infOn()) return; const I = G.inf, S = infSave(), M = G.map;
+  const T = I.pull || I.ret, left = T ? Math.max(0, T.end - G.time) : 0, slim = M.rest || M.cross;
   ctx.save(); ctx.textAlign = 'left'; const x = 18, y = 78, w = 230;   // 왼쪽 위 캐릭터 창 아래 (보스 HP 줄 · 맵 이름과 겹치지 않게)
-  ctx.fillStyle = 'rgba(24,12,44,.72)'; ctx.fillRect(x - 6, y - 18, w + 12, G.map.rest ? 28 : 50); ctx.strokeStyle = 'rgba(200,160,255,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x - 6, y - 18, w + 12, G.map.rest ? 28 : 50);
-  ctx.font = '800 14px Pretendard, sans-serif'; strokeText(`🌀 ${G.map.rest ? '틈의 쉼터' : (I.stage + 1) + '단계'} · Lv ${infLv()} · 🧩 ${S.frag}`, x, y, '#e8d4ff', 3);
-  if (!G.map.rest) {
-    const k = I.boss ? 1 : I.gauge / 100; ctx.fillStyle = 'rgba(10,5,20,.8)'; ctx.fillRect(x, y + 8, w, 8);
-    ctx.fillStyle = I.boss ? '#ff6bd5' : '#b48cff'; ctx.fillRect(x, y + 8, w * k, 8);
-    ctx.font = '700 11px Pretendard, sans-serif'; strokeText(I.boss ? '균열 보스 출현!' : `균열 ${Math.floor(I.gauge)}% · ${INF_MODS[I.mod].ico} ${INF_MODS[I.mod].name}`, x, y + 28, '#e8d4ff', 3);
+  ctx.fillStyle = 'rgba(24,12,44,.72)'; ctx.fillRect(x - 6, y - 18, w + 12, slim ? 28 : 50); ctx.strokeStyle = 'rgba(200,160,255,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x - 6, y - 18, w + 12, slim ? 28 : 50);
+  ctx.font = '800 14px Pretendard, sans-serif'; strokeText(`🌀 ${M.rest ? '틈의 쉼터' : M.cross ? '틈의 갈림길' : (I.stage + 1) + '단계'} · Lv ${infLv()} · 🧩 ${S.frag}`, x, y, '#e8d4ff', 3);
+  if (!slim) {   // v0.56 끌려가기 · 보스방 · 귀환 카운트다운
+    const k = T ? left / (I.pull ? INF_PULL_T : INF_RET_T) : M.infRoom ? 1 : I.boss ? 1 : I.gauge / 100; ctx.fillStyle = 'rgba(10,5,20,.8)'; ctx.fillRect(x, y + 8, w, 8);
+    ctx.fillStyle = I.pull ? '#ffd84d' : I.ret ? '#e8c9ff' : I.boss ? '#ff6bd5' : '#b48cff'; ctx.fillRect(x, y + 8, w * k, 8);
+    const txt = I.pull ? `🌀 실이 당긴다 — ${Math.ceil(left)}초 뒤 ${I.pull.name}` : I.ret ? `🌀 귀환 포탈 — ${Math.ceil(left)}초 뒤 자동 귀환` : M.infRoom ? `기억의 보스방 · 이탈 불가` : I.boss ? '균열 보스 출현!' : `균열 ${Math.floor(I.gauge)}% · ${INF_MODS[I.mod].ico} ${INF_MODS[I.mod].name}`;
+    ctx.font = '700 11px Pretendard, sans-serif'; strokeText(txt, x, y + 28, I.pull ? '#ffe9a0' : '#e8d4ff', 3);
+  }
+  if (T) {   // 화면 위 가운데 띠
+    const msg = I.pull ? `🌀 실이 당긴다 — ${Math.ceil(left)}초 뒤 ${I.pull.name}(으)로 끌려갑니다` : `🌀 긴눙가가프로 — ${Math.ceil(left)}초 뒤 자동 귀환 (포탈에 들어가면 바로)`;
+    const by = Math.round(CH * 0.2), bw = Math.min(CW - 40, 560);
+    ctx.fillStyle = I.pull ? 'rgba(60,40,6,.72)' : 'rgba(30,14,54,.72)'; ctx.fillRect(CW / 2 - bw / 2, by - 20, bw, 34);
+    ctx.fillStyle = I.pull ? '#ffd84d' : '#c9a6ff'; ctx.fillRect(CW / 2 - bw / 2, by + 11, bw * left / (I.pull ? INF_PULL_T : INF_RET_T), 3);
+    ctx.textAlign = 'center'; ctx.font = '800 16px Pretendard, sans-serif'; strokeText(msg, CW / 2, by + 3, I.pull ? '#ffe9a0' : '#efe0ff', 3);
   }
   ctx.restore();
 }

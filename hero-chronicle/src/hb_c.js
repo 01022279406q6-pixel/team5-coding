@@ -347,13 +347,13 @@ HB.hb_jtail = {
   },
 };
 HB_GLOBAL.tick.push(dt => {   // 꼬리 독 장판
-  const L = G.hb.jp; if (!L || !L.length || G.map.id !== 'moat') return;
+  const L = G.hb.jp; if (!L || !L.length || !infRoomIs('moat')) return;   // v0.56 무한 보스방(inf_moat)에서도
   for (const p of L) { p.t -= dt; p.tick -= dt; if (p.tick > 0) continue; p.tick = 0.5;
     if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < HBC_POOL_R) { trueHurt(P.d.maxHp * HBC_POOL_DMG * 0.5, '#8be04a'); if (!ccImmune('status')) PS.status = { k: 'poison', t: 3, max: 3, v: 0.02, name: '중독' }; addText(PS.x, PS.y - 0.9, '꼬리의 독!', '#8be04a'); } }
   G.hb.jp = L.filter(p => p.t > 0);
 });
 HB_GLOBAL.floor.push(() => {
-  const L = G.hb.jp; if (!L || G.map.id !== 'moat') return;
+  const L = G.hb.jp; if (!L || !infRoomIs('moat')) return;   // v0.56 무한 보스방(inf_moat)에서도
   for (const p of L) { const k = Math.min(1, p.t / 1.2); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, HBC_POOL_R); g.addColorStop(0, `rgba(120,220,60,${0.55 * k})`); g.addColorStop(1, `rgba(60,140,30,${0.15 * k})`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, HBC_POOL_R, 0, 7); ctx.fill(); ctx.globalAlpha = k; hbcRing(p.x, p.y, HBC_POOL_R, '#8be04a', 0.1); ctx.globalAlpha = 1; }
 });

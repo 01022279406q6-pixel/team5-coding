@@ -6,7 +6,7 @@ v0.51: 모든 JS 가 <script> 하나의 같은 범위를 쓰므로, 합치기 �
 import pathlib, re, shutil, subprocess, sys, tempfile
 root = pathlib.Path(__file__).parent
 src = root / 'src'
-FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'infinite.js', 'inf_boss.js', 'render.js', 'story.js', 'ui.js']
+FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'infinite.js', 'inf_boss.js', 'inf_auto.js', 'render.js', 'story.js', 'ui.js']
 html = (src / 'index.template.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8')
 parts = [(f, (src / f).read_text(encoding='utf-8')) for f in FILES]

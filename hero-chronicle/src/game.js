@@ -661,20 +661,24 @@ function killMob(mob) {
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
-  gainXp(Math.round(xp * (1 + pv('c_learn') + pfx('xpP'))), d.boss || d.named ? 'boss' : 'kill');
+  gainXp(Math.round(xp * (1 + pv('c_learn') + pfx('xpP')) * infAutoMul('xpgold')), d.boss || d.named ? 'boss' : 'kill');
   if (!PS.dead && pfx('killHp')) P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * pfx('killHp'));   // v0.42
   if (!PS.dead && pfx('killMp')) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pfx('killMp'));
   if (plv('sb_p_hunger') && !PS.dead) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('sb_p_hunger'));   // v0.38 마검사 패시브 (광전사 피의 갈증은 3차로 옮김)
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
   if (!mob.infBoss) questKill(mob.type);
   // 드랍
-  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul());
+  const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul() * infAutoMul('xpgold'));   // v0.56: 자동전투 ×0.7
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
   const ilv = clamp(d.lv + Math.round(rand(-1, 1.4)), 1, lvCap());
   if (d.boss || mob.infBoss) {   // v0.55: 무한 모드 균열 보스는 네임드도 보스 상자
+    const AB = mob.infBoss && infAutoBox();   // v0.56: 자동전투면 장비 2개 · 무기 없음
+    if (AB) { for (let i = 0; i < AB.equip; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) }); }
+    else {
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, 3) });
     for (let i = 0; i < 3; i++) dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip(randomSlot(true), ilv, Math.max(1, rollRarity(3))) });
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls]) });
+    }
     dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); if (d.act > 0) dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: d.act });   // v0.31: 축복의 가루 = 막 번호(서막 0 · 1막 1 · 2막 2 …)
     if (Math.random() < 0.5) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.08) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
@@ -685,10 +689,10 @@ function killMob(mob) {
     if (Math.random() < 0.3) dropAt(mob.x, mob.y, { kind: 'cons', id: Math.random() < 0.6 ? 'ap_e' : 'sp_e', n: 1 });   // v0.42: SP 비약 비중 50 → 40%
     if (Math.random() < 0.03) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else {
-    if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1)) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
+    if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1) * infAutoMul('equip')) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
     if (Math.random() < 0.09) dropAt(mob.x, mob.y, { kind: 'cons', id: d.lv >= 6 && Math.random() < 0.4 ? 'hp_m' : 'hp_s', n: 1 });
     if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: 'mp_s', n: 1 });
-    if (Math.random() < (mob.elite ? 0.3 : 0.025)) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
+    if (Math.random() < (mob.elite ? 0.3 : 0.025) * infAutoMul('mat')) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.001) dropAt(mob.x, mob.y, { kind: 'cons', id: 'sp_e', n: 1 });   // v0.42: SP 비약 0.15% → 0.1%
@@ -701,7 +705,7 @@ function killMob(mob) {
     if (L.quest) {
       const qd = QUEST_DROPS[l];   // v0.51: 퀘스트 전리품은 data.js 표로 (q: 진행 중이어야 할 퀘스트 · p: 확률 · max: 가방에 이만큼까지)
       if (qd && (!qd.q || questActive(qd.q)) && (qd.max == null || bagCount(l) < qd.max) && Math.random() < qd.p) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-    } else if (Math.random() < (d.boss || d.named ? 1 : 0.35)) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+    } else if (Math.random() < (d.boss || d.named ? 1 : 0.35) * infAutoMul('mat')) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
