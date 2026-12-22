@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.51.2';
+const GAME_VERSION = 'v0.51.3';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -405,7 +405,7 @@ const LOOT = {
   shadowdust: { name: '그림자 가루', icon: '🌑', price: 40 },
   song: { name: '요정의 노래 조각', icon: '🎵', price: 0, quest: true, special: true },
   // v0.23 분해 재료
-  shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 10개를 강화석 1개로 바꿀 수 있다' },
+  shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 강화석 1개로 바꿀 수 있다 (노말 10개 · 하드 20개 · 나이트메어 35개 · 헬 50개)' },
   rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.32 2막 스바르트알프헤임
   charcoal: { name: '숯 젤리 조각', icon: '⚫', price: 44 },
@@ -730,4 +730,5 @@ function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
   if (lv < 15) return 0.35 - (lv - 10) * 0.05;
   return Math.max(0.03, 0.1 - (lv - 15) * 0.0175);
 }
-function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item.enh * 0.35)), stone: 1 + Math.floor(item.enh / 5) }; }
+function itemLoopN(lv) { return lv > 250 ? 4 : lv > 180 ? 3 : lv > 100 ? 2 : 1; }   // v0.51.3: 장비 레벨로 본 회차 (하드 101~180 · 나이트메어 181~250 · 헬 251~)
+function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item.enh * 0.35)), stone: (1 + Math.floor(item.enh / 5)) * itemLoopN(item.lv) }; }

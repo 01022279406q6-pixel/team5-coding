@@ -450,7 +450,7 @@ const UI = {
   smithSel: null,
   smithHtml() {
     const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
-    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>🔩 파편 ${SHARD_PER_STONE}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= SHARD_PER_STONE ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div><div class="smithlist">`;
+    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>🔩 파편 ${shardPerStone()}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div><div class="smithlist">`;
     for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span class="ic">${itemIco(it)}</span> ${esc(itemLabel(it))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
@@ -766,13 +766,14 @@ function toggleLock(i) {
   sfx('click'); UI.refresh(); saveGame();
 }
 // ── v0.23 분해: 장비 → 강화석 · 장비 파편 · (영웅 이상) 축복의 가루 ──
-const SHARD_PER_STONE = 10;
+const SHARD_PER_LOOP = [10, 20, 35, 50];   // v0.51.3: 회차가 오를수록 파편 → 강화석 교환 비율 상향 (노말 10 · 하드 20 · 나이트메어 35 · 헬 50)
+function shardPerStone() { const n = P ? curLoop().n : 1; return SHARD_PER_LOOP[Math.min(SHARD_PER_LOOP.length, Math.max(1, n)) - 1]; }
 const DIS_W = { stone: [0.25, 0.5, 1, 2, 3, 4], dust: [0, 0, 0, 0.2, 0.5, 1] };
 const DIS_DEF = { r: [true, true, false, false, false, false], enh: false, maxLv: 0 };
 function disCfg() { return Object.assign({}, DIS_DEF, SET.disCfg || {}); }
 function canDis(e) { return e && e.kind === 'equip' && !e.locked && !e.noDis && !e.grow; }
 function disWhyNot(e) { return e.locked ? '🔒 잠근 장비는 분해할 수 없습니다' : e.grow ? '특전 장비는 분해할 수 없습니다' : e.noDis ? '재구매한 장비는 다시 분해할 수 없습니다' : '장비만 분해할 수 있습니다'; }
-function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] * (1 + e.lv / 50) + (e.enh || 0) / 3; /* v0.30: 장비 레벨이 높을수록 강화석 조금 더 */ du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 10) + e.rarity; } return { st, du, sh }; }
+function disYield(list) { let st = 0, du = 0, sh = 0; for (const e of list) { st += DIS_W.stone[e.rarity] * (1 + e.lv / 50) + (e.enh || 0) / 3; /* v0.30: 장비 레벨이 높을수록 강화석 조금 더 */ du += DIS_W.dust[e.rarity]; sh += 1 + Math.floor(e.lv / 25) + e.rarity * 2;   /* v0.51.3: 레벨 비중 ↓ · 등급 비중 ↑ */ } return { st, du, sh }; }
 function rollN(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
 function toggleDis(i) { const e = P.bag[i]; if (!e) return; if (!canDis(e)) { toast(disWhyNot(e), 'warn'); sfx('nope'); return; } if (UI.disSel.has(e.uid)) UI.disSel.delete(e.uid); else UI.disSel.add(e.uid); sfx('click'); UI.renderPanel(); }
 function disSelectRange() { const c = disCfg(); let n = 0; for (const e of P.bag) if (canDis(e) && c.r[e.rarity] && (c.enh || !e.enh) && (!c.maxLv || e.lv <= c.maxLv)) { UI.disSel.add(e.uid); n++; } toast(n ? `설정한 범위의 장비 ${n}개를 골랐습니다` : '설정한 범위에 맞는 장비가 없습니다 (⚙️ 에서 범위 설정)'); sfx('click'); UI.renderPanel(); }
@@ -832,7 +833,7 @@ function craft(rid, times) {
   if (!P.cheat) P.gold -= r.gold * n;
   toast(`⚗️ 제작 완료: ${CONSUMABLES[r.out].name} x${r.n * n}`, 'good'); sfx('buff'); UI.refresh(); saveGame();
 }
-function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / SHARD_PER_STONE)); if (n <= 0) { toast(`장비 파편이 ${SHARD_PER_STONE}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * SHARD_PER_STONE); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
+function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / shardPerStone())); if (n <= 0) { toast(`장비 파편이 ${shardPerStone()}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * shardPerStone()); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
 function enhance(uid) {
   const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it || it.enh >= maxEnh(it)) return; if (it.noEnh && !P.cheat) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
