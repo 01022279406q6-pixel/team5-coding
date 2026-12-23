@@ -1024,6 +1024,17 @@ const PLAYER_R = 0.18;  // v0.8.2: 0.28 → 0.18 (좁은 길·건물 옆에서 �
 const TALK_R = 4.5;     // v0.8.2: NPC 대화 거리 (이전 2.2~3.2)
 // ---------- 길찾기 (v0.8.2) : 칸 단위 A* + 직선으로 갈 수 있는 점은 건너뜀 ----------
 const PATH_RES = 2; // 길찾기 격자: 한 칸을 2×2 로 나눔
+// v0.59.3: 엄격한 길찾기 격자 — 칸 안 어디에 서 있어도 몸(PLAYER_R)이 닿을 수 있는 넓이 전체를 0.1칸 간격으로 봄.
+//   예전 격자는 칸 가운데 + 모서리 4점만 봐서, 맵 걷는 곳 그림의 작은 막힌 점(점 하나 크기 벽)을 지나가는 길을 만들고 → 캐릭터는 그 점에 걸려 계속 벽을 밀었음 (자동전투 끼임).
+//   좁은 길이 끊기지 않게 엄격한 격자로 길이 없으면 예전 격자로 다시 찾음 (findPath)
+function walkGridStrict(m) {
+  if (m._walkS) return m._walkS;
+  const W = m.w * PATH_RES, H = m.h * PATH_RES, g = new Uint8Array(W * H), half = 0.5 / PATH_RES + PLAYER_R + 0.04, n = Math.ceil(half * 2 / 0.1);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const cx = (i + 0.5) / PATH_RES, cy = (j + 0.5) / PATH_RES; let ok = 1;
+    for (let a = 0; a <= n && ok; a++) for (let b = 0; b <= n; b++) if (m.isBlocked(cx - half + a * 2 * half / n, cy - half + b * 2 * half / n)) { ok = 0; break; }
+    g[j * W + i] = ok; }
+  return (m._walkS = { g, W, H });
+}
 function walkGrid(m) {
   if (m._walk) return m._walk;
   const W = m.w * PATH_RES, H = m.h * PATH_RES, g = new Uint8Array(W * H), r = PLAYER_R + 0.06;
@@ -1034,11 +1045,13 @@ function walkGrid(m) {
 function clearLine(x0, y0, x1, y1, r) {
   const m = G.map, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.15);
   for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
-    if (m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r) || (HB_BLOCK.length && hbBlocked(x, y))) return false; }
+    if (m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r) || (HB_BLOCK.length && hbBlocked(x, y))) return false;
+    if (m.isBlocked(x, y) || m.isBlocked(x - r, y) || m.isBlocked(x + r, y) || m.isBlocked(x, y - r) || m.isBlocked(x, y + r)) return false; }   // v0.59.3: 가운데 · 변 가운데도 — 얇은 비스듬한 울타리가 네 모서리 사이로 빠져나가던 문제
   return true;
 }
-function findPath(sx, sy, tx, ty) {
-  const m = G.map, { g, W, H } = walkGrid(m), R = PATH_RES;
+function findPath(sx, sy, tx, ty) { return findPathOn(walkGridStrict(G.map), sx, sy, tx, ty) || findPathOn(walkGrid(G.map), sx, sy, tx, ty); }   // v0.59.3
+function findPathOn(grid, sx, sy, tx, ty) {
+  const m = G.map, { g, W, H } = grid, R = PATH_RES;
   if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return null;
   const S = Math.floor(sy * R) * W + Math.floor(sx * R);
   let E = Math.floor(ty * R) * W + Math.floor(tx * R);
@@ -1086,9 +1099,13 @@ function nextWaypoint(t) {
   }
   const path = t.path;
   // 직선으로 보이는 가장 먼 점까지 건너뜀
-  for (let q = Math.min(path.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, path[q].x, path[q].y, PLAYER_R)) { path.splice(0, q); break; }
+  for (let q = Math.min(path.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, path[q].x, path[q].y, PLAYER_R + 0.08)) { path.splice(0, q); break; }   // v0.59.3: 벽에 바짝 붙어 지름길을 내지 않게 여유 0.08
   while (path.length > 1 && Math.hypot(path[0].x - PS.x, path[0].y - PS.y) < 0.25) path.shift();
-  return path[0] || t;
+  // v0.59.3: 다음 점이 곧장 보이지 않으면(벽 너머로 지름길을 냈거나 밀려남) 0.5초에 한 번 길을 다시 찾음
+  if (path[0] && Math.hypot(path[0].x - PS.x, path[0].y - PS.y) > 0.6 && !clearLine(PS.x, PS.y, path[0].x, path[0].y, PLAYER_R) && G.time - (t._rp || -9) > 0.5) {
+    t._rp = G.time; const np = findPath(PS.x, PS.y, t.x, t.y); if (np) { t.path = np; for (let q = Math.min(np.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, np[q].x, np[q].y, PLAYER_R + 0.08)) { np.splice(0, q); break; } }
+  }
+  return t.path[0] || t;
 }
 function tryMove(e, dx, dy, r, slide) {
   const m = G.map; r = Math.min(r || 0.28, 1.05);   // v0.51.4: 보스가 커져도 벽 충돌 반경은 예전 최대치(1.05)까지만 — 좁은 길에 끼지 않게
@@ -1106,12 +1123,14 @@ function tryMove(e, dx, dy, r, slide) {
     return;
   }
   const ox = e.x, oy = e.y;
+  if (slide && ok(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; return; }   // v0.59.3: 대각선 한 걸음이 되면 그대로 (축마다 따로 막히는 모서리에서 멈추지 않게)
   if (ok(e.x + dx, e.y)) e.x += dx;
   if (ok(e.x, e.y + dy)) e.y += dy;
+  if (slide && Math.hypot(e.x - ox, e.y - oy) < Math.hypot(dx, dy) * 0.3) { e.x = ox; e.y = oy; }   // 거의 못 갔으면 아래에서 비스듬히 돌아감
   if (!slide || e.x !== ox || e.y !== oy) return;
   // 정면이 막히면 비스듬히 미끄러져 모서리를 돌아감
   const a = Math.atan2(dy, dx), l = Math.hypot(dx, dy);
-  for (const da of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+  for (const da of [0.4, -0.4, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5]) {
     const k = l * Math.cos(da) * 0.9, nx = Math.cos(a + da) * k, ny = Math.sin(a + da) * k;
     if (ok(e.x + nx, e.y + ny)) { e.x += nx; e.y += ny; return; }
   }
