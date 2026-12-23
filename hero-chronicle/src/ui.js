@@ -732,19 +732,20 @@ function fxLine(fx) { return Object.entries(fx || {}).map(([k, v]) => { const pc
 function setCount(key) { if (!P || !P.equip) return 0; return Object.values(P.equip).filter(x => x && x.set === key).length; }
 function ancientTip(e) {
   if (!e.set || typeof ANCIENT_SETS === 'undefined' || !ANCIENT_SETS[e.set]) return ''; const S = ANCIENT_SETS[e.set]; const n = setCount(e.set);
-  return `<div class="tset"><div class="tsh">⚜ 〈${S.name}〉 세트 <small>(착용 ${n}/6)</small></div>` + [2, 4, 6].filter(k => S.fx[k]).map(k => `<div class="${n >= k ? 'on' : 'off'}">${k}세트: ${fxLine(S.fx[k])}</div>`).join('') + '</div>';
+  return `<div class="tset"><div class="tsh">${icoImg('as_' + e.set, '⚜', 'tsi')} 〈${S.name}〉 세트 <small>(착용 ${n}/6)</small></div>` + [2, 4, 6].filter(k => S.fx[k]).map(k => `<div class="${n >= k ? 'on' : 'off'}">${k}세트: ${fxLine(S.fx[k])}</div>`).join('') + '</div>';
 }
 function mythicDef(e) { if (!e.myth || typeof MYTHICS === 'undefined') return null; return MYTHICS[e.slot] && MYTHICS[e.slot].id === e.myth ? MYTHICS[e.slot] : Object.values(MYTHICS).find(m => m.id === e.myth) || null; }
 function mythicTip(e) {
   const M = mythicDef(e); if (!M) return '';
   return M.kind === 'auto' ? `<div class="tmyth auto"><div class="tmh">⚡ 자동 발동 · 재사용 ${M.cd}초</div>${M.desc}</div>` : `<div class="tmyth pas"><div class="tmh">◆ 패시브</div>${M.desc}</div>`;
 }
+function mythHudIco(m) { const k = typeof MYTHICS !== 'undefined' && Object.keys(MYTHICS).find(s => MYTHICS[s].id === m.id || MYTHICS[s].name === m.name); return k ? icoImg('my_' + k, esc((m.name || '✦')[0])) : esc((m.name || '✦')[0]); }   // v0.58.1 icon-M1
 // 신화 HUD: 스킬 바 옆. mythicHud() (로직 담당) 결과로 그림. 없거나 비면 숨김
 function mythHudTick() {
   const box = document.getElementById('mythHud'); if (!box) return;
   let L = []; try { if (typeof mythicHud === 'function') L = mythicHud() || []; } catch (err) { L = []; }
   const sig = L.map(m => m.id).join(',');
-  if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = L.map((m, i) => `<div class="myslot" id="myS${i}" title="${esc(m.name || '')}"><span class="mi">${esc(((m.name || '✦')[0]))}</span><div class="mcd"></div><b class="mt"></b></div>`).join(''); box.style.display = L.length ? '' : 'none'; }
+  if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = L.map((m, i) => `<div class="myslot" id="myS${i}" title="${esc(m.name || '')}"><span class="mi">${mythHudIco(m)}</span><div class="mcd"></div><b class="mt"></b></div>`).join(''); box.style.display = L.length ? '' : 'none'; }
   L.forEach((m, i) => {
     const el = document.getElementById('myS' + i); if (!el) return; const cd = m.cd > 0 && m.cdMax > 0 ? Math.min(1, m.cd / m.cdMax) : 0;
     el.querySelector('.mcd').style.background = cd > 0 ? `conic-gradient(rgba(0,0,0,.68) ${cd * 360}deg, transparent 0)` : 'none';
@@ -756,7 +757,7 @@ function mythHudTick() {
 // 대장간: 고대 무기 제작 (ancientRecipes() 에 등록된 제작법이 있을 때만)
 function ancientCraftHtml() {
   if (typeof ancientRecipes !== 'function') return ''; let L; try { L = ancientRecipes() || []; } catch (err) { return ''; } if (!L.length) return '';
-  return `<div class="ancraft"><div class="ach">⚜ ${rarName(RAR_ANCIENT, '고대 무기')} 제작</div>` + L.map(r => `<div class="acrow"><span class="acn">${rarName(RAR_ANCIENT, esc(r.name || ((ANCIENT_SETS[r.set] || {}).name || '') + ' 고대 무기'))}</span><span class="cm ${r.have >= r.need ? 'ok' : 'no'}">고대 파편 <b>${r.have}/${r.need}</b></span><span class="cm ${P.gold >= r.gold ? 'ok' : 'no'}">💰 <b>${(r.gold || 0).toLocaleString()} G</b></span><button class="btn sm" ${r.ok ? '' : 'disabled'} onclick="if(typeof craftAncientWeapon==='function'){craftAncientWeapon(${r.act});UI.refresh();}">제작</button></div>`).join('') + '</div>';
+  return `<div class="ancraft"><div class="ach">⚜ ${rarName(RAR_ANCIENT, '고대 무기')} 제작</div>` + L.map(r => `<div class="acrow"><span class="acn">${icoImg('as_' + r.set, '', 'tsi')}${rarName(RAR_ANCIENT, esc(r.name || ((ANCIENT_SETS[r.set] || {}).name || '') + ' 고대 무기'))}</span><span class="cm ${r.have >= r.need ? 'ok' : 'no'}">고대 파편 <b>${r.have}/${r.need}</b></span><span class="cm ${P.gold >= r.gold ? 'ok' : 'no'}">💰 <b>${(r.gold || 0).toLocaleString()} G</b></span><button class="btn sm" ${r.ok ? '' : 'disabled'} onclick="if(typeof craftAncientWeapon==='function'){craftAncientWeapon(${r.act});UI.refresh();}">제작</button></div>`).join('') + '</div>';
 }
 // v0.36: 이 아이템이 재료로 쓰이는 제작법 힌트
 function craftHint(id) {
@@ -943,8 +944,8 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   jthub: 'jthub', jtfield1: 'jtfield', jtfield2: 'jtfield', mtcave: 'jt_dungeon', utgard: 'jt_dungeon', hrungnir: 'jt_dungeon',
   vnhub: 'vnhub', vnfield1: 'vnfield', vnfield2: 'vnfield', boarden: 'vn_dungeon', witchmarsh: 'vn_dungeon', valkyrie: 'vn_dungeon',
   mshub: 'mshub', msfield1: 'msfield', msfield2: 'msfield', skolden: 'ms_dungeon', serpentpit: 'ms_dungeon', surtthrone: 'ms_dungeon',
-  // v0.43 6막: 전용 곡(B28~B32)이 오기 전까지 3막 눈 곡을 빌려 씀 — 받으면 아래 키만 바꾸면 됨
-  nfhub: 'jthub', nffield1: 'jtfield', nffield2: 'jtfield', hvergelmir: 'jt_dungeon', mistvale: 'jt_dungeon', nidroot: 'jt_dungeon',
+  // v0.58.1 6막 전용 곡 (B28 · B29 · B30) — 3막 곡 빌려 쓰던 것 교체
+  nfhub: 'nfhub', nffield1: 'nffield', nffield2: 'nffield', hvergelmir: 'nf_dungeon', mistvale: 'nf_dungeon', nidroot: 'nf_dungeon',
   // v0.49 종막 헬헤임
   inf_rest: 'inf_rest',   // v0.57 무한 모드 쉼터 (B43, 2곡 중 하나)
   hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok' };
@@ -953,7 +954,7 @@ const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_a
 const MBGM = { cur: null, a: null };
 // v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
 // v0.57.2: media/bgm/bgm_odin_1 · bgm_odin_2 — 헬 회차 진 종막 오딘전(1 · 2페이즈, 타이틀 BGM 오마주)용으로 미리 넣어 둠. 아직 쓰는 곳 없음 (향후계획서 5-1-A)
-const BGM_VARS = { inf_rest: ['inf_rest', 'inf_rest_2'], inf_boss: ['inf_boss', 'inf_boss_2'] };
+const BGM_VARS = { inf_rest: ['inf_rest', 'inf_rest_2'], inf_boss: ['inf_boss', 'inf_boss_2'], boss_nidhogg: ['boss_nidhogg', 'boss_nidhogg_2'] };   // v0.58.1 니드호그 2곡(「Roots of the World Tree」 추가)
 const BGM_PICK = { map: null, k: {} };
 function bgmVariant(want) {
   const L = BGM_VARS[want]; if (!L) return want;

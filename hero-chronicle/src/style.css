@@ -429,6 +429,8 @@ body.incombat .panel:hover{opacity:.95}
 #mythHud{position:absolute;right:calc(100% + 8px);bottom:0;display:flex;flex-direction:row-reverse;gap:5px;align-items:center;padding:5px 6px;background:linear-gradient(#302a24,#181411);border:2px solid #2fa4e788;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.55)}
 .myslot{width:34px;height:34px;border:2px solid #2fa4e7;border-radius:7px;background:radial-gradient(circle at 50% 40%,#1c4d6e,#0b1824);position:relative;overflow:hidden;box-shadow:0 0 5px #2fa4e766;transition:box-shadow .15s}
 .myslot .mi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#bfe9ff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
+.myslot .mi img.ico{width:30px;height:30px}
+.tset .tsh img.tsi,.acrow img.tsi{width:20px;height:20px;vertical-align:-5px;margin-right:3px}
 .myslot .mcd{position:absolute;inset:0}
 .myslot .mt{position:absolute;right:2px;bottom:0;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
 .myslot.buff{border-color:#8fe0ff;animation:mybuff .8s ease-in-out infinite alternate}

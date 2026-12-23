@@ -9,7 +9,7 @@
 //   회차가 늘면 final 에 그 회차 id 항목만 추가하면 된다. 버튼은 창을 닫고 endingRewind() (서막의 아침으로).
 const STORY_CLEAR = {
   act: {
-    6: { jingle: 'unchain', sfx: 'ice_shatter',
+    6: { jingle: 'unchain', bgm: 'story_nidhogg', sfx: 'ice_shatter',   // v0.58.1 B32 「뿌리의 진실」
       face: 'nidhogg', who: '니드호그', line: '…사슬이 풀렸다. 실 없는 자여, 나는 뿌리가 아니라 오딘의 실을 끊으려 했다.',
       title: '🏆 6막 「니플헤임」 클리어!',
       body: '세계수의 세 번째 뿌리에서 니드호그를 꺾고, 여섯 번째 <b>오딘의 룬</b>을 손에 넣었다.<br>용의 목에 감겨 있던 <b>오딘의 금빛 룬 족쇄</b>가 깨졌다 — 니드호그는 뿌리에 감긴 <b>운명의 베틀 실</b>을 끊으려 했던 것.<br>모드구드가 헬헤임으로 이어지는 <b>굘 다리</b>를 열어 준다.',
