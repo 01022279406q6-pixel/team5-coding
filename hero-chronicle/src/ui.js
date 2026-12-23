@@ -304,7 +304,7 @@ function talk(npc) {
     for (const a of [0, 1]) if (canSkipAct(a)) opts.unshift({ label: `🧵 ${a === 0 ? '서막' : '1막'} 기억으로 건너뛰기`, fn: () => UI.dialog('연대기 석판', `${a === 0 ? '서막' : '1막'}의 메인 퀘스트(${SKIP_ACTS[a].map(id => QUESTS[id].name.replace(/^\[[^\]]*\] /, '')).join(' · ')})를 <b>기억으로 건너뜁니다</b>.<br><span class="sd">진행만 넘어가고 퀘스트 보상은 경험치 · 골드의 절반만 받습니다(아이템 없음). 서브 퀘스트는 그대로 남습니다.</span>`, [{ label: '건너뛰기', fn: () => { UI.closeModal(); skipAct(a); } }, { label: '그만두기', fn: () => UI.closeModal() }]) });
   }
   // m4: 전직 퀘스트는 교관에게서 받되, 수락 즉시 조건 확인
-  const lines = hardLines(npc); const line = lines[Math.floor(Math.random() * lines.length)] || '…';   // v0.52: 하드는 하드 대사를 더해서
+  const lines = asLines(npc) || hardLines(npc); const line = lines[Math.floor(Math.random() * lines.length)] || '…';   // v0.52: 하드는 하드 대사를 더해서
   hardTalkOpts(npc, opts);   // v0.53 하드 전용 선택지
   infTalkOpts(npc, opts);   // v0.55 무한 모드
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
@@ -496,7 +496,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~종막 · 회차 시스템</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button><button class="btn big" onclick="UI.closeAll&&UI.closeAll();asOpenGate()">🌅 아스가르드 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big danger" onclick="if(confirm('정말 처음부터 다시 시작할까요? 저장이 지워집니다.')){localStorage.removeItem(SAVE_KEY);location.reload()}">🗑 처음부터 다시</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 서막~종막 · 회차 시스템</div>`;
   },
   // 툴팁
   bindTips() {
@@ -528,7 +528,7 @@ const UI = {
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     renderBuffs(); mythHudTick();
     const bt = G.bossTarget; const bb = $('#bossbar');
-    if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${bt.d.lv} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; const rg = bt.roar && bt.roar.ph === 'gauge' ? bt.roar : null; const rb = $('#roarBar'); if (rb) { rb.style.display = rg ? 'block' : 'none'; if (rg) { $('#roarFill').style.width = (100 * rg.gauge / rg.gaugeMax) + '%'; $('#roarTxt').textContent = `포효 저지 ${Math.ceil(rg.gauge).toLocaleString()} · ${Math.max(0, rg.t).toFixed(1)}초`; } } } else bb.style.display = 'none';
+    if (bt) { bb.style.display = 'block'; $('#bossName').textContent = `Lv${mobLvTxt(bt.d)} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; const rg = bt.roar && bt.roar.ph === 'gauge' ? bt.roar : null; const rb = $('#roarBar'); if (rb) { rb.style.display = rg ? 'block' : 'none'; if (rg) { $('#roarFill').style.width = (100 * rg.gauge / rg.gaugeMax) + '%'; $('#roarTxt').textContent = `포효 저지 ${Math.ceil(rg.gauge).toLocaleString()} · ${Math.max(0, rg.t).toFixed(1)}초`; } } } else bb.style.display = 'none';
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
   },
   questTracker() {
@@ -950,10 +950,10 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   inf_rest: 'inf_rest',   // v0.57 무한 모드 쉼터 (B43, 2곡 중 하나)
   hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok',
   // v0.58.2 아스가르드(제작자 모드 전용, 맵은 원화를 받은 뒤 만듦) — 맵 id 는 아트 요청서 AS1 의 map_as_* 이름으로 미리 연결
-  as_field: 'as_field', as_hall: 'as_hall' };
+  as_field: 'as_field', as_hall: 'as_hall', as_nest: 'as_field', as_watch: 'as_field', as_drill: 'as_field', as_yard: 'as_hall', as_thor: 'as_hall', as_stairs: 'as_hall', as_loom: 'as_hall', as_root: 'as_hall' };
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
 const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath',
-  sigrun: 'named_sigrun', sigrun2: 'named_sigrun_2' };   // v0.58.2 아스가르드 네임드 (몬스터는 원화를 받은 뒤 추가) · 엔딩 곡 bgm_ending_newworld 도 미리 넣어 둠   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
+  sigrun: 'named_sigrun', sigrun2: 'named_sigrun_2', eagle: 'boss_eagle', heimdall: 'boss_heimdall', modi: 'boss_modimagni', magni: 'boss_modimagni', thor: 'boss_thor', odin1: 'odin_1', odin2: 'odin_2' };   // v0.59 아스가르드   // v0.58.2 아스가르드 네임드 (몬스터는 원화를 받은 뒤 추가) · 엔딩 곡 bgm_ending_newworld 도 미리 넣어 둠   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
 // v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
 // v0.57.2: media/bgm/bgm_odin_1 · bgm_odin_2 — 헬 회차 진 종막 오딘전(1 · 2페이즈, 타이틀 BGM 오마주)용으로 미리 넣어 둠. 아직 쓰는 곳 없음 (향후계획서 5-1-A)

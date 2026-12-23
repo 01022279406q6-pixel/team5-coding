@@ -17,8 +17,8 @@
 // G.hb: 맵마다 새로 시작하는 보관함 (맵을 옮기면 {} 로)
 // 소품형 몬스터는 MONSTERS 에 { still: true, noXp: true … } 로 넣으면 움직이지도 공격하지도 않음
 const HB = {}, HB_GLOBAL = { tick: [], floor: [], top: [] }, HB_BLOCK = [];
-function hbOn() { return isHard() && G.map; }
-function hbOf(m) { return isHard() ? HB[m.type] : null; }
+function hbOn() { return (isHard() || (G.map && G.map.asgard)) && G.map; }   // v0.59: 아스가르드에서도 돎
+function hbOf(m) { return isHard() || m.d.as ? HB[m.type] : null; }   // v0.59: 아스가르드 몬스터(d.as)는 노말에서도
 // 하드 공통 규칙 (기획안 0장): 분노 문턱 55% · 패턴 간격 −12%
 function hbLoopMon(o) {
   if (P.mode !== 'hard' || !(o.boss || o.named)) return;
@@ -27,7 +27,7 @@ function hbLoopMon(o) {
 }
 function hbMobTick(m, dt) {
   const h = hbOf(m);
-  if (isHard() && !m.hbInit) { m.hbInit = true; hbEscort(m); if (h && h.init) h.init(m); }
+  if ((isHard() || m.d.as) && !m.hbInit) { m.hbInit = true; if (!m.d.as) hbEscort(m); if (h && h.init) h.init(m); }
   if (m.d.still) return true;
   return !!(h && h.tick && h.tick(m, dt));
 }

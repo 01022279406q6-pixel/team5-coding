@@ -459,6 +459,7 @@ function useItem(idx) {
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
   if ((u.recall || u.recallTo) && (G.ending || (G.map && G.map.id === 'bifrost'))) { toast('🌈 무너지는 비프로스트에서는 귀환할 수 없다! 다리 끝까지 걸어가자.', 'warn', 2600); sfx('nope'); return; }   // v0.51: 엔딩 도중 귀환하면 엔딩이 멈추던 문제
+  if ((u.recall || u.recallTo) && G.map && G.map.asgard) { toast('🌅 아스가르드에서는 귀환할 수 없다. (돌아가는 무지개로만 나갈 수 있음)', 'warn', 2600); sfx('nope'); return; }   // v0.59
   if ((u.recall || u.recallTo) && bossRoomLocked()) { toast('🔒 보스와 싸우는 중에는 귀환할 수 없다! (보스를 쓰러뜨리거나 쓰러질 때까지)', 'warn', 2600); sfx('nope'); return; }
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
   if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } if (loopIdx() && !P.flags['visit_' + h]) { toast(`🔒 이번 회차에서는 아직 ${getMap(h).name}에 가 본 적이 없다`, 'warn', 2600); sfx('nope'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서 · v0.51 하드는 그 회차에 가 본 곳만
@@ -645,7 +646,7 @@ function monStats(d, o, Lh) {
   }
 }
 function loopMon(type) {
-  const d = MONSTERS[type]; if (!d || !P || !loopIdx()) return d;
+  const d = MONSTERS[type]; if (!d || !P || !loopIdx() || d.as) return d;   // v0.59 아스가르드: Lv 300 고정 (회차 배율 안 탐)
   const key = P.mode + ':' + type; if (LOOP_MON[key]) return LOOP_MON[key];
   const Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
   monStats(d, o, Lh);
@@ -718,7 +719,7 @@ function loadMap(id, x, y) {
   m = m || getMap(id); G.map = m; if (P) P.mapSeq = (P.mapSeq || 0) + 1;   // v0.23: 맵을 옮길 때마다 증가 → 아이템 잠금 해제 기준
   if (!GROUND[id] && !m.art) renderGround(m);
   G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
-  for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < curLoop().elite); }
+  for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < (m.eliteRate || curLoop().elite)); }
   for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
@@ -729,7 +730,7 @@ function loadMap(id, x, y) {
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
   const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
-  hardMapEnter(m); infMapEnter(m);
+  hardMapEnter(m); infMapEnter(m); asMapEnter(m);   // v0.59 아스가르드
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
 
@@ -787,7 +788,7 @@ function runeProcs(mob, dmg, rn) {
   if (rn.frost && Math.random() < 1 - Math.pow(0.85, rn.frost)) { if (big) mob.slow = Math.max(mob.slow, 2); else { mob.stun = Math.max(mob.stun, 1.5); mob.frozen = 1.5; } addText(mob.x, mob.y - 0.7, big ? '둔화' : '빙결!', '#9fe4ff'); }
   if (rn.burn && Math.random() < 1 - Math.pow(0.8, rn.burn)) { mob.burn = { dps: P.d.atk * 0.15 * rn.burn, t: 3, acc: 0 }; addText(mob.x, mob.y - 0.7, '화상', '#ff9a3c'); }
   if (rn.shock && Math.random() < 1 - Math.pow(0.85, rn.shock)) {
-    const near = G.mobs.filter(o => o !== mob && !o.dead && !o.gim && Math.hypot(o.x - mob.x, o.y - mob.y) < 4).sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y)).slice(0, 3);
+    const near = G.mobs.filter(o => o !== mob && !o.dead && !o.gim && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < 4).sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y)).slice(0, 3);
     for (const o of near) { const d = Math.max(1, Math.round(dmg * 0.4)); o.hp -= d; o.aggro = true; addFx({ k: 'bolt', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, max: 0.3 }); addText(o.x, o.y, '' + d, '#ffe066'); if (o.hp <= 0) killMob(o); }
   }
 }
@@ -812,9 +813,10 @@ function killMob(mob) {
   if (d.twin) twinKill(mob);   // v0.40 쌍둥이 마녀
   if (d.boss && !mob.infBoss) tryActEmblem(mob);   // v0.55: 균열 보스는 스토리 진행 · 문장 · 퀘스트에 넣지 않음
   infKill(mob);   // v0.55 무한 모드: 균열 게이지 · 보스
+  asKill(mob);   // v0.59 아스가르드: 보스방 끝 · 「같은 날」 깃털
   hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
-  if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
+  if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); if (!mob.odBorn) addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
   mythOnKill(mob);   // v0.58 신화: 티르빙(처치 발동) · 드라우프니르(9번째 처치마다 한 번 더)
   addPx('poof', mob.x, mob.y, { sc: Math.min(1.6, 0.7 + mob.size * 0.35) });
   const lvDiff = P.lv - d.lv; let xp = d.xp * (mob.elite ? 3 : 1); if (lvDiff > 5) xp *= Math.max(0.1, 1 - (lvDiff - 5) * 0.15);
@@ -871,7 +873,7 @@ function killMob(mob) {
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
-  if (mob.sp) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
+  if (mob.sp && !(G.map && G.map.id === 'as_hall')) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
 }
 function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
@@ -959,13 +961,13 @@ function die() {
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
   const boss = isActBossMap(G.map), inf = infDie();   // v0.55 무한 모드: 런 끝 (경험치 손실 없음)
   const loss = boss || inf ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
-  G.deathGate = boss ? bossGateOf(G.map.id) : null;
+  G.deathGate = asDie() || (boss ? bossGateOf(G.map.id) : null);   // v0.59 아스가르드: 베틀 실 표식
   UI.showDeath(loss, G.deathGate);
 }
 function respawn(where) {
   clearAllies(); PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc();
   const g = where === 'gate' ? G.deathGate : null; G.deathGate = null;
-  if (g) loadMap(g.id, g.x, g.y); else loadMap((G.map && G.map.home) || 'town');
+  if (g) { loadMap(g.id, g.x, g.y); if (g.as) asRespawned(); } else loadMap((G.map && G.map.home) || 'town');
 }
 
 // 대쉬 (Space): 모든 직업 공통, MP 소모 없음, 쿨타임 동일. 커서 방향(방향키를 누르고 있으면 그 방향)으로 짧게 돌진, 도중 무적
@@ -1294,7 +1296,7 @@ function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id)) return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot, key) {
   if (PS.dead || ccLocked()) return; G.castKey = key || null;
-  const id = hotbar()[slot]; if (!id) return;
+  const id = hotbar()[slot]; if (!id) return; PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
   const s = SKILLS[id]; const lv = P.skills[id] || 0;
   if (!usableSkills().includes(id)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
@@ -1492,7 +1494,7 @@ function bossAI(m, dt, d, ang, spd) {
     if (gimCheck(m)) return;
     if (D.summons && m.phase < D.summons.length && hpR < D.summons[m.phase].at) { const sm = D.summons[m.phase++]; summon(m, sm.types); toast(faceTag(D.face) + sm.msg, 'boss'); }
     if (D.enrageAt && hpR < D.enrageAt && !m.enraged) { m.enraged = true; addFx({ k: 'ring', x: m.x, y: m.y, r: 3, col: '#ff4d4d', max: 0.8 }); toast(faceTag(D.enrageFace || D.face) + (D.enrageMsg || `⚠ ${D.name}이(가) 분노했다! 패턴이 빨라진다`), 'boss', D.enrageFace ? 4000 : undefined); }
-    if (m.patCd <= 0) { const p = D.pats[m.pat++ % D.pats.length]; m.patCd = rand(D.cd[0], D.cd[1]); doPattern(m, p, ang); return; }
+    if (m.patCd <= 0) { const p = D.pats[m.pat++ % D.pats.length]; m.patCd = rand(D.cd[0], D.cd[1]) * (m.cdMul || 1); doPattern(m, p, ang); return; }
   } else if (id === 'batChief') {
     if (m.patCd <= 0) {
       m.patCd = rand(2.8, 3.8); m.pat++;
@@ -1656,8 +1658,10 @@ function update(dt) {
   else if (!G.portalLock) {
     const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
     if (onPortal.inf) { G.portalLock = true; infPortal(onPortal); return; }   // v0.55 무한 모드 균열 포탈
-    if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
-    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
+    if (onPortal.asNext && !asPortalOpen(onPortal)) { G.portalLock = true; toast('🔒 금빛 실이 길을 막고 있다.', 'warn', 2400); }
+    else if (onPortal.asOut && !PS.dead && G.mobs.some(o => o.asBoss && !o.dead && o.aggro)) { G.portalLock = true; toast('🔒 싸우는 중에는 물러설 수 없다!', 'warn', 2400); }
+    else if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
+    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } if (onPortal.asOut) asLeave(); loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
   // 몬스터
@@ -1682,7 +1686,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt); hardTick(dt);   // v0.49 종막
+  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }

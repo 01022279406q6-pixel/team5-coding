@@ -102,6 +102,21 @@ def kill_watermark(fr):
     for f in fr: f[kill] = 0
 
 ADAPT = False
+WM_TPL = False
+def inpaint_watermark(fr):
+    """v0.59 아스가르드 GIF: ✦ 워터마크가 4칸 발끝에 겹쳐 있음 → kill_watermark(검게 칠함)는 발까지 지워 버림.
+    별 모양 본(art/mobs/wm_star.png)을 모든 프레임의 최솟값 그림에서 찾아, 별 픽셀만 주변 색으로 메움(cv2.inpaint)"""
+    tpl = np.array(Image.open(os.path.join(HERE, 'mobs', 'wm_star.png')).convert('L')).astype(np.float32)
+    st = np.min([f.max(axis=2) for f in fr], axis=0).astype(np.float32); H, W = st.shape
+    if W != 640: return
+    y0, x0 = 255, 540; reg = st[y0:345, x0:625]
+    r = cv2.matchTemplate(reg, tpl, cv2.TM_CCOEFF_NORMED); _, best, _, (bx, by) = cv2.minMaxLoc(r)
+    if best < 0.45: return
+    m = np.zeros((H, W), np.uint8); th, tw = tpl.shape
+    m[y0 + by:y0 + by + th, x0 + bx:x0 + bx + tw] = (tpl > 30).astype(np.uint8) * 255
+    m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+    for i, f in enumerate(fr): fr[i][:] = cv2.inpaint(np.ascontiguousarray(f), m, 4, cv2.INPAINT_TELEA)
+    print('  watermark inpainted', round(best, 2), x0 + bx, y0 + by, flush=True)
 
 def col_bounds(fr, a, b, W):
     """v0.40: 칸 경계를 고정 160px 대신 몸통 사이 빈 곳(밝기 합이 가장 작은 세로줄)으로 잡음 — 옆모습이 넓은 짐승 · 날개가 칸을 넘어도 안 잘림"""
@@ -115,7 +130,8 @@ def col_bounds(fr, a, b, W):
 
 def cut_strip(fr, a, b, col_w=160):
     """방향별 (프레임 리스트 RGBA, 상자, 발 x, 바닥 y, 몸 높이 중앙값)"""
-    kill_watermark(fr)
+    if WM_TPL: inpaint_watermark(fr)   # 아스가르드: 4칸 발(움직이지 않는 회색 장화)이 kill_watermark 에 지워지므로 그것은 건너뜀
+    else: kill_watermark(fr)
     W = fr[a].shape[1]; CB = col_bounds(fr, a, b, W) if ADAPT else [int(i * col_w) for i in range(5)]
     res = {}; rbs = {}   # v0.32: rembg 는 프레임 전체(4칸)를 한 번에 돌리고 칸별로 잘라 씀
     def rbcell(i, di):
@@ -198,7 +214,15 @@ SIDES = {'mob_barleyjelly': 'LL', 'mob_goldboar': 'LL', 'mob_pollenfae': 'LL', '
          'boss_nidhogg': 'LL', 'mob_draugr': 'RR', 'mob_iciclewisp': 'LL', 'mob_mistgiant': 'RL', 'mob_frostjelly': 'LL', 'mob_frostserpent': 'LR', 'mob_icecrow': 'LL',
          'mob_misthunter': 'RR', 'npc_frostiside': 'LR', 'npc_modgudr': 'RR', 'npc_nidhogg_rest': 'LR', 'npc_signy': 'LR', 'npc_frosti': 'LL',
          # v0.51.5 하드 H1
-         'boss_hermod_idle': 'LL', 'npc_torvald': 'LL'}
+         'boss_hermod_idle': 'LL', 'npc_torvald': 'LL',
+         # v0.59 진 종막 아스가르드 (모두 3칸 왼쪽 · 4칸 오른쪽 — 칸 경계를 몸통 사이로 잡으려고 적어 둠)
+         'mob_einherjar_spear': 'LR', 'mob_einherjar_bow': 'LR', 'mob_einherjar_sword': 'LR', 'boss_sigrun': 'LR', 'boss_eagle': 'LR', 'boss_heimdall': 'LR', 'boss_modi': 'LR',
+         'boss_magni': 'LR', 'boss_thor': 'LR', 'boss_odin1': 'LR', 'boss_odin2': 'LR', 'mob_ravens': 'LR', 'mob_sleipnir': 'LR', 'mob_fenrir': 'LR', 'npc_loki': 'LR'}
+AS_SET = ('mob_einherjar_spear', 'mob_einherjar_bow', 'mob_einherjar_sword', 'boss_sigrun', 'boss_eagle', 'boss_heimdall', 'boss_modi', 'boss_magni', 'boss_thor',
+          'boss_odin1', 'boss_odin2', 'mob_ravens', 'mob_sleipnir', 'mob_fenrir', 'npc_loki')
+AS_FX = ('boss_eagle_atk', 'boss_eagle_sp', 'boss_heimdall_atk', 'boss_heimdall_sp', 'boss_magni_sp', 'boss_modi_atk', 'boss_modi_sp', 'boss_thor_atk', 'boss_thor_sp',
+         'boss_odin1_atk', 'boss_odin1_sp', 'boss_odin1_loom', 'boss_odin2_atk', 'boss_odin2_hang', 'boss_sigrun_atk', 'boss_sigrun_sp',
+         'mob_einherjar_spear_atk', 'mob_einherjar_sword_atk', 'mob_fenrir_idle')   # v0.59 아스가르드 효과 동작
 
 def run_anims(filt):
     """v0.32 2막: 몬스터·보스·NPC 의 대기·공격·특수기가 모두 움직이는 GIF (art/mobs/anim/{mob|boss}_<종류>_<동작>.gif, npc_<id>.gif)
@@ -212,16 +236,17 @@ def run_anims(filt):
     for f in files:
         b = os.path.basename(f)[:-4]
         if b.startswith('npc_'): kind, pose = b, 'idle'
-        else: _, kind, pose = b.split('_', 2)
+        else: kind, pose = b.split('_', 1)[1].rsplit('_', 1)   # v0.59: 이름에 _ 가 든 종류(einherjar_spear)도 — 동작은 맨 끝 낱말
         if filt and not any(x in b for x in filt): continue
-        global GLOWFX, HOLE_MAX, USE_RB, ADAPT; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
+        global GLOWFX, HOLE_MAX, USE_RB, ADAPT, WM_TPL; GLOWFX = b in ('boss_brokk_sp',); USE_RB = True
+        WM_TPL = b in AS_SET or b.rsplit('_', 1)[0] in AS_SET   # v0.59: 워터마크는 검게 칠하지 않고 메움
         ADAPT = b in SIDES or b.rsplit('_', 1)[0] in SIDES   # v0.40: 4막 GIF 는 칸 경계를 몸통 사이로
         HOLE_MAX = 700 if b in ('boss_forgeGolem_sp', 'boss_forgeGolem_atk', 'boss_fafnir_wing', 'boss_fafnir_sp', 'mob_greedghost_atk',
                                  'mob_icewisp_atk', 'boss_illusionist_atk', 'boss_illusionist_sp', 'boss_hrungnir_roar', 'boss_hrungnir_sp', 'mob_frostgiant_atk', 'boss_bergrisi_atk', 'mob_icewyvern_atk', 'mob_icetroll_atk',
                                  'boss_hildisvini_sp', 'boss_witchfire_atk', 'boss_witchfire_sp', 'boss_witchfrost_atk', 'boss_witchfrost_sp', 'boss_brynhild_atk', 'boss_brynhild_sp', 'mob_pollenfae_atk', 'mob_vanirmage_atk', 'mob_mistraven_atk', 'mob_barleyjelly_atk',
                                  'mob_flamesprite_atk', 'mob_flamesprite_idle', 'boss_laevateinn_atk', 'boss_laevateinn_sp', 'boss_laevateinn_idle', 'boss_skoll_sp', 'boss_skoll_atk', 'mob_cinderbird_atk', 'mob_magmalizard_atk', 'mob_muspelwarrior_atk', 'boss_svartormr_sp', 'boss_hvera_atk', 'boss_hvera_sp', 'boss_murkr_sp', 'boss_nidhogg_sp', 'boss_nidhogg_atk', 'mob_iciclewisp_atk', 'mob_iciclewisp_idle', 'mob_frostserpent_atk', 'mob_icecrow_atk',
                                  'boss_garm_atk', 'boss_helshadow_atk', 'boss_helshadow_sp', 'mob_wraith_atk', 'mob_soulwisp_atk', 'mob_soulwisp_idle', 'mob_bladeeel_atk', 'mob_nailcrew_atk',
-                                 'boss_jormungandr_sp', 'boss_jormungandr_atk', 'boss_hel_atk', 'boss_hel_sp', 'boss_helwrath_atk', 'boss_helwrath_sp', 'boss_hrym_sp', 'boss_hermod_sp', 'boss_hermod_atk') else None   # v0.35: 3막 효과 동작 · v0.49 종막
+                                 'boss_jormungandr_sp', 'boss_jormungandr_atk', 'boss_hel_atk', 'boss_hel_sp', 'boss_helwrath_atk', 'boss_helwrath_sp', 'boss_hrym_sp', 'boss_hermod_sp', 'boss_hermod_atk') + AS_FX else None   # v0.35: 3막 효과 동작 · v0.49 종막
         fr = devignette(frames_of(f))
         if pose == 'idle': a, e = pick_loop(fr); idx = list(range(a, e))
         else: idx = list(range(1, len(fr), 2))

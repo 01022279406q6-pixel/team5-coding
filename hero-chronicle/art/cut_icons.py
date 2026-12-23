@@ -29,12 +29,13 @@ SHEETS = {
     19: ['infrag', 'infthread', 'infauto', 'infspool'],   # v0.57 무한 모드 (윗줄 4칸, 1408×704)
     22: ['my_weapon', 'my_helm', 'my_shoulder', 'my_top', 'my_bottom', 'my_glove', 'my_shoes', 'my_neck'],   # v0.58.1 icon-M1 #646 신화
     23: ['my_ring', 'my_earring', 'my_bracelet', 'my_emblem', 'as_midgard', 'as_alfheim', 'as_svartalf', 'as_jotunheim'],   # #647 신화 4 · 고대 세트 문장 4
+    25: ['ag_feather', 'ag_shield', 'ag_bifrost', 'ag_gjallar', 'ag_runestone', 'ag_wheat', 'ag_thread', 'ag_rune8'],   # v0.59 #705 아스가르드 전리품
     24: ['as_vanaheim', 'as_muspel', 'as_niflheim', 'as_helheim'],   # #648 고대 세트 문장 4 (한 줄 4칸, 2048×512)
     'rune': ['rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge'],                              # v0.32 룬 부여 (5칸, 2000×800)
 }
 GRID = {8: (2, 1), 'rune': (5, 1), 24: (4, 1)}
 SRC = {'rune': (2720, 1088), 24: (2720, 680)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
-GLOW = {'my_ring', 'my_earring', 'th_edge', 'th_haste', 'th_blink', 'th_leech', 'th_dew', 'th_rift', 'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GLOW = {'ag_feather', 'ag_bifrost', 'ag_runestone', 'ag_thread', 'ag_rune8', 'my_ring', 'my_earring', 'th_edge', 'th_haste', 'th_blink', 'th_leech', 'th_dew', 'th_rift', 'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
 LUMA = {'wingdust'}
 SIZE = 128
 WM = {22: (1293, 585, 20), 24: (1935, 395, 28)}   # 칸 안쪽에 찍힌 ✦ 워터마크 (원본 좌표 x, y, 반지름) → 지우고 메움
