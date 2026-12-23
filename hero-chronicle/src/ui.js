@@ -954,7 +954,7 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
 const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath',
   sigrun: 'named_sigrun', sigrun2: 'named_sigrun_2', eagle: 'boss_eagle', heimdall: 'boss_heimdall', modi: 'boss_modimagni', magni: 'boss_modimagni', thor: 'boss_thor', odin1: 'odin_1', odin2: 'odin_2' };   // v0.59 아스가르드   // v0.58.2 아스가르드 네임드 (몬스터는 원화를 받은 뒤 추가) · 엔딩 곡 bgm_ending_newworld 도 미리 넣어 둠   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
-const MBGM = { cur: null, a: null };
+const MBGM = { cur: null, a: null, prev: {} };
 // v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
 // v0.57.2: media/bgm/bgm_odin_1 · bgm_odin_2 — 헬 회차 진 종막 오딘전(1 · 2페이즈, 타이틀 BGM 오마주)용으로 미리 넣어 둠. 아직 쓰는 곳 없음 (향후계획서 5-1-A)
 const BGM_VARS = { inf_rest: ['inf_rest', 'inf_rest_2'], inf_boss: ['inf_boss', 'inf_boss_2'], boss_nidhogg: ['boss_nidhogg', 'boss_nidhogg_2'] };   // v0.58.1 니드호그 2곡(「Roots of the World Tree」 추가)
@@ -965,10 +965,26 @@ function bgmVariant(want) {
   return BGM_PICK.k[want] || (BGM_PICK.k[want] = L[Math.floor(Math.random() * L.length)]);
 }
 function mbgmVol() { return muted ? 0 : SET.bgm / 100 * 0.8; }
+// v0.59.1: 보스 곡이 끊겼다 처음부터 다시 나오던 문제 — 한 번 싸움이 시작되면 그 보스가 살아 있는 동안 곡을 붙잡아 둠
+//   (예전에는 16칸 안 + 어그로일 때만이라, 넓은 보스방(오딘 · 수리 · 헤임달 …)에서 멀어지면 맵 곡으로 바뀌었다 돌아오며 0:00부터 다시 나옴)
+const BGM_STICK = { map: null, key: null, mob: null, lostAt: 0 }, BGM_STICK_GRACE = 8000;
+function bgmFightKey(o) { return G.map.inf && (o.infBoss || G.map.infRoom) ? 'inf_boss' : BGM_BOSS[o.d.id] || BGM_BOSS[o.type] || 'named'; }   // v0.49: 헬(분노)는 d 가 바뀜
+function bgmBossy(o) { return !o.dead && (o.d.boss || o.d.named); }
 function bgmFight() {
-  if (!G.map || PS.dead) return null;
-  for (const o of G.mobs) if (!o.dead && (o.unique || o.d.boss || o.d.named) && (o.d.boss || o.d.named) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) return G.map.inf && (o.infBoss || G.map.infRoom) ? 'inf_boss' : BGM_BOSS[o.d.id] || BGM_BOSS[o.type] || 'named';   // v0.49: 헬(분노)는 d 가 바뀜
-  return null;
+  const S = BGM_STICK;
+  if (!G.map || PS.dead) { S.key = null; S.mob = null; return null; }
+  if (S.map !== G.map) { S.map = G.map; S.key = null; S.mob = null; }
+  for (const o of G.mobs) if (bgmBossy(o) && (o.aggro || o === G.bossTarget) && Math.hypot(o.x - PS.x, o.y - PS.y) < 16) { S.key = bgmFightKey(o); S.mob = o; S.lostAt = 0; return S.key; }
+  if (!S.key) return null;
+  // 붙잡은 보스(또는 같은 곡을 쓰는 다른 보스 — 쌍둥이 · 분노 · 2페이즈 교체)가 살아 있으면 거리와 상관없이 계속
+  const alive = (S.mob && bgmBossy(S.mob) && G.mobs.includes(S.mob)) ? S.mob : G.mobs.find(o => bgmBossy(o) && bgmFightKey(o) === S.key);
+  if (alive) {
+    S.mob = alive;
+    if (alive.aggro || alive === G.bossTarget || G.map.bossRoom || G.map.asgard) { S.lostAt = 0; return S.key; }
+    if (!S.lostAt) S.lostAt = performance.now();   // 들판 네임드가 제자리로 돌아감: 조금 기다렸다 맵 곡으로
+    if (performance.now() - S.lostAt < BGM_STICK_GRACE) return S.key;
+  }
+  S.key = null; S.mob = null; return null;
 }
 function bgmWant() { if (!G.running || !G.map) return null; if (G.storyBgm && !(G.ending || G.map.id === 'bifrost' || UI.modal === 'clear')) G.storyBgm = null;   // v0.51: 엔딩 곡이 남아 다른 맵 BGM을 덮던 문제
   return G.storyBgm || bgmFight() || BGM_MAP[G.map.id] || (G.map.src && BGM_MAP[G.map.src]) || (G.map.home && BGM_MAP[G.map.home]) || null; }
@@ -979,8 +995,13 @@ function audioFade(a, to, ms, stop) {
 function bgmSync() {
   const want = bgmWant();
   if (want === MBGM.cur) { const a = MBGM.a; if (a && !a._fade) { a.volume = mbgmVol(); if (a.paused && want && !muted) { const p = a.play(); if (p && p.catch) p.catch(() => { }); } } return; }
-  if (MBGM.a) audioFade(MBGM.a, 0, 1500, true);
-  MBGM.cur = want; MBGM.a = null; if (!want) return;
+  // v0.59.1: 방금 내린 곡으로 30초 안에 돌아오면 처음부터가 아니라 멈춘 자리에서 이어 틂
+  if (MBGM.a) { audioFade(MBGM.a, 0, 1500, true); MBGM.prev[MBGM.cur] = { a: MBGM.a, t: performance.now(), map: G.map }; }
+  MBGM.cur = want; MBGM.a = null;
+  for (const k in MBGM.prev) if (performance.now() - MBGM.prev[k].t > 30000) delete MBGM.prev[k];
+  if (!want) return;
+  const back = MBGM.prev[want]; delete MBGM.prev[want];
+  if (back && back.map === G.map) { const a = back.a; const p = a.play(); if (p && p.catch) p.catch(() => { }); MBGM.a = a; audioFade(a, mbgmVol(), 1200); return; }
   const a = new Audio('media/bgm/bgm_' + bgmVariant(want) + '.mp3'); a.loop = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { });
   MBGM.a = a; audioFade(a, mbgmVol(), 1500);
 }
