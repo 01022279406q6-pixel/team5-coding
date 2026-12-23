@@ -948,9 +948,12 @@ const BGM_MAP = { town: 'town', showroom: 'town', field: 'field', arena: 'field'
   nfhub: 'nfhub', nffield1: 'nffield', nffield2: 'nffield', hvergelmir: 'nf_dungeon', mistvale: 'nf_dungeon', nidroot: 'nf_dungeon',
   // v0.49 종막 헬헤임
   inf_rest: 'inf_rest',   // v0.57 무한 모드 쉼터 (B43, 2곡 중 하나)
-  hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok' };
+  hlhub: 'hlhub', hlfield1: 'hlfield', hlfield2: 'hlfield', gnipa: 'hldungeon', naglfar: 'hldungeon', shadowhall: 'hldungeon', moat: 'hldungeon', eljudnir: 'hldungeon', bifrost: 'ragnarok',
+  // v0.58.2 아스가르드(제작자 모드 전용, 맵은 원화를 받은 뒤 만듦) — 맵 id 는 아트 요청서 AS1 의 map_as_* 이름으로 미리 연결
+  as_field: 'as_field', as_hall: 'as_hall' };
 // 막 최종 보스 전용 곡 (파프니르 · 브륀힐드 곡은 추후 바뀔 예정 — 파일만 갈아 끼우면 됨). 나머지 보스 · 네임드는 bgm_named
-const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath' };   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
+const BGM_BOSS = { hermod: 'boss_hermod', grom: 'boss_act0', elfCaptain: 'boss_act1', fafnir: 'boss_fafnir', hrungnir: 'boss_hrungnir', brynhild: 'boss_brynhild', laevateinn: 'boss_laevateinn', nidhogg: 'boss_nidhogg', garm: 'boss_fourkings', hrym: 'boss_fourkings', helshadow: 'boss_fourkings', jormungandr: 'boss_fourkings', hel: 'boss_hel', helwrath: 'boss_helwrath',
+  sigrun: 'named_sigrun', sigrun2: 'named_sigrun_2' };   // v0.58.2 아스가르드 네임드 (몬스터는 원화를 받은 뒤 추가) · 엔딩 곡 bgm_ending_newworld 도 미리 넣어 둠   // v0.43 니드호그: B31 이 오기 전까지 흐룽니르 곡
 const MBGM = { cur: null, a: null };
 // v0.57 곡이 여러 개인 키 (무한 모드 B43 · B44 각 2곡): 맵에 들어설 때 하나를 무작위로 고르고, 맵을 옮기지 않으면 그 곡만 반복
 // v0.57.2: media/bgm/bgm_odin_1 · bgm_odin_2 — 헬 회차 진 종막 오딘전(1 · 2페이즈, 타이틀 BGM 오마주)용으로 미리 넣어 둠. 아직 쓰는 곳 없음 (향후계획서 5-1-A)
