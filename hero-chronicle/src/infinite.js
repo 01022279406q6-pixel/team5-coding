@@ -200,7 +200,8 @@ function infRifts(at) {
   else if (I.week) { const w = infWeekStep(); const A = infIsland(w.island); opts = [{ island: w.island, mod: w.mod, label: `🗓 ${INF_MODS[w.mod].ico} ${INF_ACT_NAME[A[1]]} 섬 · ${INF_MODS[w.mod].name}` }]; }   // v0.57 주간 틈: 정해진 길 하나
   else { const mods = ['boss', 'gold', P.hp < P.d.maxHp * 0.5 ? 'spring' : (Math.random() < 0.4 ? 'spring' : 'plain')].sort(() => Math.random() - 0.5); const used = [I.cur];
     opts = mods.map(md => { const isl = infPickIsland(used); used.push(isl); const A = infIsland(isl); return { island: isl, mod: md, label: `${INF_MODS[md].ico} ${INF_ACT_NAME[A[1]]} 섬 · ${INF_MODS[md].name}` }; }); }
-  opts.forEach((o, i) => { const a = -Math.PI / 2 + (i - (opts.length - 1) / 2) * 0.9, [x, y] = infFree(m, c[0] + Math.cos(a) * 3.2, c[1] + Math.sin(a) * 3.2);
+  const placed = [];
+  opts.forEach((o, i) => { const [x, y] = infRiftSpot(m, c, INF_RIFT_DIR + (i - (opts.length - 1) / 2) * INF_RIFT_ARC, placed); placed.push([x, y]);
     m.portals.push({ x, y, to: 'inf', tx: 0, ty: 0, label: o.label, inf: o, red: false, ax: x - 1.1, ay: y + 1.1, bx: x + 1.1, by: y - 1.1, nx: 0.7, ny: 0.7 }); });
   addFx({ k: 'ring', x: c[0], y: c[1], r: 4, col: '#e8c9ff', max: 1 }); sfx('rift_portal'); G.portalLock = true;
   toast(opts.length > 1 ? '🌀 균열 포탈 3개가 열렸다 — 다음 섬을 고르자' : opts[0].island === 'rest' ? '🏕 쉼터로 가는 균열이 열렸다' : '🗓 이번 주의 길 — 균열 하나가 열렸다', 'good', 3000);
@@ -221,6 +222,22 @@ function infCircleDraw() {
   const im = artImg('media/props/inf_circle.webp'); if (!im.naturalWidth) return;
   const [sx, sy] = W2S(c.x, c.y), w = 300 * Math.min(1, 0.4 + t * 1.5), h = w * im.naturalHeight / im.naturalWidth;
   ctx.save(); ctx.globalAlpha = Math.min(1, t * 3) * Math.min(1, (2.6 - t) * 2); ctx.translate(sx, sy); ctx.scale(1, 0.62); ctx.rotate(t * 0.6); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+}
+// v0.59.2: 균열 3개가 너무 붙어 있던 문제 (반지름 3.2 · 0.9rad → 서로 약 2.8칸). 반지름 7 · 1.0rad(약 6.7칸)로 벌리고,
+//   막힌 자리면 둘레를 훑어 이미 놓인 균열과 가장 먼 걷는 자리를 고름 (서로 INF_RIFT_GAP 칸 이상)
+const INF_RIFT_R = 7, INF_RIFT_ARC = 1.0, INF_RIFT_GAP = 6, INF_RIFT_DIR = -Math.PI * 3 / 4;   // 화면 위쪽을 가운데로 좌 · 가운데 · 우 부채꼴
+function infRiftSpot(m, c, a0, placed) {
+  const gap = (x, y) => placed.reduce((g, q) => Math.min(g, Math.hypot(q[0] - x, q[1] - y)), 99);
+  const x0 = c[0] + Math.cos(a0) * INF_RIFT_R, y0 = c[1] + Math.sin(a0) * INF_RIFT_R;
+  if (!m.isBlocked(x0, y0) && gap(x0, y0) >= INF_RIFT_GAP) return [x0, y0];
+  let best = null, bs = -1e9;
+  for (const r of [7, 6, 8, 9, 5, 10, 4]) for (let k = 0; k < 24; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = c[0] + Math.cos(a) * r, y = c[1] + Math.sin(a) * r;
+    if (m.isBlocked(x, y) || m.isBlocked(x + 0.8, y - 0.8) || m.isBlocked(x - 0.8, y + 0.8)) continue;
+    const g = Math.min(gap(x, y), 14), sc = g * 3 - Math.abs(r - INF_RIFT_R) - Math.ceil(k / 2) * 0.15;   // 서로 멀리 · 원래 반지름 · 원래 방향 순
+    if (sc > bs) { bs = sc; best = [x, y]; }
+  }
+  return best || infFree(m, x0, y0);
 }
 function infFree(m, x, y) { return m.isBlocked(x, y) ? randomFloor(m, x, y, 2.5) : [x, y]; }
 // 포탈을 밟았을 때 (game.js) — true 면 처리함
