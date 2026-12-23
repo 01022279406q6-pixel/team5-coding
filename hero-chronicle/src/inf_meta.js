@@ -121,7 +121,7 @@ function infTime(t) { t = Math.round(t || 0); const h = Math.floor(t / 3600), m 
 function infSteleHtml() {
   const R = infRec(), S = infSave(), rows = [];
   for (const c in R.cls) { const C = R.cls[c], nm = CLASSES[c] ? CLASSES[c].name : c;
-    for (const L of ['normal', 'hard']) if (C[L]) rows.push(`<tr><td>${nm}</td><td>${L === 'hard' ? '<span style="color:#ffb35c">하드</span>' : '노말'}</td><td><b>${C[L].stage}</b>단계</td><td>${infTime(C[L].time)}${C[L].cp ? ' <span style="opacity:.6">(쉼터부터)</span>' : ''}</td><td>${C[L].date}</td></tr>`); }
+    for (const L of ['normal', 'hard', 'nightmare']) if (C[L]) rows.push(`<tr><td>${nm}</td><td>${L === 'hard' ? '<span style="color:#ffb35c">하드</span>' : '노말'}</td><td><b>${C[L].stage}</b>단계</td><td>${infTime(C[L].time)}${C[L].cp ? ' <span style="opacity:.6">(쉼터부터)</span>' : ''}</td><td>${C[L].date}</td></tr>`); }
   const td = 'style="padding:2px 8px"', tb = rows.length ? `<table style="border-collapse:collapse;font-size:13px;margin:4px 0">${'<tr style="opacity:.7"><td>직업</td><td>회차</td><td>최고</td><td>걸린 시간</td><td>날짜</td></tr>' + rows.join('')}</table>`.replace(/<td>/g, `<td ${td}>`) : '<div style="opacity:.7">아직 새겨진 기록이 없다. 균열 보스를 쓰러뜨려 단계를 올리자.</div>';
   const emb = INF_EMB.map(([s, ico, name]) => R.emb[s] ? `<span title="${R.emb[s]}" style="margin-right:10px">${ico} <b>${name}</b> <small>(${s}단계 · ${R.emb[s]})</small></span>` : `<span style="margin-right:10px;opacity:.35">🔒 ${s}단계</span>`).join('');
   const W = R.wk, wk = W.best ? `이번 주 최고 <b>${W.best}단계</b> · ${CLASSES[W.cls] ? CLASSES[W.cls].name : ''} · ${W.mode === 'hard' ? '하드' : '노말'} · ${infTime(W.time)}` : '이번 주에는 아직 도전하지 않았다';

@@ -16,11 +16,11 @@ const INF_POOL = ['kingSlime', 'batChief', 'grom', 'mothQueen', 'thornGuard', 'e
 const INF_TERRAIN = ['brynhild', 'svartormr', 'laevateinn', 'hvera', 'murkr', 'nidhogg', 'jormungandr'];
 const INF_PULL_T = 10, INF_RET_T = 20;   // 끌려가기 · 귀환 대기 (초)
 const INF_CROSS_SRC = 'svhub';           // 틈의 갈림길: v0.58 다듬기 — 그롬의 진영 그림 대신 틈의 쉼터 그림(보랏빛 공허, 사람 없음)을 빌림
-const INF_BASE = { normal: 105, hard: 185 };   // 기준 레벨 = 그 회차 종막 보스 + 5
+const INF_BASE = { normal: 105, hard: 185, nightmare: 255 };   // 기준 레벨 = 그 회차 종막 보스 + 5
 const INF_STEP = 0.04;                          // 단계마다 HP · 공격력 +4% (레벨 +1 은 따로)
 const INF_GAUGE = { mob: 2, elite: 8 };         // 균열 게이지 (기획 1 · 5% → 섬 몹 수가 적어 2 · 8% 로)
 const INF_REST_EVERY = 10;
-const INF_FRAG_MUL = { normal: 1, hard: 1.5 };  // 조각 획득 · 상점 가격 배율
+const INF_FRAG_MUL = { normal: 1, hard: 1.5, nightmare: 2 };  // 조각 획득 · 상점 가격 배율
 const INF_MODS = {
   boss: { name: '보스 확률 높음', ico: '👁', desc: '균열 게이지 1.5배' },
   gold: { name: '골드 2배', ico: '💰', desc: '몹이 떨어뜨리는 골드 2배' },
@@ -44,7 +44,7 @@ function infOpen() { return !!(P && ((P.loopMax || 0) >= 1 || P.flags.normalClea
 function infOn() { return !!(G.inf && G.map && G.map.inf); }
 function infSave() { P.inf = P.inf || { frag: 0, best: 0, cp: 0, buy: {} }; P.inf.buy = P.inf.buy || {}; return P.inf; }
 function infCp(v) { const S = infSave(); S.cpL = S.cpL || {}; const k = infLoopId(); if (v != null) S.cpL[k] = v; return S.cpL[k] || 0; }   // 쉼터 기록은 회차별
-function infLoopId() { return P.mode === 'hard' ? 'hard' : 'normal'; }
+function infLoopId() { return INF_BASE[P.mode] ? P.mode : 'normal'; }   // v0.60 나이트메어
 function infBase() { return INF_BASE[infLoopId()] || 105; }
 function infLv() { return infBase() + (G.inf ? G.inf.stage : 0); }
 

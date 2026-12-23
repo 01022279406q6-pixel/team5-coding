@@ -313,7 +313,7 @@ function drawMobUI(m, sx, sy, s) {
     ctx.fillStyle = m.elite ? '#ffb02e' : '#ff5656'; ctx.fillRect(sx - w / 2, y, w * m.hp / m.maxHp, 4);
     ctx.font = '600 11px Pretendard, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
     const lvcol = m.d.lv > P.lv + 3 ? '#ff7b7b' : m.d.lv < P.lv - 5 ? '#aaa' : '#fff';
-    strokeText(`${m.elite ? '★' : ''}Lv${mobLvTxt(m.d)} ${m.elite ? '단단한 ' : ''}${m.d.name}`, sx, y - 4, lvcol);
+    strokeText(`${m.elite ? '★' : ''}Lv${mobLvTxt(m.d)} ${m.elite ? (m.nmMut ? nmMutTag(m) : '단단한 ') : ''}${m.d.name}`, sx, y - 4, lvcol);
   }
 }
 function strokeText(t, x, y, c, w) { ctx.lineWidth = w || 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(t, x, y); ctx.fillStyle = c; ctx.fillText(t, x, y); }
@@ -534,11 +534,11 @@ function drawHlFloor() {
   const garm = alive('chain'), hrym = alive('piles'), shd = alive('mirror'), hel = alive('scale'), H = G.hl, S = G.scale;
   if (!garm && !hrym && !shd && !hel && !H) return;
   worldTransform();
-  if (garm && !isHard()) { const s = AP(id, 'stake');   // v0.54 하드: 사슬 고리 둘은 hb_c.js 가 그림
+  if (garm && !hardRules()) { const s = AP(id, 'stake');   // v0.54 하드: 사슬 고리 둘은 hb_c.js 가 그림
   if (s) { ctx.globalAlpha = 0.75; ctx.strokeStyle = '#1a0a2a'; ctx.lineWidth = 0.32; ctx.setLineDash([0.6, 0.4]); ctx.beginPath(); ctx.arc(s[0], s[1], CHAIN_R, 0, 7); ctx.stroke(); ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.16; ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 0.85; ctx.strokeStyle = '#6a6070'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(garm.x, garm.y); ctx.stroke(); ctx.globalAlpha = 1; } }
   if (hrym && hrym.piles) for (const p of hrym.piles) { if (p.dead) continue; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(G.time * 6); ctx.fillStyle = '#6a2aa8'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#b26bff'; ctx.lineWidth = 0.12; ctx.stroke(); }
-  if (shd && !isHard()) for (let i = 0; i < 4; i++) { const q = AP(id, 'light' + i);   // v0.54 하드: 도는 빛줄기는 hb_c.js 가 그림
+  if (shd && !hardRules()) for (let i = 0; i < 4; i++) { const q = AP(id, 'light' + i);   // v0.54 하드: 도는 빛줄기는 hb_c.js 가 그림
   if (!q) continue; const on = Math.hypot(shd.x - q[0], shd.y - q[1]) < LIGHT_R; const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], LIGHT_R); g.addColorStop(0, `rgba(255,230,140,${on ? 0.7 : 0.45})`); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], LIGHT_R, 0, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff3a0' : '#ffd84d'; ctx.lineWidth = 0.1; ctx.stroke(); }
   if (H && H.k === 'ring') { ctx.save(); ctx.globalAlpha = 0.38 + 0.08 * Math.sin(G.time * 4); ctx.fillStyle = '#4a9a1a'; ctx.beginPath(); ctx.arc(H.cx, H.cy, 30, 0, 7); ctx.arc(H.cx, H.cy, H.r, 0, 7, true); ctx.fill('evenodd'); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(H.cx, H.cy, H.r, 0, 7); ctx.stroke(); ctx.restore(); }
   if (S) {   // 위험한 반쪽을 칠함: 삶 → 검은(오른쪽), 죽음 → 금빛(왼쪽). 경계선 x - y = cx - cy
@@ -672,6 +672,18 @@ function drawWaypoint() {
   }
 }
 // v0.50 하드(2번째 루프): 해질녘 빛 + 떠다니는 금빛 실 — 같은 맵이 다른 루프임을 보여 준다
+// v0.60 나이트메어 「피의 달」: 붉게 눌러 어둡게 + 오른쪽 위 붉은 달빛 + 떠다니는 금빛 실
+function drawBloodTint() {
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgb(235,105,115)'); g.addColorStop(0.55, 'rgb(215,130,145)'); g.addColorStop(1, 'rgb(140,95,125)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); ctx.restore();
+  const h = ctx.createRadialGradient(CW * 0.82, -CH * 0.05, 0, CW * 0.82, -CH * 0.05, CH * 0.8); h.addColorStop(0, 'rgba(255,50,60,.32)'); h.addColorStop(1, 'rgba(255,50,60,0)');
+  ctx.fillStyle = h; ctx.fillRect(0, 0, CW, CH);
+  ctx.save(); ctx.strokeStyle = 'rgba(255,205,110,.5)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 10; i++) { const t = G.time * (0.15 + (i % 4) * 0.03) + i * 2.3, x = ((i * 157.3 + t * 30) % (CW + 120)) - 60, y = ((i * 97.1 + t * 12) % (CH + 80)) - 40;
+    ctx.globalAlpha = 0.25 + 0.3 * Math.sin(t * 1.7); ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + 20, y - 12, x + 40, y + 14, x + 70, y + 2); ctx.stroke(); }
+  ctx.restore();
+}
 function drawLoopTint() {
   ctx.save(); ctx.globalCompositeOperation = 'multiply';   // 해질녘: 위는 주황, 아래는 보랏빛으로 눌러 어둡게
   const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgb(255,196,150)'); g.addColorStop(0.5, 'rgb(225,180,205)'); g.addColorStop(1, 'rgb(160,140,205)');
@@ -703,6 +715,7 @@ function render() {
   drawHlFloor();   // v0.49
   hbDrawFloor();   // v0.54 하드 보스 기믹 바닥
   asDrawFloor();   // v0.59 아스가르드: 샘 · 깃털 · 표식
+  nmDrawFloor();   // v0.60 나이트메어 변이 (수호 고리 · 불 · 실)
   drawHardOverlay();   // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 뿔나팔
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
@@ -734,7 +747,7 @@ function render() {
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
-  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint();
+  const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint(); else if (L && L.tint === 'blood' && !(G.map && (G.map.inf || G.map.asgard))) drawBloodTint();   // v0.60 피의 달
   if (G.map && G.map.inf) infTint();   // v0.55 무한 모드 공허 필터   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
   if (typeof infAutoDraw === 'function') infAutoDraw();   // v0.56 무한: 자동전투 띠 · 🧶 실타래 게이지 (공허 필터 위에)
   // 동굴 어둠

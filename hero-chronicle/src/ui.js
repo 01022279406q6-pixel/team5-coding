@@ -293,6 +293,7 @@ function talk(npc) {
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(QUESTS[id].name)}`, fn: () => UI.dialog(def.name, qText(id, 'offer') + `<div class="qbox"><b>목표</b> ${esc(QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${questReward(id).gold.toLocaleString()} G, EXP ${questReward(id).xp.toLocaleString()}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
   if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
+  if (def.smithy && P && ((P.loopMax || 0) >= 2 || P.cheat)) opts.push({ label: '🌑 변이 각인', fn: () => { UI.closeModal(); nmOpenEngrave(); } });   // v0.60 나이트메어
   if (def.runes) opts.push({ label: runeIco('forge') + ' 룬 부여', fn: () => UI.openRunes(def.name) });
   if (def.trainer) opts.push({ label: P.cls === 'beginner' ? '⭐ 1차 전직' : '🌟 2차 전직', fn: () => {
     if (P.cls === 'beginner') { if (P.lv < 10) UI.dialog(def.name, `아직 조금 일러요. Lv 10이 되면 다시 와 주세요. (현재 Lv ${P.lv})`, [{ label: '알겠어요', fn: () => UI.closeModal() }]); else { UI.closeModal(); UI.openJob(false); } return; }
@@ -711,7 +712,7 @@ function itemTip(e, equipped) {
   const baseK = Object.keys(e.base); h += '<div class="tb">' + baseK.map(k => `${statName(k)} +${fmtStat(k, s[k] - e.opts.filter(o => o.k === k).reduce((a, o) => a + o.v, 0))}`).join('<br>') + '</div>';
   if (e.opts.length) h += '<div class="to">' + e.opts.map(o => { const G = OPT_GRADES[o.g || 0]; return `<span style="color:${G.color}">${o.sp ? '★' : '◆'} [${G.name}] ${statName(o.k)} +${o.k === 'mpBack' || o.k === 'bossDef' ? o.v + '%' : fmtStat(o.k, o.v)}</span>`; }).join('<br>') + '</div>';
   if (e.rune && RUNES[e.rune]) { const r = RUNES[e.rune]; h += `<div class="to"><span style="color:${r.color}">${runeIco(e.rune)} ${r.name} — ${r.desc}</span></div>`; }
-  h += ancientTip(e) + mythicTip(e);
+  h += ancientTip(e) + mythicTip(e) + nmEngrTag(e);   // v0.60 변이 각인
   if (e.grow) h += `<div class="sd" style="color:#9be36b">🌱 성장형 장비 — 현재 Lv${e.lv} 성능 (캐릭터 레벨업마다 성장, 최대 Lv${GROW_MAX})</div>`; if (e.allCls) h += '<div class="sd">모든 직업 사용 가능</div>'; if (e.noEnh) h += '<div class="sd" style="color:#ffb3b3">강화할 수 없는 장비</div>';
   if (e.noDis) h += '<div class="sd" style="color:#ffb3b3">재구매한 장비 — 분해할 수 없음</div>'; if (e.grow) h += '<div class="sd" style="color:#ffb3b3">특전 장비 — 분해할 수 없음</div>';
   if (e.locked) h += `<div class="sd" style="color:#ffd24a">🔒 잠김 — 판매·분해 불가${P.mapSeq === e.lockSeq ? ' (이 맵을 벗어나야 잠금 해제 가능)' : ' (잠금 모드에서 해제 가능)'}</div>`;

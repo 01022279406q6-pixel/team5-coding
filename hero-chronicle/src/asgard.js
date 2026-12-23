@@ -156,7 +156,7 @@ function asRespawned() { if (!asOn()) return; P.hp = Math.round(P.d.maxHp * 0.5)
 // ---------- 처치 ----------
 function asKill(mob) {
   if (!asOn()) return;
-  if (!isHard()) hbKill(mob);
+  if (!hardRules()) hbKill(mob);
   const d = mob.d;
   if (G.map.id === 'as_hall' && asEinherjar(mob.type) && !mob.featherless) asFeather(mob);
   if (!mob.asBoss) return;
@@ -275,7 +275,7 @@ function asMarkerDraw() {
 // ---------- 매 프레임 · 그리기 훅 (game.js · render.js 에서 부름) ----------
 function asTick(dt) {
   if (!asOn()) return;
-  if (!isHard()) hbTick(dt);
+  if (!hardRules()) hbTick(dt);
   asTimerTick(dt); asWellTick(); if (G.map.id === 'as_hall') asSameDayTick(dt);
 }
 function asDrawFloor() { if (!asOn()) return; ctx.save(); screenTransform(); asWellDraw(); asSameDayDraw(); asMarkerDraw(); ctx.restore(); }

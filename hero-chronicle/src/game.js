@@ -710,6 +710,7 @@ function spawnMob(type, x, y, spawn, elite) {
     stun: 0, slow: 0, poison: null, flash: 0, aggro: false, wander: null, anim: Math.random() * 10, pat: 0, patCd: 2.5, phase: 0,
   };
   mob.hp = mob.maxHp;
+  nmSpawn(mob);   // v0.60 나이트메어: 엘리트 변이
   G.mobs.push(mob); return mob;
 }
 function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, rr = Math.random() * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (!m.isBlocked(x, y)) return [x, y]; } return [cx, cy]; }
@@ -731,6 +732,7 @@ function loadMap(id, x, y) {
   const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
   hardMapEnter(m); infMapEnter(m); asMapEnter(m);   // v0.59 아스가르드
+  nmMapEnter(m);   // v0.60 나이트메어: 보스방 HP 기억
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
 
@@ -755,6 +757,7 @@ function damageMob(mob, mult, opts) {
   if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
   if (!isBoss && PS.mpBack > 0 && !opts.dot && !opts.ally) { P.mp = Math.min(P.d.maxMp, P.mp + PS.mpBack); addText(PS.x, PS.y - 0.6, '+' + Math.round(PS.mpBack) + ' MP', '#7fb6ff'); PS.mpBack = 0; }   // 반지: 사용한 MP 일부 회복(스킬 1회당 1번)
   dmg *= 60 / (60 + def);
+  dmg *= nmDmgMul(mob);   // v0.60 나이트메어: 수호 · 실 묶인 · 변이 각인
   if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
@@ -804,6 +807,7 @@ function applyRune(it, kind) {
 }
 function killMob(mob) {
   mob.hp = 0; mob.dead = true;
+  if (nmUndead(mob)) return;   // v0.60 나이트메어 💀 망자의: 한 번 다시 일어남
   const d = mob.d;
   if (d.still && mob.type.startsWith('hb_')) { hbKill(mob); return; }   // v0.54 하드 소품: 보상 없음
   if (d.mistclone) { mistCounter(mob); return; }   // v0.43 무르크의 안개 분신: 가짜를 때리면 안개 주먹 반격
@@ -814,6 +818,7 @@ function killMob(mob) {
   if (d.boss && !mob.infBoss) tryActEmblem(mob);   // v0.55: 균열 보스는 스토리 진행 · 문장 · 퀘스트에 넣지 않음
   infKill(mob);   // v0.55 무한 모드: 균열 게이지 · 보스
   asKill(mob);   // v0.59 아스가르드: 보스방 끝 · 「같은 날」 깃털
+  nmKill(mob);   // v0.60 나이트메어: 악몽의 정수
   hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); if (!mob.odBorn) addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
@@ -933,6 +938,7 @@ function hurtPlayer(raw, magic, src) {
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
   if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
+  dmg = nmTaken(dmg, src);   // v0.60 나이트메어: 변이 각인 · 서리
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
@@ -961,6 +967,7 @@ function die() {
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
   const boss = isActBossMap(G.map), inf = infDie();   // v0.55 무한 모드: 런 끝 (경험치 손실 없음)
   const loss = boss || inf ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
+  nmDied();   // v0.60 나이트메어: 보스방 HP 기억
   G.deathGate = asDie() || (boss ? bossGateOf(G.map.id) : null);   // v0.59 아스가르드: 베틀 실 표식
   UI.showDeath(loss, G.deathGate);
 }
@@ -1423,7 +1430,7 @@ function mobAttackMelee(m, mult) {
   if (Math.hypot(PS.x - m.x, PS.y - m.y) <= reach + 0.2) hurtPlayer(m.atk * (mult || 1), m.d.magic, m);
   addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
-function mobShoot(m, ang, speed, col, mult) { G.projs.push({ x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
+function mobShoot(m, ang, speed, col, mult) { G.projs.push({ nmMut: m.nmMut, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); }   // v0.58 신화 에기스햘름: 보스 장판 경고
@@ -1434,6 +1441,7 @@ function updateMob(m, dt) {
   if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a4d'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
+  nmMobTick(m, dt);   // v0.60 나이트메어 변이
   if (hbMobTick(m, dt)) return;   // v0.54 하드 보스 기믹 (hard_boss.js)
   if (G.twinT && m.d.twin === G.twinT.type) twinTick(m, dt);
   if (m.vuln > 0) m.vuln -= dt;
@@ -1715,7 +1723,7 @@ function update(dt) {
       if (t.shape === 'circle') hit = Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2;
       else if (t.shape === 'cone') hit = coneHit(t, PS.x, PS.y);
       else if (t.shape === 'line') { const rx = PS.x - t.x, ry = PS.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); const perp = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); hit = along > -0.5 && along < t.len && perp < t.w / 2 + 0.2; }
-      if (hit) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }
+      if (hit && !t.nmBolt) { if (hurtPlayer(t.dmg, false) !== 'guard' && !PS.dead) applyTeleCC(t); }   // v0.60: 번개 사슬은 onHit 에서 직접
       for (const al of hitAllies()) if (!al.dead && (t.shape === 'circle' ? Math.hypot(al.x - t.x, al.y - t.y) <= t.r : t.shape === 'cone' ? coneHit(t, al.x, al.y) : (() => { const rx = al.x - t.x, ry = al.y - t.y; const along = rx * Math.cos(t.a) + ry * Math.sin(t.a); return along > -0.5 && along < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2; })())) allyHurt(al, t.dmg, false);
       if (t.onHit) t.onHit(t);
     }
@@ -1858,10 +1866,11 @@ function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Ob
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
 const MAP_VER = 2;
 // v0.51: 저장 데이터 버전 — 옛 저장을 옮기는 일은 여기 순서대로 (새 옮기기는 맨 끝에 { v: 다음 번호, fn } 를 붙인다)
-const SAVE_VER = 2;
+const SAVE_VER = 3;
 const MIGRATIONS = [
   { v: 1, fn: () => { migrateJobTree(); if (P.flags.normalClear && !P.loopMax) P.loopMax = 1; } },   // v0.38 직업 트리 · v0.50 노말을 깬 저장 → 하드 열기
   { v: 2, fn: () => { if (P.quests.g6 && P.quests.g6.state === 'done' && !P.flags[curLoop().clearFlag]) loopClear(); } },   // v0.51 엔딩이 끊겨 회차 클리어가 빠진 저장 살리기
+  { v: 3, fn: () => { if (P.flags.hardClear && (P.loopMax || 0) < 2) unlockLoop(2); } },   // v0.60 하드를 깬 저장 → 나이트메어 열기
 ];
 function runMigrations() {
   P.flags = P.flags || {}; P.quests = P.quests || {};

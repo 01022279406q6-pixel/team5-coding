@@ -270,12 +270,12 @@ function hermodTick() {
   const m = G.mobs.find(o => o.type === 'hermod' && !o.dead); if (!m || m.halfSaid || m.hp / m.maxHp > 0.5) return;
   m.halfSaid = true; toast(faceTag('hermod_wrath') + '헤르모드: "몇 번이나 너를 이 옥좌까지 데려왔는지 아느냐. 그 길을 닦은 것이 누구였는지!"', 'boss', 4000);
 }
-function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = null; return; } trialTick(dt); hornTick(dt); hermodTick(); hxTick(dt); hbTick(dt); }
+function hardTick(dt) { if (!isHard()) { G.horn = null; G.hx = null; G.ward = null; if (hardRules()) hbTick(dt); return; } /* v0.60: 나이트메어는 기믹만 */ trialTick(dt); hornTick(dt); hermodTick(); hxTick(dt); hbTick(dt); }
 
 // ---------- 처치 ----------
 const CRACK_LAND = { grom: '미드가르드', elfCaptain: '알프헤임', fafnir: '스바르트알프헤임', hrungnir: '요툰헤임', brynhild: '바나헤임', laevateinn: '무스펠헤임', nidhogg: '니플헤임' };
 function hardKill(mob) {
-  if (!isHard()) return;
+  if (!isHard()) { if (hardRules()) hbKill(mob); return; }   // v0.60: 나이트메어는 기믹 정리만
   const t = mob.type; if (G.map && G.map.inf) { hbKill(mob); return; }   // v0.55 무한 모드 섬: 기믹 정리만 (룬 · 「오늘은 다르게」 · 엔딩 없음)
   hxKill(mob); hbKill(mob);
   if (CRACK_LAND[t] && !P.flags['crack_' + t]) {   // 막 보스: 금이 간 오딘의 룬 (막마다 한 번)

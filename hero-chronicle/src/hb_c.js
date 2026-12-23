@@ -263,7 +263,7 @@ const HBC_LIGHT_LAP = 40, HBC_ECHO_T = 3, HBC_ECHO_GAP = 4;
 // 하드에서 쓸 빛줄기 자리 (노말 · 다른 맵은 AP 그대로). boss.js inLight · render.js 빛줄기 그리기가 이것을 쓰도록 바꿔 끼울 수 있음
 function hbcLightPos(i) {
   const id = G.map && G.map.id, q = infPt('light' + i); if (!q) return null;   // v0.55 무한: 섬에서는 보스방 지점 + 이동량
-  if (!isHard() || !infRoomIs('shadowhall')) return q;
+  if (!hardRules() || !infRoomIs('shadowhall')) return q;
   const c = AP(id, 'center'), H = G.hb.ls || (G.hb.ls = { t0: G.time }), a = (G.time - H.t0) / HBC_LIGHT_LAP * Math.PI * 2;
   const dx = q[0] - c[0], dy = q[1] - c[1]; let x = c[0] + dx * Math.cos(a) - dy * Math.sin(a), y = c[1] + dx * Math.sin(a) + dy * Math.cos(a);
   for (let k = 0; k < 30 && G.map.isBlocked(x, y); k++) { x += (c[0] - x) * 0.06; y += (c[1] - y) * 0.06; }   // 벽에 걸리면 안쪽으로

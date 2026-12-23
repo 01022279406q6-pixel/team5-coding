@@ -91,7 +91,7 @@ function roarCheck(m) {
 function updateRoar(m, dt) {
   const r = m.roar; r.t -= dt;
   if (r.ph === 'wind') {
-    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = isHard() ? ROAR_TIME_HARD : ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * (isHard() ? ROAR_LINES_HARD : ROAR_LINES); toast('⚠ 흐룽니르의 돌 심장이 울린다…', 'warn', 3000); sfx('whoosh'); }
+    if (r.t <= 0) { const L = bossLines(m); r.ph = 'gauge'; r.t = r.max = hardRules() ? ROAR_TIME_HARD : ROAR_TIME; r.gauge = r.gaugeMax = L.lineHp * (hardRules() ? ROAR_LINES_HARD : ROAR_LINES); toast('⚠ 흐룽니르의 돌 심장이 울린다…', 'warn', 3000); sfx('whoosh'); }
     return;
   }
   if (r.gauge <= 0) {   // 성공 — 경직
@@ -164,7 +164,7 @@ function emberCheck(m) {
   if (m.flN < FLAME_AT.length && left <= FLAME_AT[m.flN] && !G.flameLines && !m.ember) {
     m.flN++; const c = AP(G.map.id, 'center') || [m.x, m.y];
     const spd = (Math.random() < 0.5 ? -1 : 1) * 0.55;
-    if (isHard()) G.flameLines = { hb: true, n: 4, cx: c[0], cy: c[1], ha: Math.random() * 6.283, spd, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN, revIn: 2.5 + Math.random() * 3 };   // v0.54 하드: 4줄 + 역류
+    if (hardRules()) G.flameLines = { hb: true, n: 4, cx: c[0], cy: c[1], ha: Math.random() * 6.283, spd, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN, revIn: 2.5 + Math.random() * 3 };   // v0.54 하드: 4줄 + 역류
     else G.flameLines = { cx: c[0], cy: c[1], a: Math.random() * 6.283, spd, t: FLAME_T + FLAME_WARN, warn: FLAME_WARN };
     toast(faceTag(m.d.face) + '⚠ 레바테인이 바닥에 꽂히며 불꽃 줄기가 돌기 시작한다!', 'boss', 2400); sfx('sword_ring');
   }
@@ -523,7 +523,7 @@ function judgCheck(m) {
   return true;
 }
 const JUDG_WARN_HARD = 1.5, JUDG_SECOND = 1.2;   // v0.54 하드: 경고를 기획 비율(3 → 2.5)만큼 줄임 · 두 번째 심판까지 1.2초
-function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = isHard() ? JUDG_WARN_HARD : JUDG_WARN; sfx('warn'); toast(`⚠ 심판의 빛이 내려온다! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
+function judgPick(J) { const a = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5); J.segs = a.slice(0, 4); J.ph = 'warn'; J.t = hardRules() ? JUDG_WARN_HARD : JUDG_WARN; sfx('warn'); toast(`⚠ 심판의 빛이 내려온다! (${J.wave + 1} / ${JUDG_WAVES})`, 'warn', 1600); }
 function updateJudg(m, dt) {
   const J = m.judg; J.t -= dt; if (J.boom > 0) J.boom -= dt;
   if (J.ph === 'rise') { if (J.t <= 0) { m.hidden = true; m.x = -1000; m.y = -1000; judgPick(J); } return; }
@@ -534,7 +534,7 @@ function updateJudg(m, dt) {
     for (const s of J.segs) for (const r of [0.35, 0.75]) { const [x, y] = judgWorld(J, s, r); addPx('quake', x, y, { sc: 1.3 }); }
     if (!PS.dead && J.segs.includes(judgSeg(J.cx, J.cy, PS.x, PS.y))) { trueHurt(P.d.maxHp * JUDG_DMG, '#ffe27a'); addText(PS.x, PS.y - 0.9, '심판의 창!', '#ffe27a', true); }
     J.wave++;
-    if (J.wave >= JUDG_WAVES && isHard() && !J.second) {   // v0.54 하드 「두 번째 심판」: 1.2초 뒤, 안전 지대가 방금의 반대쪽
+    if (J.wave >= JUDG_WAVES && hardRules() && !J.second) {   // v0.54 하드 「두 번째 심판」: 1.2초 뒤, 안전 지대가 방금의 반대쪽
       J.second = true; J.segs = J.segs.map(s => (s + 4) % 8); J.ph = 'warn'; J.t = JUDG_SECOND; sfx('warn');
       toast(faceTag(m.d.face) + '⚠ 두 번째 심판!', 'boss', 1600); return;
     }

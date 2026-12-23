@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.59.3';
+const GAME_VERSION = 'v0.60';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -11,8 +11,13 @@ const RUN_LOOPS = [
     firstToast: '🌗 하드 — 2번째 루프. 서막의 그 아침… 그런데 이번에는 무언가 기억난다.', switchToast: '🌗 두 번째 루프 — 누군가 이 아침을 기억한다',
     emblem: { flag: 'emb_loop_hard', name: '되감기를 거스른 자', lv: 180 },
     lv: [[1, 100], [10, 110], [25, 120], [40, 130], [55, 140], [68, 150], [80, 160], [90, 170], [100, 180]] },
+  // v0.60 나이트메어 (향후계획서 4-7): 서막 180 → 종막 250 · 엘리트 14% + 변이(nightmare.js) · 피의 달 필터
+  { id: 'nightmare', name: '나이트메어', n: 3, cap: 250, elite: 0.14, rarB: 2, color: '#ff5a6e', clearFlag: 'nightmareClear', tag: '🌑 나이트메어', tint: 'blood',
+    firstToast: '🌑 나이트메어 — 3번째 루프. 하늘에 피의 달이 떴다. 보스들의 몸에 금빛 실이 감겨 있다.', switchToast: '🌑 세 번째 루프 — 피의 달 아래, 실이 보인다',
+    emblem: { flag: 'emb_loop_nightmare', name: '실을 끊은 자', lv: 250 },
+    lv: [[1, 180], [10, 188], [25, 196], [40, 205], [55, 214], [68, 223], [80, 232], [90, 241], [100, 250]] },
 ];
-const RUN_LOOPS_LOCKED = [{ n: 3, name: '나이트메어' }, { n: 4, name: '헬' }];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시
+const RUN_LOOPS_LOCKED = [{ n: 4, name: '헬' }];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시
 // v0.51: 퀘스트를 끝냈을 때 일어나는 일 (prologue: 서막 클리어 창 · act: 막 클리어 창 · npc: [맵, NPC] 를 그 맵에 세움 · loopClear: 회차 클리어)
 const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5: { act: 3 }, d5: { act: 4 },
   e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true } };

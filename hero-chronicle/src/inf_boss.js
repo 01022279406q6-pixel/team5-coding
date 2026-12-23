@@ -74,7 +74,7 @@ function infBossFloor() {
   if (G.map.theme !== 'hl') { const th = G.map.theme; G.map.theme = 'hl'; try { drawHlFloor(); } finally { G.map.theme = th; } }
   const alive = t => G.mobs.some(o => o.type === t && !o.dead && o.infBoss), posts = [];
   if (alive('hildisvini')) {
-    if (isHard() && G.hb.boarPil) { for (const q of G.hb.boarPil) if (q.hp > 0) posts.push([q.x, q.y, 'wood']); }
+    if (hardRules() && G.hb.boarPil) { for (const q of G.hb.boarPil) if (q.hp > 0) posts.push([q.x, q.y, 'wood']); }
     else for (let i = 0; i < 4; i++) { const q = infPt('pillar' + i); if (q) posts.push([q[0], q[1], 'wood']); }
   }
   if (alive('garm')) { const s = infPt('stake'); if (s) posts.push([s[0], s[1], 'iron']); }

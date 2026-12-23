@@ -116,23 +116,23 @@ const IA_STAR3 = { hrungnir: 1, witchfire: 1, witchfrost: 1, brynhild: 1, laevat
 const AUTO_GIMMICK = {
   // ── 서막 ──
   kingSlime: { fn(m, A) {   // 하드 「분열」: 작은 왕 말랑이부터 (닿으면 합쳐짐 — 체력이 적은 쪽부터 끝냄)
-    if (!isHard()) return false; const s = iaAlive('hb_kslime').sort((a, b) => a.hp - b.hp)[0];
+    if (!hardRules()) return false; const s = iaAlive('hb_kslime').sort((a, b) => a.hp - b.hp)[0];
     return s ? iaHit(s, A) : false; } },
   batChief: { fn() { return false; } },   // 하드 「어둠의 날갯짓」: 초음파 고리(G.hb.dives)는 iaHazard 가 피함
   grom: { fn(m, A) {   // 하드: 몽둥이 길(iaHazard) · 몽둥이가 없는 맨주먹(받는 피해 +20%)이면 보스, 가까운 깃발은 부숨
-    if (!isHard() || m.hbFist > 0) return false;
+    if (!hardRules() || m.hbFist > 0) return false;
     const f = (G.hb.flags || []).map(q => q.mob).filter(o => o && !o.dead).sort((a, b) => iaD(a) - iaD(b))[0];
     return f && iaD(f) < 4.5 ? iaHit(f, A) : false; } },
   // ── 1막 ──
   mothQueen: { fn(m, A) {   // 하드 「빛 삼키기」: 여왕이 날아가는 구슬을 먼저 건드림
-    const o = isHard() && m.hbEat; if (!o || o.dead) return false;
+    const o = hardRules() && m.hbEat; if (!o || o.dead) return false;
     if (iaD(o) > Math.hypot(o.x - m.x, o.y - m.y) + 6) return false;   // 너무 멀면 포기
     iaGo(o.x, o.y); if (iaD(o) < 2.5) iaFight(o, A, true); return true; } },
   thornGuard: { fn(m, A) {   // 하드 「가시 울타리」: 좁혀 오는 동안 뿌리 4개부터 (울타리 밖은 iaHazard)
-    const F = isHard() && G.hb.fence; if (!F || F.ph !== 'close') return false;
+    const F = hardRules() && G.hb.fence; if (!F || F.ph !== 'close') return false;
     const r = F.roots.filter(o => !o.dead).sort((a, b) => iaD(a) - iaD(b))[0]; return r ? iaHit(r, A) : false; } },
   elfCaptain: { fn(m, A) {   // 하드: 빛의 검진(iaHazard) · 기사의 맹세 = 등 뒤로 돌아가 때림
-    const O = isHard() && m.hbOath; if (!O || O.t <= 0) return false;
+    const O = hardRules() && m.hbOath; if (!O || O.t <= 0) return false;
     const melee = iaBasicRange() < 3, r = mobRadius(m) + (melee ? 1.0 : 3.5);
     let best = null; for (const k of [0, 0.5, -0.5, 0.9, -0.9]) { const a = m.face + Math.PI + k, x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; if (!G.map.isBlocked(x, y) && !iaHazard(x, y)) { best = [x, y]; break; } }
     if (!best) return false;
@@ -141,32 +141,32 @@ const AUTO_GIMMICK = {
     if (back) iaFight(m, A, true); return true; } },
   // ── 2막 ──
   forgeGolem: { fn(m, A) {   // 하드 「과열」: 과열(또는 50%↑)이면 냉각수 홈 건너편에 서서 골렘을 홈 위로 끌어들임
-    if (!isHard() || !(m.hbHot > 0 || m.hbHeat >= 50) || m.hbGrooveCd > 0 || m.stun > 0) return false;
+    if (!hardRules() || !(m.hbHot > 0 || m.hbHeat >= 50) || m.hbGrooveCd > 0 || m.stun > 0) return false;
     const g = (G.hb.grooves || []).slice().sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.y) - Math.hypot(b[0] - m.x, b[1] - m.y))[0]; if (!g) return false;
     return iaBehind(g, m, 1.6, A); } },
   brokk: { fn(m, A) {   // 하드 「아홉 번의 망치질」: 망치질하는 동안 모루를 때림
-    const an = G.hb.anvil; if (!isHard() || !m.hbHam || !an || an.dead) return false; return iaHit(an, A); } },
+    const an = G.hb.anvil; if (!hardRules() || !m.hbHam || !an || an.dead) return false; return iaHit(an, A); } },
   fafnir: { fn(m, A) { return iaFafnir(m, A); } },
   // ── 3막 ──
   bergrisi: { fn(m, A) {   // 하드 「바위 사태」: 얼음 바위 기둥 뒤에 서서 구르기를 기둥으로
-    if (!isHard() || m.stun > 0 || !G.hb.bpil) return false; return iaPillar(G.hb.bpil, m, A, 1.7); } },
+    if (!hardRules() || m.stun > 0 || !G.hb.bpil) return false; return iaPillar(G.hb.bpil, m, A, 1.7); } },
   illusionist: { fn(m, A) {   // 하드 「바뀌는 진짜」: 금빛 실이 이은 쪽(진짜)을 계속 쫓음 / 노말: 분신은 한 대에 사라짐
-    if (!isHard() || !iaAlive('illusionClone').length) return false; return iaHit(m, A); } },
+    if (!hardRules() || !iaAlive('illusionClone').length) return false; return iaHit(m, A); } },
   hrungnir: { fn(m, A) {   // 포효 게이지는 보스를 계속 때려 깎음 · 하드: 돌 심장 파편부터
     if (!m.roar) return false;
-    if (isHard()) { if (iaSlip(m.roar)) return false; const s = (m.hbShards || []).filter(o => !o.dead).sort((a, b) => iaD(a) - iaD(b))[0]; if (s) return iaHit(s, A); }
+    if (hardRules()) { if (iaSlip(m.roar)) return false; const s = (m.hbShards || []).filter(o => !o.dead).sort((a, b) => iaD(a) - iaD(b))[0]; if (s) return iaHit(s, A); }
     return m.roar.ph === 'gauge' ? iaHit(m, A) : false; } },
   // ── 4막 ──
   hildisvini: { fn(m, A) {   // 기둥과 보스 사이 일직선 위(기둥 뒤)에 서서 돌진을 기둥으로 · 하드: 남은 기둥만
     if (m.stun > 0) return false;
-    const pil = isHard() ? (G.hb.boarPil || []).filter(q => q.hp > 0).map(q => [q.x, q.y]) : [0, 1, 2, 3].map(i => AP(G.map.id, 'pillar' + i)).filter(Boolean);
+    const pil = hardRules() ? (G.hb.boarPil || []).filter(q => q.hp > 0).map(q => [q.x, q.y]) : [0, 1, 2, 3].map(i => AP(G.map.id, 'pillar' + i)).filter(Boolean);
     return iaPillar(pil, m, A, 2.0); } },
   witchfire: { fn(m, A) { return iaWitch(A); } },
   witchfrost: { fn(m, A) { return iaWitch(A); } },
   brynhild: { fn(m, A) { return iaBryn(m, A); } },
   // ── 5막 ──
   skoll: { fn(m, A) {   // 하드 「해를 쫓는 자」: 달 그림자 안에 서서 스콜을 끌어들임 (불길 자국은 iaHazard)
-    const S = isHard() && G.hb.sun; if (!S) return false; const mo = hbaSun(Math.PI);
+    const S = hardRules() && G.hb.sun; if (!S) return false; const mo = hbaSun(Math.PI);
     if (Math.hypot(PS.x - mo[0], PS.y - mo[1]) > 1.2) { if (G.map.isBlocked(mo[0], mo[1]) || iaHazard(mo[0], mo[1])) return false; iaGo(mo[0], mo[1]); } else iaStop();
     iaFight(m, A, true); return true; } },
   svartormr: { fn(m, A) { return iaSvart(m, A); } },
@@ -295,7 +295,7 @@ function iaWitch(A) {
   if (W.length === 1) return iaHit(W[0], A);
   const [a, b] = W, fa = a.hp / a.maxHp, fb = b.hp / b.maxHp;
   let t = fa >= fb ? a : b;
-  if (isHard() && Math.abs(fa - fb) < 0.2 && !iaSlip('witch', 20)) { const el = iaMyElem(); const w = el && W.find(o => witchEl(o) === el); if (w) t = w; }
+  if (hardRules() && Math.abs(fa - fb) < 0.2 && !iaSlip('witch', 20)) { const el = iaMyElem(); const w = el && W.find(o => witchEl(o) === el); if (w) t = w; }
   return iaHit(t, A);
 }
 function iaMyElem() {   // 단축키 공격 스킬 중 가장 많은 속성 (불 · 서리만 — 번개 · 무속성은 약점이 없음)
@@ -319,7 +319,7 @@ function iaSvart(m, A) {
   const L = G.lava; if (L) { const s = L.safe.slice().sort((a, b) => Math.hypot(a[0] - PS.x, a[1] - PS.y) - Math.hypot(b[0] - PS.x, b[1] - PS.y))[0];
     if (s && Math.hypot(s[0] - PS.x, s[1] - PS.y) > LAVA_R - 0.7) { iaGo(s[0], s[1]); if (L.ph === 'flood' && PS.dashCd <= 0 && PS.dashT <= 0) iaAimAt(s[0], s[1], () => playerDash()); return true; }
     if (s) { iaStop(); iaFight(m, A, true); return true; } }
-  const D = isHard() && G.hb.svDive; if (!D || D.t <= 0) return false;
+  const D = hardRules() && G.hb.svDive; if (!D || D.t <= 0) return false;
   const d = Math.hypot(D.h[0] - PS.x, D.h[1] - PS.y), sp = 4.2 * (1 + P.d.mspd);
   if (d > SV_BLOCK_R - 0.6 && (d - SV_BLOCK_R) / sp > D.t + 0.4) return false;   // 못 닿으면 포기
   if (d > 0.6) iaGo(D.h[0], D.h[1]); else iaStop(); return true;
@@ -342,14 +342,14 @@ function iaMurkr(m, A) {
   if (!m.mistOn) return false;
   const C = [m].concat(G.mobs.filter(o => o.d.mistclone && !o.dead && o.hp > 0)); if (C.length < 2) return false;
   let t = null;
-  if (isHard() && G.hb.mk && !iaSlip('murkr' + m.mistWave, 999)) { const st = G.hb.mk.steps.filter(s => G.time - s.t < 2.5); t = C.find(c => st.some(s => Math.hypot(s.x - c.x, s.y - c.y) < 1.6)) || null; }
+  if (hardRules() && G.hb.mk && !iaSlip('murkr' + m.mistWave, 999)) { const st = G.hb.mk.steps.filter(s => G.time - s.t < 2.5); t = C.find(c => st.some(s => Math.hypot(s.x - c.x, s.y - c.y) < 1.6)) || null; }
   if (!t) t = C.slice().sort((a, b) => iaD(a) - iaD(b))[0];
   return iaHit(t, A);
 }
 // 니드호그 「망각의 안개」: 꺼진 얼음 등불을 가까운 순서로 켬 · 하드 「가짜 등불」: 가까이서 보면 깜빡임이 다른 등불은 건너뜀
 function iaNid(m, A) {
   const O = m.obl; if (!O || O.ph !== 'fog' || !O.lamps) return false;
-  const slip = iaSlip(O); if (slip && !isHard() && O.t > OBL_T - 5) return false;   // 빈틈: 노말은 늦게 알아챔 · 하드는 가짜를 못 알아봄
+  const slip = iaSlip(O); if (slip && !hardRules() && O.t > OBL_T - 5) return false;   // 빈틈: 노말은 늦게 알아챔 · 하드는 가짜를 못 알아봄
   const seen = q => { if (!q.fake) return false; if (q.p > 1.5) q._iaHi = true; if (q._iaHi && q.p < 0.5) q._iaTried = true; if (!slip && (Math.hypot(q.x - PS.x, q.y - PS.y) < 7 || q.p > 0)) q._iaKnown = true; return slip ? q._iaTried : q._iaKnown; };   // 가까이서 한 번 보면 기억 · 빈틈이면 한 번 터진 뒤에야 앎
   const L = O.lamps.filter(q => !q.lit && !seen(q))
     .sort((a, b) => (b.p - a.p) * 3 + Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
@@ -361,7 +361,7 @@ function iaNid(m, A) {
 // 가름 「사슬」: 쇠말뚝 반대쪽 고리 밖에 서서 가름을 끌어냄 · 하드 「사슬 둘」: 어느 고리든 밖이면 걸림
 function iaGarm(m, A) {
   if (m.stun > 0 || G.time < (m.chainCd || 0) - 0.5 || iaSlip('garm', 15)) return false;
-  const ss = isHard() ? hbcStakes() : [AP(G.map.id, 'stake')].filter(Boolean), R = isHard() ? HBC_CHAIN_R : CHAIN_R; if (!ss || !ss.length) return false;
+  const ss = hardRules() ? hbcStakes() : [AP(G.map.id, 'stake')].filter(Boolean), R = hardRules() ? HBC_CHAIN_R : CHAIN_R; if (!ss || !ss.length) return false;
   let best = null, bd = 1e9;
   for (const s of ss) { const dx = m.x - s[0], dy = m.y - s[1], l = Math.hypot(dx, dy) || 1;
     for (const k of [0, 0.35, -0.35, 0.7, -0.7]) { const a = Math.atan2(dy, dx) + k, x = s[0] + Math.cos(a) * (R + 2.6), y = s[1] + Math.sin(a) * (R + 2.6);
