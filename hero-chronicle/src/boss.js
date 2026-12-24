@@ -468,6 +468,7 @@ function endingTick(dt) {
   if ((e && Math.hypot(PS.x - e[0], PS.y - e[1]) < 2.5) || E.t > 40) { E.ph = 'clear'; G.storyBgm = 'ending'; sfx('thread_unravel'); if (questActive('g6')) completeQuest('g6'); else loopClear(); saveGame(); setTimeout(() => UI.showFinalClear(), 600); }
 }
 function loopClear() {   // v0.50 회차 종막 클리어
+  if (curLoop().id === 'hell') { toast('⏳ 헬의 끝은 아직 열리지 않았다 — 옥좌 · 비프로스트 · 아스가르드 연결은 다음 업데이트에서 (H5-3)', 'good', 5000); return; }   // v0.66: 헬 클리어 · 엠블럼은 H5-3 에서
   const L = curLoop(), E = L.emblem; P.flags[L.clearFlag] = true;   // v0.51: 회차 표의 필드로
   if (E && !P.flags[E.flag]) { P.flags[E.flag] = true; const it = makeLoopEmblem(E.name, E.lv); if (!addEquip(it)) { if (G.map) dropAt(PS.x, PS.y, { kind: 'item', item: it }); else P.bag.push(it); } }
   if (loopIdx() + 1 < RUN_LOOPS.length) unlockLoop(loopIdx() + 1);   // 다음 회차 열기

@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.65.2';
+const GAME_VERSION = 'v0.66';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -16,11 +16,18 @@ const RUN_LOOPS = [
     firstToast: '🌑 나이트메어 — 3번째 루프. 하늘에 피의 달이 떴다. 보스들의 몸에 금빛 실이 감겨 있다.', switchToast: '🌑 세 번째 루프 — 피의 달 아래, 실이 보인다',
     emblem: { flag: 'emb_loop_nightmare', name: '실을 끊은 자', lv: 250 },
     lv: [[1, 180], [10, 188], [25, 196], [40, 205], [55, 214], [68, 223], [80, 232], [90, 241], [100, 250]] },
+  // v0.66 헬 H5-1 (docs/헬_기획안.md 1-8 · 1-9): 서막 250 → 종막 294 · 상한 300 · 엘리트 17.5% + 변이 2개(hell.js) · 잿빛 하늘 필터
+  //   경험치 · 골드 ×9(계획서 값)는 따로 곱하지 않음 — 회차 몬스터는 레벨 곡선(MCURVE)이 정함 (기획안 1-9, 8장 측정에서 확인)
+  //   pick: 석판 회차 선택 창 문구 · lock: 잠겼을 때 문구 (스크립트_헬.md 1-1). 엠블럼 · 클리어 문구는 H5-3
+  { id: 'hell', name: '헬', n: 4, cap: 300, elite: 0.175, rarB: 3, color: '#e0c48a', clearFlag: 'hellClear', tag: '⌛ 헬', tint: 'ash',
+    firstToast: '⏳ 헬 — 4번째 루프. 달이 재가 되어 흩어졌다. 공기 속에 금빛 실 가루가 떠다닌다.', switchToast: '⏳ 네 번째 루프 — 잿빛 하늘 아래, 실이 닳는다',
+    pick: '⏳ 헬 — 「실을 끊는 자」 · Lv 250 ~ 300 · 나이트메어 클리어 후', lock: '🔒 나이트메어 종막을 깨면 열립니다',
+    lv: [[1, 250], [10, 252], [25, 258], [40, 264], [55, 270], [68, 276], [80, 282], [90, 288], [100, 294]] },
 ];
 // v0.63 N-4 밸런스 (docs/나이트메어_밸런스.md): 나이트메어 막 보스 HP 배수 — 회차 곡선(monStats) 뒤에 곱함. 협공 짝(네임드)은 nm_coop 이 이 보스 HP 에서 정함
 //   기준: 같은 직업 · 같은 강화의 하드 막 보스 처치 시간의 1.3~1.6배 · 룬 족쇄 4~6분. 표에 없는 보스는 1
 const NM_BOSS_HP = { elfCaptain: 1.25, fafnir: 1.5, hrungnir: 1.6, brynhild: 1.45, laevateinn: 1.65, garm: 1.15, runeFetter: 3 };
-const RUN_LOOPS_LOCKED = [{ n: 4, name: '헬' }];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시
+const RUN_LOOPS_LOCKED = [];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시 (v0.66: 헬 줄은 지움 — RUN_LOOPS 로 옮김)
 // v0.51: 퀘스트를 끝냈을 때 일어나는 일 (prologue: 서막 클리어 창 · act: 막 클리어 창 · npc: [맵, NPC] 를 그 맵에 세움 · loopClear: 회차 클리어)
 const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5: { act: 3 }, d5: { act: 4 },
   e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true } };

@@ -49,14 +49,17 @@ Object.assign(MONSTERS, {
 });
 
 function nmStory() { return !!(P && isLoopAtLeast('nightmare') && G.map && !G.map.inf && !G.map.asgard && !G.map.showroom); }
+// v0.66 헬 H5-1 (헬_기획안 1-5): nmStory() 는 「나이트메어 이상」이라 헬에서도 참 — 오딘의 실 매듭 · 협공 · 실 자국은 나이트메어에서만.
+//   새 패턴 7(nm_pat.js nmP) · 변이 · 인챈트 · 사망 HP 기억 · 계약 게이지는 nmStory() 그대로 (헬에서도 켬)
+function nmOnlyNm() { return nmStory() && P.mode === 'nightmare'; }
 // v0.63 N-4 무한 모드 나이트메어 (기획 1-1 「무한 모드」 · 향후계획서 6장): 나이트메어 이상 회차의 무한 런 — 섬 · 기억의 보스방 (쉼터 · 갈림길 제외)
 //   켜지는 것: 엘리트 변이(nightmare.js nmOn 을 아래에서 넓힘) · 균열 보스 「오딘의 실」 매듭 3개 · 새 패턴 7(nm_pat.js nmP). 협공 · 실 자국 · 계약 게이지는 스토리 전용 그대로.
 function nmInf() { return !!(P && isLoopAtLeast('nightmare') && G.inf && G.map && G.map.inf && !G.map.rest && !G.map.cross); }
 { const story = nmOn; nmOn = function () { return story() || nmInf(); }; }   // 변이 · 수호 · 실 묶인 · 인챈트 · 매듭 피해 배수가 무한 나이트메어에서도 (노말 · 하드 무한은 그대로 꺼짐)
-function nmPairOn() { return nmStory() && !!NM_PAIRS[G.map.id]; }
+function nmPairOn() { return nmOnlyNm() && !!NM_PAIRS[G.map.id]; }
 // 맵을 불러올 때 그 유니크를 건너뛸지 (나이트메어: 협공 네임드는 자기 맵에 없음)
 function nmNoUnique(m, u) {
-  if (!P || !isLoopAtLeast('nightmare') || m.inf || m.asgard) return false;
+  if (!P || P.mode !== 'nightmare' || m.inf || m.asgard) return false;   // v0.66: 헬에서는 네임드가 자기 맵에 그대로
   for (const id in NM_TRACE) { const T = NM_TRACE[id]; if (T.map === m.id && T.type === u.type) return true; }
   return false;
 }
@@ -68,7 +71,7 @@ function nmRoomSetup(m) {
   nmBind(); G.nmKnots = null; G.nmPair = null; G.nmTraceFx = null;
   nmFinalPts(m);
   if (nmInf() && m.infRoom && G.mobs.some(nmBossy)) { nmInfKnots(nmRoomCenter(m), Math.atan2(m.start.y - nmRoomCenter(m)[1], m.start.x - nmRoomCenter(m)[0])); return; }   // v0.63 무한 기억의 보스방 (지형형)
-  if (!nmStory()) return;
+  if (!nmOnlyNm()) return;   // v0.66: 매듭 · 협공 · 빈 선착장은 나이트메어만
   const pr = NM_PAIRS[m.id];
   if (pr) nmPairSetup(m, pr);
   if (m.bossRoom && G.mobs.some(nmBossy)) G.nmKnots = { list: nmKnotSpawn(m), back: 0, vuln: 0, cuts: [] };
@@ -115,7 +118,7 @@ const NM_FINAL = {
 // 협공에 쓸 지점(손톱 더미 · 머리 자리)을 그 방 지점표에 넣음 — 나이트메어에서만, 다른 회차로 들어오면 다시 뺌
 function nmFinalPts(m) {
   const F = NM_FINAL[m.id], pts = m.art && m.art.pts; if (!F || !pts) return;
-  const on = nmStory() && !!NM_PAIRS[m.id];
+  const on = nmOnlyNm() && !!NM_PAIRS[m.id];
   if (!pts.nm_final && on) Object.defineProperty(pts, 'nm_final', { value: F.pts(m, nmRoomCenter(m)), enumerable: false });   // 지점표는 회차끼리 같이 쓰므로 거기에 (숨김 키)
   const S = pts.nm_final; if (!S) return;
   for (const k in S) { if (on) pts[k] = S[k]; else if (pts[k] === S[k]) delete pts[k]; }
@@ -130,7 +133,7 @@ function nmValkPillars(m, c) {
 function nmKnotSpawn(m) {
   const big = Math.max(...G.mobs.filter(nmBossy).map(o => o.maxHp)), c = nmRoomCenter(m), out = [];
   const a0 = Math.atan2(m.start.y - c[1], m.start.x - c[0]) + Math.PI / 3;   // 입구 쪽은 비워 둠
-  const F = nmStory() && NM_PAIRS[m.id] && NM_FINAL[m.id];
+  const F = nmOnlyNm() && NM_PAIRS[m.id] && NM_FINAL[m.id];
   for (let i = 0; i < NM_KNOT_N; i++) {
     const [x, y] = F ? hbaSpot(c[0], c[1], F.knots[i] * NM_D2R, F.knotR, 0.6) : hbaSpot(c[0], c[1], a0 + i * Math.PI * 2 / 3, 10, 0.6);
     const k = hbaProp('hb_nmknot', x, y); k.maxHp = k.hp = Math.max(50, Math.round(big * NM_KNOT_HP)); k.nmKnot = true; out.push(k);
@@ -361,7 +364,7 @@ function nmPairHud(bt) {
 
 // ---------- v0.63 그림자 회랑의 요르문간드: 꼬리 독 장판 ----------
 // 하드 기믹(hb_c.js)의 꼬리 독 장판은 해자(moat)에서만 돌기 때문에, 협공으로 회랑에 왔을 때는 여기서 똑같이 돌림
-function nmJpHere() { return nmStory() && G.map.id === 'shadowhall' && !!NM_PAIRS.shadowhall; }
+function nmJpHere() { return nmOnlyNm() && G.map.id === 'shadowhall' && !!NM_PAIRS.shadowhall; }
 HB_GLOBAL.tick.push(dt => {
   const L = G.hb && G.hb.jp; if (!L || !L.length || !nmJpHere()) return;
   for (const p of L) { p.t -= dt; p.tick -= dt; if (p.tick > 0) continue; p.tick = 0.5;

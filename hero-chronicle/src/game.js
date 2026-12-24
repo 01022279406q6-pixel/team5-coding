@@ -1440,7 +1440,7 @@ function mobAttackMelee(m, mult) {
   if (Math.hypot(PS.x - m.x, PS.y - m.y) <= reach + 0.2) hurtPlayer(m.atk * (mult || 1), m.d.magic, m);
   addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) });
 }
-function mobShoot(m, ang, speed, col, mult) { G.projs.push({ nmMut: m.nmMut, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
+function mobShoot(m, ang, speed, col, mult) { G.projs.push({ nmMut: m.nmMut, nmMut2: m.nmMut2, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); nmcTele(o); }   // v0.63 망각의 계약   // v0.58 신화 에기스햘름: 보스 장판 경고
@@ -1881,11 +1881,12 @@ function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Ob
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
 const MAP_VER = 2;
 // v0.51: 저장 데이터 버전 — 옛 저장을 옮기는 일은 여기 순서대로 (새 옮기기는 맨 끝에 { v: 다음 번호, fn } 를 붙인다)
-const SAVE_VER = 3;
+const SAVE_VER = 4;
 const MIGRATIONS = [
   { v: 1, fn: () => { migrateJobTree(); if (P.flags.normalClear && !P.loopMax) P.loopMax = 1; } },   // v0.38 직업 트리 · v0.50 노말을 깬 저장 → 하드 열기
   { v: 2, fn: () => { if (P.quests.g6 && P.quests.g6.state === 'done' && !P.flags[curLoop().clearFlag]) loopClear(); } },   // v0.51 엔딩이 끊겨 회차 클리어가 빠진 저장 살리기
   { v: 3, fn: () => { if (P.flags.hardClear && (P.loopMax || 0) < 2) unlockLoop(2); } },   // v0.60 하드를 깬 저장 → 나이트메어 열기
+  { v: 4, fn: () => { if (P.flags.nightmareClear && (P.loopMax || 0) < 3) unlockLoop(3); } },   // v0.66 나이트메어를 깬 저장 → 헬 열기 (보관 경험치도 이때 반영)
 ];
 function runMigrations() {
   P.flags = P.flags || {}; P.quests = P.quests || {};

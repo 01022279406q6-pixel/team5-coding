@@ -754,6 +754,7 @@ function render() {
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   drawNfFog();   // v0.43 니드호그 「망각의 안개」
   const L = P && curLoop(); if (L && L.tint === 'dusk') drawLoopTint(); else if (L && L.tint === 'blood' && !(G.map && (G.map.inf || G.map.asgard))) drawBloodTint();   // v0.60 피의 달
+  else if (L && L.tint === 'ash' && !(G.map && (G.map.inf || G.map.asgard))) drawAshTint();   // v0.66 헬 잿빛 하늘 (hell.js)
   if (G.map && G.map.inf) infTint();   // v0.55 무한 모드 공허 필터   // v0.50 하드 「황혼 필터」 — v0.51: 회차 표(RUN_LOOPS)의 tint 로 정함
   if (typeof infAutoDraw === 'function') infAutoDraw();   // v0.56 무한: 자동전투 띠 · 🧶 실타래 게이지 (공허 필터 위에)
   // 동굴 어둠

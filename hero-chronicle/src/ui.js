@@ -675,7 +675,7 @@ const UI = {
   openLoops() {   // v0.50 연대기 석판 — 회차 선택
     const cur = P.mode || 'normal'; const max = P.cheat ? RUN_LOOPS.length - 1 : (P.loopMax || 0);
     const st = id => { const L = P.loops && P.loops[id]; const q = id === cur ? P.quests : (L ? L.quests : {}); const n = Object.keys(q || {}).filter(k => LOOP_Q(k) && q[k].state === 'done').length; return n; };
-    const row = (L, i) => `<div class="qbox"><b style="color:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}<br><span class="sd">${i > max ? '🔒 앞 회차 종막을 깨면 열립니다' : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
+    const row = (L, i) => `<div class="qbox">${L.pick ? `<b style="color:${L.color}">${L.n}회차 · ${L.pick}</b>` : `<b style="color:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}`}<br><span class="sd">${i > max ? (L.lock || '🔒 앞 회차 종막을 깨면 열립니다') : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
     const h = `${RUN_LOOPS.map(row).join('')}${RUN_LOOPS_LOCKED.length ? `<div class="qbox">${RUN_LOOPS_LOCKED.map(L => `<b>${L.n}회차 · ${L.name}</b>`).join(' · ')}<br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div>` : ''}<span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
     const opts = RUN_LOOPS.filter((L, i) => i <= max && L.id !== cur).map(L => ({ label: `${L.name} 회차로`, fn: () => { UI.closeModal(); switchLoop(L.id); } }));
     opts.push({ label: '닫기', fn: () => UI.closeModal() });

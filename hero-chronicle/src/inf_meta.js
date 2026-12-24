@@ -119,7 +119,7 @@ function infRecStage(I) {
 }
 function infTime(t) { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return h ? `${h}시간 ${m}분` : `${m}분 ${s}초`; }
 // 회차 이름표 (v0.63: 나이트메어가 「노말」로 적히던 것 고침)
-const INF_LOOP_TAG = { normal: '노말', hard: '<span style="color:#ffb35c">하드</span>', nightmare: '<span style="color:#d77bff">나이트메어</span>', hell: '<span style="color:#ff6b6b">헬</span>' };
+const INF_LOOP_TAG = { normal: '노말', hard: '<span style="color:#ffb35c">하드</span>', nightmare: '<span style="color:#d77bff">나이트메어</span>', hell: '<span style="color:#e0c48a">헬</span>' };
 function infLoopTag(L) { return INF_LOOP_TAG[L] || INF_LOOP_TAG.normal; }
 function infSteleHtml() {
   const R = infRec(), S = infSave(), rows = [];
