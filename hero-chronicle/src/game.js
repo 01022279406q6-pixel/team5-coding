@@ -721,7 +721,7 @@ function loadMap(id, x, y) {
   if (!GROUND[id] && !m.art) renderGround(m);
   G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < (m.eliteRate || curLoop().elite)); }
-  for (const u of m.uniques) { const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }
+  for (const u of m.uniques) { if (nmNoUnique(m, u)) continue; const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }   // v0.61 나이트메어: 협공 네임드는 자기 맵에 없음
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
   for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴
@@ -830,7 +830,7 @@ function killMob(mob) {
   if (!PS.dead && pfx('killMp')) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pfx('killMp'));
   if (plv('sb_p_hunger') && !PS.dead) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('sb_p_hunger'));   // v0.38 마검사 패시브 (광전사 피의 갈증은 3차로 옮김)
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
-  if (!mob.infBoss) questKill(mob.type);
+  if (!mob.infBoss && !nmQuestKill(mob)) questKill(mob.type);   // v0.61 나이트메어 협공: 둘 다 쓰러져야
   // 드랍
   const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul() * infAutoMul('xpgold'));   // v0.56: 자동전투 ×0.7
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
@@ -1713,7 +1713,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt);   // v0.49 종막
+  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt); nmTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1770,6 +1770,7 @@ function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d',
 function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }
 function questProgress(id) {
   const q = QUESTS[id], s = P.quests[id]; if (!s) return 0; const g = q.goal;
+  { const nt = nmTraceProg(id); if (nt != null) return nt; }   // v0.61 나이트메어: 빈 자리의 실 자국 조사
   if (g.kill) return Math.min(g.n, s.prog || 0);
   if (g.item) return Math.min(g.n, bagCount(g.item));
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;

@@ -715,6 +715,7 @@ function render() {
   drawHlFloor();   // v0.49
   hbDrawFloor();   // v0.54 하드 보스 기믹 바닥
   asDrawFloor();   // v0.59 아스가르드: 샘 · 깃털 · 표식
+  nmCoopFloor();   // v0.61 오딘의 실 · 이어진 실 · 실 자국
   nmDrawFloor();   // v0.60 나이트메어 변이 (수호 고리 · 불 · 실)
   drawHardOverlay();   // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 뿔나팔
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);

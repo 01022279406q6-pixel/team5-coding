@@ -57,6 +57,7 @@ function nmDmgMul(mob) {
   if (mob.nmMut === 'thread') { const o = nmThreadMate(mob); if (o && !o.dead && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_THREAD_R) k *= 1 - NM_THREAD_CUT; }
   for (const o of G.mobs) if (o !== mob && o.nmMut === 'ward' && !o.dead && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_WARD_R) { k *= 1 - NM_WARD_CUT; break; }
   if (mob.nmMut && nmEngraved(mob.nmMut)) k *= 1 + NM_ENGR_DEAL;
+  k *= nmKnotMul(mob);   // v0.61 오딘의 실
   return k;
 }
 // 내가 받는 피해: 각인한 변이 −20% · 서리에 맞으면 느려짐
@@ -89,15 +90,17 @@ function nmDied() {
   if (!P || !isLoopAtLeast('nightmare') || !G.map || !G.map.bossRoom || G.map.inf || G.map.asgard) return;
   const keep = {};
   for (const m of G.mobs) if (!m.dead && (m.d.boss || m.d.named) && !m.d.clone && m.hp < m.maxHp) keep[m.type] = m.hp / m.maxHp;
+  nmPairDeadKeep(keep);   // v0.61 협공: 쓰러진 쪽은 쓰러진 채로
   P.nmKeep = P.nmKeep || {};
   if (Object.keys(keep).length) P.nmKeep[G.map.id] = { at: Date.now(), hp: keep };
 }
 function nmForget(mapId, type) { const K = P.nmKeep && P.nmKeep[mapId]; if (K && K.hp) { delete K.hp[type]; if (!Object.keys(K.hp).length) delete P.nmKeep[mapId]; } }
 function nmMapEnter(m) {
+  nmRoomSetup(m);   // v0.61 오딘의 실 · 협공
   if (!P || !P.nmKeep) return; const K = P.nmKeep[m.id]; if (!K) return;
   if (!isLoopAtLeast('nightmare') || Date.now() - K.at > NM_KEEP_MS) { delete P.nmKeep[m.id]; return; }
   let any = false;
-  for (const mob of G.mobs) { const r = K.hp[mob.type]; if (r == null || mob.dead) continue; mob.hp = Math.max(1, Math.round(mob.maxHp * r)); any = true; }
+  for (const mob of G.mobs) { const r = K.hp[mob.type]; if (r == null || mob.dead) continue; if (r === 0) { nmPairRestoreDead(mob); any = true; continue; } mob.hp = Math.max(1, Math.round(mob.maxHp * r)); any = true; }
   if (any) setTimeout(() => toast(`🌑 상처는 그대로다 — 보스가 남은 HP로 기다리고 있다 (${Math.ceil((NM_KEEP_MS - (Date.now() - K.at)) / 60000)}분 안)`, 'warn', 3600), 900);
 }
 
