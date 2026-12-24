@@ -15,7 +15,7 @@ import (
 //go:embed all:web
 var webFS embed.FS
 
-var mimes = map[string]string{".html": "text/html; charset=utf-8", ".webp": "image/webp", ".mp3": "audio/mpeg", ".png": "image/png", ".ogg": "audio/ogg", ".json": "application/json"}
+var mimes = map[string]string{".html": "text/html; charset=utf-8", ".webp": "image/webp", ".mp3": "audio/mpeg", ".png": "image/png", ".ogg": "audio/ogg", ".json": "application/json", ".webm": "video/webm", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".gif": "image/gif"}
 
 // 주소(포트)가 바뀌면 저장 위치도 바뀌므로 늘 같은 포트를 먼저 씀
 var ports = []int{47821, 47822, 47823, 47824, 47825}
