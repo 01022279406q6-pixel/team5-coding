@@ -490,6 +490,18 @@ body.incombat .panel:hover{opacity:.95}
 #nmcHud .nmcRing{position:absolute;left:18px;right:18px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:linear-gradient(90deg,#b48cff,#fff,#ffd84d);box-shadow:0 0 10px #fff;pointer-events:none;animation:nmcRing 0.6s ease-in-out infinite alternate}
 @keyframes nmcRing{from{opacity:.5}to{opacity:1}}
 #hpShield{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(rgba(255,255,255,.95),rgba(220,230,240,.8));box-shadow:0 0 6px #fff;transition:width .12s;pointer-events:none}
+/* v0.68 단축키 1·2·3 칸 바꾸기 (quickslot.js) */
+.slot.pot.qsSet { box-shadow: inset 0 0 0 2px #ffd36b; }
+#qsMenu { position: fixed; z-index: 9000; min-width: 220px; background: linear-gradient(#2b2117, #1a140e); border: 2px solid #b08a4a; border-radius: 8px; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #f3e6c8; font-size: 13px; }
+#qsMenu .qsT { font-weight: bold; color: #ffd36b; padding: 2px 6px 6px; border-bottom: 1px solid #5a4528; margin-bottom: 4px; }
+#qsMenu .qsI { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; cursor: pointer; }
+#qsMenu .qsI:hover { background: rgba(255, 211, 107, .16); }
+#qsMenu .qsI.on { background: rgba(255, 211, 107, .26); outline: 1px solid #ffd36b; }
+#qsMenu .qsI.no { opacity: .42; cursor: default; }
+#qsMenu .qsIc { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+#qsMenu .qsIc img { width: 26px; height: 26px; }
+#qsMenu .qsN { flex: 1; }
+#qsMenu .qsC { color: #cdb98f; min-width: 28px; text-align: right; }
 </style>
 </head>
 <body>
@@ -12618,7 +12630,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyZ' && typeof infAutoToggle === 'function') { infAutoToggle(); return; }   // v0.56 무한: 자동전투
   const hk = HOT_CODES.indexOf(e.code); if (hk >= 0) { if (e.repeat && PS.guardHold && PS.guardHold.key === e.code) return; castSkill(hk, e.code); return; }   // v0.42: 방패 막기를 누르고 있는 동안의 반복 입력은 무시
   switch (e.code) {
-    case 'Digit1': quickPotion('hp'); break; case 'Digit2': quickPotion('mp'); break; case 'Digit3': { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); break; }
+    case 'Digit1': qsUse('hp'); break; case 'Digit2': qsUse('mp'); break; case 'Digit3': qsUse('sc'); break;   // v0.68 칸마다 고른 아이템
     case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break; case 'KeyP': UI.toggle('cash'); break;
     case 'KeyM': UI.toggleMinimap(); break;
     case 'Space': e.preventDefault(); playerDash(); break;
@@ -13027,7 +13039,7 @@ const UI = {
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
     const ids = hotbar(); const keys = HOT_KEYS;
     let h = ''; for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
-    h += `<div class="slot pot" onclick="quickPotion('hp')"><span class="ic">${icoImg('hp_s', '🧃')}</span><span class="k">1</span><span class="lvl">${bagCount('hp_s') + bagCount('hp_m') + bagCount('hp_l') + bagCount('hp_x')}</span></div><div class="slot pot" onclick="quickPotion('mp')"><span class="ic">${icoImg('mp_s', '🫐')}</span><span class="k">2</span><span class="lvl">${bagCount('mp_s') + bagCount('mp_m') + bagCount('mp_x')}</span></div><div class="slot pot" onclick="useItem(P.bag.findIndex(x=>x.id==='recall'))"><span class="ic">${icoImg('recall', '📜')}</span><span class="k">3</span><span class="lvl">${bagCount('recall')}</span></div>`;
+    h += qsSlotHtml('hp', 1) + qsSlotHtml('mp', 2) + qsSlotHtml('sc', 3);   // v0.68 오른클릭으로 칸 아이템 바꾸기 (quickslot.js)
     h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if (typeof infAutoSlotHtml === 'function') h += infAutoSlotHtml();   // v0.56 무한: 🤖 자동전투 칸
     if ($('#skills').dataset.sig !== h) { $('#skills').innerHTML = h; $('#skills').dataset.sig = h; }
@@ -13713,6 +13725,54 @@ function syncWpSettings() {
 function setWpIcon(i) { SET.wpIcon = i; saveSettings(); sfx('click'); syncWpSettings(); }
 $('#sWpSize').oninput = e => { SET.wpSize = +e.target.value / 100; saveSettings(); syncWpSettings(); };
 nmbLateInit();   // v0.63 나이트메어 N-3 대사 (nm_boss.js — QUEST_TEXT · TALK 가 여기서 정의된 뒤)
+
+// v0.68 단축키 1 · 2 · 3 칸 바꾸기 — 칸에 오른클릭하면 같은 종류(HP 물약 · MP 물약 · 스크롤)의 하위 · 상위 아이템 목록이 뜨고, 고르면 그 칸이 그 아이템을 씀.
+// P.qslot = { hp, mp, sc } — null 이면 예전처럼 자동(부족한 양에 맞는 물약 · 귀환 스크롤).
+const QS_KEYS = ['hp', 'mp', 'sc'];
+const QS_LIST = {
+  hp: ['hp_s', 'hp_m', 'hp_l', 'hp_x', 'elixir'],
+  mp: ['mp_s', 'mp_m', 'mp_x', 'elixir'],
+  sc: () => ['recall'].concat(Object.keys(RECALL_HUBS).map(h => 'rc_' + h)),
+};
+const QS_AUTO = { hp: '자동 (부족한 HP에 맞춰)', mp: '자동 (부족한 MP에 맞춰)', sc: null };
+function qsList(k) { const l = QS_LIST[k]; return (typeof l === 'function' ? l() : l).filter(id => CONSUMABLES[id]); }
+function qsPick(k) { return (P.qslot && P.qslot[k]) || null; }
+function qsShown(k) { const p = qsPick(k); return p || (k === 'hp' ? 'hp_s' : k === 'mp' ? 'mp_s' : 'recall'); }
+function qsCount(k) { const p = qsPick(k); if (p) return bagCount(p); return k === 'sc' ? bagCount('recall') : qsList(k).filter(id => id !== 'elixir').reduce((s, id) => s + bagCount(id), 0); }
+function qsUse(k) {
+  const p = qsPick(k);
+  if (!p) { if (k === 'sc') { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); } else quickPotion(k); return; }
+  const i = P.bag.findIndex(x => x.id === p);
+  if (i >= 0) useItem(i); else toast(`${CONSUMABLES[p].name}이(가) 없습니다 — 칸에 오른클릭해 바꿀 수 있어요`, 'warn');
+}
+function qsSet(k, id) { if (!P.qslot) P.qslot = { hp: null, mp: null, sc: null }; P.qslot[k] = id || null; qsClose(); UI.hud(); saveGame(); }
+function qsClose() { const m = document.getElementById('qsMenu'); if (m) m.remove(); document.removeEventListener('mousedown', qsOutside, true); }
+function qsOutside(e) { const m = document.getElementById('qsMenu'); if (m && !m.contains(e.target)) qsClose(); }
+function qsIco(id) { const c = CONSUMABLES[id]; return icoImg(itemIconKey({ id }), c.icon); }
+function qsMenu(k, ev) {
+  ev.preventDefault(); ev.stopPropagation(); qsClose();
+  const cur = qsPick(k), list = qsList(k);
+  let h = `<div class="qsT">${k === 'hp' ? 'HP 물약' : k === 'mp' ? 'MP 물약' : '스크롤'} 칸 바꾸기</div>`;
+  if (QS_AUTO[k] || k === 'sc') h += `<div class="qsI${!cur ? ' on' : ''}" data-id=""><span class="qsIc">✨</span><span class="qsN">${QS_AUTO[k] || '자동 (귀환 스크롤)'}</span></div>`;
+  for (const id of list) {
+    const n = bagCount(id), c = CONSUMABLES[id];
+    h += `<div class="qsI${cur === id ? ' on' : ''}${n ? '' : ' no'}" data-id="${id}" title="${esc(c.desc || '')}"><span class="qsIc">${qsIco(id)}</span><span class="qsN">${esc(c.name)}</span><span class="qsC">${n}</span></div>`;
+  }
+  const m = document.createElement('div'); m.id = 'qsMenu'; m.innerHTML = h; document.body.appendChild(m);
+  const r = ev.currentTarget.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(innerWidth - m.offsetWidth - 4, r.left + r.width / 2 - m.offsetWidth / 2)) + 'px';
+  m.style.top = Math.max(4, r.top - m.offsetHeight - 6) + 'px';
+  m.querySelectorAll('.qsI').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.id; if (id && !bagCount(id)) { toast('가지고 있지 않은 아이템입니다', 'warn'); return; }
+    qsSet(k, id); if (id) toast(`단축키 ${QS_KEYS.indexOf(k) + 1} → ${CONSUMABLES[id].name}`, 'good'); else toast(`단축키 ${QS_KEYS.indexOf(k) + 1} → 자동`, 'good');
+  }));
+  setTimeout(() => document.addEventListener('mousedown', qsOutside, true), 0);
+}
+// 칸 HTML (ui.js 의 refreshHud 가 씀)
+function qsSlotHtml(k, n) {
+  const id = qsShown(k), c = CONSUMABLES[id], p = qsPick(k);
+  return `<div class="slot pot${p ? ' qsSet' : ''}" title="${esc(p ? c.name : (QS_AUTO[k] || '귀환 스크롤'))} — 오른클릭: 다른 아이템으로 바꾸기" onclick="qsUse('${k}')" oncontextmenu="qsMenu('${k}', event);return false"><span class="ic">${qsIco(id)}</span><span class="k">${n}</span><span class="lvl">${qsCount(k)}</span></div>`;
+}
 
 // ---------- v0.63 나이트메어 N1 원화 · 소리 연결 (ui.js 바로 뒤에 붙음 — ui.js 의 const 표에 덧붙이고, 함수는 감싸서 바꿈) ----------
 // 파일은 art/cut_nm.py 가 만듦. 아트요청서_N1 #706~#719 · 사운드요청서_N1 B54~B56 · J14 · J15 · S101~S111.

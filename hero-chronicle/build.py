@@ -6,7 +6,7 @@ v0.51: 모든 JS 가 <script> 하나의 같은 범위를 쓰므로, 합치기 �
 import pathlib, re, shutil, subprocess, sys, tempfile
 root = pathlib.Path(__file__).parent
 src = root / 'src'
-FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'asgard.js', 'hb_as.js', 'hb_odin.js', 'nightmare.js', 'nm_coop.js', 'nm_pat.js', 'nm_contract.js', 'nm_boss.js', 'infinite.js', 'inf_boss.js', 'inf_meta.js', 'inf_auto.js', 'render.js', 'story.js', 'ui.js', 'nm_media.js', 'hell.js', 'hell_boss.js', 'hell_media.js']
+FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'asgard.js', 'hb_as.js', 'hb_odin.js', 'nightmare.js', 'nm_coop.js', 'nm_pat.js', 'nm_contract.js', 'nm_boss.js', 'infinite.js', 'inf_boss.js', 'inf_meta.js', 'inf_auto.js', 'render.js', 'story.js', 'ui.js', 'quickslot.js', 'nm_media.js', 'hell.js', 'hell_boss.js', 'hell_media.js']
 html = (src / 'index.template.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8')
 parts = [(f, (src / f).read_text(encoding='utf-8')) for f in FILES]
