@@ -121,6 +121,7 @@ const HARD_QTEXT = {
 };
 function qText(id, k) {
   { const nt = typeof nmbQText === 'function' ? nmbQText(id, k) : null; if (nt != null) return nt; }   // v0.63 나이트메어 대사
+  { const ht = typeof hlQText === 'function' ? hlQText(id, k) : null; if (ht != null) return ht; }   // v0.69 헬 대사 (hell_story.js)
   const base = (QUEST_TEXT[id] || {})[k] || '';
   const H = isHard() && HARD_QTEXT[id];
   if (H && H[k]) return hName(H[k]);

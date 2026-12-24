@@ -309,8 +309,9 @@ function talk(npc) {
   hardTalkOpts(npc, opts);   // v0.53 하드 전용 선택지
   nmbTalkOpts(npc, opts);   // v0.63 나이트메어 (솔비 → 베틀의 소문)
   infTalkOpts(npc, opts);   // v0.55 무한 모드
+  if (typeof hlsTalkOpts === 'function') hlsTalkOpts(npc, opts);   // v0.69 헬: 흐룽니르 상인 「돌 심장의 좌판」 (hell_shop.js)
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
-  UI.face = npc; UI.dialog(def.name, line, opts);
+  UI.face = (typeof hlsFace === 'function' && hlsFace(npc)) || npc; UI.dialog(def.name, line, opts);
 }
 
 // ---------- UI ----------

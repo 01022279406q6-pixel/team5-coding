@@ -117,7 +117,7 @@ function hlIsBoss(o) {   // 헬 스토리: 맵에 놓인(unique) 보스 · 네�
 function hlKeyOf(o) { return G.map.asgard || G.map.bossRoom ? 'room' : o.type; }
 function hlGrp(key) {
   const H = G.hlt; if (!H) return null;
-  return H.groups[key] || (H.groups[key] = { key, limit: 0, t: 0, over: 0, atkUp: 0, snaps: [], snapT: 0, rewound: false, warn: null, tickS: 0 });
+  return H.groups[key] || (H.groups[key] = { key, limit: 0, t: 0, rt: 0, over: 0, atkUp: 0, atkStrip: 0, snaps: [], snapT: 0, rewound: false, warn: null, tickS: 0, markLog: [] });
 }
 function hlRoomGrp() { return G.hlt && G.hlt.groups.room || null; }   // 보스방(사망 기억 · hell.js hlKeepSnap 이 읽음)
 function hlMembers(g) { return G.mobs.filter(o => !o.dead && o.hlGrp === g.key); }
@@ -168,12 +168,15 @@ function hlGroupTick(g, dt) {
   const engaged = B.some(o => o.aggro || G.bossTarget === o);
   if (!engaged && !g.warn) return;   // 보스가 나를 알아챈 순간부터 흐름
   if (!g.started) { g.started = true; if (!G.map.asgard) hlFirst('hl_seen_hg', '⌛ 모래시계', HL_TXT.hgBox); }
-  g.t += dt * hlTimeMul(L[0], g, B);   // v0.68 훅 (b): 모래시계 흐름 배율 (브륀힐드 「발할라의 문」 등)
+  // v0.69 세이드의 모래시계(nm_contract.js nmcFrozen): 모래시계 · 초과 HP 회복 · 「30초마다 공격력」(g.t 로 셈)이 멈춤
+  const frz = typeof nmcFrozen === 'function' && nmcFrozen();
+  g.rt = (g.rt || 0) + dt;   // 실제로 흐른 시간 — 되감기 기준(경고 시작 − 10초)은 이것으로 (멈춤과 상관없이)
+  if (!frz) g.t += dt * hlTimeMul(L[0], g, B);   // v0.68 훅 (b): 모래시계 흐름 배율 (브륀힐드 「발할라의 문」 등)
   const noRw = L.some(o => o.d.noRewind);   // 오딘은 자기 방식(반정산)이 있음
   // 되감기 (1-3)
   if (!noRw) {
     g.snapT -= dt;
-    if (g.snapT <= 0) { g.snapT = HL_RW.snapDt; g.snaps.push({ t: g.t, px: PS.x, py: PS.y, php: P.hp, mobs: B.map(o => ({ o, hp: o.hp, x: o.x, y: o.y })) }); while (g.snaps.length > HL_RW.snapN) g.snaps.shift(); }
+    if (g.snapT <= 0) { g.snapT = HL_RW.snapDt; g.snaps.push({ t: g.t, rt: g.rt, px: PS.x, py: PS.y, php: P.hp, mobs: B.map(o => ({ o, hp: o.hp, x: o.x, y: o.y })) }); while (g.snaps.length > HL_RW.snapN) g.snaps.shift(); }
     if (g.warn) { g.warn.t -= dt; hlWarnFx(g, B, dt); if (g.warn.t <= 0) hlRewind(g); }
     else if (!g.rewound) {
       if (hlHpFrac(L[0], g, B) <= HL_RW.at && g.snaps.length > 4 && !hlRewindHold(L[0], g, B)) hlRewindWarn(g, B);   // v0.68 훅 (d) HP 비율 · (a) 미루기
@@ -184,8 +187,8 @@ function hlGroupTick(g, dt) {
   if (!g.over && left > 0 && left <= HL_TICK_FROM) { const s = Math.ceil(left); if (s !== g.tickS) { g.tickS = s; hlSfx('tick'); } }
   if (g.t > g.limit) {
     if (!g.over) hlOverStart(g, L);
-    for (const o of B) if (o.hp > 0) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * HL_OVER.regen / 60 * dt);
-    const k = Math.floor((g.t - g.limit) / HL_OVER.atkEvery);
+    if (!frz) for (const o of B) if (o.hp > 0) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * HL_OVER.regen / 60 * dt);
+    const k = Math.floor((g.t - g.limit) / HL_OVER.atkEvery) - (g.atkStrip || 0);   // v0.69 세이드가 걷어낸 단계는 다시 쌓지 않음
     while ((g.atkUp || 0) < k) { g.atkUp = (g.atkUp || 0) + 1; for (const o of B) o.atk = Math.round(o.atk * HL_OVER.atkMul); }
     if (Math.random() < dt * 6) for (const o of L) H_sand(o, '#ffd84d', -1);
   }
@@ -242,20 +245,23 @@ function hlOverWarn() {
 function hlRewindWarn(g, B) {
   g.rewound = true;   // 그 보스방에서 한 번 (경고 중에 쓰러져도 다시 안 씀)
   if (G.map.asgard && G.as) G.as.rewound = true;
-  g.warn = { t: HL_RW.warn, start: g.t, hp: new Map(B.map(o => [o, o.hp])) };
+  g.warn = { t: HL_RW.warn, start: g.t, startRt: g.rt || 0, hp: new Map(B.map(o => [o, o.hp])) };
   hlSfx('rewindWarn'); toast(HL_TXT.rewindWarn, 'boss', 2600);
 }
 function hlWarnOn(o) { const H = G.hlt; const g = H && o && o.hlGrp && H.groups[o.hlGrp]; return !!(g && g.warn); }
 function hlWarnFx(g, B, dt) { if (Math.random() < dt * 30) for (const o of B) if (o.hlLead) H_sand(o, '#ffe27a', 1); }
 function hlRewind(g) {
   const W = g.warn; g.warn = null; if (!W) return;
-  const S = g.snaps, at = W.start - HL_RW.back;
-  const s = S.find(q => q.t >= at) || S[0]; if (!s) return;
+  const S = g.snaps, at = (W.startRt != null ? W.startRt : W.start) - HL_RW.back;   // v0.69: 실제 시간으로 (세이드로 모래시계가 멈춰 있어도 10초 전)
+  const s = S.find(q => (q.rt != null ? q.rt : q.t) >= at) || S[0]; if (!s) return;
+  // v0.69 세이드 「되감기 표식」: 기준 시점 뒤 표식 3초 동안 준 피해(경고 밖)도 2배로 남음
+  const mk = new Map(); for (const e of g.markLog || []) if (e.rt >= (s.rt != null ? s.rt : at)) mk.set(e.o, (mk.get(e.o) || 0) + e.dmg);
+  g.markLog = [];
   for (const r of s.mobs) {
     const o = r.o; if (o.dead || !G.mobs.includes(o)) continue;
     if (o.type === 'hb_kslime') continue;   // v0.68 팀장: 갈라진 작은 말랑이는 졸개 취급 — 되감기지 않음 (헬_기획안 2-1, HP 합 문턱에는 들어감)
     const lost = Math.max(0, (W.hp.has(o) ? W.hp.get(o) : o.hp) - o.hp);   // 경고 3초 동안 준 피해 × 2 는 남음
-    o.hp = Math.max(1, Math.min(o.maxHp, r.hp - lost * HL_RW.keep));
+    o.hp = Math.max(1, Math.min(o.maxHp, r.hp - (lost + (mk.get(o) || 0)) * HL_RW.keep));
     if (!G.map.isBlocked(r.x, r.y)) { o.x = r.x; o.y = r.y; }
   }
   if (!G.map.isBlocked(s.px, s.py)) { PS.x = s.px; PS.y = s.py; }
@@ -273,7 +279,7 @@ function hlRewind(g) {
   hlAfterRewind(lead || s.mobs.map(r => r.o).find(o => o.hlLead) || null, g);
 }
 // 계약 게이지: 되감기 경고 3초 동안 준 피해로 차는 양 ×2 (헬_기획안 1-3 · 1-10)
-{ const orig = nmcDmg; nmcDmg = function (mob, dmg) { return orig(mob, hlWarnOn(mob) ? dmg * 2 : dmg); }; }
+{ const orig = nmcDmg; nmcDmg = function (mob, dmg) { if (typeof nmcMarkHit === 'function') nmcMarkHit(mob, dmg); return orig(mob, hlWarnOn(mob) ? dmg * 2 : dmg); }; }   // v0.69 세이드 표식 기록
 
 // ---------- 광폭화 (1-4) ----------
 function hlEnrage(o) {
@@ -298,6 +304,7 @@ function hlDrawFloor() {
       ctx.globalAlpha = 0.7; ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(o.x, o.y, R + 0.15 * k, 0, 7); ctx.stroke(); }
     if (hlWarnOn(o)) { const g = H.groups[o.hlGrp], p = 1 - g.warn.t / HL_RW.warn; ctx.globalAlpha = 0.6; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(o.x, o.y, R + 1.6 * (1 - p), 0, 7); ctx.stroke(); }
   }
+  if (typeof nmcMarkFloor === 'function') nmcMarkFloor();   // v0.69 세이드 되감기 표식 (내 발밑 금빛 모래 원)
   ctx.restore();
 }
 { const orig = hbDrawFloor; hbDrawFloor = function () { orig(); hlDrawFloor(); }; }
@@ -332,6 +339,7 @@ function hlTimerTop() {
   const bb = typeof document !== 'undefined' && document.getElementById('bossbar');
   if (show && !(bb && bb.style.display === 'block' && G.bossTarget && G.bossTarget.hlGrp && !G.bossTarget.dead)) {   // v0.67 팀장: HP 막대 옆에 이미 보이면 화면 위 글은 안 그림 (겹침 방지)
     ctx.font = '800 18px Pretendard, sans-serif'; ctx.textAlign = 'center';
+    if (typeof nmcFrozen === 'function' && nmcFrozen()) { ctx.save(); ctx.strokeStyle = '#ffd84d'; ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 10; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(G.time * 5); ctx.beginPath(); ctx.ellipse(CW / 2, 112, 62, 17, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // v0.69 세이드: 금빛 테
     strokeText(hlTimeTxt(show), CW / 2, 118, hlTimeCol(show), 4);
   }
 }
@@ -344,6 +352,8 @@ function hlHud() {
   if (!g || !g.limit || !(g.t > 0)) { if (el) el.style.display = 'none'; return; }
   if (!el) { const nm = document.getElementById('bossName'); if (!nm || !nm.parentNode) return; el = document.createElement('span'); el.id = 'hlTime'; el.style.cssText = 'margin-left:10px;font-weight:800;text-shadow:0 1px 2px #000'; nm.parentNode.insertBefore(el, nm.nextSibling); }
   el.style.display = 'inline'; el.style.color = hlTimeCol(g);
+  const frz = typeof nmcFrozen === 'function' && nmcFrozen(), bs = frz ? '0 0 0 2px #ffd84d, 0 0 12px #ffe27a' : '';   // v0.69 세이드: 모래시계 위 금빛 고양이 눈 테
+  if (el.style.boxShadow !== bs) { el.style.boxShadow = bs; el.style.borderRadius = frz ? '50% / 60%' : ''; el.style.padding = frz ? '1px 8px' : ''; }
   const st = g.over ? 2 : (g.limit - g.t) < 30 ? 1 : 0, im = artImg('media/ui/hourglass_' + st + '.webp');   // v0.67 아트 E1 #723 모래시계 3칸 (평소 · 30초 아래 · 초과)
   const txt = hlTimeTxt(g).replace(/^⌛ /, '') + (bt.hlEnr ? ' 🔥' : '') + (g.warn ? ' ⏪' : '');
   if (im.complete && im.naturalWidth) { if (el.dataset.st !== String(st)) { el.dataset.st = st; el.innerHTML = `<img src="media/ui/hourglass_${st}.webp" style="height:1.5em;vertical-align:-0.42em;margin-right:2px"><b></b>`; } el.querySelector('b').textContent = txt; }

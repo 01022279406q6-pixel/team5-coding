@@ -563,7 +563,7 @@ const ODIN_HB = {
     if (O.ph === 2 && !O.colDone && !S && O.lock <= 0 && m.hp / m.maxHp < OD.COL_AT) { odColStart(m, O); return true; }
     // 게이지
     if (!S) {
-      const mul = G.as && G.as.over ? OD.OVER_MUL : 1; O.g = Math.min(100, O.g + OD.RATE * mul * dt);
+      const mul = G.as && G.as.over ? OD.OVER_MUL : 1; if (!(typeof nmcFrozen === 'function' && nmcFrozen())) O.g = Math.min(100, O.g + OD.RATE * mul * dt);   // v0.69 세이드의 모래시계: 시간으로 차는 몫만 멈춤 (맞아서 차는 몫 · 소환 몫은 그대로)
       for (const e of odAliveSummons()) if (G.time - (e.odBorn || G.time) > OD.SUMMON_GRACE) O.g = Math.min(100, O.g + OD.SUMMON_RATE * dt);
       if (O.lock <= 0 && !m.odRide && !O.hang) {
         if (O.g >= 100) { O.ph === 1 ? odGjStart(m, O) : odDnStart(m, O); return true; }
