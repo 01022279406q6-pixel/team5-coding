@@ -74,7 +74,8 @@ function playerLook() {
 // --- 용사 스프라이트 (초보자·전사: 원화 / 그 외 직업: 기존 도형 캐릭터) ---
 const HERO_SPR_CLS = { beginner: 1, warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
 // v0.25: 1차 직업 외형 원화(art/cut_jobs.py) — 있으면 <직업>_<성별>_<동작>_<방향>. 달리기 그림(run1·run2)이 있으면 쓰고, 없으면 대기 그림 + 흔들림
-const HERO_JOB_ART = { warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
+// v0.70: 초보자도 움직이는 원화(아트 요청서 R3, art/cut_r3_hero.py → beginner_<성별>_<idle|atk|walk|run>_<방향> 프레임 띠). 예전 멈춘 그림(<성별>_idle_<방향> 등)은 띠를 불러오기 전 대신 씀
+const HERO_JOB_ART = { beginner: 1, warrior: 1, mage: 1, archer: 1, assassin: 1, fighter: 1 };
 function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
   const dx = (Math.cos(a) - Math.sin(a)) * HW, dy = (Math.cos(a) + Math.sin(a)) * HH;
   if (Math.abs(dx) > Math.abs(dy) * 1.1) return dx < 0 ? 'left' : 'right';
