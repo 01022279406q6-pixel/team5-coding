@@ -444,3 +444,6 @@ body.incombat .panel:hover{opacity:.95}
 .acrow{display:flex;align-items:center;gap:8px;padding:3px 0;flex-wrap:nowrap;white-space:nowrap}
 .acrow .acn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ancraft .cm.ok b{color:#8fe08f}.ancraft .cm.no b{color:#ff8f8f}
+
+#goldHud.nmShake{animation:nmShake .12s linear 10;color:#ffd84d}
+@keyframes nmShake{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}

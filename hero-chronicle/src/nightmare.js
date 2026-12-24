@@ -58,11 +58,13 @@ function nmDmgMul(mob) {
   for (const o of G.mobs) if (o !== mob && o.nmMut === 'ward' && !o.dead && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_WARD_R) { k *= 1 - NM_WARD_CUT; break; }
   if (mob.nmMut && nmEngraved(mob.nmMut)) k *= 1 + NM_ENGR_DEAL;
   k *= nmKnotMul(mob);   // v0.61 오딘의 실
+  k *= nmPatMul(mob);   // v0.62 새 패턴 (발할라 전사 · 파프니르 바위)
   return k;
 }
 // 내가 받는 피해: 각인한 변이 −20% · 서리에 맞으면 느려짐
 function nmTakenMul(k) { return k && nmEngraved(k) ? 1 - NM_ENGR_TAKEN : 1; }
 function nmTaken(dmg, src) {
+  if (nmOn()) dmg = Math.round(dmg * nmBrandMul());   // v0.62 에이린 「맹세의 낙인」
   const k = src && src.nmMut; if (!k) return dmg;
   if (k === 'frost' && !ccImmune('status')) { PS.status = { k: 'slow', t: NM_FROST_T, max: NM_FROST_T, v: NM_FROST_SLOW, name: '서리' }; }
   return Math.max(1, Math.round(dmg * nmTakenMul(k)));
