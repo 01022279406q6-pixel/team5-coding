@@ -58,7 +58,7 @@ function infAutoToggle(force) {
   if (!P) return;
   const want = force != null ? !!force : !IA.on;
   if (want && !infAutoAvail()) { toast('🤖 자동전투는 무한 모드(긴눙가가프) 안에서만 쓸 수 있습니다', 'warn', 2200); sfx('nope'); return; }
-  infAutoThrSync(); IA.on = want; IA.manualT = 0; IA.goal = null; IA.restDone = null; IA.pullT = 0;
+  infAutoThrSync(); IA.on = want; IA.manualT = 0; IA.goal = null; IA.restDone = null; IA.force = null; IA.stuckRest = 0; IA.pullT = 0;
   if (want) { infAutoCfg(); toast(`🤖 자동전투 켬 — 보상 ×${infAutoBand().toFixed(1)} · 이동 · 스킬 키를 누르면 3초 동안 수동`, 'good', 2600); }
   else { if (PS.target && PS.target.auto) PS.target = null; }
   sfx('click'); if (UI.hud) UI.hud();
@@ -103,6 +103,7 @@ function infAutoTick(dt) {
   // ③ 표적 · ④ 스킬
   const pull = typeof infPullPortal === 'function' && infPullPortal();
   const exitOpen = !boss && (pull || (typeof infReturnPortal === 'function' && infReturnPortal()) || (!G.inf.boss && iaRiftList().length > 0));   // 나가는 포탈이 열렸으면 붙은 몹만 상대
+  if (!boss && iaRest(A)) { IA.why = 'rest'; return; }   // v0.64.1 막혀서 쉬는 중
   const tgt = iaPickTarget(exitOpen ? 3 : 0);
   if (tgt) { IA.why = 'fight:' + tgt.type; iaFight(tgt, A); return; }
   // ⑤ 줍기 (끌려가는 균열은 어차피 다 주워 줌)
@@ -481,8 +482,34 @@ function iaStuck() {
   if (!g || Math.hypot(g.x - PS.x, g.y - PS.y) < 0.8) { IA.stk = null; return; }
   if (!IA.stk || Math.hypot(PS.x - IA.stk.x, PS.y - IA.stk.y) > 0.4) { IA.stk = { x: PS.x, y: PS.y, t: G.time }; return; }
   if (G.time - IA.stk.t < 2.5) return;
-  IA.stk = null; if (IA.tgt) { const n = IA.tgt._iaStuckN = (IA.tgt._iaStuckN || 0) + 1; IA.tgt._iaSkipT = G.time + 6 * Math.min(n, 5); } IA.gimOff = G.time + 4;   // v0.63: 같은 적에 거듭 막히면 더 오래 건너뜀 (동굴 섬 벽 틈의 몹)
-  const [x, y] = randomFloor(G.map, PS.x, PS.y, 4); iaGo(x, y, true);
+  IA.stk = null; const was = IA.tgt; if (was) { const n = was._iaStuckN = (was._iaStuckN || 0) + 1; was._iaSkipT = G.time + 6 * Math.min(n, 5); } IA.gimOff = G.time + 4;   // v0.63: 같은 적에 거듭 막히면 더 오래 건너뜀 (동굴 섬 벽 틈의 몹)
+  // v0.64.1: 막히면 실제로 걸어갈 길이 있는 가장 가까운 적으로 표적을 바꿈. 그런 적이 없으면 제자리에서 잠깐 쉬며 물약
+  const near = iaReachNearest(was); IA.stat.retgt = (IA.stat.retgt || 0) + 1;
+  if (near) { IA.force = { m: near, t: G.time + 8 }; IA.tgt = near; iaGo(near.x, near.y, true); return; }
+  IA.force = null; IA.stuckRest = G.time + IA_REST_T; iaStop(); IA.stat.rest = (IA.stat.rest || 0) + 1;
+}
+const IA_REST_T = 3;
+// 화면 안 · 건너뛰는 중이 아닌 적 가운데, 가까운 순으로 몇 마리만 실제 길을 찾아봄 (길찾기는 비싸서)
+function iaReachNearest(not) {
+  const L = G.mobs.filter(m => m !== not && !m.dead && m.hp > 0 && !m.d.noHit && !(m._iaSkipT > G.time) && iaOnScreen(m.x, m.y, -10))
+    .map(m => [m, Math.hypot(m.x - PS.x, m.y - PS.y)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
+  for (const [m, d] of L) {
+    if (d < 1.5 || clearLine(PS.x, PS.y, m.x, m.y, PLAYER_R)) return m;
+    const p = findPath(PS.x, PS.y, m.x, m.y); if (p && p.length) return m;
+    m._iaSkipT = G.time + 6;   // 길이 없는 적도 잠깐 건너뜀
+  }
+  return null;
+}
+// 쉬는 중: 제자리에서 HP · MP 를 채움 (자동 물약 설정과 따로, 넉넉히 비었을 때만). 적이 붙거나 장판이 오면 바로 끝
+function iaRest(A) {
+  if (!(IA.stuckRest > G.time)) return false;
+  if (G.mobs.some(m => !m.dead && m.hp > 0 && !m.d.still && !m.d.noHit && Math.hypot(m.x - PS.x, m.y - PS.y) < 3.5)) { IA.stuckRest = 0; return false; }
+  iaStop();
+  if (PS.potCd <= 0 && !ccLocked()) {
+    if (!PS.noHeal && P.hp < P.d.maxHp * 0.85) { const id = iaPotPick('hp', A); if (id) iaUsePot(id); }
+    else if (P.mp < P.d.maxMp * 0.6) { const id = iaPotPick('mp', A, PS.noHeal); if (id) iaUsePot(id); }
+  }
+  return true;
 }
 // 해설서가 15초 넘게 보스 체력을 못 깎으면 (섬 지형에 걸린 기둥 등) 8초 동안 해설서를 쉬고 그냥 싸움 — 보스가 숨은 동안(안개 · 하늘)은 세지 않음
 function iaGimOk(b) {
@@ -534,6 +561,8 @@ function iaDodge() {
 // ---------- ③ 표적 ----------
 function iaHittable(m) { return !(m.d.noHit || m.hp <= 0 || m.gim || m.judg || m.hidden || (m.ember && m.ember.ph !== 'down')); }
 function iaPickTarget(maxD) {
+  const F = IA.force; if (F && (F.t < G.time || F.m.dead || F.m.hp <= 0 || (maxD && Math.hypot(F.m.x - PS.x, F.m.y - PS.y) > maxD))) IA.force = null;
+  if (IA.force) return IA.tgt = IA.force.m;   // v0.64.1 막힌 뒤 고른 「길이 있는 가장 가까운 적」을 잠깐 붙잡음
   let best = null, bs = -1e9;
   for (const m of G.mobs) {
     if (m.dead || m.hp <= 0 || m.d.noHit) continue;
