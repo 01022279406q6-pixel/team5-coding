@@ -55,12 +55,12 @@ NM_CLEAR_TALK.stone = HL_STONE_OPEN;
 // ---------- 사망 규칙 (헬_기획안 1-6) ----------
 // 나이트메어 규칙(보스방에서 쓰러지면 귀환 · 10분 안에 다시 들어오면 보스 HP 유지 — nightmare.js nmDied · nmMapEnter)을 그대로 쓰고,
 // 헬에서는 모래시계 남은 시간 · 되감기를 썼는지 · 페이즈를 함께 기억 → P.nmKeep[맵].hl
-// 제한 시간(G.hl)은 H5-2 에서 생김 — 지금은 자리만 (G.hl 이 없으면 left = null).
+// 제한 시간은 H5-2(hell_boss.js hlRoomGrp — G.hlt)에서 읽음 (없으면 left = null).
 // 아스가르드는 해당 없음 (nmDied 가 아스가르드를 이미 뺌 — 체크포인트 규칙 그대로)
 const HL_KEEP_MIN_LEFT = 45;   // 다시 들어오면 남은 시간이 45초보다 적으면 45초로 · 초과 상태는 풀고 45초로 (H5-2 가 G.hlKeep 을 읽어 씀)
 function hlKeepSnap(K) {
   if (!isHell() || !K || G.map.asgard) return;
-  const H = G.hl, ph = {};
+  const H = hlRoomGrp(), ph = {};   // v0.67: 모래시계는 G.hlt.groups.room (hell_boss.js — G.hl 은 요르문간드 고리가 씀)
   for (const m of G.mobs) if (!m.dead && (m.d.boss || m.d.named) && !m.d.clone && K.hp[m.type] != null) ph[m.type] = m.phase || 0;
   K.hl = { left: H && H.limit != null ? Math.max(0, H.limit - (H.t || 0)) : null, over: !!(H && H.over), rewound: !!(H && H.rewound), phase: ph };
 }

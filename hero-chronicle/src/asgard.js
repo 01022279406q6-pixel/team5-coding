@@ -24,8 +24,8 @@ const AS_CHAIN = [
   { id: 'as_hall', name: '무너진 발할라 회랑', kind: 'field', bg: '#3a3a40', sameDay: true },
   { id: 'as_thor', name: '빌스키르니르 — 토르의 궁', kind: 'boss', time: 180, bg: '#1a2430' },
   { id: 'as_stairs', name: '흘리드스캴프 계단', kind: 'named', time: 120, bg: '#9aa8b8', well: true },
-  { id: 'as_loom', name: '흘리드스캴프 — 운명의 베틀', kind: 'boss', time: 720, bg: '#8fb4e0', odin: true },
-  { id: 'as_root', name: '세계수 뿌리 아래 · 베틀의 잔해', kind: 'boss', time: 720, bg: '#0c0a08', odin: true, noEntry: true },
+  { id: 'as_loom', name: '흘리드스캴프 — 운명의 베틀', kind: 'boss', time: 360, bg: '#8fb4e0', odin: true },
+  { id: 'as_root', name: '세계수 뿌리 아래 · 베틀의 잔해', kind: 'boss', time: 360, bg: '#0c0a08', odin: true, noEntry: true },
 ];
 const AS_IDX = {}; AS_CHAIN.forEach((c, i) => AS_IDX[c.id] = i);
 const AS_ELITE = 0.175;   // 헬 회차 규칙: 엘리트 17.5% (6번 회랑은 2배)
@@ -138,7 +138,7 @@ function asMapEnter(m) {
   G.as = {};
   if (!isAs(m)) return;
   const c = AS_CHAIN[AS_IDX[m.id]];
-  G.as.limit = c.time || 0; G.as.t = 0; G.as.over = 0; G.as.snaps = []; G.as.rewound = false; G.as.feathers = [];
+  G.as.over = 0; G.as.rewound = false; G.as.feathers = [];   // v0.67: 제한 시간 · 되감기는 hell_boss.js 공용 함수(G.hlt)로 — G.as.over · rewound 는 hb_as · hb_odin 이 읽는 거울
   if (c.kind !== 'field') for (const o of G.mobs) if (o.unique) o.asBoss = true;
   const S = asg();
   if (AS_IDX[m.id] > AS_IDX[S.cp] && !c.noEntry) { const prev = AS_CHAIN[AS_IDX[m.id] - 1]; if (!prev || asMapDone(prev.id) || prev.kind === 'field') { S.cp = m.id; toast('🧵 베틀 실 표식 — 쓰러지면 여기서 다시 시작한다', 'good', 2600); } }
@@ -166,7 +166,6 @@ function asKill(mob) {
   asg().done[G.map.id] = true;
   for (const [id, n] of [['hp_x', 2 + (Math.random() < 0.5 ? 1 : 0)], ['mp_x', 2 + (Math.random() < 0.5 ? 1 : 0)]]) if (CONSUMABLES[id]) for (let i = 0; i < n; i++) dropAt(mob.x + rand(-1, 1), mob.y + rand(-1, 1), { kind: 'cons', id, n: 1 });
   const L = AS_BOSS_LOOT[d.id]; if (L) dropAt(mob.x, mob.y, { kind: 'loot', id: L, n: 1 });
-  G.as.t = 0; G.as.limit = 0;
   const c = AS_CHAIN[AS_IDX[G.map.id]];
   if (c.well) { const w = asPt('well'); if (w) { G.as.well = { x: w[0], y: w[1] }; setTimeout(() => toast('⛲ 발할라의 샘이 솟아오른다', 'good', 2600), 1200); } }
   if (d.id === 'odin2') return;
@@ -212,44 +211,8 @@ function asProp(key) {
   return im.complete && !im.bad && im.naturalWidth ? im : null;
 }
 
-// ---------- 제한 시간 · 되감기 (헬 회차 공통 규칙 3-3) ----------
-const AS_REWIND_BACK = 10, AS_REWIND_KEEP = 3;
-function asBosses() { return G.mobs.filter(o => o.asBoss && !o.dead); }
-function asTimerTick(dt) {
-  const B = asBosses(); if (!B.length || !G.as.limit || PS.dead) return;
-  if (!B.some(o => o.aggro || G.bossTarget === o)) return;
-  G.as.t += dt;
-  // 되감기: 보스 HP(쌍둥이는 합) 50% 에서 한 번 — 오딘은 자기 방식(반정산)이 있어 쓰지 않음
-  if (!B[0].d.noRewind) {
-    const hp = B.reduce((s, o) => s + o.hp, 0), mx = B.reduce((s, o) => s + o.maxHp, 0);
-    G.as.snapT = (G.as.snapT || 0) - dt;
-    if (G.as.snapT <= 0) { G.as.snapT = 0.5; G.as.snaps.push({ t: G.as.t, px: PS.x, py: PS.y, php: P.hp, mobs: B.map(o => ({ o, hp: o.hp, x: o.x, y: o.y })) }); while (G.as.snaps.length > 24) G.as.snaps.shift(); }
-    if (!G.as.rewound && hp / mx <= 0.5 && G.as.snaps.length > 4) asRewind(B);
-  }
-  if (G.as.t > G.as.limit) {   // 넘김: 보스 회복 분당 10% · 30초마다 공격력 +5% · 패턴 빨라짐
-    if (!G.as.over) { G.as.over = 1; toast('⌛ 모래시계가 다 떨어졌다', 'warn', 3000); for (const o of B) o.cdMul = 0.7; }
-    for (const o of B) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.1 / 60 * dt); }
-    const k = Math.floor((G.as.t - G.as.limit) / 30); if (k > (G.as.atkUp || 0)) { G.as.atkUp = k; for (const o of B) o.atk = Math.round(o.atk * 1.05); }
-  }
-}
-function asRewind(B) {
-  G.as.rewound = true;
-  const s = G.as.snaps.find(q => q.t >= G.as.t - AS_REWIND_BACK) || G.as.snaps[0];
-  const recent = G.as.snaps.find(q => q.t >= G.as.t - AS_REWIND_KEEP) || s;
-  toast('⏪ 하루가 되감긴다', 'boss', 2600); G.shake = 10; jingle('rewind');
-  for (const r of s.mobs) { if (r.o.dead) continue; const lost = Math.max(0, (recent.mobs.find(q => q.o === r.o) || r).hp - r.o.hp);
-    r.o.hp = Math.max(1, Math.min(r.o.maxHp, r.hp - lost * 2)); r.o.x = r.x; r.o.y = r.y; }
-  if (!G.map.isBlocked(s.px, s.py)) { PS.x = s.px; PS.y = s.py; } P.hp = Math.max(1, Math.min(P.d.maxHp, s.php));
-  G.tele = []; G.projs = [];
-  addFx({ k: 'ring', x: PS.x, y: PS.y, r: 6, col: '#ffe27a', max: 0.8 });
-}
-function asTimerTop() {
-  if (!G.as || !G.as.limit || !asBosses().length || !(G.as.t > 0)) return;
-  const left = Math.max(0, G.as.limit - G.as.t), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
-  ctx.font = '800 18px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  strokeText(`⌛ ${mm}:${String(ss).padStart(2, '0')}`, CW / 2, 118, left < 30 ? '#ff7b6b' : '#ffe27a', 4);
-  if (G.as.over) { ctx.save(); ctx.strokeStyle = 'rgba(255,60,40,' + (0.35 + 0.2 * Math.sin(G.time * 4)) + ')'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, CW, CH); ctx.restore(); }
-}
+// ---------- 제한 시간 · 되감기 · 광폭화 ----------
+// v0.67 H5-2: asTimerTick · asRewind · asTimerTop 은 hell_boss.js 의 hlTimerTick · hlRewind · hlEnrage · hlTimerTop 공용 함수로 옮김 (헬_기획안 1-5)
 
 // ---------- 발할라의 샘 ----------
 function asWellTick() {
@@ -276,10 +239,10 @@ function asMarkerDraw() {
 function asTick(dt) {
   if (!asOn()) return;
   if (!hardRules()) hbTick(dt);
-  asTimerTick(dt); asWellTick(); if (G.map.id === 'as_hall') asSameDayTick(dt);
+  asWellTick(); if (G.map.id === 'as_hall') asSameDayTick(dt);
 }
 function asDrawFloor() { if (!asOn()) return; ctx.save(); screenTransform(); asWellDraw(); asSameDayDraw(); asMarkerDraw(); ctx.restore(); }
-function asDrawTop() { if (!asOn()) return; ctx.save(); screenTransform(); asTimerTop(); ctx.restore(); }
+function asDrawTop() { ctx.save(); screenTransform(); hlTimerTop(); ctx.restore(); }   // v0.67: 모래시계는 공용(hlTimerTop — 아스가르드 · 헬 보스방)
 
 // ---------- 맵 옮기기 · 엔딩 ----------
 function asGoto(id, pt) { const q = AP(id, pt || 'start'); loadMap(id, q[0], q[1]); }

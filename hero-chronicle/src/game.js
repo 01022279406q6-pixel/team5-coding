@@ -736,6 +736,7 @@ function loadMap(id, x, y) {
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
   hardMapEnter(m); infMapEnter(m); asMapEnter(m);   // v0.59 아스가르드
   nmMapEnter(m);   // v0.60 나이트메어: 보스방 HP 기억
+  hlMapEnter(m);   // v0.67 헬 H5-2: 제한 시간 · 되감기 · 광폭화 (hell_boss.js — 아스가르드 포함, 사망 기억 G.hlKeep 을 씀)
   nmcReset(); nmbMapEnter(m); nmcRoomEnter();   // v0.63 N-3 계약 게이지 0 · 룬 족쇄 · 티르 · 이야기
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
@@ -1723,7 +1724,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt); nmTick(dt); nmcTick(dt); nmbTick(dt);   // v0.49 종막
+  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt); hlTimerTick(dt); nmTick(dt); nmcTick(dt); nmbTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
