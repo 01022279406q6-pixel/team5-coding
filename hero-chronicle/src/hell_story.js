@@ -12,7 +12,7 @@ function hsFree(m, x, y) { if (!m.isBlocked(x, y)) return [x, y]; for (let r = 0
 function hsSkuldPages(pages, done) { G.hsSkuld = true; nmbPages(pages, () => { G.hsSkuld = false; if (done) done(); }); }
 
 // ---------- 퀘스트 (헬_기획안 7장 · 6-2 표 — minLv 는 노말 기준) ----------
-const HS_KNOT_XP = { 0: 'm5', 1: 'a4', 2: 'b5', 3: 'c5', 4: 'd5' };
+const HS_KNOT_XP = { 0: 'm5', 1: 'a4', 2: 'b5', 3: 'c5', 4: 'd5', 5: 'e5', 6: 'f5', 7: 'g5' };
 Object.assign(QUESTS, {
   l_m0: { main: true, loop: 'hell', name: '[헬] 네 번째 아침', giver: 'mina', desc: '잿빛 하늘 아래 네 번째 아침. 미나는 석판 앞에 낯선 사람이 서 있다고 한다. 가 보자.', goal: { hl: true }, goalTxt: '연대기 석판 앞의 낯선 사람과 대화', reward: { gold: 4000, xp: 3000, items: ['hp_l', 'hp_l', 'mp_m'] }, minLv: 11 },
   l_a5: { main: true, auto: true, loop: 'hell', name: '[헬] 빛의 길', giver: 'eirin_rest', desc: '시험을 마친 에이린이 요정 기사단의 이야기를 들려주겠다고 한다. (빛의 전당 수련장)', goal: { hl: true }, goalTxt: '수련장의 에이린과 대화', reward: { gold: 10000, xp: 5000, items: [] }, minLv: 21 },
@@ -23,9 +23,19 @@ Object.assign(QUESTS, {
   lx_1: { loop: 'hell', name: '[스쿨드의 매듭 2] 노래 한 곡이 끝나기 전에', giver: 'bard', desc: '리엘은 노래로 금 간 룬을 붙일 수 있다고 한다. 노래 한 곡이 끝나기 전에(180초) 빛꽃 들판의 빛나는 꽃잎 다섯 장을 모아 오자.', goal: { hl: true }, goalTxt: '빛나는 꽃잎 5장을 리엘 곁의 룬에 올리기', after: 'a4', needFlag: 'knot_crack_a', minLv: 21 },
   lx_2: { loop: 'hell', name: '[스쿨드의 매듭 3] 화로가 식기 전에', giver: 'nar', desc: '금 간 룬을 다시 붙이려면 화로가 뜨거워야 한다. 화로가 식기 전에(150초) 용암 강 기슭에서 꺼지지 않는 숯 세 자루를 날라 오자.', goal: { hl: true }, goalTxt: '꺼지지 않는 숯 3자루를 에이트리의 화로에 넣기', after: 'b5', needFlag: 'knot_crack_b', minLv: 41 },
   lx_3: { loop: 'hell', name: '[스쿨드의 매듭 4] 눈보라가 덮기 전에', giver: 'mokk', desc: '금 간 룬에서 풀린 실이 산 위 거인의 발자국으로 이어진다. 잿눈보라가 덮기 전에(150초) 발자국 다섯 개를 차례로 밟아 끝까지 따라가자. (거인의 뼈 빙하)', goal: { hl: true }, goalTxt: '거인의 발자국 5개를 차례로 밟기', after: 'c5', needFlag: 'knot_crack_c', minLv: 56 },
+  // v0.70 헬 이야기 ② — 5막 ~ 종막 (헬_기획안 7장 · 3-2 · 6-2)
+  l_e6: { main: true, auto: true, loop: 'hell', name: '[헬] 검 대신 망치', giver: 'surtr', turnin: 'iska', desc: '검을 내려놓은 수르트가 대장간을 열겠다고 한다.', goal: { hl: true, n: 2 }, goalTxt: '옥좌 뒤의 수르트와 대화 → 무스펠 대장간에서 수르트의 첫 망치질 보기', reward: { gold: 50000, xp: 14000, items: ['hl_forge'] }, minLv: 81 },
+  l_f5: { main: true, loop: 'hell', name: '[헬] 다시 묶인 용', giver: 'modgudr', after: 'f4', desc: '니드호그가 또다시 금빛 룬 족쇄에 묶였다. 세 번째 뿌리로 가서 족쇄를 부수자.', goal: { kill: 'nidhogg', n: 1 }, goalTxt: '세 번째 뿌리의 금빛 룬 족쇄 부수기', reward: { gold: 60000, xp: 15000, items: [] }, minLv: 90 },
+  l_f6: { main: true, auto: true, loop: 'hell', name: '[헬] 이번엔 빨리 왔군', giver: 'nidhogg_rest', desc: '족쇄에서 다시 풀려난 니드호그가 기다리고 있다.', goal: { hl: true }, goalTxt: '세 번째 뿌리의 니드호그와 대화', reward: { gold: 80000, xp: 16000, items: [] }, minLv: 90 },
+  l_g6: { main: true, loop: 'hell', name: '[헬 종막] 빈 옥좌', giver: 'baldr', turnin: 'hel_rest', after: 'g5', desc: '옥좌 홀에서 티르와 마왕 헬이 기다리고 있다. 이번엔 싸움이 아니라 이야기다.', goal: { hl: true, n: 2 }, goalTxt: '헬의 옥좌의 티르와 대화 → 마왕 헬과 대화', reward: { gold: 120000, xp: 22000, items: [] }, minLv: 99 },
+  l_g7: { main: true, auto: true, loop: 'hell', name: '[헬 종막] 하늘로 이어진 다리', giver: 'hel_rest', turnin: 'loki', desc: '헬, 니드호그와 함께 비프로스트의 끝으로 가자. (옥좌 뒤 무지개 다리)', goal: { hl: true, n: 2 }, goalTxt: '비프로스트 끝에 서기 → 다리 끝의 로키와 대화 → 준비의 문', reward: { gold: 150000, xp: 25000, items: ['elixir', 'elixir', 'elixir'] }, minLv: 100 },
+  l_g8: { main: true, auto: true, loop: 'hell', name: '[헬 진 종막] 멈춘 하루의 끝', giver: 'loki', desc: '무지개 다리가 하늘로 이어졌다. 아스가르드를 지나 운명의 베틀 앞의 오딘을 쓰러뜨리자.', goal: { hl: true }, goalTxt: '아스가르드를 지나 운명의 베틀 앞의 오딘 처치', reward: { gold: 0, xp: 0, items: [] }, minLv: 100 },
+  lx_5: { loop: 'hell', name: '[스쿨드의 매듭 6] 등잔 기름이 다하기 전에', giver: 'iska', desc: '이스카의 등잔 불꽃이 금 간 룬을 비추자 꺼진 화로 넷이 드러났다. 등잔 기름이 다하기 전에(120초) 네 화로(용암 강 협곡 셋 · 마그마 굴 입구)에 불을 옮겨 붙이자. 화로 곁에 2초 서 있으면 불이 붙는다. (용암 강 협곡에 들어서면 시작)', goal: { hl: true }, goalTxt: '꺼진 화로 4곳에 등잔불 옮기기', after: 'e5', needFlag: 'knot_crack_e', minLv: 81 },
+  lx_6: { loop: 'hell', name: '[스쿨드의 매듭 7] 다리가 얼기 전에', giver: 'signy', desc: '룬을 붙이려면 시그니의 등불이 세 번째 뿌리까지 가야 한다. 다리가 다시 얼기 전에(150초) 시그니를 엘리바가르 얼음 강 끝, 세 번째 뿌리 입구까지 데려다주자. 길을 막는 얼음 가시는 깨야 지나간다. (얼음 강에 들어서면 시작)', goal: { hl: true }, goalTxt: '시그니를 세 번째 뿌리 입구까지 데려다주기', after: 'l_f5', needFlag: 'knot_crack_f', minLv: 90 },
+  lx_7: { loop: 'hell', name: '[스쿨드의 매듭 8] 화살이 닿기 전에', giver: 'baldr', desc: '발드르는 매일 밤 같은 화살 꿈을 꾼다. 그 꿈 속에 마지막 매듭이 있다고 한다. 화살이 닿기 전에(180초) 헬헤임 세 곳(회색 망자의 들 · 칼날 강 슬리드 · 그림자 회랑 입구)의 멈춘 순간을 깨우자. (회색 망자의 들에 들어서면 시작)', goal: { hl: true }, goalTxt: '멈춘 순간 3곳 깨우기', after: 'g5', minLv: 97 },
   lx_4: { loop: 'hell', name: '[스쿨드의 매듭 5] 밀물이 들기 전에', giver: 'solbi', turnin: 'freyja', desc: '프레이야의 세이드로 금 간 룬의 그림자가 갈대 늪에 비쳤다. 밀물이 들기 전에(150초) 늪에 흩어진 룬의 그림자 넷을 찾아 밟자.', goal: { hl: true }, goalTxt: '갈대 늪의 룬 그림자 4개 밟기', after: 'd5', needFlag: 'knot_crack_d', minLv: 69 },
 });
-for (const n in HS_KNOT_XP) { const q = QUESTS['lx_' + n], src = QUESTS[HS_KNOT_XP[n]]; q.reward = { gold: 0, xp: Math.round(src.reward.xp * 0.5), items: ['hl_knot_' + n, 'hl_ancbox_' + n] }; q.minLv = src.minLv || q.minLv; }
+for (const n in HS_KNOT_XP) { const q = QUESTS['lx_' + n], src = QUESTS[HS_KNOT_XP[n]]; q.reward = { gold: 0, xp: Math.round(src.reward.xp * 0.5), items: ['hl_knot_' + n, 'hl_ancbox_' + n] }; q.minLv = Math.max(src.minLv || 0, q.minLv || 0); }
 
 // ---------- NPC ----------
 Object.assign(NPCS, {
@@ -55,6 +65,8 @@ const HS_CRACK = {
   fafnir: ['b', '스바르트알프헤임', '북은 내가 던졌어. 손이 떨려서 늪에 떨어졌지만. 반쪽은 아직 여기 있어.'],
   hrungnir: ['c', '요툰헤임', '언니들은 날 막내라고 불러. 미래를 맡은 막내. 근데 나는 한 번도 미래를 짜 본 적이 없어.'],
   brynhild: ['d', '바나헤임', '모래시계는 거꾸로 세워도 모래가 떨어져. 오딘은 그걸 몰라. 떨어지는 걸 멈추려고만 해.'],
+  laevateinn: ['e', '무스펠헤임', '불이 꺼지는 게 무섭지 않아? …난 안 꺼지는 게 더 무서워. 같은 불이 영원히 타는 거.'],
+  runeFetter: ['f', '니플헤임', '용이 갉은 건 시간이었어. 나는 그 틈으로 매듭을 하나씩 내려보냈어. 일곱 개. 마지막 하나는… 내가 직접 들고 있어.'],
 };
 function hsGiveCrack(type, quiet) {
   const C = HS_CRACK[type]; if (!C || P.flags['knot_crack_' + C[0]]) return false;
@@ -83,6 +95,17 @@ const HS_RECON = {
   hildisvini: [null, '🐗 힐디스빈이 코를 킁킁거리며 금가루를 털어 낸다'],
   witchfire: [null, '쌍둥이 마녀: "먼저 가. …아니, 같이 가자. 이번엔."'],
 };
+Object.assign(HS_RECON, {   // v0.70 5막 ~ 종막 (스크립트_헬 7-5 · 8-5 · 9-5)
+  laevateinn: ['surtr', '검의 불꽃이 잦아든다. 수르트가 다가와 칼날이 아닌 손잡이를 쥔다. 검이 한 번, 작게 운다 — 이번엔 대답처럼.<br>수르트: "쉬어라. 이제 아무것도 태우지 않아도 된다."'],
+  skoll: [null, '스콜: "쫓을 해가 없구나. 다행이다. 이제 걸어도 된다."'],
+  svartormr: [null, '스바르트오름: "굴 밖이… 조용하다. 나가 볼까."'],
+  hvera: [null, '흐베라: "이 물은 어제와 다르다. 흘러라."'],
+  murkr: [null, '무르크 (분신들이 한꺼번에): "용을 풀어 줘서— 고마워— 고마워—"'],
+  garm: [null, '가름: "…사슬이 풀렸다. 짖지 않아도 된다. 주인에게 가겠다. 화로를 켜러."'],
+  hrym: [null, '흐림: "…손이 내 손이다. 횃불을 다오. 이 배는 내가 태우겠다. 라그나로크에 뜰 배가 없으면, 그 날도 조금은 늦어지겠지."'],
+  helshadow: [null, '헬의 그림자: "…돌아가도 된다. 주인님의 발밑으로. 고맙다, 내가 흉내 내던 자여."'],
+  jormungandr: [null, '요르문간드: "…놓았다. 세상이 그대로구나. 풀린 건 나를 묶은 실뿐이었다. 아버지에게 전해라. 괜찮다고. 그 말을 듣고 싶었던 건 나였는데, 이상하군."'],
+});
 HS_RECON.witchfrost = HS_RECON.witchfire;
 function hsKill(mob) {
   if (!hsAct() || !mob || mob.lxScout == null && !mob.d) return;
@@ -108,6 +131,11 @@ const HS_ENTER = {
   fafnir: [null, '⚔️ 파프니르: "내 황금… 하나, 둘, 셋… 왔구나, 실 끊는 자. 세던 걸 멈출 수가 없다. 금이 아니라 실을 세고 있는 것 같다."'],
   hrungnir: ['hrungnir_1', '⚔️ 흐룽니르: "왔구나, 내 계약자여. 몸이 또 끌려 나왔다. 우습지 않으냐, 내 심장을 네게 주고도 너와 싸운다. 빨리 쳐라. 빚은 결투가 끝난 뒤에 갚겠다."'],
   brynhild: ['brynhild_1', '⚔️ 브륀힐드: "심판받을 자여. …아니. 오늘은 내가 묻겠다. 너는 매일 같은 날을 산 적이 있느냐. 나는 매일 같은 병사를 데려간다. 같은 들판에서, 같은 상처로 죽은."'],
+  laevateinn: ['surtr', '⚔️ 옥좌 앞 바닥에 내려놓인 검이 홀로 일어선다. 옥좌 뒤에서 수르트가 팔짱을 낀 채 지켜본다.<br>수르트: "내 손을 떠난 불이다. 주인 없는 불은 오래 두면 안 된다. 빨리 잠재워 다오."'],
+  garm: [null, '⚔️ 가름: "킁. 실 끊는 냄새. 네 번째다. 사슬이 또 짖으라고 한다. 짖을 테니, 빨리 끝내라."'],
+  hrym: [null, '⚔️ 흐림: "배가 또 부두에 있다. 손톱 하나 모자람 없이. 실 끊는 자여, 오늘은 내가 내 배를 지키지 않겠다. …몸이 지킨다면 어쩔 수 없지만."'],
+  helshadow: [null, '⚔️ 헬의 그림자: "나는 네가 지난번에 했던 그대로 한다. …그런데 주인님이 옥좌에 계신다. 묶이지 않은 채로. 나는 왜 아직 여기 있지?"'],
+  jormungandr: [null, '⚔️ 요르문간드: "꼬리를 물었다. 네 번째로. …아버지가 왔었지. 초록 망토. 나에게 아무 말도 하지 않고 너에게만 말하더군. 늘 그랬다."'],
 };
 const HS_QUIET_MSG = { alfarena: '🗡️ 수련장 바닥에 검 한 자루가 꽂혀 있다. 그 위로 금가루가 쌓인다.', hrungnir: '🪨 결투장 한가운데, 흐룽니르가 앉아 가슴의 돌 심장을 두드린다. 쿵.', witchmarsh: '🌊 갈대 늪 — 바람에서 밀물 냄새가 난다.' };
 { const orig = nmBossMsg; nmBossMsg = function (m) {
@@ -203,14 +231,21 @@ function hlQText(id, k) {
   const q = QUESTS[id]; if (!q || !q.goal || !q.goal.hl) return orig(id);
   if (id === 'l_c6') return (P.flags.hlc6_1 ? 1 : 0) + (P.flags.hlc6_1 && (P.flags.hl_hrungnir_shop_seen || P.flags.talk_hrungnir_shop) ? 1 : 0);
   if (id === 'l_m0') return P.flags.hlm0_loki ? 1 : 0;
+  if (id === 'l_e6') return (P.flags.hle6_1 ? 1 : 0) + (P.flags.hle6_1 && P.flags.hlok_l_e6 ? 1 : 0);
+  if (id === 'l_g6') return (P.flags.hlg6_1 ? 1 : 0) + (P.flags.hlg6_1 && P.flags.hlok_l_g6 ? 1 : 0);
+  if (id === 'l_g7') return (P.flags.hlg7_1 ? 1 : 0) + (P.flags.hlg7_1 && P.flags.hlok_l_g7 ? 1 : 0);
   return P.flags['hlok_' + id] ? 1 : 0;
 }; }
 { const orig = nmbGoalText; nmbGoalText = function (q) {
   if (hsOn() && q && q.goal && q.goal.hl) {
     if (q === QUESTS.l_c6) return P.flags.hlc6_1 ? '스림헤임의 흐룽니르 상점 살펴보기' : '결투장의 흐룽니르와 대화';
+    if (q === QUESTS.l_e6) return !P.flags.hle6_1 ? '옥좌 뒤의 수르트와 대화' : !P.flags.hlok_l_e6 ? '무스펠 대장간에서 수르트의 첫 망치질 보기' : '이스카에게 보고';
+    if (q === QUESTS.l_g6) return !P.flags.hlg6_1 ? '헬의 옥좌의 티르와 대화' : '마왕 헬과 대화';
+    if (q === QUESTS.l_g7) return !P.flags.hlg7_1 ? '비프로스트 끝에 서기 (옥좌 뒤 무지개 다리)' : !P.flags.hlok_l_g7 ? '다리 끝의 로키와 대화' : '로키에게 보고 → 준비의 문';
     if (G.lx && QUESTS[G.lx.id] === q) return q.goalTxt + ' — ' + lxProgTxt();
     return q.goalTxt;
   }
+  if (hsOn() && q && (q === QUESTS.l_f5 || q === QUESTS.l_g8)) return q.goalTxt;
   return orig(q);
 }; }
 
@@ -249,8 +284,8 @@ const HL_TALK_AFTER = {
 
 // ---------- 로키 (1-11 · 2-2 · 3-2 · 4-2 · 5-2 · 6-2) ----------
 // 거점: [맵, 기준 x, y]
-const HS_LOKI_AT = { town: null, alfhub: [60.6, 61.2], svhub: [58.6, 58.8], jthub: [61.6, 30.0], vnhub: [65.0, 57.0] };
-const HS_LOKI_ACT = { town: 0, alfhub: 1, svhub: 2, jthub: 3, vnhub: 4 };
+const HS_LOKI_AT = { town: null, alfhub: [60.6, 61.2], svhub: [58.6, 58.8], jthub: [61.6, 30.0], vnhub: [65.0, 57.0], mshub: [60.6, 60.4], nfhub: [35.2, 30.8], hlhub: [50.8, 39.6] };   // v0.70 불꽃 성채 입구 · 굘 다리 앞 · 헬그린드 돌 정자 옆
+const HS_LOKI_ACT = { town: 0, alfhub: 1, svhub: 2, jthub: 3, vnhub: 4, mshub: 5, nfhub: 6, hlhub: 7 };
 const HS_LOKI = [
   { first: null, lines: ['(뒷길) 아스가르드로 가는 정문은 비프로스트야. 문지기가 귀가 아주 밝지. 뒷길? 있어. 근데 지금 말하면 재미없잖아.', '(약점) 그롬? 그 녀석은 먼저 인사받는 걸 못 견뎌. 매번 지가 먼저 소리 질렀거든. 이번엔 네가 먼저 가 봐.', '(두려움) 영감은 미래를 봤어. 그리고 그걸 싫어했지. 싫은 걸 봤을 때 사람들은 보통 눈을 감는데, 영감은 하루를 감았어.'] },
   { first: '요정들 동네는 공기가 달아. 거짓말하기 좋지. 아무도 의심을 안 하거든. …아, 에이린은 빼고.', lines: ['(뒷길) 아스가르드엔 빛으로 놓인 길이 있다는 소문 들었어? 요정 기사들이 그걸 지키는 꿈을 꾼대. 꿈이 아니야. 기억이지.', '(약점) 에이린은 맹세에 약해. 지킬 게 없으면 서 있지를 못하는 애야. 이번엔 너한테 맹세하게 해 봐. 칼 대신.', '(두려움) 영감은 미미르의 샘에 눈 하나를 주고 미래를 샀어. 비싸게 샀으니까 무를 수도 없지. 본 걸 못 본 척할 수도 없고. 그래서 안 오게 막는 거야.'] },
@@ -258,9 +293,17 @@ const HS_LOKI = [
   { first: '거인 동네. 우리 엄마 쪽 고향이야. 난 반은 거인이거든. 그래서 아스가르드에서 늘 손님 취급이었지. 아니, 손님보다 못했나.', lines: ['(뒷길) 아스가르드 성벽, 누가 쌓았는지 알아? 거인 하나가 말 한 마리랑 쌓았어. 내가 그 말을 꼬셔서 공사를 망쳤지. 그래서 성벽 어딘가는 아직 덜 쌓였어. 기억해 둬.', '(약점) 흐룽니르는 계약 얘기만 하면 약해져. 거인은 받은 건 갚아야 직성이 풀리거든. 그 녀석한테 \'빚 갚으러 왔다\'고 해 봐. 칼 휘두르기 전에.', '(두려움) 영감이 노른들 베틀을 뺏은 게 언제냐고? 예언을 본 다음 날. 미래를 짜는 막내 손을 잡아서, 내일을 못 짜게 했지. 그래서 매일이 오늘이야.'] },
   { first: '바니르 동네! 프레이야는 나를 싫어해. 목걸이 하나 훔친 걸로 몇 번을 되감기도록 기억하더라. …지금은 반납했어. 아마.', lines: ['(뒷길) 발할라 알아? 매일 싸우고 매일 죽고, 저녁엔 다시 살아나서 고기 먹는 곳. 비프로스트를 건너면 바로 그 들판이야. 거기 병사들은 너를 어제도 봤다고 할 거야. 신경 쓰지 마. 그게 걔들 일이야.', '(약점) 브륀힐드는 고르는 걸 좋아해. 누가 살고 누가 죽을지. 그런데 자기가 골라진 적은 없지. 이번엔 네가 그녀를 골라 줘. 쓰러뜨리는 걸로가 아니라.', '(두려움) 발할라에 왜 병사를 모으냐고? 라그나로크 날 쓰려고. 근데 영감은 그날을 안 오게 막지. 그러니까 병사들은 영원히 연습만 해. 오지 않는 날을 위해서. …웃기지? 난 안 웃겨.'] },
 ];
+HS_LOKI.push(   // v0.70 스크립트_헬 7-2 · 8-2 · 9-2
+  { first: '덥다. 불 동네는 내 취향이야. 불은 거짓말을 못 해. 타거나, 안 타거나. 나랑 정반대지.', lines: ['(뒷길) 아스가르드 꼭대기 흘리드스캴프. 영감 자리 옆에 베틀이 있어. 거기까지 가는 계단, 길어. 엄청 길어. 중간에 쉴 데가 없어. 그러니까 여기서 실컷 쉬어 둬.', '(약점) 레바테인은 주인이 없어서 화가 난 거야. 원래 내가 만든 검이거든. 그거 알았어? 몰랐지? 나도 반쯤 거짓말인지 모르겠어. 아무튼 그 검은 \'혼자\'라는 말에 약해.', '(두려움) 영감이 라그나로크에서 제일 무서워하는 건 늑대야. 그다음이 수르트의 불. 그다음이 나. 근데 수르트는 검을 놨고, 늑대는 사슬에 묶여 있고, 나는 너랑 수다 떨고 있지. 그런데도 영감은 실을 감아. 왜일까? …다음에 알려 줄게.'] },
+  { first: '추워. 나 추운 거 싫어. 근데 여기 오면 늘 떠오르는 게 있어. 나도 한번 묶여 본 적이 있거든. 바위에, 뱀 밑에. 독이 똑똑 떨어지는 데. …그 얘긴 나중에.', lines: ['(뒷길) 아스가르드 꼭대기에 무지개 끝이 닿는 순간이 있어. 다리가 무너지기 직전. 그때 다리 위에 있으면 건너가. 다리가 무너지지 않게 붙잡는 손이 있으면 더 좋고. …그 손, 곧 볼 거야.', '(약점) 저 족쇄? 약점 같은 거 없어. 영감이 만든 거라 영감처럼 생겼어. 고집만 있지. 대신 니드호그가 약점이 있어. 너를 기다리는 거. 그 녀석, 너 늦으면 삐진다.', '(두려움) 아까 말했지. 늑대도 묶였고 수르트도 검을 놨는데 왜 영감은 계속 감을까. …영감이 무서운 건 죽는 게 아니야. 정해진 대로 끝나는 거야. 자기가 고르지 못한 끝. 그래서 끝을 못 오게 하는 거지. 고를 수 없으면, 안 고르는 거야.'] },
+  { first: '헬헤임. 우리 딸 집이야. 딸은 나랑 말을 잘 안 해. 아빠가 오딘한테 애들을 다 뺏겼을 때 아무것도 안 했거든. …오늘은 진지한 얘기만 할게. 반만.', lines: ['(뒷길) 비프로스트 끝. 거기가 뒷길이야. 사실 정문이자 뒷길이지. 매번 무너지니까 아무도 그 끝까지 가 본 적이 없어. 이번엔 무너지지 않을 거야. 붙잡는 손이 생겼거든.', '(약점) 가름은 사슬 소리에 약하고, 흐림은 배를, 그림자는 주인을, 요르문간드는… 내 아들이야. 그 녀석은 꼬리를 놓는 걸 무서워해. 놓으면 세상이 풀릴까 봐. 괜찮다고 말해 줘. 내가 못 했던 말이야.', '(두려움) 마지막 조각. 예언에서 라그나로크 날 망자의 배를 모는 게 누군지 알아? 나야. 그래서 영감은 나를 제일 무서워해. 근데 웃기지. 나는 배 같은 거 몰 생각 없어. 그냥 내일이 보고 싶어. 영감은 그걸 몰라. 자기가 본 미래만 믿거든. …자, 다리 끝에서 보자.'] });
+// 비프로스트 끝 (l_g7 대화 뒤 · 스크립트_헬 9-3)
+const HS_LOKI_BIF = ['아, 그리고 진짜 중요한 거. 저 위엔 상점이 없어. 물약 다 챙겼어? 장비는? 돌아오는 길도 없어. 아니, 있긴 한데 그건 포기하는 길이야. 포기는 재미없잖아.', '준비됐으면 문 열어. 안 됐으면 갔다 와. 다리는 기다려 줄 거야. 저 꼬마가 붙잡고 있는 동안은.'];
 const HS_LOKI_RW = '봤지? 저 위의 노인이 또 실을 감았어. 근데 손이 떨리더라. 닳은 실은 잘 안 감기거든.';
 { const orig = asLines; asLines = function (npc) {
   if (npc !== 'loki' || !hsOn() || !G.map || G.map.asgard) return orig(npc);
+  if (G.map.id === 'bifrost') return HS_LOKI_BIF.slice();
+  if (G.map.id === 'town' && P.flags.hellClear) return [HL_END_TALK.loki];   // 엔딩 뒤 석판 앞에 남음 (스크립트_헬 10-5)
   const a = HS_LOKI_ACT[G.map.id]; if (a == null) return orig(npc);
   if (P.flags.hl_seen_rw && !P.flags.hl_loki_rw) { P.flags.hl_loki_rw = true; return [HS_LOKI_RW]; }
   const L = HS_LOKI[a];
@@ -301,8 +344,53 @@ const HS_SCENE = {
     ['여신 프레이야', 'freyja', '보스를 묶은 실이 조여 올 때, 이걸 뒤집어. 그동안 모래는 떨어지지 않아. 잠깐뿐이야. 그 잠깐에 끝내.'],
     ['', null, '프레이야가 모래시계를 {이름}의 손에 쥐여 준다. 유리가 손바닥 안으로 스며들고, 손목 안쪽에 작은 모래시계 무늬가 남는다. 사르르, 모래 흐르는 소리가 맥박과 겹친다.<div class="qbox">🤝 계약 — <b>프레이야 「세이드의 모래시계」</b> (Ctrl+4) · 헬 회차의 보스전에서 쓸 수 있다.</div>']],
 };
-// 장면을 볼 NPC → [퀘스트, 장면이 끝났다는 깃발]
+// v0.70 5막 ~ 종막 장면 (스크립트_헬 7-3 · 8-3 · 9-3)
+Object.assign(HS_SCENE, {
+  l_e6: [['', null, '잠든 레바테인이 수르트의 큰 손바닥 위에 가로놓여 있다. 칼날의 불은 꺼지고, 쇠의 결만 붉게 남았다. 수르트의 손목에는 실 자국도 없다.'],
+    ['불의 거인 수르트', 'surtr', '이번엔 내가 먼저 놓았다. 실이 당기기도 전에. 실이 닳아서 그런 건지, 내가 강해진 건지는 모르겠다. 둘 다라고 해 두지.'],
+    ['불의 거인 수르트', 'surtr', '라그나로크의 날, 나는 이 검으로 세상을 태워야 했다. 그렇게 짜였지. 그런데 짜인 날이 오지 않는다면… 나는 무엇을 하는 거인이냐.'],
+    ['불의 거인 수르트', 'surtr', '불은 태우기만 하는 게 아니다. 쇠를 무르게 하고, 다시 굳힌다. 대장장이의 불이다. 무스펠에 대장간이 없었던 건 아무도 그걸 생각하지 못했기 때문이다.'],
+    ['불의 거인 수르트', 'surtr', '네 장비를 가져와라. 세상을 태울 불로, 세상을 건널 장비를 벼려 주마. 값은 받는다. 로기가 화내니까.']],
+  l_e6b: [['', null, '(무스펠 대장간) 수르트가 첫 망치질을 한다. 모루가 쩡 하고 울리고, 성채 전체의 불이 한순간 같은 박자로 흔들린다.']],
+  l_f6: [['', null, '부서진 룬 조각이 얼음 위에서 금빛을 잃고 재처럼 흩어진다. 니드호그가 목을 한 번 크게 턴다. 사슬 자국 위로 보랏빛 비늘이 다시 돋는다.'],
+    ['니드호그', 'nidhogg_rest', '몇 번째든 기다린다더니. …이번엔 빨리 왔군, 실 끊는 자.'],
+    ['니드호그', 'nidhogg_rest', '계약은 그대로다. 망각의 안개는 네 손목에 있다. 이번엔 다른 걸 주지. 말이다.'],
+    ['니드호그', 'nidhogg_rest', '나는 시간을 갉는 용이다. 오딘이 멈춘 시간을 뿌리째 씹어 넘기는 것이 내 본래 일이었다. 그래서 묶었지. 내가 갉으면 내일이 오니까.'],
+    ['니드호그', 'nidhogg_rest', '그런데 이번 족쇄에는 틈이 있었다. 일곱 룬 중 하나가 처음부터 금이 가 있었어. 그 금 사이로 누군가 속삭이더군. \'조금만 더 갉아 줘. 틈이 있어야 내려보낼 수 있어.\''],
+    ['니드호그', 'nidhogg_rest', '그 목소리 주인이 너를 기다린다. 비프로스트 끝에서 만나자. 이번엔 다리가 무너지지 않을 거라고, 그 목소리가 말했다.']],
+  l_g6a: [['전쟁의 신 티르', 'tyr', '왔구나, 실을 끊는 자. 앉아라. 이번엔 맹세하라고 하지 않겠다.'],
+    ['전쟁의 신 티르', 'tyr', '나는 지난 루프의 끝을 기억한다. 맹세가 끝난 순간을. 그리고 이번 아침, 눈을 떴을 때 — 맹세는 돌아오지 않았다. 오딘의 실은 되감기지만, 끝난 맹세는 되감기지 않는다. 그것이 오딘이 모르는 것이다.'],
+    ['전쟁의 신 티르', 'tyr', '아스가르드에 대해 말해 주마. 비프로스트를 건너면 세계수 꼭대기, 바람의 둥지가 있다. 거기서부터 길은 한 줄이다. 발할라의 들, 헤임달의 망루, 토르의 궁, 그리고 흘리드스캴프의 계단. 돌아오는 길은 없다. 오직 앞으로.'],
+    ['전쟁의 신 티르', 'tyr', '그곳엔 상인도, 대장간도 없다. 신들은 사고팔지 않으니까. 가진 것만 들고 가야 한다. 준비해라. 이건 내가 아는 가장 쓸모 있는 말이다.'],
+    ['전쟁의 신 티르', 'tyr', '오딘의 베틀은 흘리드스캴프 꼭대기에 있다. 베틀이 돌 때마다 하루가 다시 짜인다. 오딘은 베틀을 지키는 게 아니다. 베틀에 매달려 있는 것이다. 놓으면 떨어질까 봐.'],
+    ['전쟁의 신 티르', 'tyr', '나는 함께 가지 않는다. 내 남은 손은 펜리르를 묶을 때 걸었던 손의 반대쪽이다. 이 손으로는 맹세 대신 길을 가리키겠다. 저기, 위로.']],
+  l_g6b: [['마왕 헬', 'hel_2', '네 번째로 이 홀에 왔는데, 이번엔 아무도 너를 막지 않는구나. 심심하군.'],
+    ['마왕 헬', 'hel_2', '가름, 흐림, 그림자, 요르문간드. 모두 돌아왔다. 화로를 하나씩 켜고. 네가 그들의 실을 끊어 줬기 때문이다. 망자의 여왕이 감사를 말하는 건 드문 일이다. 기억해 둬라.'],
+    ['마왕 헬', 'hel_2', '니드호그는 이미 다리 위에 있다. 성미가 급하지. 가자. 비프로스트 끝으로. 이번엔— 다리가 무너지지 않을 것이다.']],
+  l_g7b: [['로키', 'loki', '봤지? 무너지게 두지 않았어. 이번엔 저 위로 올라가.'],
+    ['로키', 'loki', '아, 그리고 진짜 중요한 거. 저 위엔 상점이 없어. 물약 다 챙겼어? 장비는? 돌아오는 길도 없어. 아니, 있긴 한데 그건 포기하는 길이야. 포기는 재미없잖아.'],
+    ['로키', 'loki', '준비됐으면 문 열어. 안 됐으면 갔다 와. 다리는 기다려 줄 거야. 저 꼬마가 붙잡고 있는 동안은.']],
+});
+// 옥좌 홀 입장 (l_g6) · 비프로스트 끝 (l_g7 — 걸어가면 저절로)
+const HS_G6_IN = [['📖 빈 옥좌', null, '옥좌 홀. 금빛과 검은 반쪽 바닥. 꺼져 있던 화로 넷이 이번엔 모두 타고 있다 — 4천왕이 하나씩 돌아와 불을 붙인 것이다.<br>옥좌에는 아무도 앉아 있지 않다. 옥좌 아래 계단에 한 신이 앉아 있다. 오른팔은 손목에서 끝나고, 검은 무릎 위에 칼집째 놓여 있다. 그 곁에, 사슬 없는 마왕 헬이 서 있다.']];
+function hsG7Pages() {
+  const P8 = [['📖 비프로스트 끝', null, '헬헤임의 하늘을 가로질러, 무지개 다리의 끝. 잿빛 하늘 아래 무지개는 색이 바래 있다. 다리 난간 위에 니드호그가 날개를 접고 앉아 있고, 곁에 마왕 헬이 선다.<br>다리 끝이 흔들린다. 무지개가 실처럼 한 올씩 풀려 나가기 시작한다. 늘 그랬듯이.'],
+    ['📖 비프로스트 끝', null, '그런데 — 풀려 나가던 실이 멈춘다. 하늘 꼭대기에서 아주 가는 실 하나가 내려와 다리 끝을 붙잡고 있다. 금빛도, 색 없는 것도 아닌 새벽빛 실.<br>다리가 무너지지 않는다. 대신, 끝이 하늘 위로 천천히 이어져 올라간다. 바래 있던 무지개에 색이 하나씩 돌아온다.'],
+    ['스쿨드 (목소리)', 'skuld', '…붙잡았어. 오래는 못 해. 와.']];
+  if (P.flags.knot_7) P8.push(['스쿨드 (목소리)', 'skuld', '다리 끝에서 기다릴게. 이번엔 무너지지 않아. 내가 붙잡고 있으니까. …마지막 매듭, 받았지? 이제 내 손은 비었어.']);
+  P8.push(['니드호그', 'nidhogg_rest', '봐라. 무너지지 않는다. 몇 번째든 기다린 보람이 있군.'],
+    ['마왕 헬', 'hel_2', '나는 여기까지다. 망자의 여왕은 신들의 집에 들어가지 않는다. 대신 문 앞을 지키마. 네가 돌아올 때까지. …돌아와라. 이번엔 약속을 받고 싶다.'],
+    ['', null, '다리 끝 난간에, 언제 왔는지 초록 망토의 사람이 걸터앉아 있다.']);
+  return P8;
+}
+// 장면을 볼 NPC → [장면, 장면이 끝났다는 깃발]
 function hsSceneFor(npc) {
+  if (questActive('l_e6') && !P.flags.hle6_1 && npc === 'surtr') return ['l_e6', 'hle6_1'];
+  if (questActive('l_e6') && P.flags.hle6_1 && !P.flags.hlok_l_e6 && npc === 'surtr_smith') return ['l_e6b', 'hlok_l_e6'];
+  if (questActive('l_f6') && !P.flags.hlok_l_f6 && npc === 'nidhogg_rest') return ['l_f6', 'hlok_l_f6'];
+  if (questActive('l_g6') && !P.flags.hlg6_1 && npc === 'tyr_rest') return ['l_g6a', 'hlg6_1'];
+  if (questActive('l_g6') && P.flags.hlg6_1 && !P.flags.hlok_l_g6 && npc === 'hel_rest') return ['l_g6b', 'hlok_l_g6'];
+  if (questActive('l_g7') && P.flags.hlg7_1 && !P.flags.hlok_l_g7 && npc === 'loki' && G.map && G.map.id === 'bifrost') return ['l_g7b', 'hlok_l_g7'];
   if (questActive('l_m0') && !P.flags.hlm0_loki && (npc === 'stone' || npc === 'loki')) return ['l_m0', 'hlm0_loki'];
   if (questActive('l_a5') && !P.flags.hlok_l_a5 && npc === 'eirin_rest') return ['l_a5', 'hlok_l_a5'];
   if (questActive('l_b6') && !P.flags.hlok_l_b6 && (npc === 'brokk_rest' || npc === 'eitri')) return ['l_b6', 'hlok_l_b6'];
@@ -314,16 +402,24 @@ function hsSceneFor(npc) {
   const S = hsOn() && hsSceneFor(npc);
   if (!S) return orig(npc);
   if (S[0] === 'l_d6') sfx('contract_seidr');
-  nmbPages(HS_SCENE[S[0]], () => { P.flags[S[1]] = true; questCheck(); saveGame(); if (S[0] === 'l_c6') toast(faceTag('hrungnir_2') + '흐룽니르: "스림헤임에 와 봐라. 그뤼드 가게 맞은편이다."', 'boss', 3600); else if (S[0] !== 'l_m0') setTimeout(() => { if (!UI.modal) orig(npc); }, 120); });
+  if (S[0] === 'l_e6b') { sfx('enh_ok'); G.shake = Math.max(G.shake || 0, 6); }
+  nmbPages(HS_SCENE[S[0]], () => { P.flags[S[1]] = true; questCheck(); saveGame(); const A = HS_SCENE_AFTER[S[0]]; if (A === 0) return; if (A) { A(); return; } setTimeout(() => { if (!UI.modal) orig(npc); }, 120); });
 }; }
+// 장면 뒤: 함수 = 그것만 · 0 = 아무것도 · 없음 = 다시 대화 창 (완료 보고)
+const HS_SCENE_AFTER = { l_m0: 0, l_c6: () => toast(faceTag('hrungnir_2') + '흐룽니르: "스림헤임에 와 봐라. 그뤼드 가게 맞은편이다."', 'boss', 3600),
+  l_e6: () => toast(faceTag('surtr') + '수르트: "무스펠 대장간으로 와라. 첫 망치질을 보여 주마."', 'boss', 3600), l_e6b: 0,
+  l_g6a: () => toast(faceTag('tyr') + '티르가 남은 손으로 옥좌 곁의 마왕 헬을 가리킨다.', 'boss', 3200) };
 
 // ---------- 자동 수락 · 이어 받기 ----------
-const HS_AUTO = { a4: 'l_a5', b5: 'l_b6', c5: 'l_c6', d5: 'l_d6' };
+const HS_AUTO = { a4: 'l_a5', b5: 'l_b6', c5: 'l_c6', d5: 'l_d6', e5: 'l_e6', l_f5: 'l_f6', l_g6: 'l_g7', l_g7: 'l_g8' };
 { const orig = nmbQuestDone; nmbQuestDone = function (id) {
   orig(id); if (!hsOn()) return;
-  const a = HS_AUTO[id]; if (a && !P.quests[a]) setTimeout(() => { if (hsOn() && !P.quests[a]) hardAccept(a); }, 1400);
+  const a = HS_AUTO[id]; if (a && !P.quests[a]) setTimeout(() => { if (hsOn() && !P.quests[a]) hsAutoAccept(a); }, 1400);
   if (id === 'l_c6') P.flags.hl_hrungnir_shop = true;
   if (id === 'l_d6') P.flags.nmc_seidr = true;
+  if (id === 'l_e6') P.flags.hl_surtr_forge = true;   // 팀원 D 의 「무스펠의 담금질」이 이 깃발로 열림
+  if (id === 'l_f5') hsF5Done();
+  if (id === 'l_g6') hsG6Done();
   if (/^lx_\d$/.test(id)) { const n = +id.slice(3); P.flags['knot_' + n] = true; }
 }; }
 // 헬 첫 진입: 「잿빛 아침」 → 미나의 l_m0 (헬_기획안 7장 — 자동 수락)
@@ -340,11 +436,16 @@ hlOnSwitch = function (first) {
 // 이미 지난 막(이 버전 전에 깬 저장)도 이어지게: 금 간 룬 · 자동 퀘스트
 function hsCatchUp() {
   if (!hsOn()) return;
-  const boss = { m5: 'grom', a4: 'elfCaptain', b5: 'fafnir', c5: 'hrungnir', d5: 'brynhild' };
+  if (questActive('f5')) delete P.quests.f5;   // v0.70: 헬에서는 f5 대신 l_f5 (v0.68 · 69 저장)
+  if (hsDone('f5') && !P.quests.l_f5) P.quests.l_f5 = { state: 'done', prog: 1 };
+  if (hsDone('l_f5') && !hsDone('f5')) hsF5Done();
+  if (questActive('g6')) delete P.quests.g6;
+  const boss = { m5: 'grom', a4: 'elfCaptain', b5: 'fafnir', c5: 'hrungnir', d5: 'brynhild', e5: 'laevateinn', l_f5: 'runeFetter' };
   for (const q in boss) if (hsDone(q) && !P.flags['knot_crack_' + HS_CRACK[boss[q]][0]]) hsGiveCrack(boss[q], true);
   for (const q in HS_AUTO) if (hsDone(q) && !P.quests[HS_AUTO[q]]) hardAccept(HS_AUTO[q]);
   if (hsDone('l_c6')) P.flags.hl_hrungnir_shop = true;
   if (hsDone('l_d6')) P.flags.nmc_seidr = true;
+  if (hsDone('l_e6')) P.flags.hl_surtr_forge = true;
 }
 
 // ---------- NPC 배치 (로키 · 에이린 · 브로크 · 흐룽니르) — 맵은 캐시되므로 들어갈 때마다 더하거나 뺌 ----------
@@ -355,9 +456,19 @@ function hsWantNpcs(m) {
   if (m.id === 'alfarena' && hsDone('a4') && !alive('elfCaptain')) out.push(['eirin_rest', nmRoomCenter(m)]);
   if (m.id === 'svhub' && hsDone('b4')) { const e = AP('svhub', 'eitri'); out.push(['brokk_rest', [e[0] + 2.2, e[1] + 1.4]]); }
   if (m.id === 'hrungnir' && hsDone('c5') && !alive('hrungnir')) out.push(['hrungnir_rest', nmRoomCenter(m)]);
+  // v0.70 5막 ~ 종막
+  if (m.id === 'surtthrone') out.push(['surtr', AP('surtthrone', 'surtr')]);   // 처음부터 옥좌 뒤에서 지켜봄
+  if (m.id === 'mshub' && (P.flags.hle6_1 || hsDone('l_e6'))) out.push(['surtr_smith', [55.5, 46.0]]);   // 팀원 D 의 HLF.spots 첫 자리 (로기 가게 오른쪽 아래)
+  if (m.id === 'nidroot' && hsDone('l_f5') && !alive('runeFetter')) out.push(['nidhogg_rest', AP('nidroot', 'nidhogg_rest')]);
+  if (m.id === 'eljudnir') { const u = (MAP_ART.eljudnir.uniques || [])[0] || { x: 43.6, y: 43.6 }; out.push(['tyr_rest', [u.x + 2.2, u.y + 2.2]], ['hel_rest', [u.x - 0.6, u.y + 2.6]]); }
+  if (m.id === 'bifrost' && (questActive('l_g7') || hsDone('l_g7'))) {
+    const e = AP('bifrost', 'end');
+    out.push(['hel_rest', [e[0] + 2.2, e[1] - 0.8]], ['nidhogg_rest', [e[0] - 0.9, e[1] + 2.3]]);   // 오른쪽 · 왼쪽 난간
+    if (P.flags.hlg7_1) out.push(['loki', [e[0] + 1.6, e[1] + 1.1]], ['as_gate', [e[0] - 0.9, e[1] - 0.9]]);   // 아래 가운데 · 다리 맨 끝
+  }
   return out;
 }
-const HS_NPC_IDS = ['loki', 'eirin_rest', 'brokk_rest', 'hrungnir_rest'];
+const HS_NPC_IDS = ['loki', 'eirin_rest', 'brokk_rest', 'hrungnir_rest', 'surtr', 'surtr_smith', 'nidhogg_rest', 'tyr_rest', 'hel_rest', 'as_gate'];
 function hsSyncNpcs(m) {
   if (!m || !m.npcs || m.asgard) return;
   const want = hsWantNpcs(m);
@@ -386,7 +497,7 @@ function hsSyncNpcs(m) {
 }; }
 function hsGiveKnot(n) {
   P.flags['knot_' + n] = true; addStack('loot', 'skuldknot', 1);
-  if (bagCount('crackrune') > 0) removeStack('crackrune', 1);
+  if (n < 7 && bagCount('crackrune') > 0) removeStack('crackrune', 1);   // 8번째(lx_7)는 처음부터 매듭 — 금 간 룬 없음
   const c = hsKnots(); sfx('skuldknot');
   if (!P.flags.hl_knot_seen) { P.flags.hl_knot_seen = true; setTimeout(() => hsSkuldPages([['🪢 풀린 룬', 'skuld', `금을 따라 맞춘 룬이 손바닥 위에서 스르르 풀린다. 룬이 아니었다. 아주 작은 실 매듭이다 — 금빛도 아니고 색 없는 것도 아닌, 새벽빛 같은 실.<br>매듭 안쪽에 노른의 글씨가 작게 새겨져 있다. "스쿨드."<div class="qbox">🪢 <b>풀린 룬 (${c}/8)</b> — 스쿨드가 베틀에서 몰래 빼낸 매듭. 모을수록 베틀 앞의 손이 느슨해진다.</div>`]]), 900); }
   else if (c >= 8) toast('🪢 풀린 룬 8/8 — 베틀 앞의 매듭이 모두 풀렸다. 누군가 손을 뻗을 수 있게 되었다.', 'good', 5000);
@@ -414,12 +525,29 @@ const LX = {
   lx_4: { giver: 'solbi', face: 'solbi', lim: 150, ico: '🌊', need: 4, where: 'witchmarsh',
     start: [null, '큰 고양이가 갈대 사이로 뛰어든다'], got: [null, '그림자가 발밑에서 룬 조각이 되어 떠오른다'], tide: ['njord', '뇨르드 (멀리서): 밀물이다! 물이 들어온다!'],
     fail: '…다 잠겼어. 고양이가 젖어서 삐졌어. 내일 또 하자. 밀물은 매일 오니까. 고양이도 매일 삐지고.' },
+  // v0.70 (스크립트_헬 7-4 · 8-4 · 9-4)
+  lx_5: { giver: 'iska', face: null, lim: 120, ico: '🪔', need: 4, where: 'msfield1',
+    start: [null, '🪔 등잔 불꽃이 다음 화로 쪽으로 기운다'], got: [null, '🔥 꺼진 화로가 다시 숨을 쉰다'], late: [null, '이스카 (멀리서): 불꽃 작아진다! 작아져!'],
+    fail: '…꺼졌어. 근데 괜찮아. 등잔은 다시 켜면 돼. 수르트 아저씨가 불 붙이는 거 가르쳐 줬어. 한 번에 붙여.' },
+  lx_6: { giver: 'signy', face: 'signy', lim: 150, ico: '❄', need: 1, where: 'nffield2',
+    start: ['signy', '시그니: 같이 가. 등불은 내가 들게.'], got: [null, '시그니의 등불이 뿌리 쪽을 환하게 비춘다'], half: ['nidhogg_rest', '니드호그 (땅 밑에서): …서둘러라, 작은 것들.'],
+    spike: ['signy', '시그니: 여기 얼음 있어!'], ghost: [null, '안개 망령이 등불 쪽으로 손을 뻗는다'],
+    fail: '…얼었어. 다리가 하얘졌어. 등불은 괜찮아! 나도 괜찮아. 다시 가자. 이번엔 내가 더 빨리 걸을게.' },
+  lx_7: { giver: 'baldr', face: 'baldr', lim: 180, ico: '🏹', need: 3, where: 'hlfield1',
+    start: [null, '🏹 하늘 위, 겨우살이 화살이 아주 천천히 다가온다'], got: [null, '굳어 있던 망자들이 한꺼번에 숨을 내쉰다'], late: ['baldr', '발드르: …괜찮다. 늘 맞던 화살이다. 그래도, 서둘러라.'],
+    fail: '화살이 닿았다. 늘 그랬듯이. 아프지 않다. 익숙하니까. …내일 밤에 다시 꿈을 꾸겠다. 그때 다시 와 다오.' },
 };
 // 과제 자리 (맵 · 좌표)
 const LX0_SPOTS = [['town', () => [TORVALD_AT[0] + 2.0, TORVALD_AT[1] + 1.2]], ['field', () => [46, 42]], ['field', () => [AP('field', 'in_arena')[0] + 2.5, AP('field', 'in_arena')[1] + 3.5]], ['cave', () => [AP('cave', 'in_field')[0] + 4, AP('cave', 'in_field')[1]]]];
 const LX2_COALS = [[46, 44], [54, 38], [40, 50]];
 const LX3_STEPS = [[42.5, 66], [47.5, 57.5], [53, 49], [59, 41], [65.5, 34.5]];
 const LX4_SHADOWS = [[31, 39], [34, 58], [50, 35], [54, 57]];
+// v0.70: 꺼진 화로 (협곡 · 불씨 둔덕 · 늑대 바위 · 마그마 굴 입구) · 시그니의 길 (얼음 강 서쪽 입구 → 세 번째 뿌리 입구) · 얼음 가시 · 멈춘 순간
+const LX5_BRAZ = [['msfield1', [42, 50]], ['msfield1', [52, 57]], ['msfield1', [42, 38]], ['msfield2', [39.5, 37.5]]];
+const LX6_PATH = [[19.4, 49.9], [27, 48.5], [38, 48], [45, 47.5], [51, 46], [58, 42], [59.5, 34], [58.8, 28.4]];
+const LX6_SPIKES = [[33, 48.2], [48, 46.8], [59.6, 38]];
+const LX6_SPD = 2.0, LX6_WAIT = 6, LX6_HP = 0.6, LX6_BITE = 0.05;
+const LX7_MOM = [['hlfield1', [38, 44]], ['hlfield2', [40, 56]], ['hlfield2', [42, 30]]];
 function lxSay(s) { if (s) toast(faceTag(s[0]) + nmbName(s[1]), s[0] ? 'boss' : 'good', 3200); }
 function lxProgTxt() { const L = G.lx; if (!L) return ''; if (L.ph === 'wait') return '시작 전'; return `${L.done}/${LX[L.id].need}` + (L.id === 'lx_0' || L.id === 'lx_1' ? ` (들고 있음 ${L.carry})` : L.id === 'lx_2' && L.carry ? ' (숯을 들고 있음)' : ''); }
 function lxStart(id) {
@@ -430,6 +558,9 @@ function lxStart(id) {
   if (id === 'lx_2') { L.coals = LX2_COALS.map(p => ({ x: p[0], y: p[1], st: 0 })); L.carry = 0; L.hurt = G.hurtN || 0; }
   if (id === 'lx_3') L.steps = LX3_STEPS.map(() => ({ ph: 'show', t: 20 }));
   if (id === 'lx_4') { L.shadows = LX4_SHADOWS.map(p => ({ x: p[0], y: p[1], got: false })); L.cat = null; }
+  if (id === 'lx_5') { L.braz = LX5_BRAZ.map(([map, p]) => { const [x, y] = hsFree(getMap(map), p[0], p[1]); return { map, x, y, lit: false, hold: 0 }; }); L.hurt = G.hurtN || 0; }
+  if (id === 'lx_6') { const m6 = getMap('nffield2'); L.path = LX6_PATH.map(p => hsFree(m6, p[0], p[1])); L.spikes = LX6_SPIKES.map(p => ({ x: p[0], y: p[1], broke: false })); L.sig = null; L.ghostT = 6; }
+  if (id === 'lx_7') L.moms = LX7_MOM.map(([map, p]) => { const [x, y] = hsFree(getMap(map), p[0], p[1]); return { map, x, y, ok: false }; });
   if (L.ph === 'wait') { toast(`🪢 ${QUESTS[id].name} — ${getMap(X.where).name}에서 시작된다`, 'good', 3200); }
   else lxBegin();
   UI.questTracker();
@@ -452,6 +583,14 @@ function lxSpawn(m) {
   if (L.id === 'lx_2') { if (m.id === 'svfield2') for (const p of [[44, 40], [52, 46], [38, 46]]) lxMob('greedghost', p[0], p[1]); if (m.id === 'svfield1') for (const p of [[46, 42], [50, 36]]) lxMob('greedghost', p[0], p[1]); }
   if (L.id === 'lx_3' && m.id === 'jtfield2') for (const i of [1, 3]) for (let k = 0; k < 3; k++) lxMob('frostwolf', LX3_STEPS[i][0] + k - 1, LX3_STEPS[i][1] + 2);
   if (L.id === 'lx_4' && m.id === 'witchmarsh') for (const p of [[40, 46], [30, 50], [50, 44], [44, 56]]) lxMob('vanirmage', p[0], p[1]);
+  if (L.id === 'lx_5') for (const b of L.braz) if (b.map === m.id && !b.lit) for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; lxMob('flamesprite', b.x + Math.cos(a) * 3, b.y + Math.sin(a) * 3); }
+  if (L.id === 'lx_6' && m.id === 'nffield2') {
+    if (!L.sig) { const [x, y] = L.path[0]; L.sig = { x, y, i: 1, max: Math.max(1, Math.round(P.d.maxHp * LX6_HP)), hp: 0, wait: false, block: false }; L.sig.hp = L.sig.max; }
+    L.spikes.forEach((sp, i) => { if (sp.broke) return; const o = hbaProp('hb_lxice', sp.x, sp.y); const Lv = Math.max(1, P.lv); o.maxHp = o.hp = Math.round(Math.max(600, Lv * Lv * 3)); o.lxMob = true; o.lxSpike = i; o.aggro = false;
+      for (let k = 0; k < 2; k++) lxMob('wraith', sp.x + (k ? 2.5 : -2.5), sp.y - 2, { lxSeek: true }); });
+  }
+  if (L.id === 'lx_7') L.moms.forEach((mo, i) => { if (mo.map !== m.id || mo.ok) return; const o = hbaProp('hb_lxmom', mo.x, mo.y); const Lv = Math.max(1, P.lv); o.maxHp = o.hp = Math.round(Math.max(800, Lv * Lv * 5)); o.lxMob = true; o.lxMom = i; o.aggro = false;
+    for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.6; const f = lxMob('helspear', mo.x + Math.cos(a) * 2.2, mo.y + Math.sin(a) * 2.2, { lxFrozen: true, lxMomI: i }); f.spd = (f.spd || 2) * 0.35; } });
 }
 function lxScoutDown(mob) {
   const L = G.lx; if (!L || L.id !== 'lx_0') return; const p = L.pieces[mob.lxScout]; if (!p || p.st !== 0) return;
@@ -459,7 +598,7 @@ function lxScoutDown(mob) {
 }
 function lxNear(x, y, r) { return Math.hypot(PS.x - x, PS.y - y) < r; }
 function lxNpcAt(id) { const n = G.map && G.map.npcs.find(o => o.id === id); return n || null; }
-function lxGot() { const L = G.lx; L.done++; lxSay(LX[L.id].got); sfx('quest'); if (L.done >= LX[L.id].need) lxOk(); UI.questTracker(); }
+function lxGot() { const L = G.lx; if (!L) return; L.done++; lxSay(LX[L.id].got); sfx('quest'); if (L.done >= LX[L.id].need) lxOk(); UI.questTracker(); }
 function lxOk() {
   const L = G.lx, id = L.id; G.lx = null; lxClearMobs(); recalc();
   P.flags['hlok_' + id] = true; delete P.flags['lxfail_' + id]; sfx('skuldknot');
@@ -508,6 +647,8 @@ function lxTick(dt) {
       else if (s.t <= 0) { if (s.ph === 'show') { s.ph = 'cover'; s.t = 5; } else { s.ph = 'show'; s.t = 20; } }
     }
   }
+  if (L.id === 'lx_5') lxTick5(L, m, dt);
+  if (L.id === 'lx_6' && m.id === 'nffield2') { lxTick6(L, m, dt); if (!G.lx) return; }
   if (L.id === 'lx_4' && m.id === 'witchmarsh') {
     for (const s of L.shadows) if (!s.got && lxNear(s.x, s.y, 1.1)) { s.got = true; lxGot(); if (!G.lx) return; }
     const tgt = L.shadows.filter(s => !s.got).sort((a, b) => Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
@@ -546,6 +687,9 @@ function lxGlyph(x, y, ch, size, glow, a) { const [sx, sy] = W2S(x, y); ctx.save
     for (const s of L.shadows) if (!s.got) list.push({ s: s.x + s.y, f: () => { const d = Math.hypot(PS.x - s.x, PS.y - s.y); lxGlyph(s.x, s.y, '💠', 20, 'rgba(20,30,40,.6)', d <= 4 ? 0.95 : 0.12); } });
     if (L.cat) list.push({ s: L.cat.x + L.cat.y, f: () => lxGlyph(L.cat.x, L.cat.y, '🐈', 22, null) });
   }
+  if (L.id === 'lx_5') lxDraw5(L, m, list);
+  if (L.id === 'lx_6' && m === 'nffield2' && L.sig) lxDraw6(L, list);
+  if (L.id === 'lx_7') for (const o of G.mobs) if (o.lxFrozen && !o.dead) list.push({ s: o.x + o.y + 0.01, f: () => { const [sx, sy] = W2S(o.x, o.y); ctx.save(); ctx.globalAlpha = 0.75; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⏳', sx, sy - 92); ctx.restore(); } });
 }; }
 function lxDrawBar() {
   const L = G.lx; if (!L || L.ph !== 'run') return; const X = LX[L.id];
@@ -560,3 +704,282 @@ function lxDrawBar() {
 { const orig = asDrawTop; asDrawTop = function () { orig(); if (G.lx) lxDrawBar(); }; }
 // 퀘스트 시작 = 수락할 때
 { const orig = acceptQuest; acceptQuest = function (id) { orig(id); if (hsOn() && LX[id]) setTimeout(() => { if (questActive(id) && !G.lx) lxStart(id); }, 300); }; }
+
+// =====================================================================
+// v0.70 헬 이야기 ② (팀원 C) — 5막 ~ 종막 (헬_기획안 7장 · 3-2 · 5-1 · 6-2, 스크립트_헬 7 ~ 9장)
+//   메인 l_e6 · l_f5(f5 대신) · l_f6 · l_g6(g6 대신) · l_g7 · l_g8(오딘 처치 — 끝내기는 팀원 D hell_end.js) / g0 ~ g5 의뢰인 발드르
+//   「스쿨드의 매듭」 lx_5 ~ lx_7 · 로키 mshub · nfhub · hlhub · 비프로스트 끝 · 준비의 문 상호작용 지점(as_gate → asOpenGate)
+//   깃발: hle6_1 · hlok_l_e6 → l_e6 완료 때 hl_surtr_forge(팀원 D 담금질) · hlg6_in · hlg6_1 · hlok_l_g6 · hlg7_1 · hlok_l_g7 · knot_crack_e · knot_crack_f · knot_5~7
+// =====================================================================
+QUEST_DONE.l_f5 = { act: 6 };   // 6막 클리어 창 (STORY_CLEAR.hlAct[6])
+QUEST_DONE.l_g7 = { act: 7 };   // 종막 클리어 창 (STORY_CLEAR.hlAct[7])
+// 헬에서는 f5 · g6 대신 l_f5 · l_g6 — 원래 퀘스트는 숨김 / 종막 의뢰인은 헤르모드 대신 발드르 (나이트메어와 같음)
+{ const orig = nmbHideQuest; nmbHideQuest = function (id) { if (hsOn() && (id === 'f5' || id === 'g6')) return true; return orig(id); }; }
+{ const orig = nmbGiver; nmbGiver = function (id, g, turnin) { if (hsOn() && g === 'hermod') return 'baldr'; return orig(id, g, turnin); }; }
+// l_f5 를 끝내면 f5 도 끝낸 것으로 (굘 다리 · 뿌리의 니드호그 · 종막 g0 의 앞 퀘스트가 f5 를 봄)
+function hsF5Done() { if (!hsDone('f5')) P.quests.f5 = { state: 'done', prog: 1 }; }
+// l_g6 을 끝내면 옥좌 뒤에 비프로스트로 가는 무지개 포탈 (maps.js buildEljudnir 도 같은 자리에 세움)
+function hsG6Done() {
+  const m = MAP_CACHE.eljudnir; if (m && !m.portals.some(p => p.to === 'bifrost')) { m.portals.push({ x: 39.4, y: 39.4, to: 'bifrost', tx: AP('bifrost', 'start')[0], ty: AP('bifrost', 'start')[1], label: '비프로스트 끝 (옥좌 뒤 무지개 다리)', rainbow: true }); shapePortals(m); }
+  setTimeout(() => toast('🌈 옥좌 뒤의 벽이 갈라지고, 바랜 무지개 다리가 드러났다', 'good', 4200), 900);
+}
+// 자동 수락 — l_g8 은 로키의 의뢰 대사와 함께 (창이 닫힌 뒤)
+function hsAutoAccept(a) {
+  if (a !== 'l_g8') { hardAccept(a); return; }
+  const go = () => { if (!hsOn() || P.quests.l_g8) return; if (UI.modal) { setTimeout(go, 800); return; }
+    nmbFace('loki'); UI.dialog('로키', nmbName(QUEST_TEXT.l_g8.offer) + `<br><br><small>📜 ${QUESTS.l_g8.desc}</small>`, [{ label: '저 위로', fn: () => { UI.closeModal(); if (!P.quests.l_g8) hardAccept('l_g8'); } }]); };
+  go();
+}
+{ const orig = hardReward; hardReward = function (id) {
+  if (id === 'hl_forge') { P.flags.hl_surtr_forge = true; toast('🔥 무스펠 대장간에 장인 수르트가 자리를 잡았다 — 「무스펠의 담금질」', 'good', 3800); return true; }
+  return orig(id);
+}; }
+
+// ---------- 퀘스트 대사 ----------
+Object.assign(QUEST_TEXT, {
+  l_e6: { offer: '', done: '아저씨가 망치질했어! 등잔 불꽃이 같이 춤췄어! 아저씨, 이제 무섭지 않아.', rewardText: '경험치 · 골드 · 무스펠 대장간에 장인 수르트 (「무스펠의 담금질」)' },
+  l_f5: { offer: '용이 또 묶였다. 이번엔 묶이는 소리와 욕하는 소리가 같이 들렸지. 지난번처럼 일곱 룬의 고리다. 오딘은 같은 족쇄를 같은 자리에 또 박았다. …같은 수를 네 번 두는 자는 다른 수를 모르는 자다.',
+    done: '족쇄 깨지는 소리가 이번엔 더 빨리 들렸다. 용이 웃는 소리도. 가 봐라. 할 말이 짧을 거다.', rewardText: '경험치 · 골드' },
+  l_f6: { offer: '', done: '빨리 와서 좋다. 기다리는 건 지겹다. 몇 번째든 지겹다. …다리 끝에서 보자.', rewardText: '경험치 · 골드' },
+  l_g6: { offer: '옥좌 홀에 칼을 들고 갈 필요는 없다. 그래도 들고 가라. 습관이니까. …가서 들어라. 티르는 한 번도 거짓을 말한 적이 없는 신이다.',
+    done: '<i>마왕 헬이 옥좌 뒤의 벽에 손을 댄다. 벽이 갈라지며 그 너머로 바랜 무지개가 보인다.</i><br><br>가자. 비프로스트 끝으로.', rewardText: '경험치 · 골드' },
+  l_g7: { offer: '', done: '준비됐으면 문 열어. 안 됐으면 갔다 와. 다리는 기다려 줄 거야. 저 꼬마가 붙잡고 있는 동안은.', rewardText: '경험치 · 골드 · 엘릭서 3 · 진 종막 「아스가르드」 열림' },
+  l_g8: { offer: '자, 마지막 심부름이야. 저 위로 올라가서, 영감이 붙잡고 있는 하루를 끝내 줘. 어려워 보여? 맞아, 어려워. 그래서 너한테 시키는 거야.',
+    done: '심부름 끝. 보수는… 내일 줄게. 진짜 내일에.', rewardText: '헬 클리어 · 엠블럼 「베틀을 부순 자」' },
+  lx_5: { offer: '내 등잔 불로 룬을 비춰 봤어. 그랬더니 불꽃이 막 흔들리면서 네 군데를 가리켜. 다 꺼진 화로야. 거기 불을 붙이면 룬이 붙는대. 근데 기름이 조금밖에 없어! 등잔 빌려줄게. 깨뜨리면 안 돼!',
+    done: '<i>네 번째 화로가 타오르자, 네 화로의 불길이 하늘로 한 줄씩 뻗어 룬 위에서 만난다. 룬이 녹지 않고 — 풀린다. 매듭 하나. 불 속에서 나왔는데도 차갑다. 서리처럼.</i><br><br>차가워! 불에서 나왔는데 차가워! …아저씨가 그러는데 이건 아주 먼 데서 온 거래. 불이 없는 데서. 거기 있는 사람은 춥겠다. 빨리 데리러 가 줘.', rewardText: '풀린 룬 1 · 고대 장비 상자 1 · 경험치' },
+  lx_6: { offer: '나 등불 있잖아. 집 가는 길 비추는 거. 이걸로 룬을 비추니까 불빛이 뿌리 쪽을 가리켜. 내가 직접 가져가야 한대. 근데 다리가 금방 얼어. 얼기 전에 같이 가 줄래? 나 이제 안 무서워. 그래도… 같이 가.',
+    done: '<i>시그니가 뿌리 앞에 등불을 내려놓자, 불빛이 룬을 통과해 뿌리 깊은 곳으로 내려간다. 땅 밑에서 니드호그가 숨을 한 번 내쉬고 — 룬이 풀린다. 매듭 하나. 한쪽 끝이 용의 이빨에 물린 듯 조금 뜯겨 있다.</i><br><br>용 아저씨가 깨물었던 거래! 틈 만들려고. 아저씨가 그러는데, 이걸 처음 받았을 때 맛이 달았대. …매듭도 맛이 있어? 나 줘 봐. 아니야, 너 가져.', rewardText: '풀린 룬 1 · 고대 장비 상자 1 · 경험치' },
+  lx_7: { offer: '이번 아침, 화살 꿈 대신 누가 내 꿈에 와서 물었다. \'지금 몇 시야?\' 나는 대답하지 못했다. 내 꿈은 늘 화살이 닿는 순간에 멈춰 있으니까. …그 순간을 움직여 다오. 화살이 내게 닿기 전에. 그 꿈 속에, 그 아이가 무언가를 두고 갔다.',
+    done: '<i>세 번째 순간이 깨어나자, 하늘의 화살이 공중에서 멈춘다. 아니 — 멈춘 게 아니라, 처음으로 방향을 바꾼다. 화살은 발드르를 비껴 헬헤임의 하늘 위로 날아올라 사라진다.<br>화살이 있던 자리에 무언가 떨어진다. 룬이 아니다. 처음부터 매듭 모양이다. 매듭 끝에 아주 작은 손가락 자국이 남아 있다 — 방금 누군가 쥐고 있다가 놓은 것처럼, 아직 따뜻하다.</i><br><br>화살이 나를 비껴갔다. 처음이다. …이 매듭은 금 간 룬이 아니구나. 그 아이가 직접 들고 있던 마지막 매듭이다. 내 꿈을 빌려 너에게 건넨 거다. 가져가라. 아마 그 아이는 이제 빈손일 거다. 빈손이어야 다른 손을 잡을 수 있지.', rewardText: '풀린 룬 1 · 고대 장비 상자 1 · 경험치' },
+});
+Object.assign(HL_QTEXT, {   // 스크립트_헬 7-3 · 8-3 · 9-3
+  e0: { done: '여러 자가 보낸 자. 이번엔 네 뒤에 끊긴 실만 있는 게 아니군. 모래 소리도 난다. 프레이야가 무언가를 줬구나.' },
+  e1: { add: '협곡 용암 위로 금가루가 떨어지면 쉬익 소리가 나. 실이 타는 소리야.' },
+  e2: { add: '불씨를 모았구나. 이스카의 등잔이 오늘은 유난히 밝아.' },
+  e3: { add: '스콜이 쓰러지며 \'해가 안 보여서 다행이다\'라고 했다고? 잿빛 하늘에선 쫓을 해도 없지.' },
+  e4: { add: '스바르트오름이 \'굴 밖이 이렇게 조용한 건 처음\'이라고 했대. 뱀도 쉬고 있어.' },
+  e5: { desc: '수르트가 내려놓은 검 레바테인이 홀로 깨어났다. 옥좌로 가서 레바테인을 잠재우자.', offer: '수르트가 검을 내려놓았어. 이번엔 실이 그 손을 끌고 가지 못했어. 대신 검이 혼자 일어났지. 주인 없는 불은 아무 데로나 번져. 잠재워 줘. 수르트가 옥좌 뒤에서 지켜보고 있어.', done: '검이 잠들었어. 수르트가 검을 들어 올렸는데… 칼날이 아니라 손잡이를 쥐더라. 가 봐. 대장간 얘기를 하고 싶대.' },
+  f0: { done: '네 번째 손님. 이번엔 장부에 적지 않겠다. 대신 기억하지. \'실 끊는 자, 또 서두르며 건너감.\'' },
+  f1: { add: '서리 말랑이들 위로 재가 앉았다. 하얗고 검고. 망자들이 바둑판 같다고 웃더군.' },
+  f2: { add: '얼음 속 실이 이번엔 끊어진 채 얼어 있었다고? 끊긴 실도 얼음 속에서는 오래 남는다.' },
+  f3: { add: '흐베라가 \'이번 물은 어제와 다르다\'고 했지. 샘이 흐르는 걸 기억하기 시작했다.' },
+  f4: { add: '무르크의 분신들이 다 같이 \'용이 또 묶였다\'고 일러바쳤다더군. 안개도 고자질을 한다.' },
+  g0: { offer: '굘 다리를 건너왔구나. 이번에도 전령은 없다. 헬의 성은 열려 있고, 옥좌에는 적이 없다. 그러나 옥좌까지 가는 길에 넷이 서 있다. 각자 혼자. 그들도 서둘러 주기를 바란다.', done: '네 번째로 내 정자에 앉는구나. 이번엔 길게 이야기하지 않겠다. 시간이 귀한 루프다.' },
+  g1: { add: '창병 투구의 숫자가 이번엔 지워져 있었다지. 같은 병사가 아니라는 뜻이다. 아니면, 같은 날이 아니라는 뜻이거나.' },
+  g2: { offer: '그니파헬리르의 가름. 헬의 문지기다. 사슬에 묶인 채 짖도록 짜였다. 이번엔 짖기 전에 너를 알아볼 것이다.', done: '가름이 사슬을 끌고 헬의 옥좌 쪽으로 걸어갔다고? 주인에게 돌아간 것이다. 개는 주인을 잊지 않는다.' },
+  g3: { offer: '나글파르의 선장 흐림. 손톱으로 지은 배를 지키는 자다. 지난번 너희가 배를 가라앉혔는데, 이번 아침에 배는 다시 부두에 있다. 선장도. 그도 지쳤을 것이다.', done: '흐림이 배에 불을 질렀다고? 자기 손으로. …라그나로크의 배를 선장이 태웠구나. 베틀이 또 실 하나를 잃었다.' },
+  g4: { offer: '회랑의 그림자. 주인은 이번엔 옥좌에 있다. 묶이지 않은 채로. 그런데 그림자는 여전히 회랑에 남아 너를 흉내 내도록 짜였다. 주인에게 돌려보내라.', done: '그림자가 스르르 옥좌 쪽으로 흘러갔다고? 헬이 웃었겠군. 그림자를 되찾은 망자의 여왕이라.' },
+  g5: { offer: '세계뱀 요르문간드. 해자에서 꼬리를 문 채 잠들어 있다. 그 뱀이 꼬리를 놓으면 세상이 풀린다고들 하지. …풀려야 할 것도 있다.', done: '요르문간드가 꼬리를 놓았다고? 그런데 세상은 그대로다. 풀린 건 실뿐이구나. 이제 옥좌로 가라. 티르와 헬이 기다린다.' },
+});
+Object.assign(HL_TALK, {   // 스크립트_헬 7-1 · 8-1 · 9-1 (노말 목록에 더함)
+  sinmara: ['수르트가 아침부터 검을 바닥에 내려놓았어. 이번엔 실이 끌어가지 못했대. 실이 너무 닳아서.', '그런데 검이 혼자 깨어났어. 손이 없어도 타는 불이 있지. 레바테인이 그래.'],
+  logi: ['불꽃 상점! 경쟁자가 생겼어요. 그것도 불의 거인이. 이 동네에서 망치를 제일 잘 쓰는 건 나였는데.'],
+  iska: ['수르트 아저씨가 검을 놨어! 처음부터! 근데 검이 혼자 화났어. 주인이 놔줘서 삐졌나 봐.', '아저씨가 검 대신 망치 잡는 연습 한대. 손이 커서 망치가 장난감 같아.'],
+  modgudr: ['장부에 네 이름이 네 번. 네 번째 글씨는 아무 색도 없다. 잉크가 안 묻어. 그런데 읽힌다.', '세 번째 뿌리에서 또 사슬 소리가 난다. 이번엔 용이 욕을 한다. 오딘 욕을.'],
+  frosti: ['서리가 금빛으로 앉았다가 금방 재로 변해. 서리도 오래 못 버티나 봐.'],
+  signy: ['나 이번에도 집 가는 길 알아! 근데 뿌리 옆 고리가 또 박혀 있어. 세 개. 또 누가 박았어.', '용 아저씨가 이번엔 안 울어. 화내. "또냐!" 이래. 좀 웃겨.'],
+  baldr: ['네 번째 아침이다. 이번엔 화살 꿈을 꾸지 않았다. 대신 누가 내 꿈에 와서 시간을 묻더군. "지금 몇 시야?"라고. 어린 목소리였다.', '옥좌 홀에 티르가 있다. 묶여 있지 않다. 지난번 너희가 끊어 준 맹세가 이번 아침까지 따라왔다. 그는 기다리고 있다.', '헬그린드의 망자들이 서두른다. 망자가 서두를 일이 무엇이 있겠느냐. …있다. 내일이 오면, 망자도 다른 날을 맞는다.'],
+  grima: ['숨 쉬는 손님, 네 번째구먼. 망자들이 장사를 해 보겠다고 줄을 섰어. 내일이 온다는 소문이 돌아서.'],
+});
+// 노말 목록 없이 헬 대사만 (옥좌 홀 · 뿌리 · 옥좌의 수르트)
+const HL_TALK_ONLY = {
+  hel_rest: ['이번엔 사슬이 없다. 오딘이 깜빡했나 보지. 아니면 사슬도 닳았거나.', '4천왕은 내 부하였다. 지금도 그렇다. 그러니 그들의 실을 끊어 주는 건, 내 부탁이기도 하다.', '로키가 왔었나? …아버지는 늘 늦게 와서 먼저 간다. 믿지는 마라. 그래도 아버지 말은 대개 맞다.'],
+  tyr_rest: ['맹세는 끝났다. 이번 아침에도 끝나 있었다. 이상한 일이다. 실이 되감겨도 끝난 맹세는 돌아오지 않는구나.', '한 손으로도 길은 가리킬 수 있다. 그것만은 아직 할 수 있다.'],
+  nidhogg_rest: ['또 묶였다. 네 번째로. 이번엔 묶이는 순간에도 정신이 멀쩡했다. 그게 더 화가 나는군.', '뿌리가 달다. 지난번에 알았지. 그 맛을 기억한 채로 다시 갉으라고 하니, 영감도 참 고약하다.'],
+  surtr: ['내 손을 떠난 불이다. 주인 없는 불은 오래 두면 안 된다. 빨리 잠재워 다오.', '나는 여기 있다. 그러나 그 검을 다시 들지는 않는다.'],
+};
+const HL_TALK_ONLY_AFTER = {
+  nidhogg_rest: ['l_f6', ['빨리 와서 좋다. 기다리는 건 지겹다. 몇 번째든 지겹다.', '로키가 왔었다. 그 녀석은 믿지 마라. 그러나 그 녀석 말은 들어라.']],
+  surtr: ['e5', ['쉬어라. 이제 아무것도 태우지 않아도 된다. …검에게 한 말이다. 너도 좀 쉬어라.', '대장간은 성채에 있다. 무스펠에 대장간이 생긴 건 처음이다.']],
+};
+// 엔딩 뒤 새싹 마을 (스크립트_헬 10-5) — P.flags.hellClear (팀원 D) · 풀린 룬 8개 엔딩이면 P.flags.hl_end_free 로 미나 한 줄 더
+const HL_END_TALK = {
+  mina: '{이름}! 하늘 봐! 파래! 재도 없고 달도 없고 그냥 파래! …내일이 온대. 진짜로? 그럼 나 내일 뭐 하지? 한 번도 생각해 본 적 없어!',
+  mina_free: '그 여자애 데려왔어? …어디 있어? 우물가? 나 가서 인사할래! 나보다 언니야, 동생이야?',
+  chief: '어제와 다른 오늘이라. 이 나이에 처음 겪는 일이 있을 줄은 몰랐구먼. 자, 오늘은 무슨 일을 부탁할까. 아니, 오늘은 그냥 쉬게나.',
+  merchant: '물약이요? 이제 서두를 필요 없잖아요. 천천히 고르세요. 내일도 가게 열 거니까요. 내일이라니, 말하고 나니 이상하네요.',
+  torvald: '라냐가 오늘 아침 처음으로 \'내일 뭐 할까\' 하고 묻더군. 그 질문을 처음 들었네. 아비가 돼서.',
+  loki: '나? 갈 데가 없어. 아스가르드엔 아직 내 자리가 없거든. 근데 이젠 상관없어. 내일 짜면 되니까. …농담이야. 반만.',
+  stone: '룬이 다섯 줄 빛난다. 다섯 번째 줄에는 아직 아무것도 없다. 그런데 보고 있으면, 아주 작은 손이 그 위에 첫 글자를 쓰고 있는 것이 보인다 — 「신격」.',
+};
+function hsEndLines(npc) {
+  if (!hsOn() || !P.flags.hellClear || !G.map || G.map.id !== 'town' || !HL_END_TALK[npc] || npc === 'loki') return null;
+  if (npc === 'mina' && P.flags.hl_end_free) return [HL_END_TALK.mina + '<br><br>' + HL_END_TALK.mina_free].map(nmbName);
+  return [nmbName(HL_END_TALK[npc])];
+}
+{ const orig = nmbLines; nmbLines = function (npc) {
+  const E = hsEndLines(npc); if (E) return E;
+  if (hsOn() && G.map && !G.map.asgard && HL_TALK_ONLY[npc]) { const A = HL_TALK_ONLY_AFTER[npc]; return (A && hsDone(A[0]) ? A[1] : HL_TALK_ONLY[npc]).map(nmbName); }
+  return orig(npc);
+}; }
+
+// ---------- 옥좌 홀 · 비프로스트 NPC ----------
+NPCS.as_gate = { name: '준비의 문', title: '비프로스트 끝 · 아스가르드로', color: '#ffe27a', hair: '#ffe27a' };
+TALK.as_gate = ['…'];
+// 티르는 헬에서 무릎 꿇지 않은 모습 (NMB_NPC_ART.tyr_rest.kneel 끔)
+{ const orig = nmbDrawNpcArt; nmbDrawNpcArt = function (n, sx, sy) {
+  const A = NMB_NPC_ART[n.id];
+  if (hsOn() && n.id === 'tyr_rest' && A && A.kneel) { A.kneel = false; try { return orig(n, sx, sy); } finally { A.kneel = true; } }
+  return orig(n, sx, sy);
+}; }
+// 준비의 문: 다리 끝의 금빛 문 (코드 그림) — 누르면 asOpenGate (잠금은 asgard.js asGateOpen · 팀원 D)
+function hsDrawGate(n) {
+  const [sx, sy] = W2S(n.x, n.y), t = G.time;
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(1.6, 1.6); ctx.translate(-sx, -sy);
+  const g = ctx.createRadialGradient(sx, sy - 46, 0, sx, sy - 46, 70); g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 46, 70, 0, 7); ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = '#e8c25a'; ctx.beginPath(); ctx.moveTo(sx - 26, sy); ctx.lineTo(sx - 26, sy - 56); ctx.arc(sx, sy - 56, 26, Math.PI, 0); ctx.lineTo(sx + 26, sy); ctx.stroke();
+  ctx.fillStyle = `rgba(255,246,214,${0.35 + Math.sin(t * 2) * 0.12})`; ctx.beginPath(); ctx.moveTo(sx - 22, sy); ctx.lineTo(sx - 22, sy - 56); ctx.arc(sx, sy - 56, 22, Math.PI, 0); ctx.lineTo(sx + 22, sy); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+{ const orig = drawNpc; drawNpc = function (n) { if (n.id !== 'as_gate') return orig(n); hsDrawGate(n); ctx.save(); ctx.translate(0, -60); const r = orig(Object.assign({}, n, { painted: true })); ctx.restore(); return r; }; }   // 이름표는 문 위로
+{ const orig = talk; talk = function (npc) { if (npc === 'as_gate') { asOpenGate(); return; } return orig(npc); }; }
+
+// 맵에 들어설 때: 옥좌 홀 입장 이야기 상자 (l_g6 · 한 번)
+{ const orig = nmbMapEnter; nmbMapEnter = function (m) {
+  orig(m);
+  try {
+    if (!hsOn()) return;
+    if (m.id === 'eljudnir' && questActive('l_g6') && !P.flags.hlg6_in) { P.flags.hlg6_in = true; setTimeout(() => { if (G.map === m) nmbPages(HS_G6_IN); }, 900); }
+    if (m.id === 'bifrost') G.hsBif = { t: P.flags.hlg7_1 ? 99 : 0, run: false };
+  } catch (e) { console.error(e); }
+}; }
+
+// ---------- 비프로스트 끝 (l_g7 · 스크립트_헬 9-3) ----------
+//   다리 끝에 가까이 가면 이야기 상자(스쿨드 BGM) → 새벽빛 실 한 가닥 · 바랜 무지개에 색이 하나씩 돌아옴 → 로키 · 준비의 문이 나타남
+function hsBifTick(dt) {
+  if (!hsOn() || !G.map || G.map.id !== 'bifrost') return;
+  const B = G.hsBif || (G.hsBif = { t: 0, run: false });
+  if (B.run || P.flags.hlg7_1) B.t += dt;
+  if (!questActive('l_g7') || P.flags.hlg7_1 || B.run || UI.modal || PS.dead) return;
+  const e = AP('bifrost', 'end'); if (Math.hypot(PS.x - e[0], PS.y - e[1]) > 4) return;
+  B.run = true; B.t = 0; sfx('thread_unravel');
+  hsSkuldPages(hsG7Pages(), () => { P.flags.hlg7_1 = true; hsSyncNpcs(G.map); questCheck(); saveGame(); sfx('skuldknot'); toast(faceTag('loki') + '로키가 다리 끝 난간에서 손을 흔든다', 'boss', 3200); });
+}
+const HS_RAINBOW = ['#ff5a5a', '#ff9a3a', '#ffe25a', '#6ad66a', '#5ab4ff', '#5a6aff', '#b45aff'];
+function hsDrawBif() {
+  const B = G.hsBif; if (!B || !(B.run || P.flags.hlg7_1)) return;
+  const e = AP('bifrost', 'end'), [sx, sy] = W2S(e[0], e[1]), t = B.t;
+  ctx.save();
+  // 바랜 무지개에 색이 하나씩 (1.2초 간격)
+  for (let i = 0; i < 7; i++) { const a = Math.max(0, Math.min(1, (t - 1.5 - i * 1.2) / 1.2)); if (!a) continue;
+    ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = HS_RAINBOW[i]; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(sx, sy - 40, 230 - i * 8, 150 - i * 7, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
+  // 하늘에서 내려온 새벽빛 실 한 가닥
+  const k = Math.min(1, t / 1.5), top = -20, yEnd = top + (sy - 40 - top) * k;
+  ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe9d0'; ctx.shadowColor = '#ffc8a0'; ctx.shadowBlur = 12; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(sx + Math.sin(G.time * 1.3) * 3, top); ctx.lineTo(sx, yEnd); ctx.stroke();
+  ctx.restore();
+}
+{ const orig = hardDrawList; hardDrawList = function (list) { orig(list); if (hsOn() && G.map && G.map.id === 'bifrost') { const e = AP('bifrost', 'end'); list.push({ s: 1e8, f: hsDrawBif }); } }; }
+{ const orig = bgmWant; bgmWant = function () { if (hsOn() && G.running && G.map && G.map.id === 'bifrost' && P.flags.hlg7_1 && !UI.modal) return 'story_skuld'; return orig(); }; }
+
+// ---------- 「스쿨드의 매듭」 6 · 7 · 8 ----------
+Object.assign(MONSTERS, {
+  hb_lxice: Object.assign({}, MONSTERS.hb_nmxknot, { id: 'hb_lxice', name: '얼음 가시', color: '#bfe6ff' }),
+  hb_lxmom: Object.assign({}, MONSTERS.hb_nmxknot, { id: 'hb_lxmom', name: '멈춘 순간', color: '#ffe27a' }),
+});
+HB.hb_lxice = {
+  draw(m) { const [sx, sy] = W2S(m.x, m.y); shadow(sx, sy, 18); ctx.save(); if (m.flash > 0) ctx.filter = 'brightness(1.8)';
+    const g = ctx.createRadialGradient(sx, sy - 20, 0, sx, sy - 20, 34); g.addColorStop(0, 'rgba(190,235,255,.8)'); g.addColorStop(1, 'rgba(150,210,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 20, 34, 0, 7); ctx.fill();
+    ctx.fillStyle = '#d8f2ff'; ctx.strokeStyle = '#6fb8e8'; ctx.lineWidth = 2;
+    for (const [dx, h, w] of [[-10, 30, 7], [0, 44, 9], [10, 26, 7]]) { ctx.beginPath(); ctx.moveTo(sx + dx - w, sy); ctx.lineTo(sx + dx, sy - h); ctx.lineTo(sx + dx + w, sy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore(); m._sprH = 44; return true; },
+  kill(m) { const L = G.lx; addPx('poof', m.x, m.y, { sc: 1.2 }); sfx('ice_shatter'); addText(m.x, m.y - 1, '얼음이 깨졌다', '#bfe6ff', true); if (L && L.id === 'lx_6' && L.spikes[m.lxSpike]) L.spikes[m.lxSpike].broke = true; },
+};
+HB.hb_lxmom = {
+  draw(m) { return HB.hb_nmknot.draw(m); },
+  kill(m) {
+    const L = G.lx; addPx('slash_gold', m.x, m.y, { h: 26 }); addText(m.x, m.y - 1, '순간이 움직인다', '#ffd166', true); nmSfx('thread_cut', 'enh_ok');
+    for (const o of G.mobs) if (o.lxFrozen && o.lxMomI === m.lxMom && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1 }); }
+    if (!L || L.id !== 'lx_7' || !L.moms[m.lxMom] || L.moms[m.lxMom].ok) return;
+    L.moms[m.lxMom].ok = true; lxGot();
+  },
+};
+// 시간이 굳은 망자: 맞아도 쓰러지지 않음 (HP 1 에서 멈춤)
+{ const orig = nmbHit; nmbHit = function (mob, dmg) { if (mob && mob.lxFrozen && mob.hp < 1) mob.hp = 1; return orig(mob, dmg); }; }
+// 안개 망령: 시그니가 가까우면 시그니에게 몰려가 등불을 물어뜯음
+{ const orig = updateMob; updateMob = function (m, dt) {
+  const L = G.lx;
+  if (m.lxSeek && !m.dead && L && L.id === 'lx_6' && L.sig && G.map && G.map.id === 'nffield2' && L.ph === 'run') {
+    const S = L.sig, ds = Math.hypot(m.x - S.x, m.y - S.y), dp = Math.hypot(m.x - PS.x, m.y - PS.y);
+    if (ds < 9 && ds <= dp + 1) {
+      m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.stun > 0) { m.stun -= dt; return; }
+      if (ds > 0.9) { const sp = (m.spd || 2) * 0.8 * dt; tryMove(m, (S.x - m.x) / ds * sp, (S.y - m.y) / ds * sp, 0.4, true); m.face = Math.atan2(S.y - m.y, S.x - m.x); m.moving = true; }
+      else { S.hp -= S.max * LX6_BITE * dt; S.hit = 0.15; if (!L.ghostSaid) { L.ghostSaid = true; lxSay(LX.lx_6.ghost); } }
+      return;
+    }
+  }
+  return orig(m, dt);
+}; }
+// 등잔: 화로 곁에 2초 서 있으면 불이 붙음 (맞으면 처음부터)
+// 꺼진 화로 (코드 그림): 받침 · 재 담긴 그릇 · 바닥의 점선 고리 / 불이 붙는 동안 고리가 차오름 / 붙으면 불꽃
+function lxBrazier(b) {
+  const [sx, sy] = W2S(b.x, b.y), t = G.time; ctx.save();
+  if (!b.lit) { ctx.strokeStyle = `rgba(255,160,70,${0.6 + Math.sin(t * 3) * 0.25})`; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 12; ctx.beginPath(); ctx.ellipse(sx, sy, 40, 20, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  shadow(sx, sy, 14);
+  ctx.fillStyle = '#2b2420'; ctx.strokeStyle = '#8a6a48'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 3, sy - 26); ctx.lineTo(sx + 3, sy - 26); ctx.lineTo(sx + 6, sy); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(sx, sy - 30, 18, 7, 0, 0, Math.PI); ctx.lineTo(sx - 18, sy - 30); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = b.lit ? '#ffb347' : '#5a5450'; ctx.beginPath(); ctx.ellipse(sx, sy - 30, 16, 5, 0, 0, 7); ctx.fill();
+  if (b.lit) { const fl = 1 + Math.sin(t * 10 + b.x) * 0.1, g = ctx.createRadialGradient(sx, sy - 44, 0, sx, sy - 44, 30 * fl); g.addColorStop(0, 'rgba(255,245,180,1)'); g.addColorStop(0.45, 'rgba(255,140,40,.9)'); g.addColorStop(1, 'rgba(255,60,10,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, sy - 46, 14 * fl, 26 * fl, 0, 0, 7); ctx.fill(); }
+  else if (b.hold > 0) { ctx.strokeStyle = '#ffb060'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx, sy - 34, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, b.hold / 2)); ctx.stroke(); }
+  else { ctx.fillStyle = 'rgba(160,150,140,.5)'; for (let k = 0; k < 3; k++) { const p = (t * 0.6 + k / 3) % 1; ctx.globalAlpha = 0.6 * (1 - p); ctx.beginPath(); ctx.arc(sx + Math.sin(p * 6 + k) * 4, sy - 36 - p * 30, 4 + p * 5, 0, 7); ctx.fill(); } }   // 식은 재 연기
+  ctx.restore();
+}
+function lxNextBraz(L, m) {
+  const here = L.braz.filter(b => !b.lit && b.map === m.id).sort((a, b) => Math.hypot(a.x - PS.x, a.y - PS.y) - Math.hypot(b.x - PS.x, b.y - PS.y))[0];
+  if (here) return [here.x, here.y];
+  const other = L.braz.find(b => !b.lit); if (!other) return null;
+  const p = m.portals.find(q => q.to === other.map) || m.portals.find(q => q.to === 'msfield1'); return p ? [p.x, p.y] : null;
+}
+function lxTick5(L, m, dt) {
+  const hurt = (G.hurtN || 0) > L.hurt; L.hurt = G.hurtN || 0;
+  for (const b of L.braz) {
+    if (b.lit || b.map !== m.id) continue;
+    if (!lxNear(b.x, b.y, 1.6)) { b.hold = 0; continue; }
+    if (hurt) { b.hold = 0; continue; }
+    b.hold += dt;
+    if (b.hold >= 2) { b.lit = true; b.hold = 0; addPx('boom', b.x, b.y, { sc: 0.8 }); lxGot(); if (!G.lx) return; }
+  }
+}
+function lxDraw5(L, m, list) {
+  for (const b of L.braz) if (b.map === m) list.push({ s: b.x + b.y, f: () => lxBrazier(b) });
+  // 등잔 불꽃이 다음 화로 쪽으로 기움 (글 대신 그림)
+  const tg = lxNextBraz(L, G.map); if (!tg) return;
+  const a = Math.atan2(tg[1] - PS.y, tg[0] - PS.x);
+  list.push({ s: PS.x + PS.y + 0.02, f: () => { const [sx, sy] = W2S(PS.x, PS.y), [tx, ty] = W2S(PS.x + Math.cos(a), PS.y + Math.sin(a)), ux = tx - sx, uy = ty - sy, ul = Math.hypot(ux, uy) || 1;
+    ctx.save(); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪔', sx + 22, sy - 54);
+    ctx.translate(sx + 22, sy - 66); ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2); const fl = 1 + Math.sin(G.time * 12) * 0.12;
+    const g = ctx.createRadialGradient(0, -8, 0, 0, -8, 12 * fl); g.addColorStop(0, 'rgba(255,240,170,1)'); g.addColorStop(0.5, 'rgba(255,150,50,.9)'); g.addColorStop(1, 'rgba(255,80,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -8, 6 * fl, 13 * fl, 0, 0, 7); ctx.fill(); ctx.restore(); } });
+}
+// 시그니 호위: 길을 따라 걸음 · 6칸 넘게 떨어지면 기다림 · 얼음 가시 앞에서 멈춤 · 끝에 닿으면 성공
+function lxTick6(L, m, dt) {
+  const S = L.sig; if (!S) return;
+  if (S.hit > 0) S.hit -= dt;
+  if (S.hp <= 0) { S.hp = 0; lxFail(); return; }
+  L.ghostT -= dt;
+  if (L.ghostT <= 0) { L.ghostT = 12; if (G.mobs.filter(o => o.lxSeek && !o.dead).length < 6) for (let k = 0; k < 2; k++) { const a = Math.random() * 6.28; lxMob('wraith', S.x + Math.cos(a) * 6, S.y + Math.sin(a) * 6, { lxSeek: true }); } }
+  const far = Math.hypot(PS.x - S.x, PS.y - S.y) > LX6_WAIT;
+  const sp = L.spikes.find(q => !q.broke && Math.hypot(q.x - S.x, q.y - S.y) < 1.8);
+  S.wait = far; S.block = !!sp;
+  if (sp && !sp.said) { sp.said = true; lxSay(LX.lx_6.spike); }
+  if (far || sp) return;
+  const w = L.path[S.i]; if (!w) return;
+  const dx = w[0] - S.x, dy = w[1] - S.y, d = Math.hypot(dx, dy), st = LX6_SPD * dt;
+  if (d <= st) { S.x = w[0]; S.y = w[1]; S.i++; if (S.i >= L.path.length) { lxGot(); return; } }
+  else { S.x += dx / d * st; S.y += dy / d * st; S.face = Math.atan2(dy, dx); }
+}
+function lxDraw6(L, list) {
+  const S = L.sig;
+  list.push({ s: S.x + S.y, f: () => {
+    const [sx, sy] = W2S(S.x, S.y);
+    const g = ctx.createRadialGradient(sx, sy - 30, 0, sx, sy - 30, 60); g.addColorStop(0, 'rgba(255,230,160,.45)'); g.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - 30, 60, 0, 7); ctx.fill();
+    ctx.save(); if (S.hit > 0) ctx.filter = 'brightness(1.8) saturate(.4)'; drawNpc({ id: 'signy', x: S.x, y: S.y }); ctx.restore();
+    const w = 54, k = Math.max(0, S.hp / S.max); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(sx - w / 2 - 1, sy + 8, w + 2, 7); ctx.fillStyle = k > 0.35 ? '#8fe08a' : '#ff6a5a'; ctx.fillRect(sx - w / 2, sy + 9, w * k, 5);
+    if (S.wait) { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏮', sx, sy - 104 + Math.sin(G.time * 4) * 3); }
+  } });
+}
+{ const orig = hardTick; hardTick = function (dt) { orig(dt); if (!P) return; try { hsBifTick(dt); } catch (e) { console.error(e); } }; }

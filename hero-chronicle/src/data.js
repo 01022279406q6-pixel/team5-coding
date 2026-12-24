@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.69';
+const GAME_VERSION = 'v0.70';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -22,6 +22,7 @@ const RUN_LOOPS = [
   { id: 'hell', name: '헬', n: 4, cap: 300, elite: 0.175, rarB: 3, color: '#e0c48a', clearFlag: 'hellClear', tag: '⌛ 헬', tint: 'ash',
     firstToast: '⏳ 헬 — 4번째 루프. 달이 재가 되어 흩어졌다. 공기 속에 금빛 실 가루가 떠다닌다.', switchToast: '⏳ 네 번째 루프 — 잿빛 하늘 아래, 실이 닳는다',
     pick: '⏳ 헬 — 「실을 끊는 자」 · Lv 250 ~ 300 · 나이트메어 클리어 후', lock: '🔒 나이트메어 종막을 깨면 열립니다',
+    emblem: { flag: 'emb_loop_hell', name: '베틀을 부순 자', lv: 300 },   // v0.70 H5-3 (헬_기획안 3-2 · 스크립트_헬 10-4) — 오딘 처치(asEnding → loopClear)로 받음
     lv: [[1, 250], [10, 252], [25, 258], [40, 264], [55, 270], [68, 276], [80, 282], [90, 288], [100, 294]] },
 ];
 // v0.63 N-4 밸런스 (docs/나이트메어_밸런스.md): 나이트메어 막 보스 HP 배수 — 회차 곡선(monStats) 뒤에 곱함. 협공 짝(네임드)은 nm_coop 이 이 보스 HP 에서 정함
@@ -30,7 +31,8 @@ const NM_BOSS_HP = { elfCaptain: 1.25, fafnir: 1.5, hrungnir: 1.6, brynhild: 1.4
 const RUN_LOOPS_LOCKED = [];   // 아직 열리지 않은 회차 (다음 업데이트) — 석판에 잠김으로 표시 (v0.66: 헬 줄은 지움 — RUN_LOOPS 로 옮김)
 // v0.51: 퀘스트를 끝냈을 때 일어나는 일 (prologue: 서막 클리어 창 · act: 막 클리어 창 · npc: [맵, NPC] 를 그 맵에 세움 · loopClear: 회차 클리어)
 const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5: { act: 3 }, d5: { act: 4 },
-  e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true } };
+  e5: { act: 5, npc: ['surtthrone', 'surtr'] }, f5: { act: 6, npc: ['nidroot', 'nidhogg_rest'] }, g6: { loopClear: true },
+  l_g8: { loopClear: true } };   // v0.70 헬 진 종막 「멈춘 하루의 끝」 — 오딘 처치(asEnding, hell_end.js)로 끝남
 // v0.51: 퀘스트 전리품(LOOT 의 quest: true) 드롭 규칙 — 표에 없는 퀘스트 전리품은 몬스터가 떨어뜨리지 않음
 const QUEST_DROPS = {
   flag: { q: 'm2', p: 0.4 }, gear: { q: 's1', p: 0.35 }, ribbon: { q: 's2', p: 1, max: 1 }, crown: { p: 1 }, rune: { p: 1 },

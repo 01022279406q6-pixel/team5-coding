@@ -122,7 +122,7 @@ function odHurt(m, h, pat) {
   if (O) O.stat.hurt = (O.stat.hurt || 0) + 1;
 }
 function odKillPlayer() { if (PS.dead || !P) return; G.shake = 16; sfx('boom'); trueHurt(P.hp + P.d.maxHp * 10, '#ff3030'); }
-function odGauge(v) { const O = odS(); if (!O || O.set || O.fall || O.bound || O.ph === 0) return; O.g = Math.max(0, Math.min(100, O.g + v)); }
+function odGauge(v) { const O = odS(); if (!O || O.set || O.fall || O.bound || O.ph === 0) return; O.g = Math.max(Math.min(0, O.g), Math.min(100, O.g + v)); }   // v0.70: 풀린 룬 유예(음수)는 지키며 더함
 function odGroggy(m, t) {
   const O = odS(); m.odGrog = Math.max(m.odGrog || 0, t); m.odGrogMax = m.odGrog; m.wind = 0; m.odPose = null; m.odHang = false; m.odRise = 0;
   addText(m.x, m.y - 1.8, '…!', '#ffe27a', true); G.shake = Math.max(G.shake, 8); sfx('boom'); addPx('quake', m.x, m.y, { sc: 1.8 });
@@ -487,8 +487,10 @@ function odDnEnd(m, O, left) {
 
 // ---------- 베틀의 붕괴 (2페이즈 HP 8% 아래, 한 번) ----------
 function odColStart(m, O) {
-  O.colDone = true; O.set = { k: 'col', t: OD.COL_T, max: OD.COL_T }; O.skuldT = 1.5; m.odPose = null;
+  const colT = typeof hlColT === 'function' ? hlColT() : OD.COL_T;   // v0.70 헬 · 풀린 룬 8개: 30 → 24초 (hell_end.js)
+  O.colDone = true; O.set = { k: 'col', t: colT, max: colT }; O.skuldT = 1.5; m.odPose = null;
   odSay('odin_3', '오딘: "베틀이여, 나와 함께 무너져라!"'); sfx('giant_wake'); sfx('loom'); G.shake = 14; addPx('quake', m.x, m.y, { sc: 2.4 }); odSettleWarn(); odStat('set_col');
+  if (colT < OD.COL_T) setTimeout(() => { if (odS() === O && O.set && O.set.k === 'col') odSay('skuld', '스쿨드 (목소리): "…한쪽은 내가 잡고 있어."'); }, 1600);
 }
 function odColEnd(m, O) {
   O.set = null; O.bound = true; m.wind = 0; m.odPose = null; m.odHang = false; O.hang = null; O.shards = []; O.rings = [];
@@ -509,6 +511,7 @@ function odInit(m) {
   G.hb.od = { ph, cx: c[0], cy: c[1], g: 0, halfDone: false, set: null, lock: 1.5, patCd: 2.5, bag: [], meleeCd: 1, brands: [], bcap: null, pierce: 0, shield: false,
     runes, lit: runes.map(() => true), anch, clue: null, clueFresh: false, spears: [], aim: null, rings: [], shards: [], hang: null, skuld: null, skuldT: rand(OD.SKULD_EVERY[0], OD.SKULD_EVERY[1]),
     R: OD.R2, hist: [], histT: 0, slog: [], cdPrev: {}, rec: [], casts: [], dmgSum: 0, dmgT: 0, fall: null, colDone: false, bound: false, said: false, stat: {} };
+  if (typeof hlKnotGrace === 'function') G.hb.od.g = -hlKnotGrace() * OD.RATE;   // v0.70 헬 · 풀린 룬: 페이즈 시작 때 시간 몫 유예 3초 × n (hell_end.js)
   if (typeof MOB_SPR !== 'undefined') { for (const [k, h] of [['odin1', 66], ['odin2', 64], ['ravens', 44], ['sleipnir', 70], ['fenrir', 80]]) if (!MOB_SPR[k] && MOB_ART[k + '_base']) MOB_SPR[k] = { h, hover: k === 'ravens' ? 14 : 0 }; }   // 원화가 들어왔는데 크기 표가 아직 없으면
 }
 function odPick(m, O) {
@@ -599,7 +602,7 @@ const ODIN_HB = {
     const S = O.set;
     if (S && S.k === 'gj') { m.hp += dmg; S.bar -= dmg; m.flash = 0.12; return; }
     O.dmgSum += dmg;
-    if (m.odGrog > 0) O.g = Math.max(0, O.g - dmg / m.maxHp * 100 * OD.GROG_CUT);
+    if (m.odGrog > 0) O.g = Math.max(Math.min(0, O.g), O.g - dmg / m.maxHp * 100 * OD.GROG_CUT);
   },
   kill(m) {
     const O = odS();
@@ -794,7 +797,7 @@ function odTopBoss(m) {   // 운명의 실 게이지 (보스 체력 막대 아�
     ctx.fillStyle = 'rgba(10,0,20,.75)'; ctx.fillRect(x0 - 2, y - 2, w + 4, 9); ctx.fillStyle = '#9a3aff'; ctx.fillRect(x0, y, w * k, 5); ctx.fillStyle = 'rgba(230,200,255,.5)'; ctx.fillRect(x0, y, w * k, 1.5);
     y += 9;
   }
-  const g = O.g / 100, sett = !!O.set && O.set.k !== 'col';
+  const g = Math.max(0, O.g) / 100, sett = !!O.set && O.set.k !== 'col';   // v0.70: 풀린 룬 유예(안쪽 값 음수)는 화면에 0
   ctx.fillStyle = 'rgba(20,12,0,.75)'; ctx.fillRect(x0 - 2, y - 2, w + 4, 9);
   const grd = ctx.createLinearGradient(x0, 0, x0 + w, 0); grd.addColorStop(0, '#b8862a'); grd.addColorStop(0.5, '#ffd84d'); grd.addColorStop(1, '#fff3c0');
   ctx.fillStyle = grd; ctx.fillRect(x0, y, w * g, 5);

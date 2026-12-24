@@ -292,7 +292,7 @@ function talk(npc) {
   for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id) && !(QUESTS[id].devEvent && !evOn()) && !nmbNoReport(id)) opts.push({ label: `✔ ${esc(nmbQName(id))} (완료 보고)`, fn: () => { UI.dialog(def.name, qText(id, 'done'), [{ label: '보상 받기', fn: () => { const room = rewardRoomMsg(QUESTS[id]); if (room) { toast(room, 'warn', 3200); return; } completeQuest(id); UI.closeModal(); } }]); } });
   for (const id of availableQuests(npc)) opts.push({ label: `❗ ${esc(nmbQName(id))}`, fn: () => UI.dialog(def.name, qText(id, 'offer') + `<div class="qbox"><b>목표</b> ${esc(nmbDesc(id) || QUESTS[id].desc)}<br><b>보상</b> ${QUEST_TEXT[id].rewardText || `${questReward(id).gold.toLocaleString()} G, EXP ${questReward(id).xp.toLocaleString()}${QUESTS[id].reward.items.length ? ', 아이템 ' + QUESTS[id].reward.items.length + '종' : ''}`}</div>`, [{ label: '수락한다', fn: () => { acceptQuest(id); UI.closeModal(); } }, { label: '나중에', fn: () => UI.closeModal() }]) });
   if (def.shop) opts.push({ label: '🛒 상점 열기', fn: () => { UI.closeModal(); UI.toggle('shop', true); } });
-  if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.toggle('smith', true); } });
+  if (def.smithy) opts.push({ label: '🔨 장비 강화', fn: () => { UI.closeModal(); UI.smithForge = false; UI.toggle('smith', true); UI.renderPanel('smith'); } });
   if (def.smithy && P && ((P.loopMax || 0) >= 2 || P.cheat)) opts.push({ label: '인챈트', fn: () => { UI.closeModal(); nmOpenEngrave(); } });   // v0.60 나이트메어
   if (def.runes) opts.push({ label: runeIco('forge') + ' 룬 부여', fn: () => UI.openRunes(def.name) });
   if (def.trainer) opts.push({ label: P.cls === 'beginner' ? '⭐ 1차 전직' : '🌟 2차 전직', fn: () => {
@@ -310,8 +310,9 @@ function talk(npc) {
   nmbTalkOpts(npc, opts);   // v0.63 나이트메어 (솔비 → 베틀의 소문)
   infTalkOpts(npc, opts);   // v0.55 무한 모드
   if (typeof hlsTalkOpts === 'function') hlsTalkOpts(npc, opts);   // v0.69 헬: 흐룽니르 상인 「돌 심장의 좌판」 (hell_shop.js)
+  if (typeof hlfTalkOpts === 'function') hlfTalkOpts(npc, opts);   // v0.70 헬: 대장장이 수르트 「무스펠의 담금질」 (hell_end.js)
   opts.push({ label: '잘 있어요', fn: () => UI.closeModal() });
-  UI.face = (typeof hlsFace === 'function' && hlsFace(npc)) || npc; UI.dialog(def.name, line, opts);
+  UI.face = (typeof hlsFace === 'function' && hlsFace(npc)) || (npc === 'surtr_smith' ? 'surtr' : npc); UI.dialog(def.name, line, opts);
 }
 
 // ---------- UI ----------
@@ -346,7 +347,7 @@ const UI = {
   },
   close(name) {   // 이름이 없으면 모두 닫음
     const list = name ? [name] : this.opens.slice();
-    for (const n of list) { const i = this.opens.indexOf(n); if (i >= 0) this.opens.splice(i, 1); const el = document.getElementById('panel_' + n); if (el) { el.classList.remove('show'); el.innerHTML = ''; } if (n === 'inv' || n === 'shop' || n === 'smith') { this.invMode = null; this.disSel.clear(); } }
+    for (const n of list) { const i = this.opens.indexOf(n); if (i >= 0) this.opens.splice(i, 1); const el = document.getElementById('panel_' + n); if (el) { el.classList.remove('show'); el.innerHTML = ''; } if (n === 'smith') this.smithForge = false; if (n === 'inv' || n === 'shop' || n === 'smith') { this.invMode = null; this.disSel.clear(); } }
     this.open = this.opens[this.opens.length - 1] || null; $('#tip').style.display = 'none';
   },
   invMode: null, disSel: new Set(), shopTab: 'buy',
@@ -361,7 +362,7 @@ const UI = {
     else if (n === 'skill') el.innerHTML = head('📘 스킬 <small>(K)</small>') + this.skillHtml();
     else if (n === 'quest') el.innerHTML = head('📜 퀘스트 <small>(J)</small>') + this.questHtml();
     else if (n === 'shop') el.innerHTML = head(G.map.home === 'hlhub' ? '💀 망자 상점 — 그리마' : G.map.home === 'nfhub' ? '❄️ 서리 상점 — 프로스티' : G.map.home === 'mshub' ? '🔥 불꽃 상점 — 로기' : G.map.home === 'vnhub' ? '⚓ 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🏔 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '⚒ 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
-    else if (n === 'smith') el.innerHTML = head(G.map.home === 'hlhub' ? '🔨 망자의 대장간 — 그리마' : G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
+    else if (n === 'smith') el.innerHTML = head(this.smithForge ? '🔥 무스펠의 담금질 — 대장장이 수르트' : G.map.home === 'hlhub' ? '🔨 망자의 대장간 — 그리마' : G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'craft') el.innerHTML = head('⚗️ 제작 <small>(N)</small>') + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
     else if (n === 'cash') el.innerHTML = head('💎 캐시상점 <small>(P)</small>') + this.cashHtml();
@@ -458,16 +459,18 @@ const UI = {
       h += `<div class="shopi" data-bb="${i}"><span class="ic">${ic}</span><span class="nm">${eq ? rarName(it.rarity, esc(itemLabel(it))) : d.name + ' x' + it.n}<small>${b.how === 'sell' ? '판매함' : '분해함'}${up ? ' · 지난 접속에서 분해 (+20%)' : ''}</small></span><span class="pr">${pr.toLocaleString()} G</span><button class="btn sm" onclick="rebuy(${i})">재구매</button></div>`; }
     return h + `</div><div class="gold">💰 ${P.gold.toLocaleString()} G</div>`;
   },
-  smithSel: null,
+  smithSel: null, smithForge: false,   // v0.70 smithForge: 대장장이 수르트 「무스펠의 담금질」 (hell_end.js — 제목 · 설명 · 비용 줄만 바꿈)
   smithHtml() {
     const list = []; for (const s of SLOTS) if (P.equip[s]) list.push({ it: P.equip[s], where: '착용' }); P.bag.forEach(e => { if (e.kind === 'equip') list.push({ it: e, where: '가방' }); });
-    let h = `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>🔩 파편 ${shardPerStone()}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div>${ancientCraftHtml()}<div class="smithlist">`;
+    const F = this.smithForge && typeof hlfOn === 'function' && hlfOn();
+    let h = F ? hlfSubHtml() : `<div class="sub">강화할 장비를 고르세요. 강화석 보유: 💎 ${bagCount('stone')} · 축복의 가루 ✨ ${bagCount('dust')} · 장비 파편 🔩 ${bagCount('shard')} · 💰 ${P.gold.toLocaleString()} G</div><div class="row"><button class="btn sm" onclick="shardTrade(1)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>🔩 파편 ${shardPerStone()}개 → 💎 강화석 1개</button><button class="btn sm" onclick="shardTrade(99)" ${bagCount('shard') >= shardPerStone() ? '' : 'disabled'}>가능한 만큼 모두 교환</button></div>${ancientCraftHtml()}<div class="smithlist">`;
     for (const { it, where } of list) h += `<div class="smi r${it.rarity} ${this.smithSel === it.uid ? 'sel' : ''}" data-uid="${it.uid}" onclick="UI.smithSel=${it.uid};UI.renderPanel()"><span class="ic">${itemIco(it)}</span> ${rarName(it.rarity, esc(itemLabel(it)))} <small>${where}</small></div>`;
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
-    if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
+    if (sel && F && hlfRefuse(sel.it)) h += `<div class="enhbox">${faceTag('surtr')}${hlfRefuse(sel.it)}</div>`;
+    else if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
-      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${c.gold} G + 💎 ${c.stone}</div>${it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="enhance(${it.uid})">🔨 강화하기</button></div>`; } }
+      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${F ? hlfCostHtml(it) : `${c.gold} G + 💎 ${c.stone}`}</div>${F ? '<div class="sd">🔥 수르트의 불 — 실패해도 단계가 떨어지지 않습니다.</div>' : it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="${F ? 'hlfEnhance' : 'enhance'}(${it.uid})">${F ? '🔥 담금질하기' : '🔨 강화하기'}</button></div>`; } }
     return h;
   },
   craftTab: 'potion',
@@ -537,7 +540,7 @@ const UI = {
   },
   questTracker() {
     if (!P) return; let h = '';
-    for (const id in P.quests) if (questActive(id)) { const q = QUESTS[id]; const n = q.goal.n || 1; const ok = questDone(id); h += `<div class="tq ${q.main ? 'main' : ''}"><b>${nmbQName(id)}</b><span class="${ok ? 'ok' : ''}">${ok ? `✔ ${NPCS[qTurnin(id)].name}에게 보고` : `${goalText(q)} ${questProgress(id)}/${n}`}</span></div>`; }
+    for (const id in P.quests) if (questActive(id)) { const q = QUESTS[id]; const n = q.goal.n || 1; const ok = questDone(id); h += `<div class="tq ${q.main ? 'main' : ''}"><b>${nmbQName(id)}</b><span class="${ok ? 'ok' : ''}">${ok ? `✔ ${NPCS[qTurnin(id)].name}에게 보고` : `${goalText(q)}${q.goal.hl && n === 1 ? '' : ` ${questProgress(id)}/${n}`}`}</span></div>`; }
     if (!h) { const next = Object.keys(NPCS).find(n => npcMarker(n) === '!'); h = next ? `<div class="tq"><b>다음 할 일</b><span>${NPCS[next].name}에게 말 걸기</span></div>` : ''; }
     if (Object.keys(P.quests).some(id => questActive(id) && QUESTS[id].main) || Object.keys(NPCS).some(n => availableQuests(n).some(id => QUESTS[id].main))) h = `<div class="tq wpTog" onclick="toggleWaypoint()" title="메인 퀘스트 이정표 켜기 / 끄기">🧭 메인 퀘스트 이정표 <i class="${SET.wpOff ? 'off' : 'on'}">${SET.wpOff ? 'OFF' : 'ON'}</i></div>` + h;   // v0.40
     $('#tracker').innerHTML = h;

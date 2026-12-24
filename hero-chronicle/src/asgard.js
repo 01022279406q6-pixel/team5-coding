@@ -107,9 +107,11 @@ function asMapDone(id) { const c = AS_CHAIN[AS_IDX[id]]; if (!c || c.kind === 'f
 function asPortalOpen(p) { return !p.asNext || asMapDone(G.map.id); }
 
 // ---------- 준비의 문 (UI 창) ----------
+// v0.70 H5-3 (헬_기획안 3-2): 제작자 모드는 언제나 · 헬 회차는 l_g7 「하늘로 이어진 다리」가 진행 중이거나 끝났으면 열림
+function asGateOpen() { if (!P) return false; if (P.cheat) return true; const q = P.quests && P.quests.l_g7; return isHell() && !!q && (q.state === 'active' || q.state === 'done'); }
 function asOpenGate() {
   if (!P) return;
-  if (!P.cheat) { toast('🔒 아직 열리지 않은 길이다.', 'warn', 2400); return; }
+  if (!asGateOpen()) { toast('🔒 아직 열리지 않은 길이다.', 'warn', 2400); return; }
   const cnt = ids => ids.reduce((s, id) => s + bagCount(id), 0);
   const eq = Object.values(P.equip).filter(Boolean);
   const myth = eq.filter(it => it.myth).map(it => esc(itemLabel(it)));
@@ -118,9 +120,9 @@ function asOpenGate() {
   const body = `<div class="qbox">🌈 비프로스트 끝, 금빛 문 너머로 <b>아스가르드</b>가 보인다.<br>
     <b>HP 물약</b> ${cnt(['hp_s', 'hp_m', 'hp_l', 'hp_x'])}개 · <b>MP 물약</b> ${cnt(['mp_s', 'mp_m', 'mp_l', 'mp_x'])}개 · <b>엘릭서</b> ${cnt(['elixir', 'elixir_l'])}개<br>
     <b>장비</b> ${eq.length}부위 · 평균 강화 +${enh}${myth.length ? ` · <b>신화</b> ${myth.join(', ')}` : ''}<br>
-    <b>시작 위치</b> ${esc(cpName)}${S.cp !== 'as_nest' ? ' (베틀 실 표식)' : ''}</div>
+    <b>시작 위치</b> ${esc(cpName)}${S.cp !== 'as_nest' ? ' (베틀 실 표식)' : ''}${isHell() ? `<br><b>🪢 풀린 룬</b> ${hlKnotN()}/8` : ''}</div>
     <div class="qbox" style="color:#7a2a1a">⚠ 안에서는 <b>상점 · 창고 · 귀환서 · 지역 귀환서 · 워프 · 회차 바꾸기</b>를 쓸 수 없습니다. 물약은 가지고 들어간 것과 보스가 떨어뜨리는 것뿐입니다.</div>
-    <div style="color:#5a4a30;font-size:12px;margin-top:6px">🛠 제작자 모드 전용 (헬 회차가 열리면 비프로스트 끝에서 들어갑니다)</div>`;
+    ${isHell() ? '' : '<div style="color:#5a4a30;font-size:12px;margin-top:6px">🛠 제작자 모드 전용 (헬 회차에서는 비프로스트 끝에서 들어갑니다)</div>'}`;
   const opts = [{ label: '🌅 들어간다', fn: () => { UI.closeModal(); asEnter(); } }];
   if (S.cp !== 'as_nest') opts.push({ label: '↺ 처음(바람의 둥지)부터', fn: () => { UI.closeModal(); P.asg = null; asg(); asEnter(); } });
   opts.push({ label: '아직', fn: () => UI.closeModal() });

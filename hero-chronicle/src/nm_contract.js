@@ -283,6 +283,9 @@ function nmcDrawFreyja(sx, sy, k) {
   const pk = sprPick(nk, 'idle', 'front'); if (!pk) return false; const [M, im] = pk;
   const sc = ((typeof NPC_SPR !== 'undefined' && NPC_SPR.freyja) || 108) * 1.15 / MOB_ART[nk + '_base'];
   ctx.translate(0, -40 - k * 30);
+  // v0.70 더 진하게 · 그래도 반투명: 0.15초 만에 0.72 까지 떠올라 0.7초까지 머문 뒤 흐려짐 + 금빛 빛무리
+  ctx.globalAlpha = 0.72 * (k < 0.15 ? k / 0.15 : k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3));
+  ctx.shadowColor = 'rgba(255,214,110,0.9)'; ctx.shadowBlur = 18;
   if (M.n) { const fi = Math.floor(G.time * M.fps) % M.n; ctx.drawImage(im, fi * M.w, 0, M.w, M.h, sx - M.ax * sc, sy - M.ay * sc, M.w * sc, M.h * sc); }
   else ctx.drawImage(im, sx - M.ax * sc, sy - M.ay * sc, M.w * sc, M.h * sc);
   return true;

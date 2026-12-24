@@ -343,7 +343,7 @@ function buildNidRoot() {
 // ===== 종막 · 헬헤임 → 비프로스트 (v0.49) =====
 function buildHlHub() {
   const m = artMap('hlhub', '헬그린드', { theme: 'hl', bg: '#16141c', safe: true, home: 'hlhub' });
-  m.npcs = ['hermod', 'grima', 'baldr'].filter(id => !(id === 'hermod' && P && ((P.mode === 'hard' && P.quests && P.quests.h_g7 && P.quests.h_g7.state === 'done') || P.mode === 'nightmare'))).map(id => ({ id, x: AP('hlhub', id)[0], y: AP('hlhub', id)[1] }));
+  m.npcs = ['hermod', 'grima', 'baldr'].filter(id => !(id === 'hermod' && P && ((P.mode === 'hard' && P.quests && P.quests.h_g7 && P.quests.h_g7.state === 'done') || P.mode === 'nightmare' || P.mode === 'hell'))).map(id => ({ id, x: AP('hlhub', id)[0], y: AP('hlhub', id)[1] }));
   portalTo(m, 'nfhub', 'nfhub', 'in_hl', '엘리바가르 나루 (굘 다리)', { rainbow: true });
   portalTo(m, 'hlfield1', 'hlfield1', 'in_hub', '회색 망자의 들');
   return m;
@@ -387,7 +387,8 @@ function buildShadowHall() {
 function buildMoat() {
   const m = artMap('moat', '엘류드니르 성 해자', { theme: 'hl', bg: '#0e1a12', home: 'hlhub', bossRoom: true });
   portalTo(m, 'hlfield2', 'hlfield2', 'in_moat', '칼날 강 슬리드');
-  portalTo(m, 'eljudnir', 'eljudnir', 'in_moat', '헬의 옥좌 엘류드니르', { red: true, req: 'g6', lockMsg: '🔒 성문이 굳게 닫혀 있다. (요르문간드를 쓰러뜨리고 메인 퀘스트 「헬의 옥좌」 진행 시 열림)' });
+  const hl = !!(P && P.mode === 'hell');   // v0.70 헬: g6 대신 l_g6 「빈 옥좌」
+  portalTo(m, 'eljudnir', 'eljudnir', 'in_moat', '헬의 옥좌 엘류드니르', { red: !hl, req: hl ? 'l_g6' : 'g6', lockMsg: hl ? '🔒 성문이 굳게 닫혀 있다. (요르문간드를 쓰러뜨리고 메인 퀘스트 「빈 옥좌」 진행 시 열림)' : '🔒 성문이 굳게 닫혀 있다. (요르문간드를 쓰러뜨리고 메인 퀘스트 「헬의 옥좌」 진행 시 열림)' });
   m.exit = ['hlfield2', ...AP('hlfield2', 'in_moat')];
   m.bossMsg = '⚔️ 독의 해자가 끓어오른다… 세계뱀 요르문간드!';
   return m;
@@ -401,11 +402,16 @@ function buildEljudnir() {
     const u = m.uniques.find(q => q.type === 'hel'); const hg6 = P.quests.h_g6 && P.quests.h_g6.state === 'done';
     if (u) u.type = hg6 ? 'hermod' : 'heltrial'; m.bossMsg = null;
   }
+  if (P && P.mode === 'hell') {   // v0.70 헬 (헬_기획안 3-2): 보스 유니크 hel 없음 — 제한 시간 없음 · 티르 · 마왕 헬은 hell_story.js 가 세움
+    m.uniques = m.uniques.filter(q => q.type !== 'hel'); m.bossMsg = null; m.bossFace = null;
+    if (P.quests && P.quests.l_g6 && P.quests.l_g6.state === 'done') m.portals.push({ x: 39.4, y: 39.4, to: 'bifrost', tx: AP('bifrost', 'start')[0], ty: AP('bifrost', 'start')[1], label: '비프로스트 끝 (옥좌 뒤 무지개 다리)', rainbow: true });
+  }
   return m;
 }
 function buildBifrost() {
-  const m = artMap('bifrost', '무너지는 비프로스트', { theme: 'hl', bg: '#0a0c18', home: 'hlhub', safe: true, story: true });
-  portalTo(m, 'eljudnir', 'hlhub', 'start', '헬그린드', { rainbow: true, reqDone: 'g6', lockMsg: '🌈 뒤쪽 다리가 이미 무너져 내렸다… 앞으로 걸어가자!' });
+  const hl = !!(P && P.mode === 'hell');   // v0.70 헬: 다리는 무너지지 않음 (l_g7 「하늘로 이어진 다리」) — 돌아가는 길은 l_g6 뒤 열림
+  const m = artMap('bifrost', hl ? '비프로스트 — 하늘로 이어진 다리' : '무너지는 비프로스트', { theme: 'hl', bg: '#0a0c18', home: 'hlhub', safe: true, story: true });
+  portalTo(m, 'eljudnir', 'hlhub', 'start', '헬그린드', { rainbow: true, reqDone: hl ? 'l_g6' : 'g6', lockMsg: '🌈 뒤쪽 다리가 이미 무너져 내렸다… 앞으로 걸어가자!' });
   return m;
 }
 
