@@ -447,3 +447,23 @@ body.incombat .panel:hover{opacity:.95}
 
 #goldHud.nmShake{animation:nmShake .12s linear 10;color:#ffd84d}
 @keyframes nmShake{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+/* v0.63 나이트메어 계약 (nm_contract.js): 스킬 바 위 계약 칸 · HP 막대 흰 방패 */
+#nmcHud{position:fixed;left:calc(50% - 330px);bottom:calc(22px + 84px * var(--uis,1));display:none;flex-direction:column;align-items:center;gap:4px;z-index:6;pointer-events:auto}
+#nmcHud .nmcCells{display:flex;gap:3px}
+#nmcHud .nmcCell{width:46px;height:7px;border-radius:4px;background:rgba(0,0,0,.6);border:1px solid rgba(255,226,122,.45);overflow:hidden}
+#nmcHud .nmcCell>div{height:100%;background:linear-gradient(90deg,#b08a2e,#ffe27a)}
+#nmcHud .nmcCell.full{box-shadow:0 0 8px #ffd84d}
+#nmcHud .nmcSlots{display:flex;gap:6px;position:relative}
+#nmcHud .nmcSlot{width:44px;height:44px;border-radius:50%;background:rgba(20,16,10,.85);border:2px solid #6b5233;position:relative;overflow:hidden;cursor:pointer;filter:grayscale(.85) brightness(.6)}
+#nmcHud .nmcSlot img{width:100%;height:100%;object-fit:cover}
+#nmcHud .nmcSlot.ready{filter:none;border-color:#ffd84d;box-shadow:0 0 10px #ffd84d}
+#nmcHud .nmcSlot.on{filter:none;border-color:#ffffff;box-shadow:0 0 12px #fff}
+#nmcHud .nmcSlot.res{box-shadow:0 0 14px #b48cff,0 0 4px #fff}
+#nmcHud .nmcSlot.lock{cursor:default}
+#nmcHud .nmcSlot .lk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+#nmcHud .nmcSlot .k{position:absolute;left:0;right:0;top:1px;text-align:center;font-size:9px;font-weight:800;color:#f3dfae;text-shadow:0 1px 2px #000}
+#nmcHud .nmcSlot .c{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:8px;color:#ffe27a;text-shadow:0 1px 2px #000}
+#nmcHud .nmcSlot .t{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.28)}
+#nmcHud .nmcRing{position:absolute;left:18px;right:18px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:linear-gradient(90deg,#b48cff,#fff,#ffd84d);box-shadow:0 0 10px #fff;pointer-events:none;animation:nmcRing 0.6s ease-in-out infinite alternate}
+@keyframes nmcRing{from{opacity:.5}to{opacity:1}}
+#hpShield{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(rgba(255,255,255,.95),rgba(220,230,240,.8));box-shadow:0 0 6px #fff;transition:width .12s;pointer-events:none}

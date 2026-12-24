@@ -378,7 +378,7 @@ function mythicHud() {
 }
 // 화면 담당용: 강화 시도 전에 부르면 됨 — 신화면 토스트 띄우고 true
 function mythEnhGuard(it) { if (!isMythic(it)) return false; toast('신화 장비는 강화할 수 없습니다', 'warn'); sfx('nope'); return true; }
-function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + it.name; }
+function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + (typeof nmEnchPre === 'function' ? nmEnchPre(it) : '') + it.name; }   // v0.62 인챈트 접두
 function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') return Math.floor((CONSUMABLES[e.id].price || 0) * 0.3); if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
 
 // ---------- 가방 ----------
@@ -431,7 +431,8 @@ function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
 }
 function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
 function giveReward(id) {
-  if (hardReward(id)) return;   // v0.53 하드: 기억 조각 · 전설 장비 · 칭호
+  if (hardReward(id)) return;
+  if (nmbReward(id)) return;   // v0.63 나이트메어: 실 조각 · 유물 상자 · 계약   // v0.53 하드: 기억 조각 · 전설 장비 · 칭호
   const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
   if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast(`🎁 <span style="color:#c27bff">시작의 장비 ${EV_START_GEAR.length}종</span>을 받았다!`, 'good', 3200); return; }
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
@@ -651,6 +652,7 @@ function loopMon(type) {
   const Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
   monStats(d, o, Lh);
   if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
+  if (P.mode === 'nightmare' && typeof nmbEnrageMsg === 'function' && nmbEnrageMsg(type)) o.enrageMsg = nmbEnrageMsg(type);   // v0.63 나이트메어 분노 대사
   hbLoopMon(o);   // v0.54 하드 공통 규칙 (분노 55% · 패턴 간격 −12%)
   return LOOP_MON[key] = o;
 }
@@ -683,7 +685,7 @@ function switchLoop(mode) {
   jingle('rewind'); loadMap('town'); recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   const L = curLoop();
   toast(first && L.firstToast ? L.firstToast : `${L.switchToast || `📜 ${L.name} 회차로 돌아왔다.`} (진행은 그 회차에서 멈춘 곳부터)`, 'good', 5000);
-  saveGame(); UI.refresh(); UI.questTracker(); hardOnSwitch(first);   // v0.52 하드 첫 진입 이야기 · 「같은 아침」
+  saveGame(); UI.refresh(); UI.questTracker(); hardOnSwitch(first); nmbOnSwitch(first);   // v0.63 나이트메어 「세 번째 아침」   // v0.52 하드 첫 진입 이야기 · 「같은 아침」
 }
 // 하드 이상: 서막 · 1막 메인 퀘스트를 「기억으로 건너뛰기」 (v0.51.1: 남은 퀘스트의 경험치 · 골드 절반, 아이템 없음)
 const SKIP_ACTS = { 0: ['m1', 'm2', 'm3', 'm4', 'm5'], 1: ['a0', 'a1', 'a2', 'a3', 'a4'] };
@@ -721,7 +723,7 @@ function loadMap(id, x, y) {
   if (!GROUND[id] && !m.art) renderGround(m);
   G.twinT = null; G.fireTrail = []; G.lava = null; G.flameLines = null; G.fog = null; G.hl = null; G.scale = null; G.mobs = []; G.projs = []; G.tele = []; G.drops = G.drops.filter(() => false); G.fx = []; G.delayed = []; G.bossTarget = null;
   for (const s of m.spawns) for (let k = 0; k < s.n; k++) { const [mx, my] = randomFloor(m, s.x, s.y, s.r); spawnMob(s.type, mx, my, s, Math.random() < (m.eliteRate || curLoop().elite)); }
-  for (const u of m.uniques) { if (nmNoUnique(m, u)) continue; const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }   // v0.61 나이트메어: 협공 네임드는 자기 맵에 없음
+  for (const u of m.uniques) { if (nmNoUnique(m, u)) continue; if (nmbSkipUnique(m, u)) continue; const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }   // v0.61 나이트메어: 협공 네임드는 자기 맵에 없음
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
   for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴
@@ -729,10 +731,11 @@ function loadMap(id, x, y) {
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
   UI.mapName(m.name); UI.drawMinimapBase(); saveGame(); sfx('portal'); ambSync();
-  const hbm = hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사
+  const hbm = nmBossMsg(m) || hardBossMsg(m);   // v0.52 하드: 보스방 입장 대사 · v0.63 나이트메어
   if (hbm) setTimeout(() => toast(faceTag(hbm[0]) + hbm[1], 'boss', 4000), 400); else if (m.bossMsg) setTimeout(() => toast(faceTag(m.bossFace) + m.bossMsg, 'boss', 3500), 400);
   hardMapEnter(m); infMapEnter(m); asMapEnter(m);   // v0.59 아스가르드
   nmMapEnter(m);   // v0.60 나이트메어: 보스방 HP 기억
+  nmcReset(); nmbMapEnter(m); nmcRoomEnter();   // v0.63 N-3 계약 게이지 0 · 룬 족쇄 · 티르 · 이야기
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
 
@@ -758,6 +761,7 @@ function damageMob(mob, mult, opts) {
   if (!isBoss && PS.mpBack > 0 && !opts.dot && !opts.ally) { P.mp = Math.min(P.d.maxMp, P.mp + PS.mpBack); addText(PS.x, PS.y - 0.6, '+' + Math.round(PS.mpBack) + ' MP', '#7fb6ff'); PS.mpBack = 0; }   // 반지: 사용한 MP 일부 회복(스킬 1회당 1번)
   dmg *= 60 / (60 + def);
   dmg *= nmDmgMul(mob);   // v0.60 나이트메어: 수호 · 실 묶인 · 변이 각인
+  if (!opts.ally) dmg *= nmcAtkMul() * nmbDmgMul(mob, opts);   // v0.63 계약 스킬 공격 · N-3 보스 (방패 정면 · 맹세의 파기)
   if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
@@ -771,6 +775,7 @@ function damageMob(mob, mult, opts) {
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
   hbHit(mob, dmg, opts);   // v0.54
+  nmcDmg(mob, dmg); nmbHit(mob, dmg);   // v0.63 계약 게이지 · 룬 족쇄의 룬
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
@@ -819,6 +824,7 @@ function killMob(mob) {
   infKill(mob);   // v0.55 무한 모드: 균열 게이지 · 보스
   asKill(mob);   // v0.59 아스가르드: 보스방 끝 · 「같은 날」 깃털
   nmKill(mob);   // v0.60 나이트메어: 악몽의 정수
+  nmbKill(mob);   // v0.63 나이트메어 N-3: 룬 족쇄 · 티르 · 실 끊기
   hardKill(mob);   // v0.52 하드: 금이 간 룬 · 헤르모드 → 하드 엔딩
   if (mob.type === 'hel' && questActive('g6')) setTimeout(startEnding, 2600);   // v0.51: 클리어 뒤 다시 잡을 때는 엔딩 반복 안 함   // v0.49 엔딩   // v0.42 막 보스 최초 클리어 엠블럼
   if (mob.revived) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); if (!mob.odBorn) addText(mob.x, mob.y - 0.6, '다시 쓰러졌다!', d.glow); return; }   // v0.35 환술사의 분신: 경험치 · 전리품 없음
@@ -830,7 +836,7 @@ function killMob(mob) {
   if (!PS.dead && pfx('killMp')) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pfx('killMp'));
   if (plv('sb_p_hunger') && !PS.dead) P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('sb_p_hunger'));   // v0.38 마검사 패시브 (광전사 피의 갈증은 3차로 옮김)
   P.kills[mob.type] = (P.kills[mob.type] || 0) + 1;
-  if (!mob.infBoss && !nmQuestKill(mob)) questKill(mob.type);   // v0.61 나이트메어 협공: 둘 다 쓰러져야
+  if (!mob.infBoss && !nmQuestKill(mob)) questKill(nmbKillType(mob));   // v0.63: 룬 족쇄 = 6막 · 티르 = 종막 처치로 셈   // v0.61 나이트메어 협공: 둘 다 쓰러져야
   // 드랍
   const gold = Math.round(d.lv * rand(2, 5) * (mob.elite ? 3 : 1) * (d.boss ? 40 : d.named ? 15 : 1) * (1 + P.d.goldP + pv('th_p_greed') + pfx('goldP')) * infGoldMul() * infAutoMul('xpgold'));   // v0.56: 자동전투 ×0.7
   if (Math.random() < 0.7 || d.boss || d.named) dropAt(mob.x, mob.y, { kind: 'gold', n: gold });
@@ -932,13 +938,14 @@ function hurtPlayer(raw, magic, src) {
   }
   // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
-  let dmg = defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def, src && src.lv);
+  let dmg = defTaken(raw * rand(0.9, 1.1), (magic ? P.d.mdef : P.d.def) * nmcDefMul(), src && src.lv);   // v0.63 계약: 방어 +
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
   if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
   dmg = nmTaken(dmg, src);   // v0.60 나이트메어: 변이 각인 · 서리
+  dmg = Math.round(nmcAbsorb(dmg)); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
@@ -948,7 +955,7 @@ function hurtPlayer(raw, magic, src) {
 }
 // v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
 function trueHurt(v, col) {
-  if (PS.dead || P.hp <= 0 || PS.god) return; const dmg = Math.max(1, Math.round(v));
+  if (PS.dead || P.hp <= 0 || PS.god) return; const dmg = Math.round(nmcAbsorb(Math.max(1, Math.round(v)))); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
   if (P.hp <= 0) die();
 }
@@ -964,6 +971,8 @@ function bossGateOf(id) {   // 보스방으로 들어가는 포탈이 있는 맵
   return null;
 }
 function die() {
+  if (nmcDefy()) return;   // v0.63 망자의 계약: 한 번 일어남
+  nmcReset();
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
   const boss = isActBossMap(G.map), inf = infDie();   // v0.55 무한 모드: 런 끝 (경험치 손실 없음)
   const loss = boss || inf ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
@@ -1433,7 +1442,7 @@ function mobAttackMelee(m, mult) {
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ nmMut: m.nmMut, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
-function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); }   // v0.58 신화 에기스햘름: 보스 장판 경고
+function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); nmcTele(o); }   // v0.63 망각의 계약   // v0.58 신화 에기스햘름: 보스 장판 경고
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
@@ -1713,7 +1722,7 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.ttl > 0);
   msTick(dt);   // v0.41 5막 바닥 기믹 (불길 · 용암 · 회전 불꽃)
   nfTick(dt);   // v0.43 6막 망각의 안개
-  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt); nmTick(dt);   // v0.49 종막
+  hlTick(dt); endingTick(dt); hardTick(dt); asTick(dt); nmTick(dt); nmcTick(dt); nmbTick(dt);   // v0.49 종막
   // 장판(예고)
   for (const t of G.tele) {
     if (t.follow) { t.x = t.follow.x; t.y = t.follow.y; }
@@ -1741,7 +1750,7 @@ function update(dt) {
     if (o.t < 0.4) continue;
     if (o.kind === 'gold' && dd < 1.6) { P.gold += o.n; o.got = true; addText(PS.x, PS.y, `+${o.n} G`, '#ffd84d'); sfx('coin'); }
     else if (dd < 1.0) {
-      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: ${rarName(o.item.rarity, esc(o.item.name))}`, 'item'); sfx('pick'); } }
+      if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: ${rarName(o.item.rarity, esc(itemLabel(o.item)))}`, 'item'); sfx('pick'); } }
       else if (o.kind === 'recipe') { learnRecipe(o.act); o.got = true; }   // v0.58 고대 무기 제작서: 주우면 바로 등록 (가방이 가득 차도)
       else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? rarName(itemGrade(o), def.name) : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
     }
@@ -1770,7 +1779,8 @@ function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d',
 function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }
 function questProgress(id) {
   const q = QUESTS[id], s = P.quests[id]; if (!s) return 0; const g = q.goal;
-  { const nt = nmTraceProg(id); if (nt != null) return nt; }   // v0.61 나이트메어: 빈 자리의 실 자국 조사
+  { const nt = nmTraceProg(id); if (nt != null) return nt; }
+  { const nb = nmbProg(id); if (nb != null) return nb; }   // v0.63 N-3: 실 끊기 · 장면   // v0.61 나이트메어: 빈 자리의 실 자국 조사
   if (g.kill) return Math.min(g.n, s.prog || 0);
   if (g.item) return Math.min(g.n, bagCount(g.item));
   if (g.job) return P.cls !== 'beginner' ? 1 : 0;
@@ -1798,15 +1808,17 @@ function completeQuest(id) {
   if (od.prologue) setTimeout(() => UI.showPrologueClear(), 800);
   tryGivePendant();
   if (od.act) setTimeout(() => UI.showActClear(od.act), 800);
+  nmbQuestDone(id);   // v0.63 나이트메어: 다음 장면 퀘스트 · 계약 · 엔딩
   if (od.npc) { const [mid, nid] = od.npc, tm = MAP_CACHE[mid]; if (tm && !tm.npcs.some(n => n.id === nid)) { const a = AP(mid, nid); tm.npcs.push({ id: nid, x: a[0], y: a[1] }); } }   // 수르트가 깨어남 · 니드호그의 족쇄가 깨짐
   UI.refresh(); saveGame();
 }
 function availableQuests(npc) {
   const out = [];
   for (const id in QUESTS) {
-    const q = QUESTS[id]; if (q.giver !== npc || P.quests[id]) continue;
+    const q = QUESTS[id]; if (qGiver(id) !== npc || P.quests[id]) continue;
     if (q.devEvent && !evOn()) continue;
     if (q.auto || (q.loop && q.loop !== (P.mode || 'normal'))) continue;   // v0.52: 회차 전용 · 이야기 흐름에서 자동 수락하는 퀘스트
+    if (nmbHideQuest(id)) continue;   // v0.63 나이트메어: 다른 회차 전용 · 대신하는 퀘스트
     if (q.main) { const prev = Object.keys(QUESTS).find(k => QUESTS[k].next === id); if (prev && !(P.quests[prev] && P.quests[prev].state === 'done')) continue; }
     if (q.minLv && P.lv < loopLv(q.minLv)) continue;
     if (q.needFlag && !P.flags[q.needFlag]) continue;   // v0.53: 먼저 누군가와 이야기해야 함
@@ -1816,7 +1828,8 @@ function availableQuests(npc) {
   }
   return out;
 }
-function qTurnin(id) { return QUESTS[id].turnin || QUESTS[id].giver; }
+function qGiver(id) { return nmbGiver(id, QUESTS[id].giver); }   // v0.63 나이트메어: 헤르모드 대신 발드르
+function qTurnin(id) { return nmbGiver(id, QUESTS[id].turnin || QUESTS[id].giver, true); }
 // v0.40: 메인 퀘스트 이정표 — 가야 할 곳(같은 맵이면 목표 지점, 아니면 다음 포탈)을 찾음
 let WP_ADJ = null; const WP_LOC = {};
 function wpAdj() { if (!WP_ADJ) { WP_ADJ = {}; for (const id in MAP_BUILDERS) { try { WP_ADJ[id] = getMap(id).portals.map(p => p.to); } catch (e) { WP_ADJ[id] = []; } } } return WP_ADJ; }
@@ -1836,7 +1849,7 @@ function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
     if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill; return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
     if (g.item) { const k = Object.keys(MONSTERS).find(t => (MONSTERS[t].loot || []).includes(g.item) && wpMapsOf('mob', t).length); if (k) return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
     if (g.job) return { kind: 'npc', key: 'trainer', label: NPCS.trainer.name };
-    return { kind: 'npc', key: q.giver, label: NPCS[q.giver].name };
+    return { kind: 'npc', key: qGiver(id), label: NPCS[qGiver(id)].name };
   }
   for (const n in NPCS) if (availableQuests(n).some(id => QUESTS[id].main)) return { kind: 'npc', key: n, label: NPCS[n].name };
   return null;

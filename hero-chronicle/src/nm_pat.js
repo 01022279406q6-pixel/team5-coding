@@ -114,7 +114,7 @@ function nmFafDash(m, D) {
   addFx({ k: 'trail', x1: D.x, y1: D.y, x2: x, y2: y, col: '#ffd84d', max: 0.4 }); m.x = x; m.y = y; sfx('boar_charge'); G.shake = Math.max(G.shake, 8);
   const rx = PS.x - D.x, ry = PS.y - D.y, al = rx * ca + ry * sa, pp = Math.abs(-rx * sa + ry * ca);
   if (!PS.dead && al > -0.5 && al < Math.hypot(x - D.x, y - D.y) + 1 && pp < 1.4) { if (!PS.god) trueHurt(P.d.maxHp * NMP_DASH_DMG, '#ffd84d'); nmKnock(m.x, m.y, 3); addText(PS.x, PS.y - 0.9, '탐욕의 돌진!', '#ffd84d', true); G.hb.nmDashHit = (G.hb.nmDashHit || 0) + 1; }
-  if (rock) { m.stun = NMP_DASH_STUN; m.nmVulnT = G.time + NMP_DASH_STUN; addPx('quake', rock[0], rock[1], { sc: 1.8 }); sfx('boom'); addText(m.x, m.y - 1.6, '쿵! 바위에 박혔다', '#7dff8a', true); G.hb.nmRockStun = (G.hb.nmRockStun || 0) + 1; }
+  if (rock) { m.stun = NMP_DASH_STUN; m.nmVulnT = G.time + NMP_DASH_STUN; addPx('quake', rock[0], rock[1], { sc: 1.8 }); sfx('boom'); addText(m.x, m.y - 1.6, '쿵! 바위에 박혔다', '#7dff8a', true); G.hb.nmRockStun = (G.hb.nmRockStun || 0) + 1; if (typeof nmcGimmick === 'function') nmcGimmick(); }
 }
 HB_BLOCK.push((x, y) => { const R = G.hb && G.hb.nmRocks; if (!R || !nmP() || G.map.id !== 'hoard') return false; for (const r of R) if (Math.hypot(x - r[0], y - r[1]) < 0.8) return true; return false; });
 HB_GLOBAL.floor.push(() => {
@@ -244,7 +244,7 @@ nmWrap('jormungandr', 'tick', (m, dt) => {
   if (m.nmCoilCd == null) m.nmCoilCd = 12;
   m.nmCoilCd -= dt; if (m.nmCoilCd > 0) return;
   const hs = G.mobs.some(o => o.type === 'helshadow' && !o.dead); if (hs) G.hb.nmHelSeen = true;
-  m.nmCoilCd = G.hb.nmHelSeen && !hs ? NMP_COIL_CD_ALONE : NMP_COIL_CD;   // 같은 방의 헬의 그림자가 쓰러지면 30초
+  m.nmCoilCd = (G.hb.nmHelSeen && !hs) || nmPairAlone(m) ? NMP_COIL_CD_ALONE : NMP_COIL_CD;   // 같은 방의 헬의 그림자가 쓰러지면 30초 (다시 들어와 이미 쓰러져 있어도)
   const c = nmRoomCenter(G.map); G.hb.nmCoil = { cx: c[0], cy: c[1], a: Math.random() * 6.283, t: NMP_COIL_T + NMP_COIL_WARN, tick: 0, on: false };
   G.hb.nmCoilN = (G.hb.nmCoilN || 0) + 1; sfx('serpent_hiss'); nmSay(m, '세계는 내 몸 안에 있다.');
 });
@@ -256,6 +256,55 @@ HB_GLOBAL.floor.push(() => {
     const k = 1 - (C.t - NMP_COIL_T) / NMP_COIL_WARN; ctx.globalAlpha = 0.75; ctx.strokeStyle = '#2a5a1a'; ctx.lineWidth = 0.9; ctx.setLineDash([0.9, 0.5]);
     ctx.beginPath(); ctx.arc(C.cx, C.cy, NMP_COIL_R * 0.55, C.a - Math.PI / 2, C.a - Math.PI / 2 + Math.PI * k); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
+});
+
+// ======================================================================
+// v0.63 종막 4천왕 2 + 2 — 분노 순서 (기획 6-1 · 6-2): 짝이 먼저 쓰러지면 남은 쪽 기믹이 더 세짐
+//   가름(흐림이 먼저): 사슬 고리 반지름 9 → 8 · 피의 울부짖음 장판 +2
+//   흐림(가름이 먼저): 부순 손톱 더미 다시 생김 25 → 18초
+//   헬의 그림자(요르문간드가 먼저): 내 스킬 따라 쓰기 3초 → 2초
+//   요르문간드(그림자가 먼저): 「세계를 두른 뱀」 45 → 30초 (위 3-9)
+// ======================================================================
+const NMP_GARM_R = 8, NMP_GARM_HOWL_ADD = 2, NMP_PILE_RE = 18, NMP_ECHO_T = 2;
+function nmpGarmIn(x, y, ss) {   // 반지름 8 고리 둘 안쪽으로
+  const R = NMP_GARM_R - 0.8;
+  for (let k = 0; k < 6; k++) for (const s of ss) { const d = Math.hypot(x - s[0], y - s[1]); if (d > R) { x = s[0] + (x - s[0]) * R / d; y = s[1] + (y - s[1]) * R / d; } }
+  return [x, y];
+}
+nmWrap('garm', 'tick', (m, dt, _, r) => {
+  if (!nmPairAlone(m)) return;
+  const ss = hbcStakes(); if (!ss) return;
+  if (m.hbHowl && m.nmHowl !== m.hbHowl) {   // 피의 울부짖음: 겹친 곳에 2개 더
+    m.nmHowl = m.hbHowl; const mid = [(ss[0][0] + ss[1][0]) / 2, (ss[0][1] + ss[1][1]) / 2];
+    for (let i = 0; i < NMP_GARM_HOWL_ADD; i++) { let q = mid; for (let k = 0; k < 20; k++) { q = randomFloor(G.map, mid[0], mid[1], 6); if (hbcInLens(q[0], q[1], ss, NMP_GARM_R)) break; }
+      tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.8, delay: 1.5 + i * 0.12, dmg: m.atk * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.1 }); G.shake = Math.max(G.shake, 5); sfx('boom'); } }); }
+  }
+  if (r) return;
+  const out = ss.find(s => Math.hypot(m.x - s[0], m.y - s[1]) > NMP_GARM_R); if (!out) return;
+  if (G.time >= (m.chainCd || 0) && !(m.stun > 0)) {   // 짧아진 사슬 끝에 걸림 (하드와 같은 경직)
+    m.chainCd = G.time + CHAIN_STUN + CHAIN_CD; m.stun = CHAIN_STUN; m.vuln = CHAIN_STUN; m.wind = 0; m.onWind = null; m.curPat = null; m.cStop = true;
+    G.shake = Math.max(G.shake, 9); sfx('chain_heavy'); addText(m.x, m.y - 1.4, '사슬에 걸렸다!', '#d9a8ff', true); G.hb.nmGarmChain = (G.hb.nmGarmChain || 0) + 1;
+    G.delayed.push({ t: CHAIN_STUN, fn: () => { if (m.dead) return; const q = nmpGarmIn(m.x, m.y, ss); m.x = q[0]; m.y = q[1]; addPx('poof', m.x, m.y, { sc: 1.4 }); sfx('chain_heavy'); } });
+    return true;
+  }
+  if (!(m.stun > 0)) { const q = nmpGarmIn(m.x, m.y, ss); m.x = q[0]; m.y = q[1]; }
+});
+nmWrap('garm', 'floor', (m) => {   // 짧아진 고리: 붉은 점선
+  if (!nmPairAlone(m)) return; const ss = hbcStakes(); if (!ss) return;
+  ctx.globalAlpha = 0.6 + 0.25 * Math.sin(G.time * 4); for (const s of ss) hbcRing(s[0], s[1], NMP_GARM_R, '#ff5a5a', 0.13, [0.5, 0.35]); ctx.globalAlpha = 1;
+});
+nmWrap('hrym', 'tick', (m) => {
+  if (!nmPairAlone(m)) return; const H = G.hb.hr; if (!H || !m.piles) return;
+  H.nmAdj = H.nmAdj || [];
+  for (let i = 0; i < m.piles.length; i++) {
+    if (H.re[i] == null) { H.nmAdj[i] = null; continue; } if (H.nmAdj[i] === H.re[i]) continue;
+    const left = H.re[i] - G.time; if (left > HBC_PILE_WARN && left <= HBC_PILE_RE + 0.1) H.re[i] -= HBC_PILE_RE - NMP_PILE_RE;   // 25초짜리만 (60초 쉬기는 그대로)
+    H.nmAdj[i] = H.re[i];
+  }
+});
+nmWrap('helshadow', 'tick', (m) => {
+  if (!nmPairAlone(m)) return; const E = G.hb.echo; if (!E || !E.q || E.q.nm) return;
+  E.q.nm = true; E.q.at = Math.min(E.q.at, G.time + NMP_ECHO_T);
 });
 
 // ---------- 공통 피해 배수 (nmDmgMul 에서) ----------

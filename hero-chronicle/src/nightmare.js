@@ -1,42 +1,49 @@
 // ---------- v0.60 나이트메어 (3번째 루프) N-1 바탕 ----------
 // 향후계획서 4-5 · 4-7, docs/나이트메어_보스기획안.md 공통 규칙.
-// 엘리트 변이 7종 · 악몽의 정수 · 변이 각인(대장간) · 보스방 HP 기억(10분) · 피의 달 필터(render.js drawBloodTint)
+// 엘리트 변이 7종 · 악몽의 정수 · 인챈트(대장간, 예전 이름 「변이 각인」) · 보스방 HP 기억(10분) · 피의 달 필터(render.js drawBloodTint)
 // 스토리(대사 · 메인 퀘스트 바뀜 · 티르 · 계약 스킬)는 N-2 · N-3 에서. 지금은 노말 글을 그대로 쓴다.
 function isNightmare() { return !!(P && P.mode === 'nightmare'); }
 // 하드 보스 기믹 25종 · 공통 규칙은 하드 이상 회차에서 모두 켜짐 (하드 전용 이야기는 isHard() 그대로)
 function hardRules() { return !!(P && isLoopAtLeast('hard')); }
 
 const NM_MUT = {
-  fire:   { ic: '🔥', name: '불붙은',   col: '#ff7a2e', desc: '주변 1.6칸 안에 있으면 1초마다 최대 HP 1.5% 화상' },
-  frost:  { ic: '❄',  name: '서리',     col: '#8fd8ff', desc: '맞으면 2초 동안 이동 속도 −35%' },
-  bolt:   { ic: '⚡', name: '번개 사슬', col: '#ffe45a', desc: '5초마다 발밑에 번개 — 최대 HP 12%' },
-  ward:   { ic: '🛡', name: '수호',     col: '#6aa8ff', desc: '반지름 4칸 안 다른 몬스터가 받는 피해 −40%' },
-  undead: { ic: '💀', name: '망자의',   col: '#c9d3bd', desc: '쓰러지면 2초 뒤 한 번 HP 40%로 다시 일어남' },
-  blink:  { ic: '🌀', name: '순간이동', col: '#c08bff', desc: '6초마다, 멀리 있으면 내 옆으로 순간이동' },
-  thread: { ic: '🧵', name: '실 묶인',  col: '#ffd166', desc: '금빛 실로 묶인 몬스터가 살아 있고 8칸 안이면 받는 피해 −50%' },
+  fire:   { ic: '🔥', img: 'mut_fire',   pre: '업화의', name: '불붙은',   col: '#ff7a2e', desc: '주변 1.6칸 안에 있으면 1초마다 최대 HP 1.5% 화상' },
+  frost:  { ic: '❄',  img: 'mut_frost',  pre: '혹한의', name: '서리',     col: '#8fd8ff', desc: '맞으면 2초 동안 이동 속도 −35%' },
+  bolt:   { ic: '⚡', img: 'mut_chain',  pre: '뇌운의', name: '번개 사슬', col: '#ffe45a', desc: '5초마다 발밑에 번개 — 최대 HP 12%' },
+  ward:   { ic: '🛡', img: 'mut_guard',  pre: '수호의', name: '수호',     col: '#6aa8ff', desc: '반지름 4칸 안 다른 몬스터가 받는 피해 −40%' },
+  undead: { ic: '💀', img: 'mut_dead',   pre: '망자의', name: '망자의',   col: '#c9d3bd', desc: '쓰러지면 2초 뒤 한 번 HP 40%로 다시 일어남' },
+  blink:  { ic: '🌀', img: 'mut_blink',  pre: '순보의', name: '순간이동', col: '#c08bff', desc: '6초마다, 멀리 있으면 내 옆으로 순간이동' },
+  thread: { ic: '🧵', img: 'mut_thread', pre: '묶인',   name: '실 묶인',  col: '#ffd166', desc: '금빛 실로 묶인 몬스터가 살아 있고 8칸 안이면 받는 피해 −50%' },
 };
 const NM_MUT_KEYS = Object.keys(NM_MUT);
 const NM_FIRE_R = 1.6, NM_FIRE_DMG = 0.015, NM_FROST_SLOW = 0.35, NM_FROST_T = 2, NM_BOLT_CD = 5, NM_BOLT_DMG = 0.12, NM_BOLT_WARN = 0.9;
 const NM_WARD_R = 4, NM_WARD_CUT = 0.4, NM_UNDEAD_T = 2, NM_UNDEAD_HP = 0.4, NM_BLINK_CD = 6, NM_THREAD_R = 8, NM_THREAD_CUT = 0.5;
 const NM_ESS_RATE = 0.4, NM_ENGR_NEED = 5, NM_ENGR_TAKEN = 0.2, NM_ENGR_DEAL = 0.15, NM_KEEP_MS = 10 * 60 * 1000;
-LOOT.nm_essence = { name: '악몽의 정수', icon: '🌑', price: 0, mat: true, desc: `나이트메어 회차의 변이 엘리트가 떨어뜨린다. 대장간에서 「변이 각인」에 ${NM_ENGR_NEED}개 쓴다.` };
+LOOT.nm_essence = { name: '악몽의 정수', icon: '🌑', price: 0, mat: true, desc: `나이트메어 회차의 변이 엘리트가 떨어뜨린다. 대장간에서 「인챈트」에 ${NM_ENGR_NEED}개 쓴다.` };
+// v0.63 N1 그림 (media/icons, art/cut_nm.py): 변이 문장 7 · 악몽의 정수 · 실 조각 · 계약 스킬 3 — icoImg 로 쓰이게 등록
+['mut_fire', 'mut_frost', 'mut_chain', 'mut_guard', 'mut_dead', 'mut_blink', 'mut_thread', 'nm_essence', 'nm_threadpiece', 'sk_contract_stone', 'sk_contract_oblivion', 'sk_contract_dead'].forEach(k => ICON_ART.add(k));
+// 변이 문장 그림 (캔버스용). 아직 안 불러졌으면 null → 예전처럼 이모지
+function nmMutImg(k) { const M = NM_MUT[k]; if (!M || !M.img) return null; const im = artImg('media/icons/' + M.img + '.webp'); return im.complete && im.naturalWidth ? im : null; }
 
 function nmOn() { return isLoopAtLeast('nightmare') && G.map && !G.map.inf && !G.map.asgard; }
 // 몬스터가 생길 때: 나이트메어 이상 회차의 스토리 엘리트에 변이 1개
 function nmSpawn(mob) {
   if (!mob.elite || !P || !nmOn() || mob.d.as || mob.d.still || mob.d.clone || mob.d.core) return;
   mob.nmMut = NM_MUT_KEYS[Math.floor(Math.random() * NM_MUT_KEYS.length)];
-  mob.nmT = rand(1.5, 3); mob.nmAcc = 0;
+  mob.nmT = rand(1.5, 3); mob.nmAcc = 0; mob.nmSeen = false;
 }
 function nmThreadMate(m) {
   if (m.nmMate && !m.nmMate.dead && G.mobs.includes(m.nmMate)) return m.nmMate;
   let best = null, bd = 1e9;
   for (const o of G.mobs) { if (o === m || o.dead || o.d.still || o.hidden) continue; const d = Math.hypot(o.x - m.x, o.y - m.y); if (d < bd) { bd = d; best = o; } }
-  return (m.nmMate = best && bd < NM_THREAD_R ? best : null);
+  const was = m.nmMate; m.nmMate = best && bd < NM_THREAD_R ? best : null;
+  if (m.nmMate && m.nmMate !== was && Math.hypot(PS.x - m.x, PS.y - m.y) < 12) sfx('mut_thread');   // v0.63 S106 금빛 실이 휘감김
+  return m.nmMate;
 }
 function nmMobTick(m, dt) {
   const k = m.nmMut; if (!k || m.dead || m.hidden || PS.dead || !P) return;
   const dist = Math.hypot(PS.x - m.x, PS.y - m.y);
+  if (!m.nmSeen && (dist < 11 || m.aggro)) { m.nmSeen = true; sfx('mut_spawn'); }   // v0.63 S103 변이 엘리트가 (내 앞에) 나타남
   if (k === 'fire') {
     m.nmAcc += dt; if (m.nmAcc >= 1) { m.nmAcc = 0; if (dist < NM_FIRE_R && !PS.god) { trueHurt(P.d.maxHp * NM_FIRE_DMG * nmTakenMul('fire'), '#ff9a4d'); } }
   } else if (k === 'bolt') {
@@ -50,18 +57,18 @@ function nmMobTick(m, dt) {
     if (dist > 3 && dist < 14) { const [x, y] = randomFloor(G.map, PS.x, PS.y, 1.6); addPx('poof', m.x, m.y, { sc: 1 }); m.x = x; m.y = y; addPx('poof', x, y, { sc: 1 }); sfx('teleport'); m.atkCd = Math.max(m.atkCd || 0, 0.6); }
   } else if (k === 'thread') { if (Math.random() < dt) nmThreadMate(m); }
 }
-// 몬스터가 받는 피해 배수 (수호 · 실 묶인 · 변이 각인)
+// 몬스터가 받는 피해 배수 (수호 · 실 묶인 · 인챈트)
 function nmDmgMul(mob) {
   if (!P || !nmOn()) return 1;
   let k = 1;
   if (mob.nmMut === 'thread') { const o = nmThreadMate(mob); if (o && !o.dead && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_THREAD_R) k *= 1 - NM_THREAD_CUT; }
-  for (const o of G.mobs) if (o !== mob && o.nmMut === 'ward' && !o.dead && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_WARD_R) { k *= 1 - NM_WARD_CUT; break; }
+  for (const o of G.mobs) if (o !== mob && o.nmMut === 'ward' && !o.dead && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < NM_WARD_R) { k *= 1 - NM_WARD_CUT; sfx('mut_guard'); break; }   // v0.63 S104 보호막이 막음
   if (mob.nmMut && nmEngraved(mob.nmMut)) k *= 1 + NM_ENGR_DEAL;
   k *= nmKnotMul(mob);   // v0.61 오딘의 실
   k *= nmPatMul(mob);   // v0.62 새 패턴 (발할라 전사 · 파프니르 바위)
   return k;
 }
-// 내가 받는 피해: 각인한 변이 −20% · 서리에 맞으면 느려짐
+// 내가 받는 피해: 인챈트한 변이 −20% · 서리에 맞으면 느려짐
 function nmTakenMul(k) { return k && nmEngraved(k) ? 1 - NM_ENGR_TAKEN : 1; }
 function nmTaken(dmg, src) {
   if (nmOn()) dmg = Math.round(dmg * nmBrandMul());   // v0.62 에이린 「맹세의 낙인」
@@ -73,7 +80,7 @@ function nmTaken(dmg, src) {
 function nmUndead(mob) {
   if (mob.nmMut !== 'undead' || mob.nmRose) return false;
   mob.nmRose = true; mob.dead = false; mob.hp = 1; mob.hidden = true; mob.nmDown = NM_UNDEAD_T;
-  addText(mob.x, mob.y - 0.6, '💀 …아직이다', NM_MUT.undead.col);
+  addText(mob.x, mob.y - 0.6, '💀 …아직이다', NM_MUT.undead.col); sfx('mut_dead');   // v0.63 S105 영혼이 터짐
   G.delayed.push({ t: NM_UNDEAD_T, fn: () => { if (!G.mobs.includes(mob) || mob.dead) return; mob.hidden = false; mob.nmDown = 0; mob.hp = Math.round(mob.maxHp * NM_UNDEAD_HP); addPx('poof', mob.x, mob.y, { sc: 1.3 }); sfx('summon'); } });
   return true;
 }
@@ -106,7 +113,9 @@ function nmMapEnter(m) {
   if (any) setTimeout(() => toast(`🌑 상처는 그대로다 — 보스가 남은 HP로 기다리고 있다 (${Math.ceil((NM_KEEP_MS - (Date.now() - K.at)) / 60000)}분 안)`, 'warn', 3600), 900);
 }
 
-// ---------- 변이 각인 (대장간) ----------
+// ---------- 인챈트 (대장간, 예전 이름 「변이 각인」 — 속 이름 nmEngr* 은 저장 호환 때문에 그대로) ----------
+// 인챈트한 장비 이름 앞 접두 (game.js itemLabel 에서 부름)
+function nmEnchPre(it) { const M = it && it.nmEngr && NM_MUT[it.nmEngr]; return M ? M.pre + ' ' : ''; }
 function nmEngraved(k) { if (!P || !P.equip) return false; for (const sl of SLOTS) { const it = P.equip[sl]; if (it && it.nmEngr === k) return true; } return false; }
 function nmEngrGold() { return Math.max(1, P.lv) * 2000; }
 function nmEngrave(slot, k) {
@@ -116,20 +125,20 @@ function nmEngrave(slot, k) {
   if (!P.cheat && P.gold < g) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return false; }
   if (!P.cheat) { removeStack('nm_essence', NM_ENGR_NEED); P.gold -= g; }
   it.nmEngr = k; recalc(); saveGame(); sfx('enh_ok');
-  toast(`🌑 변이 각인: ${esc(it.name)} — ${NM_MUT[k].ic} ${NM_MUT[k].name} 몬스터에게 받는 피해 −20% · 주는 피해 +15%`, 'good', 4200);
+  toast(`인챈트: ${NM_MUT[k].pre} ${esc(it.name)} — ${NM_MUT[k].name} 몬스터에게 받는 피해 −20% · 주는 피해 +15%`, 'good', 4200);
   return true;
 }
-function nmEngrTag(it) { const M = it && it.nmEngr && NM_MUT[it.nmEngr]; return M ? `<div style="color:${M.col}">🌑 변이 각인 — ${M.ic} ${M.name}: 받는 피해 −20% · 주는 피해 +15%</div>` : ''; }
+function nmEngrTag(it) { const M = it && it.nmEngr && NM_MUT[it.nmEngr]; return M ? `<div style="color:${M.col}">인챈트 — ${M.pre}: ${M.name} 몬스터에게 받는 피해 −20% · 주는 피해 +15%</div>` : ''; }
 function nmOpenEngrave(slot) {
   if (!P) return;
   const sl = slot || SLOTS.find(s => P.equip[s]);
   const tabs = SLOTS.filter(s => P.equip[s]).map(s => `<span class="btn ${s === sl ? 'gold' : ''}" style="display:inline-block;margin:2px" onclick="nmOpenEngrave('${s}')">${SLOT_NAMES[s] || s}</span>`).join(' ');
   const it = sl && P.equip[sl];
   const rows = NM_MUT_KEYS.map(k => { const M = NM_MUT[k], cur = it && it.nmEngr === k, own = nmEngraved(k) && !cur;
-    return `<div class="qbox" style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">${M.ic}</span><div style="flex:1"><b style="color:${M.col}">${M.name}</b> <span class="sd">${M.desc}</span>${own ? '<br><span class="sd">다른 장비에 이미 새김 (겹치지 않음)</span>' : ''}</div>${cur ? '<b>새김</b>' : `<span class="btn" style="display:inline-block" onclick="if(nmEngrave('${sl}','${k}'))nmOpenEngrave('${sl}')">새기기</span>`}</div>`; }).join('');
-  UI.dialog('🌑 변이 각인', `장착한 장비 하나에 변이 하나를 새긴다 — 그 변이 몬스터에게 <b>받는 피해 −20% · 주는 피해 +15%</b>. 다시 새기면 덮어쓴다.<br>
+    return `<div class="qbox" style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">${icoImg(M.img, '')}</span><div style="flex:1"><b style="color:${M.col};text-shadow:0 1px 2px #000">${M.pre}</b> <span class="sd">(${M.name} 몬스터)</span> <span class="sd">${M.desc}</span>${own ? '<br><span class="sd">다른 장비에 이미 인챈트함 (겹치지 않음)</span>' : ''}</div>${cur ? '<b>적용 중</b>' : `<span class="btn" style="display:inline-block" onclick="if(nmEngrave('${sl}','${k}'))nmOpenEngrave('${sl}')">인챈트</span>`}</div>`; }).join('');
+  UI.dialog('인챈트', `장착한 장비 하나에 변이 하나를 인챈트한다 — 그 변이 몬스터에게 <b>받는 피해 −20% · 주는 피해 +15%</b>, 장비 이름 앞에 접두가 붙는다. 다시 인챈트하면 덮어쓴다.<br>
     비용: 악몽의 정수 <b>${NM_ENGR_NEED}</b>개 (가진 것 ${bagCount('nm_essence')}) · 골드 <b>${nmEngrGold().toLocaleString()}</b><div style="margin:6px 0">${tabs || '장착한 장비가 없습니다'}</div>
-    ${it ? `<div class="sd" style="margin-bottom:4px">${rarName(it.rarity, esc(it.name))}${it.nmEngr ? ` — 지금: ${NM_MUT[it.nmEngr].ic} ${NM_MUT[it.nmEngr].name}` : ''}</div>${rows}` : ''}`, [{ label: '닫기', fn: () => UI.closeModal() }]);
+    ${it ? `<div class="sd" style="margin-bottom:4px">${rarName(it.rarity, esc(it.name))}${it.nmEngr ? ` — 지금: ${NM_MUT[it.nmEngr].pre}` : ''}</div>${rows}` : ''}`, [{ label: '닫기', fn: () => UI.closeModal() }]);
 }
 
 // ---------- 그리기 (render.js 가 부름) ----------
@@ -138,7 +147,7 @@ function nmDrawFloor() {
   ctx.save();
   for (const m of G.mobs) {
     if (!m.nmMut || m.dead) continue; const M = NM_MUT[m.nmMut];
-    if (m.hidden) { if (m.nmDown > 0) { screenTransform(); const [x, y] = W2S(m.x, m.y); ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(G.time * 8); ctx.fillText('💀', x, y - 10); ctx.globalAlpha = 1; } continue; }
+    if (m.hidden) { if (m.nmDown > 0) { screenTransform(); const [x, y] = W2S(m.x, m.y); ctx.globalAlpha = 0.6 + 0.4 * Math.sin(G.time * 8); const im = nmMutImg('undead'); if (im) ctx.drawImage(im, x - 16, y - 42, 32, 32); else { ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.fillText('💀', x, y - 10); } ctx.globalAlpha = 1; } continue; }
     if (m.nmMut === 'ward' || m.nmMut === 'fire') {   // 바닥 평면 좌표(월드 1칸 = 1)
       worldTransform(); const r = m.nmMut === 'ward' ? NM_WARD_R : NM_FIRE_R;
       ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, 6.283);
@@ -153,4 +162,12 @@ function nmDrawFloor() {
   }
   ctx.restore(); screenTransform();
 }
-function nmMutTag(m) { const M = m.nmMut && NM_MUT[m.nmMut]; return M ? M.ic + ' ' + M.name + ' ' : ''; }
+// 엘리트 이름표 앞 글: 변이 문장 그림이 있으면 그림은 머리 위에(nmMutIcon), 글은 이름만
+function nmMutTag(m) { const M = m.nmMut && NM_MUT[m.nmMut]; return M ? (nmMutImg(m.nmMut) ? '' : M.ic + ' ') + M.name + ' ' : ''; }
+// v0.63 #706 변이 엘리트 머리 위 문장 (nm_media.js 가 render.js drawMobUI 뒤에 부름 — y 는 drawMobUI 와 같은 계산)
+function nmMutIcon(m, sx, sy, s) {
+  if (!m.elite || !m.nmMut || m.dead || m.hidden || m.d.boss || m.d.named) return;
+  const im = nmMutImg(m.nmMut); if (!im) return;
+  const y = m._sprH ? sy - m._sprH - 10 : sy - (m.d.shape === 'golem' ? 52 : m.d.shape === 'goblin' ? 50 : 40) * s, z = 22 + 2 * Math.sin(G.time * 3);
+  ctx.drawImage(im, sx - z / 2, y - 18 - z, z, z);
+}

@@ -120,6 +120,7 @@ const HARD_QTEXT = {
   g6: { offer: '헬의 옥좌. 마왕 헬이 기다린다. 쓰러뜨려라. 이번에도… 아니, 늘 그래 왔듯이.<br><span class="sd">(하드에서는 헬이 싸우지 않고 「헬의 시험」을 냅니다)</span>' },
 };
 function qText(id, k) {
+  { const nt = typeof nmbQText === 'function' ? nmbQText(id, k) : null; if (nt != null) return nt; }   // v0.63 나이트메어 대사
   const base = (QUEST_TEXT[id] || {})[k] || '';
   const H = isHard() && HARD_QTEXT[id];
   if (H && H[k]) return hName(H[k]);

@@ -55,7 +55,7 @@ function buildTown() {
     { id: 'smith', x: A.npc.smith.x, y: A.npc.smith.y, art: A.npc.smith }, { id: 'trainer', x: A.npc.trainer.x, y: A.npc.trainer.y, art: A.npc.trainer },
     { id: 'mina', x: A.mina[0], y: A.mina[1] }, { id: 'stone', x: A.stone[0], y: A.stone[1], painted: true },
   ];
-  if (P && P.mode === 'hard') m.npcs.push({ id: 'torvald', x: TORVALD_AT[0], y: TORVALD_AT[1] });   // v0.52 하드: 마을 뒷길 장작더미 옆 나무꾼
+  if (P && (P.mode === 'hard' || P.mode === 'nightmare')) m.npcs.push({ id: 'torvald', x: TORVALD_AT[0], y: TORVALD_AT[1] });   // v0.52 하드: 마을 뒷길 장작더미 옆 나무꾼
   m.portals.push({ x: A.east[0], y: A.east[1], to: 'field', tx: AP('field', 'in_town')[0], ty: AP('field', 'in_town')[1], label: '햇살 들판' });
   m.portals.push({ x: A.north[0], y: A.north[1], to: 'alfhub', tx: AP('alfhub', 'in_town')[0], ty: AP('alfhub', 'in_town')[1], label: '알프헤임 (비프로스트 조각)', rainbow: true, reqDone: 'm5', lockMsg: '🔒 무지개 빛이 희미하다… (서막 「트롤 대장 그롬」 완료 후 열림)' });
   m.start = { x: A.start[0], y: A.start[1] };
@@ -343,7 +343,7 @@ function buildNidRoot() {
 // ===== 종막 · 헬헤임 → 비프로스트 (v0.49) =====
 function buildHlHub() {
   const m = artMap('hlhub', '헬그린드', { theme: 'hl', bg: '#16141c', safe: true, home: 'hlhub' });
-  m.npcs = ['hermod', 'grima', 'baldr'].filter(id => !(id === 'hermod' && P && P.mode === 'hard' && P.quests && P.quests.h_g7 && P.quests.h_g7.state === 'done')).map(id => ({ id, x: AP('hlhub', id)[0], y: AP('hlhub', id)[1] }));
+  m.npcs = ['hermod', 'grima', 'baldr'].filter(id => !(id === 'hermod' && P && ((P.mode === 'hard' && P.quests && P.quests.h_g7 && P.quests.h_g7.state === 'done') || P.mode === 'nightmare'))).map(id => ({ id, x: AP('hlhub', id)[0], y: AP('hlhub', id)[1] }));
   portalTo(m, 'nfhub', 'nfhub', 'in_hl', '엘리바가르 나루 (굘 다리)', { rainbow: true });
   portalTo(m, 'hlfield1', 'hlfield1', 'in_hub', '회색 망자의 들');
   return m;

@@ -183,6 +183,7 @@ const MOB_SPR = {
   garm: { h: 46 }, hrym: { h: 50 }, helshadow: { h: 52 }, jormungandr: { h: 54 }, hel: { h: 54 }, helwrath: { h: 56 }, hermod: { h: 66 },
   // v0.59 진 종막 아스가르드 (Lv 300)
   einherjar_spear: { h: 90 }, einherjar_bow: { h: 90 }, einherjar_sword: { h: 90 }, sigrun: { h: 56 }, sigrun2: { h: 58 }, eagle: { h: 56 }, heimdall: { h: 62 }, modi: { h: 58 }, magni: { h: 62 }, thor: { h: 62 },
+  runeFetter: { h: 58, hover: 14 }, tyr: { h: 64 }, hel_chained: { h: 54 },   // v0.63 나이트메어 N-3
   odin1: { h: 66 }, odin2: { h: 66 }, ravens: { h: 40, hover: 18 }, sleipnir: { h: 70 }, fenrir: { h: 80 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
@@ -234,6 +235,7 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   ctx.save(); ctx.translate(sx, sy - bob); ctx.scale(sqx, sqy);
   if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
+  if (d.artFilter && ak !== m.type) ctx.filter = d.artFilter;   // v0.63 티르: 원화가 없으면 헤르모드 그림을 물들여서
   if (m.flash > 0) ctx.filter = 'brightness(2.2) saturate(0.4)';
   if (fi >= 0) { bob = 0; ctx.translate(0, 0); ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); }
   else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
@@ -377,6 +379,7 @@ function drawNpc(n) {
     else ctx.drawImage(im, sx - M.ax * k, sy - M.ay * k + Math.sin(G.time * 2 + n.x) * 0.6, M.w * k, M.h * k);
     topY = sy - M.ay * k - 4;
   }
+  else if (typeof NMB_NPC_ART !== 'undefined' && NMB_NPC_ART[n.id] && (topY = nmbDrawNpcArt(n, sx, sy)) != null) { }   // v0.63 나이트메어 NPC (흐룽니르 · 헬 · 티르 · 라냐 · 뵈르) — 몬스터 원화로
   else if (n.art) { const A = G.map.art; const im = artImg(n.art.key); const [gx, gy] = artOrigin(A); if (im.complete) ctx.drawImage(im, gx + n.art.u * A.S, gy + n.art.v * A.S, im.width * A.S, im.height * A.S); topY = sy - n.art.h * A.S - 4; }
   else if (n.id === 'stone' && artImg('media/maps/obj_stone.webp').naturalWidth) { // v0.26: 연대기 석판 원화 (art/cut_stone.py) — 배경에 그려진 석판 위에 덮어 그림
     const im = artImg('media/maps/obj_stone.webp'), h = 118 * cs / 1.4, w = h * im.naturalWidth / im.naturalHeight;
@@ -717,6 +720,7 @@ function render() {
   asDrawFloor();   // v0.59 아스가르드: 샘 · 깃털 · 표식
   nmCoopFloor();   // v0.61 오딘의 실 · 이어진 실 · 실 자국
   nmDrawFloor();   // v0.60 나이트메어 변이 (수호 고리 · 불 · 실)
+  ctx.save(); screenTransform(); nmbDrawFloor(); ctx.restore();   // v0.63 N-3 룬 족쇄 · 티르 바닥 (죄어듦 · 결투장 · 판결 · 사슬 묶인 헬)
   drawHardOverlay();   // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 뿔나팔
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
   // 정렬 그리기
@@ -744,6 +748,7 @@ function render() {
   if (!G.trial && !G.horn) { const X = hxHudText(); if (X) { ctx.save(); screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(X, CW / 2, 120, '#ffe27a', 4); ctx.restore(); } }   // v0.53 「오늘은 다르게」 안내 (건물에 가리지 않게 맨 위)
   infDrawTop();   // v0.55 무한 모드 단계 · 균열 게이지
   hbDrawTop();   // v0.54 하드 보스 기믹 화면 덮개 · 안내
+  ctx.save(); screenTransform(); nmcDrawTop(); ctx.restore();   // v0.63 계약: 동료 모습 · 흰 방패
   asDrawTop();   // v0.59 아스가르드: 모래시계
   // v0.34: 눈 내리는 맵 (화면 기준 눈송이)
   if (m.snow) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 90; i++) { const sp = 22 + (i * 13) % 30, x = ((i * 97.3 + Math.sin(G.time * 0.7 + i) * 18 + G.time * 9) % CW + CW) % CW, y = (i * 61.7 + G.time * sp) % (CH + 20) - 10; ctx.globalAlpha = 0.35 + (i % 5) * 0.12; ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.7, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
@@ -756,4 +761,17 @@ function render() {
   if (!SET.wpOff) drawWaypoint();
   // 조준점
   if (!UI.blocking() && !SET.cursor) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Input.mx, Input.my, 7, 0, 7); ctx.stroke(); }
+}
+
+// v0.63 나이트메어 NPC 를 몬스터 원화로 (없으면 null → 아래 사람 그림)
+function nmbDrawNpcArt(n, sx, sy) {
+  const A = NMB_NPC_ART[n.id], cs = (G.map.charScale || 1) / 1.4;
+  if (A.art.startsWith('npc_')) { const nk = A.art; if (typeof MOB_ART === 'undefined' || !MOB_ART[nk + '_base']) return null; const pk = sprPick(nk, 'idle', 'front'); if (!pk) return null; const [M, im] = pk, k = 64 * A.size * cs / MOB_ART[nk + '_base'];
+    ctx.save(); ctx.filter = 'hue-rotate(150deg)'; if (M.n) { const fi = Math.floor(G.time * M.fps + n.x) % M.n; ctx.drawImage(im, fi * M.w, 0, M.w, M.h, sx - M.ax * k, sy - M.ay * k, M.w * k, M.h * k); } else ctx.drawImage(im, sx - M.ax * k, sy - M.ay * k, M.w * k, M.h * k); ctx.restore(); return sy - M.ay * k - 4; }
+  let art = A.art; if (typeof MOB_ART === 'undefined' || !MOB_ART[art + '_base']) art = A.fb; if (!art || !MOB_ART[art + '_base']) return null;
+  const dm = { d: { art, spPats: [], artFilter: art === A.fb ? MONSTERS.tyr.artFilter : null }, type: n.id, face: Math.atan2(PS.y - n.y, PS.x - n.x), anim: G.time, wind: 0, atkT: 0, x: n.x, y: n.y, size: A.size, _lx: n.x, _ly: n.y, seed: 2 };
+  shadow(sx, sy, 20 * A.size / 2);
+  ctx.save(); if (A.kneel) { ctx.translate(sx, sy); ctx.scale(1, 0.82); ctx.translate(-sx, -sy); }
+  let ok = false; try { ok = drawMobSprite(dm, sx, sy, A.size, dm.d); } catch (e) { ok = false; } ctx.restore();
+  if (!ok) return null; const cfg = MOB_SPR[art]; return sy - (cfg ? cfg.h * A.size : 80) - 10;
 }
