@@ -67,7 +67,7 @@ function asDefine(defs) {
     MONSTERS[id] = o;
   }
 }
-function mobLvTxt(d) { if (!d.lvShow) return d.lv; return P && P.cheat ? `${d.lvShow}(${d.lv})` : d.lvShow; }
+function mobLvTxt(d) { return d.lvShow || d.lv; }   // v0.68: 제작자 모드에서도 실제 위력(320)은 안 보임 — 이름표는 ??? 만
 
 // 에인헤랴르 3종 — 기본 수치 (행동 · 방패는 hb_as.js)
 asDefine({
