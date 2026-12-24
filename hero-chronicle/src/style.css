@@ -211,9 +211,10 @@ button{font-family:inherit}
 #nameIn{width:15cqw;height:2.4cqw;background:rgba(10,8,6,.55);border:0;border-bottom:1px solid rgba(255,215,140,.6);outline:0;color:#f3e6c4;font:inherit;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:1.3cqw;font-weight:700;text-align:center;padding:0;letter-spacing:0}
 #nameIn::placeholder{color:#8f8a80}
 #nameIn:focus{text-shadow:0 0 8px rgba(255,210,120,.5)}
-#genderSel{display:flex;gap:.25cqw;height:2.4cqw}
-#genderSel button{width:2.4cqw;min-width:26px;height:100%;border-radius:.4cqw;border:.1cqw solid rgba(220,190,120,.6);background:rgba(10,8,6,.55);color:#cbbf9f;font:inherit;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:1.1cqw;font-weight:800;cursor:pointer;letter-spacing:0}
-#genderSel button.on{background:linear-gradient(#c9953f,#8a5a1c);color:#fff7e0;border-color:#ffe0a0;box-shadow:0 0 .6cqw rgba(255,200,110,.6)}
+#genderSel{display:flex;gap:1.2cqw;height:2.4cqw;align-items:center}
+#genderSel button{width:2.4cqw;min-width:26px;height:100%;border:0;background:transparent;padding:0;cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols",serif;font-size:1.9cqw;line-height:1;color:rgba(225,214,190,.45);text-shadow:0 1px 4px #000;transition:color .2s,text-shadow .2s}   /* v0.68 남녀 기호 · 테두리 없이 빛무리만 (NEW GAME 메뉴와 같은 빛) */
+#genderSel button:hover{color:rgba(255,238,200,.8);text-shadow:0 0 .5cqw rgba(255,210,120,.5),0 1px 4px #000}
+#genderSel button.on{color:#fff6dc;text-shadow:0 0 .7cqw rgba(255,210,120,.85),0 0 1.4cqw rgba(255,190,90,.45),0 1px 4px #000}
 #dlWin{position:absolute;left:40%;width:20%;top:95.3%;height:3%;display:flex;align-items:center;justify-content:center;font-size:1.05cqw;color:#e8d9b0;font-weight:700;text-decoration:none}
 #dlWin:hover{color:#ffe7a0;text-decoration:underline}
 .ttools{position:absolute;right:1.2%;top:2%;display:flex;gap:.6cqw}
