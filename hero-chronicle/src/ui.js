@@ -1117,6 +1117,19 @@ function showTitle() {
   tmSel(s ? 1 : 0);
   bgmApply(); bgmPlay();
 }
+// v0.65.1 영상이 끝날 때 검정으로 어두워지고, 처음으로 돌아가 다시 밝아짐 (영상 시간으로 계산 · 음악과는 상관없음)
+const TV_FADE = 1.2;
+function tvFadeTick() {
+  const v = $('#tVid'), f = $('#tFade');
+  if ($('#title').style.display !== 'none') {
+    const d = v.duration, t = v.currentTime;
+    let o = 1;
+    if (d > 0 && v.readyState >= 2) o = Math.max(0, Math.min(1, Math.max(1 - t / TV_FADE, (t - (d - TV_FADE)) / TV_FADE)));
+    f.style.opacity = o.toFixed(3);
+  }
+  requestAnimationFrame(tvFadeTick);
+}
+requestAnimationFrame(tvFadeTick);
 // v0.65 메인 메뉴: 마우스 · ↑ ↓ · Enter / Space · Esc
 function tmItems() { return [...document.querySelectorAll($('#title').classList.contains('newOpen') ? '#tNew .tm' : '#tMenu .tm')].filter(b => !b.disabled); }
 let tmIdx = 0;
