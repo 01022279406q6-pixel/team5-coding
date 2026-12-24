@@ -49,6 +49,8 @@ func main() {
 		return
 	}
 	defer w.Destroy()
+	// 메인 메뉴 「EXIT」: 페이지에서 appQuit() 를 부르면 창을 닫음
+	w.Bind("appQuit", func() { w.Dispatch(func() { w.Terminate() }) })
 	w.Navigate(url)
 	w.Run()
 }

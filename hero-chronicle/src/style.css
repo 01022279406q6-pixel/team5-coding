@@ -183,29 +183,44 @@ button{font-family:inherit}
 /* 타이틀 — 원화(2000x1125) 위에 실제 입력칸·버튼을 % 좌표로 겹친다 */
 #title{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#0b1520;transition:opacity 1.8s ease}
 #title.fade{opacity:0;pointer-events:none}
-.tstage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:url(media/title_bg.webp) center/100% 100% no-repeat;container-type:inline-size;box-shadow:0 0 80px rgba(0,0,0,.6)}
-.tsub{position:absolute;left:37.5%;width:25%;top:45.8%;height:4%;display:flex;align-items:center;justify-content:center;font-size:1.45cqw;font-weight:800;color:#4a3018;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,240,200,.6);white-space:nowrap}
-.tsub span{margin-left:.4em;color:#7a4a20}
-#nameIn{position:absolute;left:39.6%;width:15.4%;top:60.9%;height:3.6%;background:transparent;border:0;outline:0;color:#f3e6c4;font:inherit;font-size:1.35cqw;font-weight:700;text-align:center;padding:0}
-#genderSel{position:absolute;left:55.2%;top:61.05%;height:3.3%;display:flex;gap:.25cqw}
-#genderSel button{width:2.4cqw;min-width:26px;height:100%;border-radius:.6cqw;border:.12cqw solid rgba(220,190,120,.75);background:rgba(20,28,40,.72);color:#cbbf9f;font:inherit;font-size:1.15cqw;font-weight:800;cursor:pointer}
-#genderSel button.on{background:linear-gradient(#c9953f,#8a5a1c);color:#fff7e0;border-color:#ffe0a0;box-shadow:0 0 .6cqw rgba(255,200,110,.6)}
+@font-face{font-family:HCTitle;src:url(media/fonts/title_ko.woff2) format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:Cinzel;src:url(media/fonts/cinzel.woff2) format("woff2");font-weight:400 900;font-display:block}
+.tstage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:#000;container-type:inline-size;box-shadow:0 0 80px rgba(0,0,0,.6);overflow:hidden}
+#tVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.tshade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 55% at 50% 72%,rgba(0,0,0,.55),transparent 70%),linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 38%,rgba(0,0,0,0) 55%,rgba(0,0,0,.6))}
+#tLogo{position:absolute;left:0;right:0;top:11%;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.tl1{font-family:HCTitle,"Nanum Myeongjo",Batang,serif;font-weight:800;font-size:8.2cqw;line-height:1.05;letter-spacing:.06em;background:linear-gradient(#fff3cf 0%,#e6c27a 38%,#b98a3c 62%,#f3dca0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .25cqw .5cqw rgba(0,0,0,.85)) drop-shadow(0 0 1.4cqw rgba(255,200,110,.25))}
+.tl2{font-family:Cinzel,serif;font-weight:600;font-size:1.45cqw;letter-spacing:.9em;margin:.7cqw 0 0 .9em;color:#e8d3a0;text-shadow:0 0 .6cqw rgba(0,0,0,.9)}
+.tsub{margin-top:1.1cqw;font-family:Cinzel,serif;font-size:1cqw;letter-spacing:.25em;color:rgba(232,215,170,.75);text-shadow:0 1px 3px #000}
+.tlist{position:absolute;left:30%;width:40%;top:60%;display:flex;flex-direction:column;align-items:center;gap:.35cqw}
+.tm{position:relative;width:100%;height:3.4cqw;display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;cursor:pointer;font-family:Cinzel,serif;font-weight:500;font-size:1.55cqw;letter-spacing:.14em;color:rgba(225,214,190,.72);text-shadow:0 1px 4px #000;transition:color .2s}
+.tm::before{content:"";position:absolute;left:8%;right:8%;top:8%;bottom:8%;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,196,96,.42),rgba(255,170,60,.12) 55%,transparent 75%);opacity:0;transition:opacity .25s;pointer-events:none}
+.tm::after{content:"";position:absolute;left:22%;right:22%;bottom:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,215,140,.85),transparent);opacity:0;transition:opacity .25s}
+.tm.sel{color:#fff6dc;text-shadow:0 0 .7cqw rgba(255,210,120,.8),0 1px 4px #000}
+.tm.sel::before,.tm.sel::after{opacity:1}
+.tm:disabled{cursor:default;color:rgba(200,190,170,.3)}
+.tm:disabled.busy{cursor:wait}
+#tInfo{height:1.6cqw;margin-top:.4cqw;font-size:.95cqw;color:rgba(235,222,190,.8);text-shadow:0 1px 3px #000;opacity:0;transition:opacity .25s}
+#tInfo.show{opacity:1}
+#tNew{display:none}
+#title.newOpen #tNew{display:flex}
+#title.newOpen #tMenu{display:none}
+.tnh{font-family:Cinzel,serif;font-size:1.1cqw;letter-spacing:.4em;color:rgba(232,215,170,.7);margin-bottom:.4cqw}
+.tnrow{gap:.8cqw;cursor:default}
+.tgl{font-size:.8cqw;color:rgba(255,215,140,.55);opacity:0;transition:opacity .2s}
+#tGenRow.sel .tgl{opacity:1}
+#nameIn{width:15cqw;height:2.4cqw;background:rgba(10,8,6,.55);border:0;border-bottom:1px solid rgba(255,215,140,.6);outline:0;color:#f3e6c4;font:inherit;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:1.3cqw;font-weight:700;text-align:center;padding:0;letter-spacing:0}
 #nameIn::placeholder{color:#8f8a80}
 #nameIn:focus{text-shadow:0 0 8px rgba(255,210,120,.5)}
-.tbtn{position:absolute;background:transparent;border:0;cursor:pointer;font:inherit;color:#fff7e0;padding:0;transition:filter .15s,transform .15s}
-.tbtn:hover:not(:disabled){filter:brightness(1.15) drop-shadow(0 0 .6cqw rgba(255,220,140,.55))}
-.tbtn:active:not(:disabled){transform:translateY(.1cqw)}
-#newBtn{left:39.5%;width:20.8%;top:67.8%;height:6.9%;font-size:1.75cqw;font-weight:900;text-shadow:0 .15cqw 0 #6b4410,0 0 .4cqw rgba(80,40,0,.8)}
-.tcont{left:39.3%;width:21.1%;top:76.2%;height:7.4%;font-size:1.75cqw;font-weight:900;text-shadow:0 .15cqw 0 #14304a,0 0 .4cqw rgba(0,20,40,.8);line-height:1.15}
-.tcont small{display:block;font-size:.95cqw;font-weight:600;color:#dbe8f5;margin-top:.2cqw}
-.tcont:disabled{cursor:default;color:rgba(230,240,250,.45)}
-.tbtn:disabled.busy{cursor:wait}
+#genderSel{display:flex;gap:.25cqw;height:2.4cqw}
+#genderSel button{width:2.4cqw;min-width:26px;height:100%;border-radius:.4cqw;border:.1cqw solid rgba(220,190,120,.6);background:rgba(10,8,6,.55);color:#cbbf9f;font:inherit;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:1.1cqw;font-weight:800;cursor:pointer;letter-spacing:0}
+#genderSel button.on{background:linear-gradient(#c9953f,#8a5a1c);color:#fff7e0;border-color:#ffe0a0;box-shadow:0 0 .6cqw rgba(255,200,110,.6)}
 #dlWin{position:absolute;left:40%;width:20%;top:95.3%;height:3%;display:flex;align-items:center;justify-content:center;font-size:1.05cqw;color:#e8d9b0;font-weight:700;text-decoration:none}
 #dlWin:hover{color:#ffe7a0;text-decoration:underline}
 .ttools{position:absolute;right:1.2%;top:2%;display:flex;gap:.6cqw}
 .ttools button{width:3.2cqw;height:3.2cqw;min-width:36px;min-height:36px;border-radius:50%;border:2px solid rgba(220,190,120,.8);background:rgba(20,28,40,.7);font-size:max(1.5cqw,17px);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .ttools button:hover{background:rgba(60,70,90,.85)}
-#tKeys{position:absolute;left:30%;width:40%;top:89.4%;display:flex;flex-direction:column;align-items:center;gap:.25cqw;font-size:.98cqw;color:#e9dcc0;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
+#tKeys{position:absolute;left:20%;width:60%;top:91.2%;display:flex;flex-direction:column;align-items:center;gap:.25cqw;font-size:.85cqw;color:rgba(233,220,192,.7);text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
 #tKeys b{color:#ffd77a;font-weight:800}
 #tHint{position:absolute;left:0;right:0;top:3%;text-align:center;font-size:.95cqw;color:#ffe9b0;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 1px 3px #000}
 #tHint.show{opacity:.9;animation:blink 2s ease-in-out infinite}

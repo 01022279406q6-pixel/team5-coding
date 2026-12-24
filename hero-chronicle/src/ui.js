@@ -1023,7 +1023,7 @@ $('#sTest').onclick = () => sfx('levelup');
 $('#sClose').onclick = closeSettings;
 $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
-$('#tSet').onclick = openSettings;
+$('#mSet').onclick = openSettings;
 // 설정창 탭 (소리 / UI 배치)
 const STABS = () => [...document.querySelectorAll('.stabs button')].map(b => b.dataset.st);
 function stabStep(d) { const L = STABS(), cur = document.querySelector('.stabs button.on'); const i = L.indexOf(cur ? cur.dataset.st : L[0]); sfx('click'); setTab(L[(i + d + L.length) % L.length]); }
@@ -1108,24 +1108,54 @@ applyUiLayout();
 $('#tMute').onclick = () => setMuted(!muted);
 
 function showTitle() {
-  const s = loadSave(); const el = $('#title'); el.style.display = 'flex'; el.classList.remove('fade');
+  const s = loadSave(); const el = $('#title'); el.style.display = 'flex'; el.classList.remove('fade', 'newOpen');
   const cb = $('#continueBtn'); cb.disabled = !s;
-  cb.innerHTML = s ? `이어하기<small>Lv ${s.lv} ${esc(s.name)} · ${CLASSES[s.cls].name}</small>` : `이어하기<small>저장된 모험이 없습니다</small>`;
+  $('#tInfo').textContent = s ? `Lv ${s.lv} ${s.name} · ${CLASSES[s.cls].name}` : '저장된 모험이 없습니다';
   $('#ver').textContent = GAME_VERSION;
   if (/app=win/.test(location.search) || location.protocol === 'file:') $('#dlWin').style.display = 'none';
+  const v = $('#tVid'); v.muted = true; const vp = v.play(); if (vp && vp.catch) vp.catch(() => { });   // 영상은 늘 음소거 · 음악(#bgm)과 따로 돎
+  tmSel(s ? 1 : 0);
   bgmApply(); bgmPlay();
 }
-// 시작/이어하기: 게임은 바로 시작하고, 타이틀 화면은 1.8초에 걸쳐 사라지며 음악은 2.4초에 걸쳐 줄어든다
+// v0.65 메인 메뉴: 마우스 · ↑ ↓ · Enter / Space · Esc
+function tmItems() { return [...document.querySelectorAll($('#title').classList.contains('newOpen') ? '#tNew .tm' : '#tMenu .tm')].filter(b => !b.disabled); }
+let tmIdx = 0;
+function tmSel(i, snd) {
+  const L = tmItems(); if (!L.length) return; i = (i + L.length) % L.length;
+  const prev = L[tmIdx]; tmIdx = i; document.querySelectorAll('#title .tm').forEach(b => b.classList.toggle('sel', b === L[i]));
+  $('#tInfo').classList.toggle('show', L[i].id === 'continueBtn');
+  if (L[i].id === 'tNameRow') { if (document.activeElement !== $('#nameIn')) $('#nameIn').focus(); } else if (document.activeElement === $('#nameIn')) $('#nameIn').blur();
+  if (snd && prev !== L[i]) sfx('click');
+}
+function titleActive() { const el = $('#title'); return el.style.display !== 'none' && !el.classList.contains('fade') && !$('#settings').classList.contains('show'); }
+function titleOpenNew(open) { $('#title').classList.toggle('newOpen', open); tmIdx = 0; tmSel(0); if (!open) tmSel(0); }
+function titleGender(g) { UI.gender = g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); }
+function titleExit() {
+  if (typeof window.appQuit === 'function') { window.appQuit(); return; }   // exe 창 (desktop/main.go 에서 묶음)
+  window.close(); setTimeout(() => toast('브라우저에서는 탭을 직접 닫아 주세요', 'warn', 2400), 150);
+}
+window.addEventListener('keydown', e => {
+  if (!titleActive()) return;
+  const k = e.key, inName = e.target === $('#nameIn');
+  if (k === 'ArrowUp' || k === 'ArrowDown') { tmSel(tmIdx + (k === 'ArrowUp' ? -1 : 1), true); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && $('#title').classList.contains('newOpen') && !inName) { titleGender(k === 'ArrowLeft' ? 'm' : 'f'); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === 'Escape' && $('#title').classList.contains('newOpen')) { titleOpenNew(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if ((k === 'Enter' || (k === ' ' && !inName)) && !inName) { const L = tmItems(), b = L[tmIdx]; if (b && b.tagName === 'BUTTON') { b.click(); e.preventDefault(); e.stopImmediatePropagation(); } }
+}, true);
+document.querySelectorAll('#title .tm').forEach(b => b.addEventListener('pointerenter', () => { const L = tmItems(), i = L.indexOf(b); if (i >= 0) tmSel(i, true); }));
+$('#mNew').onclick = () => { sfx('click'); titleOpenNew(true); };
+$('#tBack').onclick = () => { sfx('click'); titleOpenNew(false); };
+$('#mExit').onclick = titleExit;
 function leaveTitle(p) {
-  $('#newBtn').disabled = $('#continueBtn').disabled = true; $('#newBtn').classList.add('busy');
+  $('#newBtn').disabled = $('#continueBtn').disabled = true; if (document.activeElement === $('#nameIn')) $('#nameIn').blur(); $('#newBtn').classList.add('busy');
   bgmFadeOut(2400);
   const el = $('#title'); el.classList.add('fade');
-  setTimeout(() => { el.style.display = 'none'; }, 1850);
+  setTimeout(() => { el.style.display = 'none'; $('#tVid').pause(); }, 1850);
   startGame(p);
 }
 $('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; if (loadSave() && !confirm('기존 저장을 덮어쓰고 새로 시작할까요?')) return; const p = newPlayer(n); p.gender = UI.gender || 'm'; p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };
 $('#continueBtn').onclick = () => { const s = loadSave(); if (!s) return; leaveTitle(s); };
-document.querySelectorAll('#genderSel button').forEach(b => b.onclick = () => { UI.gender = b.dataset.g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('#genderSel button').forEach(b => b.onclick = () => titleGender(b.dataset.g));
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
 
 let last = performance.now(), hudT = 0;

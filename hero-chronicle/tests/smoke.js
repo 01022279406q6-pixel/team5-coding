@@ -21,10 +21,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'load' });
     await sleep(800);
-    check(await page.isVisible('#newBtn'), '타이틀 화면 · 새 게임 버튼');
+    check(await page.isVisible('#mNew'), '타이틀 화면 · NEW GAME 메뉴');
 
     // 새 게임
-    await page.fill('#nameIn', '시험용사');
+    await page.click('#mNew'); await page.fill('#nameIn', '시험용사');
     await page.click('#newBtn');
     await sleep(1500);
     await page.keyboard.press('Enter');   // 서막 이야기 넘기기
