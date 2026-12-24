@@ -1,6 +1,6 @@
 // ========== v0.63 나이트메어 N-3 「계약」 (기획 1-7 계약 게이지 · 7장 계약 스킬 3 + 공명) ==========
 // 계약 게이지: 3칸(칸마다 100) · 나이트메어(이상) 스토리 보스방 · 네임드방에서만 · 방을 나가거나 쓰러지면 0
-//   보스 · 네임드에게 최대 HP 1% 피해마다 +4 · 실 매듭 셋을 모두 끊으면 +40 · 협공 회복을 막으면 +20 · 하드 기믹 성공 +15 (nmcAdd)
+//   보스 · 네임드에게 최대 HP 1% 피해마다 +2.5 (협공 짝은 절반) · 실 매듭 셋을 모두 끊으면 +40 · 협공 회복을 막으면 +20 · 하드 기믹 성공 +15 (nmcAdd)
 //   신화 발크누트(엠블럼): 게이지 +25% · 계약 효과 시간 +2초
 // 계약 스킬 (Ctrl+1 · 2 · 3 — 스킬 바 위 계약 칸을 눌러도 됨) · 같은 계약은 지속 중 다시 못 씀 · 공용 재사용 1초
 //   1 흐룽니르 「돌 심장의 계약」 1칸 · 흰 방패(최대 HP 35%) · 방패가 남은 동안 방어 +40% · 12초 · 끝날 때 남은 방패 ×3 을 가장 가까운 보스에게 (보스 최대 HP 4%까지)
@@ -8,7 +8,8 @@
 //   3 마왕 헬 「망자의 계약」 2칸 · 공격 · 방어 +25% · 방패 20% · 15초 · 쓰러질 때 한 번 HP 40%로 일어남(계약 끝)
 //   흰 방패는 합쳐 최대 HP 55%까지 · 공명: 계약이 겹치면 둘 다 효과 +20% (방패는 시작할 때 ×1.2 한 번)
 // 해금: P.flags.nmc_stone (n_c6) · nmc_oblivion (n_f6) · nmc_dead (n_g7) — 회차를 가리지 않는 깃발이라 헬 회차에서도 그대로
-const NMC_CELL = 100, NMC_MAX = 300, NMC_PER_PCT = 4, NMC_KNOTS = 40, NMC_PAIR = 20, NMC_GIM = 15, NMC_SHIELD_CAP = 0.55, NMC_RES = 0.2, NMC_GCD = 1;
+// v0.63 N-4 밸런스: 피해로 차는 양 4 → 2.5 (보스 HP 1%당), 협공 짝은 둘을 합쳐 한 보스 몫(NMC_PAIR_DMG 0.5) — 보스전 한 번에 계약 2~3번 (docs/나이트메어_밸런스.md)
+const NMC_CELL = 100, NMC_MAX = 300, NMC_PER_PCT = 2.5, NMC_PAIR_DMG = 0.5, NMC_KNOTS = 40, NMC_PAIR = 20, NMC_GIM = 15, NMC_SHIELD_CAP = 0.55, NMC_RES = 0.2, NMC_GCD = 1;
 const NMC = {
   stone:    { n: 1, key: 1, cost: 1, dur: 12, name: '돌 심장의 계약', who: '서리 거인 흐룽니르', face: 'hrungnir_2', ic: '🪨', icon: 'sk_contract_stone', col: '#cfd8e6', flag: 'nmc_stone', q: 'n_c6', shield: 0.35, def: 0.4,
     desc: '흰 방패(최대 HP 35%) · 방패가 남은 동안 방어 +40% · 12초. 끝날 때 남은 방패의 3배를 가장 가까운 보스에게 되돌려 준다.' },
@@ -40,7 +41,7 @@ function nmcGimmick() { nmcAdd(NMC_GIM); }
 // damageMob 이 부름: 보스 · 네임드에게 준 피해
 function nmcDmg(mob, dmg) {
   if (!mob || !(mob.d.boss || mob.d.named || mob.nmcBoss) || mob.d.still || !mob.maxHp) return;
-  nmcAdd(dmg / mob.maxHp * 100 * NMC_PER_PCT);
+  nmcAdd(dmg / mob.maxHp * 100 * NMC_PER_PCT * (mob.nmPairMob ? NMC_PAIR_DMG : 1));
 }
 function nmcBonus(id) { const S = nmcState(), A = S.act[id]; return A && A.res ? 1 + NMC_RES : 1; }
 // 공격 · 방어 배율 (damageMob · hurtPlayer)

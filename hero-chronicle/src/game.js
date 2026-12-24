@@ -651,6 +651,7 @@ function loopMon(type) {
   const key = P.mode + ':' + type; if (LOOP_MON[key]) return LOOP_MON[key];
   const Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
   monStats(d, o, Lh);
+  if (P.mode === 'nightmare' && NM_BOSS_HP[type]) o.hp = Math.round(o.hp * NM_BOSS_HP[type]);   // v0.63 N-4 밸런스: 나이트메어 막 보스 HP 배수 (data.js)
   if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
   if (P.mode === 'nightmare' && typeof nmbEnrageMsg === 'function' && nmbEnrageMsg(type)) o.enrageMsg = nmbEnrageMsg(type);   // v0.63 나이트메어 분노 대사
   hbLoopMon(o);   // v0.54 하드 공통 규칙 (분노 55% · 패턴 간격 −12%)

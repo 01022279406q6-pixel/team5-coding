@@ -5,6 +5,7 @@
 // 움직임은 기존 클릭 이동(PS.target → 길찾기), 스킬은 castSkill · basicAttack · playerDash 를 그대로 부름 (새 전투 규칙 없음).
 // 저장: P.auto = { sk[8], hp, mp, danger, pick, full, isl[3], rest, thr, thrT, potOn, potOrd, potElix, fate } — 켜짐 상태는 저장하지 않음(런이 저장되지 않으므로).
 // v0.57 무한 2차: ②-4 기믹 해설서(AUTO_GIMMICK · iaHazard) · 🧪 자동 물약(런 중이면 자동전투를 꺼도 — hp · mp · potOn · potOrd · potElix 를 같이 씀) · 운명의 실 자동 고르기(fate)
+// v0.63 N-4 무한 나이트메어: 「오딘의 실」 매듭 끊기(iaKnot) · 새 패턴 7 해설(iaHazard 의 nm 줄 · iaGreed · 요르문간드 · 레바테인) — 아래 「나이트메어 해설서」
 const INF_AUTO_DEF = { sk: [true, true, true, true, true, true, true, true], hp: 45, mp: 25, danger: 'retreat', pick: 2, full: 'dis', isl: ['boss', 'gold', 'spring'], rest: 'stop', thr: 180, thrT: 0, potOn: true, potOrd: 'small', potElix: true, fate: 'rand' };
 const INF_AUTO_THR_MAX = 180;          // 실타래 최대 (분)
 const INF_AUTO_THR_REGEN = 120000;     // 실제 시간 2분(ms)마다 +1
@@ -93,7 +94,12 @@ function infAutoTick(dt) {
   // ② 기믹 해설서 (②-4)
   const boss = G.mobs.find(m => !m.dead && m.infBoss);
   iaStuck();
-  if (boss && iaGimOk(boss)) { const g = infAutoGimmick(boss.type); if (g && g.fn && g.fn(boss, A)) { IA.why = 'gimmick:' + boss.type; return; } }
+  if (boss && iaGimOk(boss)) {
+    const busy = iaBusy(boss);   // v0.63 나이트메어: 보스가 기믹 중이 아니면 매듭부터
+    if (!busy && iaKnot(boss, A)) { IA.why = 'knot'; IA.gimT = G.time; return; }
+    const g = infAutoGimmick(boss.type); if (g && g.fn && g.fn(boss, A)) { IA.why = 'gimmick:' + boss.type; return; }
+    if (busy && iaKnot(boss, A, true)) { IA.why = 'knot'; IA.gimT = G.time; return; }   // 기믹 중이라도 해설서가 할 일이 없고 보스가 멀면
+  }
   // ③ 표적 · ④ 스킬
   const pull = typeof infPullPortal === 'function' && infPullPortal();
   const exitOpen = !boss && (pull || (typeof infReturnPortal === 'function' && infReturnPortal()) || (!G.inf.boss && iaRiftList().length > 0));   // 나가는 포탈이 열렸으면 붙은 몹만 상대
@@ -146,7 +152,7 @@ const AUTO_GIMMICK = {
     return iaBehind(g, m, 1.6, A); } },
   brokk: { fn(m, A) {   // 하드 「아홉 번의 망치질」: 망치질하는 동안 모루를 때림
     const an = G.hb.anvil; if (!hardRules() || !m.hbHam || !an || an.dead) return false; return iaHit(an, A); } },
-  fafnir: { fn(m, A) { return iaFafnir(m, A); } },
+  fafnir: { fn(m, A) { return iaFafnir(m, A) || iaGreed(m, A); } },   // v0.63 나이트메어 「황금 탐욕」: iaGreed
   // ── 3막 ──
   bergrisi: { fn(m, A) {   // 하드 「바위 사태」: 얼음 바위 기둥 뒤에 서서 구르기를 기둥으로
     if (!hardRules() || m.stun > 0 || !G.hb.bpil) return false; return iaPillar(G.hb.bpil, m, A, 1.7); } },
@@ -185,7 +191,8 @@ const AUTO_GIMMICK = {
     const p = (m.piles || []).filter(o => !o.dead).sort((a, b) => iaD(a) - iaD(b))[0]; if (!p || iaSlip('hrym', 6)) return false; return iaHit(p, A); } },
   helshadow: { fn(m, A) { return iaShadow(m, A); } },
   jormungandr: { fn(m, A) {   // 머리가 솟는 보라 표시는 장판 피하기 · 바깥 독 고리는 iaHazard · 하드: 꼬리(피해 1/4)보다 머리
-    if (m.hidden) { const c = AP(G.map.id, 'center'); if (c && G.hl && Math.hypot(PS.x - c[0], PS.y - c[1]) > G.hl.r - 2) { iaGo(c[0], c[1]); return true; } return false; }
+    if (m.hidden) { let c = AP(G.map.id, 'center'); const C = G.hb && G.hb.nmCoil; if (c && C) c = [c[0] - Math.cos(C.a) * 2.5, c[1] - Math.sin(C.a) * 2.5];   // v0.63 나이트메어 「세계를 두른 뱀」: 가운데에서 독 반대쪽으로 비켜
+      if (c && G.hl && Math.hypot(PS.x - c[0], PS.y - c[1]) > G.hl.r - 2) { iaGo(c[0], c[1]); return true; } return false; }
     return iaHit(m, A); } },
 };
 function infAutoGimmick(type) { return AUTO_GIMMICK[type] || null; }
@@ -239,15 +246,94 @@ function iaHazard(x, y, pad) {
   if (H.svRingWarn) for (const w of H.svRingWarn) { const d = Math.hypot(x - w.x, y - w.y); if (d > w.r0 - 0.45 - pad && d < w.r1 + 0.45 + pad) return 'ring'; }
   if (H.svPools) for (const p of H.svPools) if (p.t > 0.4 && Math.hypot(x - p.x, y - p.y) < SV_POOL_R + 0.3 + pad) return 'lavapool';
   if (H.dives) for (const v of H.dives) if (!v.done && v.t < BAT_DIVE_WARN - INF_AUTO_REACT) { const rx = x - v.x, ry = y - v.y, al = rx * Math.cos(v.a) + ry * Math.sin(v.a), pp = Math.abs(-rx * Math.sin(v.a) + ry * Math.cos(v.a)); if (al > -0.8 && al < BAT_DIVE_LEN + 0.5 && pp < BAT_DIVE_W / 2 + 0.5 + pad) return 'dive'; }
-  if (H.swords) for (const s of H.swords) if (!s.done && s.t < s.max - INF_AUTO_REACT && Math.hypot(x - s.x, y - s.y) <= ELF_SWORD_HIT + 0.45 + pad) return 'sword';
+  if (H.swords && !(H.swordsRev && iaSlipNm(H.swords))) for (const s of H.swords) if (!s.done && s.t < s.max - INF_AUTO_REACT && Math.hypot(x - s.x, y - s.y) <= ELF_SWORD_HIT + 0.45 + pad) return 'sword';   // v0.63 「맹세의 검무」(거꾸로)도 떨어지는 시간 그대로 읽음 — 빈틈이면 거꾸로 판을 못 읽음
   if (H.jp && G.map && infRoomIs('moat')) for (const p of H.jp) if (p.t > 0.4 && Math.hypot(x - p.x, y - p.y) < HBC_POOL_R + 0.3 + pad) return 'tailpool';
   const Fe = H.fence; if (Fe && Fe.ph === 'close' && Math.hypot(x - Fe.cx, y - Fe.cy) > Fe.r - 1.0 - pad) return 'fence';
+  const nm = iaHazardNm(x, y, pad, H); if (nm) return nm;   // v0.63 나이트메어 새 패턴
   for (const m of G.mobs) {
     if (m.dead) continue; const C = m.hbClub;
     if (C && (C.ph !== 'warn' || C.t < GROM_CLUB_WARN - INF_AUTO_REACT)) { const rx = x - C.x, ry = y - C.y, al = rx * Math.cos(C.a) + ry * Math.sin(C.a), pp = Math.abs(-rx * Math.sin(C.a) + ry * Math.cos(C.a)); if (al > -0.8 && al < GROM_CLUB_LEN + 1 && pp < 1.35 + pad) return 'club'; }
     const g = m.gim; if (g && (g.ph === 'fly' || g.ph === 'show' || g.ph === 'fire')) { const [sx, sy] = gimNorm(g, x, y); if (sx * sx + sy * sy > 0.82) return 'gimout'; }
+    if (m.type === 'hrungnir' && m.roar && m.nmPulse != null && m.nmPulse < 0.6 - INF_AUTO_REACT && !iaSlipNm(m.roar))   // v0.63 「돌 심장의 맥박」: 파편이 부풀면(맥박 0.6초 전 · 늦게 알아챔) 파편 둘레 1.2칸 밖으로
+      for (const q of m.hbShards || []) if (!q.dead && Math.hypot(x - q.x, y - q.y) < NMP_PULSE_R + mobRadius(q) + 0.35 + pad) return 'pulse';
   }
   return null;
+}
+// ---------- v0.63 나이트메어 해설서 (무한 나이트메어 — 기획 나이트메어_보스기획안 1-1 · 3장, 무한모드_기획안 2-4) ----------
+// 새 패턴 7 은 모두 ★★★ 이상 → 기믹 한 번(상태 객체 하나)마다 IA_SLIP_NM 확률로 해설서를 놓침 (★★★★ 는 조금 더 자주)
+//   그롬 「거인의 함성」      깃발에서 5칸 넘게 (고리 반지름 5 + 0.6) — 가까운 깃발은 하드 해설서대로 부숨
+//   에이린 「맹세의 검무」    검이 떨어지는 시간을 그대로 읽어 거꾸로 판도 자리를 피함 (빈틈: 거꾸로 판을 못 읽음)
+//   파프니르 「황금 탐욕」    금화 하나는 주움(굳어 벽이 되지 않게) · 3개째는 나 ― 둥지 바위 ― 파프니르 가 일직선일 때만, 아니면 안 주움 · 돌진 줄 밖으로
+//   흐룽니르 「돌 심장의 맥박」 파편이 부풀면 파편 둘레 1.2칸 밖으로 반 걸음
+//   브륀힐드 「발할라의 문」  매듭을 지키는 에인헤랴르를 먼저 (iaKnot) — 매듭이 없으면 보스
+//   레바테인 「라그나로크의 불씨」 남은 불길(8초)을 장판처럼 피하고, 줄기 사이 자리를 고를 때도 뺌
+//   요르문간드 「세계를 두른 뱀」 비늘 그림자가 보이면 독이 덮일 반쪽 반대편으로 (숨었을 때 가운데도 반대쪽으로 비켜)
+//   오딘의 실 (모든 균열 보스) 보스가 기믹 중이 아니면 매듭부터 끊음, 셋 다 끊긴 기절 · 약점 시간에는 보스만
+const IA_NM_STAR = { grom: 3, elfCaptain: 3, fafnir: 3, hrungnir: 4, brynhild: 4, laevateinn: 4, jormungandr: 4 };
+const IA_SLIP_NM = { 3: 0.12, 4: 0.16 };
+function iaSlipNm(o) {
+  if (!o || typeof o !== 'object') return false;
+  if (o._iaSlip == null) { const b = G.mobs.find(q => q.infBoss && !q.dead), st = b && IA_NM_STAR[b.type]; o._iaSlip = !!st && Math.random() < IA_SLIP_NM[st]; }
+  return o._iaSlip;
+}
+function iaEmber(x, y, pad) {   // 레바테인 남은 불길 (nm_pat.js 3-6 과 같은 판정 + 여유)
+  const E = G.hb && G.hb.nmFire; if (!E || !E.length || (G.flameLines && iaSlipNm(G.flameLines))) return false; pad = pad || 0;
+  const r0 = FLAME_LEN * NMP_EMBER_IN - 0.4 - pad, r1 = FLAME_LEN + 0.4 + pad, w = NMP_EMBER_W / 2 + 0.4 + pad;
+  for (const f of E) { if (f.t < 0.3) continue; const rx = x - f.cx, ry = y - f.cy, r = Math.hypot(rx, ry); if (r < r0 || r > r1) continue;
+    if (rx * Math.cos(f.a) + ry * Math.sin(f.a) > 0 && Math.abs(-rx * Math.sin(f.a) + ry * Math.cos(f.a)) < w) return true; }
+  return false;
+}
+function iaHazardNm(x, y, pad, H) {
+  if (typeof nmP !== 'function' || !nmP()) return null;
+  const S = H.nmShout; if (S && S.t < NMP_SHOUT_WARN - INF_AUTO_REACT && !iaSlipNm(S)) for (const f of H.flags || []) if (f.mob && !f.mob.dead && Math.hypot(x - f.x, y - f.y) < NMP_SHOUT_R + 0.6 + pad) return 'shout';
+  const C = H.nmCoil; if (C && (C.on || C.t < NMP_COIL_T + NMP_COIL_WARN - INF_AUTO_REACT) && C.t > 0.3 && !iaSlipNm(C)) { const rx = x - C.cx, ry = y - C.cy; if (Math.hypot(rx, ry) < NMP_COIL_R + 1 && rx * Math.cos(C.a) + ry * Math.sin(C.a) > -0.7 - pad) return 'coil'; }
+  const Gd = H.nmGold;
+  if (Gd && Gd.dash && Gd.dash.t < NMP_DASH_WARN - INF_AUTO_REACT && !iaSlipNm(Gd)) { const D = Gd.dash, rx = x - D.x, ry = y - D.y, al = rx * Math.cos(D.a) + ry * Math.sin(D.a), pp = Math.abs(-rx * Math.sin(D.a) + ry * Math.cos(D.a)); if (al > -0.8 && al < D.len + 1.2 && pp < 1.8 + pad) return 'fdash'; }
+  if (Gd && !Gd.dash && Gd.got >= 1 && !iaSlipNm(Gd)) for (const p of Gd.piles) if (!p.got && p !== IA.coin && Math.hypot(x - p.x, y - p.y) < 1.3 + pad) return 'coin';
+  if (iaEmber(x, y, pad)) return 'ember';
+  return null;
+}
+// 보스가 기믹을 쓰는 중 (해설서가 먼저 움직여야 하는 때) — 이때는 매듭을 미룸
+function iaBusy(b) {
+  const H = G.hb || {};
+  if (b.judg || b.gim || b.obl || (b.spring && b.spring.t > 0) || b.mistOn || (b.roar && b.roar.ph !== 'gauge') || b.hbOath || b.hbHam || (b.ember && b.ember.cores)) return true;
+  if (G.lava || G.flameLines || G.scale) return true;
+  if (H.nmShout || (H.nmGold && (H.nmGold.dash || H.nmGold.got >= 2)) || H.nmGate || (H.swords && H.swords.some(s => !s.done)) || (H.fence && H.fence.ph === 'close') || H.svDive || (H.breaths && H.breaths.some(q => !q.done))) return true;
+  return false;
+}
+// 오딘의 실 (1-1): 매듭이 살아 있으면 보스가 멀거나 근처에 경고 장판이 없을 때 매듭부터 — 지키는 에인헤랴르가 있으면 그 전사부터
+// late: 보스가 기믹 중이지만 해설서가 할 일이 없었을 때 — 보스가 멀 때만
+function iaKnot(b, A, late) {
+  const K = G.nmKnots; if (!K || !K.list || !K.list.length || !G.map.inf) return false;
+  if (b.stun > 0 || K.vuln > 0) { IA.knot = null; return false; }   // 다 끊긴 기절 · 약점 시간: 보스만
+  const bd = Math.hypot(b.x - PS.x, b.y - PS.y), far = bd > 6;
+  if (late && !far) return false;
+  const warn = G.tele.some(t => t.dmg && t.t > 0 && (IA.teleSeen.get(t) || 0) >= INF_AUTO_REACT && Math.hypot((t.x || 0) - PS.x, (t.y || 0) - PS.y) < 7);
+  if (!far && warn) return false;
+  const hl = G.hl, L = K.list.filter(k => !k.dead && k.hp > 0 && !(k._iaSkipT > G.time) && !iaHazard(k.x, k.y, 0.3) && !iaDanger(k.x, k.y, 0.5) && !(hl && hl.k === 'ring' && Math.hypot(k.x - hl.cx, k.y - hl.cy) > hl.r - 0.8));
+  if (!L.length) { IA.knot = null; return false; }
+  let k = IA.knot && L.includes(IA.knot) ? IA.knot : null;
+  if (!k) k = L.slice().sort((p, q) => (iaD(p) - 0.4 * Math.hypot(p.x - b.x, p.y - b.y)) - (iaD(q) - 0.4 * Math.hypot(q.x - b.x, q.y - b.y)))[0];   // 가깝고 보스에게서 먼 매듭
+  IA.knot = k;
+  const g = typeof nmEinGuarding === 'function' && nmEinGuarding(k) ? G.mobs.filter(o => o.type === 'nm_einherjar' && !o.dead && o.hp > 0 && Math.hypot(o.x - k.x, o.y - k.y) < NMP_EIN_GUARD + 1).sort((p, q) => iaD(p) - iaD(q))[0] : null;
+  const t = g || k; IA.tgt = t; iaFight(t, A); return true;
+}
+// 파프니르 「황금 탐욕」: 금화 하나는 줍고(벽 방지), 3개째는 바위가 파프니르와 금화 사이에 있을 때만
+function iaGreed(m, A) {
+  const H = G.hb || {}, Gd = H.nmGold; if (!Gd || Gd.dash || !nmP()) { IA.coin = null; return false; }
+  const L = Gd.piles.filter(p => !p.got); if (!L.length) { IA.coin = null; return false; }
+  const near = arr => arr.slice().sort((p, q) => Math.hypot(p.x - PS.x, p.y - PS.y) - Math.hypot(q.x - PS.x, q.y - PS.y))[0];
+  const good = p => (H.nmRocks || []).some(r => { const dx = p.x - m.x, dy = p.y - m.y, l = Math.hypot(dx, dy) || 1, rx = r[0] - m.x, ry = r[1] - m.y, al = (rx * dx + ry * dy) / l, pp = Math.abs(-rx * dy + ry * dx) / l;
+    return al > 1.2 && al < l - 1.0 && pp < NMP_ROCK_R + mobRadius(m) * 0.5 - 0.15; });
+  let p = null;
+  if (iaSlipNm(Gd)) p = Gd.got < NMP_GOLD_GET ? near(L) : null;   // 빈틈: 바위를 보지 않고 그냥 주움
+  else if (Gd.got === 0) p = near(L.filter(q => !good(q))) || near(L);
+  else if (Gd.got === 1) { const gp = L.find(good); if (gp) { const o = near(L.filter(q => q !== gp)); if (o && Math.hypot(o.x - PS.x, o.y - PS.y) < 5) p = o; } }
+  else if (Gd.got === 2) p = near(L.filter(good));
+  if (!p) { IA.coin = null; return false; }
+  IA.coin = p; iaGo(p.x, p.y);
+  if (Math.hypot(m.x - PS.x, m.y - PS.y) < iaBasicRange() + mobRadius(m)) iaFight(m, A, true);
+  return true;
 }
 // 지금 서 있는 자리가 위험하면 가장 가까운 안전한 곳으로 (장판 피하기 다음 순서)
 function iaEscape() {
@@ -256,7 +342,7 @@ function iaEscape() {
   const s = iaSpot(PS.x, PS.y, () => true, 14); if (!s) return false;
   IA.hz = h; iaGo(s[0], s[1], !IA.goal || Math.hypot(IA.goal.x - s[0], IA.goal.y - s[1]) > 0.8);
   const d = Math.hypot(s[0] - PS.x, s[1] - PS.y);
-  if (d > 2.5 && (h === 'lava' || h === 'breath' || h === 'dive') && PS.dashCd <= 0 && PS.dashT <= 0) iaAimAt(s[0], s[1], () => playerDash());
+  if (d > 2.5 && (h === 'lava' || h === 'breath' || h === 'dive' || h === 'coil' || h === 'fdash' || h === 'shout') && PS.dashCd <= 0 && PS.dashT <= 0) iaAimAt(s[0], s[1], () => playerDash());
   return true;
 }
 
@@ -332,7 +418,7 @@ function iaLaev(m, A) {
   const angs = flameAngs(F), n = angs.length, ahead = F.warn > 0 ? 0 : F.spd * 0.45, r0 = Math.min(3.2, Math.max(2.2, Math.hypot(PS.x - F.cx, PS.y - F.cy)));
   let best = null, bd = 1e9;
   for (let i = 0; i < n; i++) for (const r of [r0, 2.4, 3.4, 4.5]) { const a = angs[i] + Math.PI / n + ahead, x = F.cx + Math.cos(a) * r, y = F.cy + Math.sin(a) * r;
-    if (G.map.isBlocked(x, y) || iaDanger(x, y, 0.2)) continue; const d = Math.hypot(x - PS.x, y - PS.y); if (d < bd) { bd = d; best = [x, y]; } }
+    if (G.map.isBlocked(x, y) || iaDanger(x, y, 0.2) || iaEmber(x, y, 0.2)) continue; const d = Math.hypot(x - PS.x, y - PS.y); if (d < bd) { bd = d; best = [x, y]; } }   // v0.63 나이트메어 불길도 피함
   if (!best) return false;
   iaGo(best[0], best[1], true); if (!m.hidden && Math.hypot(m.x - PS.x, m.y - PS.y) < iaBasicRange() + mobRadius(m) + 0.5) iaFight(m, A, true);
   return true;
@@ -395,7 +481,7 @@ function iaStuck() {
   if (!g || Math.hypot(g.x - PS.x, g.y - PS.y) < 0.8) { IA.stk = null; return; }
   if (!IA.stk || Math.hypot(PS.x - IA.stk.x, PS.y - IA.stk.y) > 0.4) { IA.stk = { x: PS.x, y: PS.y, t: G.time }; return; }
   if (G.time - IA.stk.t < 2.5) return;
-  IA.stk = null; if (IA.tgt) IA.tgt._iaSkipT = G.time + 6; IA.gimOff = G.time + 4;
+  IA.stk = null; if (IA.tgt) { const n = IA.tgt._iaStuckN = (IA.tgt._iaStuckN || 0) + 1; IA.tgt._iaSkipT = G.time + 6 * Math.min(n, 5); } IA.gimOff = G.time + 4;   // v0.63: 같은 적에 거듭 막히면 더 오래 건너뜀 (동굴 섬 벽 틈의 몹)
   const [x, y] = randomFloor(G.map, PS.x, PS.y, 4); iaGo(x, y, true);
 }
 // 해설서가 15초 넘게 보스 체력을 못 깎으면 (섬 지형에 걸린 기둥 등) 8초 동안 해설서를 쉬고 그냥 싸움 — 보스가 숨은 동안(안개 · 하늘)은 세지 않음
@@ -452,7 +538,7 @@ function iaPickTarget(maxD) {
   for (const m of G.mobs) {
     if (m.dead || m.hp <= 0 || m.d.noHit) continue;
     if (maxD && Math.hypot(m.x - PS.x, m.y - PS.y) > maxD) continue;
-    if (m._iaSkipT > G.time && Math.hypot(m.x - PS.x, m.y - PS.y) > 2.5) continue;   // 길이 막혀 못 가던 적은 잠깐 건너뜀
+    if (m._iaSkipT > G.time && (Math.hypot(m.x - PS.x, m.y - PS.y) > 2.5 || !clearLine(PS.x, PS.y, m.x, m.y, 0.1))) continue;   // 길이 막혀 못 가던 적은 잠깐 건너뜀 (가까워도 벽 너머면)
     const keep = m === IA.tgt;   // 쫓던 표적은 화면 가장자리에서 조금 벗어나도 계속 (가장자리에서 오락가락하지 않게)
     if (!iaOnScreen(m.x, m.y, keep ? 120 : -10)) continue;   // 화면 밖은 모름
     const d = Math.hypot(m.x - PS.x, m.y - PS.y);

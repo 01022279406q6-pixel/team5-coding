@@ -62,7 +62,7 @@ function infBossClean() {
     if (o.summoned || o.hbProp || d.still || d.core || d.pile || d.clone || d.mistclone || d.phantom || o.type === 'hb_kslime' || (o.revived && d.twin)) { o.dead = true; o.hp = 0; addPx('poof', o.x, o.y, { sc: 1.1 }); }
   }
   G.lava = null; G.fog = null; G.flameLines = null; G.fireTrail = []; G.hl = null; G.scale = null; G.twinT = null; G.tele = [];
-  G.hb = {}; PS.noHeal = false; if (G.bossTarget && G.bossTarget.dead) G.bossTarget = null;
+  G.hb = {}; G.nmKnots = null; PS.noHeal = false;   // v0.63 무한 나이트메어: 실 매듭 상태도 if (G.bossTarget && G.bossTarget.dead) G.bossTarget = null;
 }
 // 쌍둥이 마녀가 섬에서 되살아나면 균열 보스 목록에 넣음 (둘 다 쓰러져야 단계가 오름)
 function infBossAdd(m) { if (!infOn() || !G.inf.boss) return; m.infBoss = true; G.inf.boss.push(m); }

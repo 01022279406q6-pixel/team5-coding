@@ -361,12 +361,12 @@ function rfRuneBlast(m, r) {
   tele({ tk: 'gimmick', shape: 'circle', x, y, r: RF.RING_R, delay: RF.RING_WARN, dmg: 0, nmBolt: true, col: '#ffd84d', onHit: t => { addFx({ k: 'ring', x: t.x, y: t.y, r: t.r, col: '#ffd84d', max: 0.4, fill: true }); if (Math.hypot(PS.x - t.x, PS.y - t.y) <= t.r + 0.2 && !PS.dead) rfHurt(RF.RING_DMG); } });
 }
 function rfWhip(m) {
-  const a0 = Math.atan2(PS.y - m.y, PS.x - m.x);
+  const a0 = Math.atan2(PS.y - m.y, PS.x - m.x), W = { hit: false };   // v0.63 N-4 밸런스: 세 갈래가 겹치는 족쇄 곁에서 45%를 한꺼번에 맞던 문제 → 한 번 휘두를 때 한 갈래만 맞음
   for (const d of [-22, 0, 22]) {
     const a = a0 + d * NMB_D2R;
     tele({ tk: 'yellow', shape: 'line', x: m.x, y: m.y, a, len: RF.WHIP_LEN, w: RF.WHIP_W, delay: RF.WHIP_WARN, dmg: 0, nmBolt: true, onHit: t => {
       const rx = PS.x - t.x, ry = PS.y - t.y, al = rx * Math.cos(t.a) + ry * Math.sin(t.a), pe = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a));
-      if (!PS.dead && al > -0.5 && al < t.len && pe < t.w / 2 + 0.2) { rfHurt(RF.WHIP_DMG); applyTeleCC({ tk: 'yellow' }); } } });
+      if (!PS.dead && !W.hit && al > -0.5 && al < t.len && pe < t.w / 2 + 0.2) { W.hit = true; rfHurt(RF.WHIP_DMG); applyTeleCC({ tk: 'yellow' }); } } });
   }
   sfx('chain_heavy');
 }
@@ -447,7 +447,8 @@ function rfDraw(m) {
 }
 
 // ========== 5장 전쟁의 신 티르 ==========
-const TY = { SW_R: 4.5, SW_ARC: 100, SW_WARN: 0.8, SW_GAP: 0.5, SW_DMG: 0.18, AR_R: 7, AR_T: 15, AR_DMG: 0.08, AR_CD1: 40, AR_CD2: 50,
+// v0.63 N-4 밸런스: 한 손의 검 한 대 18% → 15% (3연격을 다 맞으면 54% → 45%, 2페이즈 4연격 60%)
+const TY = { SW_R: 4.5, SW_ARC: 100, SW_WARN: 0.8, SW_GAP: 0.5, SW_DMG: 0.15, AR_R: 7, AR_T: 15, AR_DMG: 0.08, AR_CD1: 40, AR_CD2: 50,
   CH_LEN: 12, CH_W: 2.5, CH_WARN: 1, CH_DMG: 0.3, CH_DMG2: 0.25, CH_KNOCK: 3, JD_CD: 30, JD_CD2: 20, JD_WARN: 3, JD_DMG: 0.7, WOLF_AFTER: 10, WOLF_HP: 0.015, WOLF_BITE: 4, WOLF_DMG: 0.12,
   KNEEL: 3, BREAK: 3, BREAK8: 5 };
 function tyHurt(frac, col) { trueHurt(P.d.maxHp * frac / nmcDefMul(), col || '#ffd84d'); }

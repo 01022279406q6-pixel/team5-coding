@@ -49,6 +49,10 @@ Object.assign(MONSTERS, {
 });
 
 function nmStory() { return !!(P && isLoopAtLeast('nightmare') && G.map && !G.map.inf && !G.map.asgard && !G.map.showroom); }
+// v0.63 N-4 무한 모드 나이트메어 (기획 1-1 「무한 모드」 · 향후계획서 6장): 나이트메어 이상 회차의 무한 런 — 섬 · 기억의 보스방 (쉼터 · 갈림길 제외)
+//   켜지는 것: 엘리트 변이(nightmare.js nmOn 을 아래에서 넓힘) · 균열 보스 「오딘의 실」 매듭 3개 · 새 패턴 7(nm_pat.js nmP). 협공 · 실 자국 · 계약 게이지는 스토리 전용 그대로.
+function nmInf() { return !!(P && isLoopAtLeast('nightmare') && G.inf && G.map && G.map.inf && !G.map.rest && !G.map.cross); }
+{ const story = nmOn; nmOn = function () { return story() || nmInf(); }; }   // 변이 · 수호 · 실 묶인 · 인챈트 · 매듭 피해 배수가 무한 나이트메어에서도 (노말 · 하드 무한은 그대로 꺼짐)
 function nmPairOn() { return nmStory() && !!NM_PAIRS[G.map.id]; }
 // 맵을 불러올 때 그 유니크를 건너뛸지 (나이트메어: 협공 네임드는 자기 맵에 없음)
 function nmNoUnique(m, u) {
@@ -56,13 +60,14 @@ function nmNoUnique(m, u) {
   for (const id in NM_TRACE) { const T = NM_TRACE[id]; if (T.map === m.id && T.type === u.type) return true; }
   return false;
 }
-function nmBossy(o) { return o && !o.dead && (o.d.boss || o.d.named) && !o.d.clone && !o.d.mistclone && !o.d.still && !o.d.core && !o.d.noHit && !o.summoned && o.unique; }
+function nmBossy(o) { return o && !o.dead && (o.d.boss || o.d.named) && !o.d.clone && !o.d.mistclone && !o.d.still && !o.d.core && !o.d.noHit && !o.summoned && (o.unique || o.infBoss); }   // v0.63 무한: 균열 보스도
 function nmRoomCenter(m) { const a = m.art && m.art.pts; if (a && a.center) return a.center; const u = (m.uniques || [])[0]; return u ? [u.x, u.y] : [m.start.x, m.start.y]; }
 
 // ---------- 보스방에 들어갈 때 (loadMap → nmMapEnter 맨 앞) ----------
 function nmRoomSetup(m) {
   nmBind(); G.nmKnots = null; G.nmPair = null; G.nmTraceFx = null;
   nmFinalPts(m);
+  if (nmInf() && m.infRoom && G.mobs.some(nmBossy)) { nmInfKnots(nmRoomCenter(m), Math.atan2(m.start.y - nmRoomCenter(m)[1], m.start.x - nmRoomCenter(m)[0])); return; }   // v0.63 무한 기억의 보스방 (지형형)
   if (!nmStory()) return;
   const pr = NM_PAIRS[m.id];
   if (pr) nmPairSetup(m, pr);
@@ -132,6 +137,30 @@ function nmKnotSpawn(m) {
   }
   sfx('summon'); return out;
 }
+// ---------- v0.63 무한 나이트메어: 균열 보스의 「오딘의 실」 ----------
+// 섬(소품형 보스)은 보스가 나타난 자리(infinite.js infSummon), 기억의 보스방(지형형)은 방 가운데를 둘러 3개.
+// 자리: 120° 간격 · 가운데에서 곧게 걸어갈 수 있는 바닥(벽 너머에 박히지 않게) · 하드 소품과 3칸 · 매듭끼리 4칸 떨어지게
+const NM_INF_KNOT_R = 9, NM_INF_KNOT_MIN = 4;
+function nmInfKnots(c, aIn) {
+  if (!nmInf()) return null;
+  const K = G.nmKnots = { list: [], back: 0, vuln: 0, cuts: [], inf: { c: c.slice(), a0: (aIn == null ? Math.random() * 6.283 : aIn) + Math.PI / 3 } };
+  K.list = nmInfKnotSpawn(K); return K;
+}
+function nmInfKnotSpawn(K) {
+  const B = G.mobs.filter(nmBossy); if (!B.length) return [];
+  const big = Math.max(...B.map(o => o.maxHp)), c = K.inf.c, out = [], m = G.map;
+  const R = B.some(o => o.d.gimmick === 'serpent') && typeof SERPENT_SAFE !== 'undefined' ? SERPENT_SAFE - 1.5 : NM_INF_KNOT_R;   // 요르문간드 해자: 독 고리 안쪽
+  const clr = (x, y) => { const r = 0.6; return !m.isBlocked(x, y) && !m.isBlocked(x + r, y) && !m.isBlocked(x - r, y) && !m.isBlocked(x, y + r) && !m.isBlocked(x, y - r) && !(typeof hbBlocked === 'function' && hbBlocked(x, y)); };
+  const props = G.mobs.filter(o => !o.dead && (o.hbProp || o.d.still) && !o.nmKnot);
+  const ok = (x, y) => clr(x, y) && clearLine(c[0], c[1], x, y, PLAYER_R) && props.every(o => Math.hypot(o.x - x, o.y - y) >= 3) && out.every(o => Math.hypot(o.x - x, o.y - y) >= NM_INF_KNOT_MIN);
+  for (let i = 0; i < NM_KNOT_N; i++) {
+    let q = null; const a = K.inf.a0 + i * Math.PI * 2 / 3;
+    for (const da of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]) { for (let d = R; d >= 3.5 && !q; d -= 0.5) { const x = c[0] + Math.cos(a + da) * d, y = c[1] + Math.sin(a + da) * d; if (ok(x, y)) q = [x, y]; } if (q) break; }
+    if (!q) q = hbaSpot(c[0], c[1], a, R, 0.6);
+    const k = hbaProp('hb_nmknot', q[0], q[1]); k.maxHp = k.hp = Math.max(50, Math.round(big * NM_KNOT_HP)); k.nmKnot = true; k.aggro = false; out.push(k);
+  }
+  sfx('summon'); return out;
+}
 function nmKnotsAlive() { const K = G.nmKnots; return K ? K.list.filter(k => !k.dead).length : 0; }
 // 그림 · 소리 (팀원 A 의 파일이 아직 없으면 원래 코드 도형 · 대체음으로)
 const NM_KNOT_IMG = 'media/props/nm_knot.webp', NM_KNOT_CUT_IMG = 'media/props/nm_knot_cut.webp', NM_CUT_KEEP = 6;
@@ -197,18 +226,20 @@ function nmPierDone(K) {
 
 // ---------- 매 프레임 (update → hardTick 다음) ----------
 function nmTick(dt) {
-  if (!nmStory()) return;
+  const inf = nmInf();
+  if (!nmStory() && !inf) return;
   const K = G.nmKnots;
   if (K) {
     if (K.vuln > 0) K.vuln -= dt;
     if (K.back > 0) {
       K.back -= dt;
       if (K.back <= 2 && !K.warned) { K.warned = true; sfx('summon'); }
-      if (K.back <= 0) { K.warned = false; if (G.mobs.some(nmBossy)) { K.list = nmKnotSpawn(G.map); toast('🧵 금빛 실이 다시 내려왔다', 'warn', 2200); } }
+      if (K.back <= 0) { K.warned = false; if (G.mobs.some(nmBossy)) { K.list = K.inf ? nmInfKnotSpawn(K) : nmKnotSpawn(G.map); toast('🧵 금빛 실이 다시 내려왔다', 'warn', 2200); } }
     }
     const n = nmKnotsAlive();
     if (n) for (const o of G.mobs) if (nmBossy(o) && o.patCd != null) o.patCd -= dt * NM_KNOT_SPD * n / NM_KNOT_N / (1 - NM_KNOT_SPD * n / NM_KNOT_N);
   }
+  if (inf) return;   // 협공 · 실 자국은 스토리만
   nmPairTick(dt);
   nmTraceTick();
 }
@@ -286,7 +317,7 @@ function nmGoalText(q) {
 
 // ---------- 그림 ----------
 function nmCoopFloor() {
-  if (!nmStory()) return;
+  if (!nmStory() && !nmInf()) return;
   ctx.save(); screenTransform();
   const K = G.nmKnots, n = nmKnotsAlive();
   nmDrawCuts();

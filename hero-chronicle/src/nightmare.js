@@ -86,7 +86,7 @@ function nmUndead(mob) {
 }
 // 처치 보상: 변이 엘리트 정수 40% · 나이트메어 네임드 · 보스 2~3개
 function nmKill(mob) {
-  if (!P || !isLoopAtLeast('nightmare') || !G.map || G.map.inf || mob.infBoss || mob.d.as) return;
+  if (!P || !isLoopAtLeast('nightmare') || !G.map || (G.map.inf && !mob.nmMut) || mob.infBoss || mob.d.as) return;   // v0.64: 무한 나이트메어 변이 엘리트도 정수
   let n = 0;
   if (mob.nmMut && Math.random() < NM_ESS_RATE) n = 1;
   if ((mob.d.boss || mob.d.named) && !mob.d.clone) n = 2 + (Math.random() < 0.5 ? 1 : 0);

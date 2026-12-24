@@ -1,7 +1,12 @@
 // ---------- v0.62 나이트메어 N-2 ⑤: 중요 보스 새 패턴 7 ----------
 // 기획: docs/나이트메어_보스기획안.md 3장. 하드 기믹(HB) 위에 하나씩 더 얹음 — 나이트메어 이상 · 스토리 맵에서만 (nmStory).
 // 경고는 화면 · 소리 · 짧은 대사만 (패턴을 알려 주는 글 없음).
-function nmP() { return typeof nmStory === 'function' && nmStory(); }
+// v0.63 N-4: 무한 모드 나이트메어 런(nm_coop.js nmInf)에서도 켬 — 균열 보스가 이 7명이면 섬 · 기억의 보스방에서 그대로 (맵 지점은 nmpCenter 로 옮김)
+function nmP() { return typeof nmStory === 'function' && (nmStory() || nmInf()); }
+// 패턴이 쓰는 「방 가운데」: 스토리 · 기억의 보스방은 그 방 가운데, 섬은 균열 보스가 나타난 자리 (infinite.js 가 G.inf.ctr 에 둠)
+function nmpCenter() { const I = G.inf; if (G.map && G.map.inf && !G.map.infRoom && I && I.ctr) return I.ctr; return nmRoomCenter(G.map); }
+// 둥지 바위 방향: 스토리는 입구 쪽을 기준으로 좌우, 섬은 보스가 나타날 때 내가 있던 쪽 기준
+function nmpFront(c) { const I = G.inf; if (G.map && G.map.inf && !G.map.infRoom && I && I.ctrFrom) return Math.atan2(I.ctrFrom[1] - c[1], I.ctrFrom[0] - c[0]); return Math.atan2(G.map.start.y - c[1], G.map.start.x - c[0]); }
 // HB[type][key] 뒤에 나이트메어 동작을 덧붙임 (원래 반환값 유지)
 function nmWrap(type, key, fn) {
   const H = HB[type] = HB[type] || {}, orig = H[key];
@@ -51,7 +56,7 @@ HB_GLOBAL.floor.push(() => {
 // ======================================================================
 // 3-2 에이린 「맹세의 검무」 — 빛의 검진 3번에 1번(HP 50% 아래 2번에 1번) 거꾸로(6→1). 거꾸로일 때 판 테두리 금빛
 // ======================================================================
-const NMP_SWORD_DMG = 0.22, NMP_BRAND_T = 3, NMP_BRAND_MUL = 1.2;
+const NMP_SWORD_DMG = 0.15, NMP_BRAND_T = 3, NMP_BRAND_MUL = 1.2;
 { const orig = hbaElfSwords;
   hbaElfSwords = function (m) {
     orig(m); if (!nmP() || !G.hb.swords) return;
@@ -88,10 +93,10 @@ HB_GLOBAL.floor.push(() => {   // 거꾸로 판: 검 여섯 자리를 두르는 
 const NMP_GREED_AT = [0.7, 0.4, 0.15], NMP_GOLD_N = 6, NMP_GOLD_GET = 3, NMP_GOLD_T = 30, NMP_DASH_WARN = 1, NMP_DASH_DMG = 0.35, NMP_DASH_STUN = 4, NMP_DASH_VULN = 1.25, NMP_ROCK_R = 1.0;
 nmWrap('fafnir', 'tick', (m, dt) => {
   const H = G.hb;
-  if (!H.nmRocks) { const c = nmRoomCenter(G.map), a = Math.atan2(G.map.start.y - c[1], G.map.start.x - c[0]); H.nmRocks = [1, -1].map(s => hbaSpot(c[0], c[1], a + s * Math.PI / 2, 5, 1.0)); }
+  if (!H.nmRocks) { const c = nmpCenter(), a = nmpFront(c); H.nmRocks = [1, -1].map(s => hbaSpot(c[0], c[1], a + s * Math.PI / 2, 5, 1.0)); }
   m.nmGreedN = m.nmGreedN || 0;
   if (!m.gim && m.nmGreedN < NMP_GREED_AT.length && m.hp / m.maxHp < NMP_GREED_AT[m.nmGreedN] && !H.nmGold) {
-    m.nmGreedN++; const c = nmRoomCenter(G.map);
+    m.nmGreedN++; const c = nmpCenter();
     H.nmGold = { piles: hbbSpots(c[0], c[1], 8, NMP_GOLD_N, 2.6).map(q => ({ x: q[0], y: q[1] })), got: 0, t: NMP_GOLD_T };
     sfx('coin'); nmSay(m, '내 것이다. 전부.'); const el = document.getElementById('goldHud'); if (el) { el.classList.add('nmShake'); setTimeout(() => el.classList.remove('nmShake'), 1200); }
   }
@@ -116,7 +121,7 @@ function nmFafDash(m, D) {
   if (!PS.dead && al > -0.5 && al < Math.hypot(x - D.x, y - D.y) + 1 && pp < 1.4) { if (!PS.god) trueHurt(P.d.maxHp * NMP_DASH_DMG, '#ffd84d'); nmKnock(m.x, m.y, 3); addText(PS.x, PS.y - 0.9, '탐욕의 돌진!', '#ffd84d', true); G.hb.nmDashHit = (G.hb.nmDashHit || 0) + 1; }
   if (rock) { m.stun = NMP_DASH_STUN; m.nmVulnT = G.time + NMP_DASH_STUN; addPx('quake', rock[0], rock[1], { sc: 1.8 }); sfx('boom'); addText(m.x, m.y - 1.6, '쿵! 바위에 박혔다', '#7dff8a', true); G.hb.nmRockStun = (G.hb.nmRockStun || 0) + 1; if (typeof nmcGimmick === 'function') nmcGimmick(); }
 }
-HB_BLOCK.push((x, y) => { const R = G.hb && G.hb.nmRocks; if (!R || !nmP() || G.map.id !== 'hoard') return false; for (const r of R) if (Math.hypot(x - r[0], y - r[1]) < 0.8) return true; return false; });
+HB_BLOCK.push((x, y) => { const R = G.hb && G.hb.nmRocks; if (!R || !nmP() || !infRoomIs('hoard')) return false; for (const r of R) if (Math.hypot(x - r[0], y - r[1]) < 0.8) return true; return false; });   // v0.63 무한: 파프니르를 부른 섬도
 HB_GLOBAL.floor.push(() => {
   if (!nmP()) return; const Gd = G.hb.nmGold;
   if (Gd) {
@@ -245,7 +250,7 @@ nmWrap('jormungandr', 'tick', (m, dt) => {
   m.nmCoilCd -= dt; if (m.nmCoilCd > 0) return;
   const hs = G.mobs.some(o => o.type === 'helshadow' && !o.dead); if (hs) G.hb.nmHelSeen = true;
   m.nmCoilCd = (G.hb.nmHelSeen && !hs) || nmPairAlone(m) ? NMP_COIL_CD_ALONE : NMP_COIL_CD;   // 같은 방의 헬의 그림자가 쓰러지면 30초 (다시 들어와 이미 쓰러져 있어도)
-  const c = nmRoomCenter(G.map); G.hb.nmCoil = { cx: c[0], cy: c[1], a: Math.random() * 6.283, t: NMP_COIL_T + NMP_COIL_WARN, tick: 0, on: false };
+  const c = nmpCenter(); G.hb.nmCoil = { cx: c[0], cy: c[1], a: Math.random() * 6.283, t: NMP_COIL_T + NMP_COIL_WARN, tick: 0, on: false };
   G.hb.nmCoilN = (G.hb.nmCoilN || 0) + 1; sfx('serpent_hiss'); nmSay(m, '세계는 내 몸 안에 있다.');
 });
 function nmInCoil(C, x, y) { const rx = x - C.cx, ry = y - C.cy; return Math.hypot(rx, ry) < NMP_COIL_R && rx * Math.cos(C.a) + ry * Math.sin(C.a) > 0; }

@@ -118,13 +118,16 @@ function infRecStage(I) {
   }
 }
 function infTime(t) { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return h ? `${h}시간 ${m}분` : `${m}분 ${s}초`; }
+// 회차 이름표 (v0.63: 나이트메어가 「노말」로 적히던 것 고침)
+const INF_LOOP_TAG = { normal: '노말', hard: '<span style="color:#ffb35c">하드</span>', nightmare: '<span style="color:#d77bff">나이트메어</span>', hell: '<span style="color:#ff6b6b">헬</span>' };
+function infLoopTag(L) { return INF_LOOP_TAG[L] || INF_LOOP_TAG.normal; }
 function infSteleHtml() {
   const R = infRec(), S = infSave(), rows = [];
   for (const c in R.cls) { const C = R.cls[c], nm = CLASSES[c] ? CLASSES[c].name : c;
-    for (const L of ['normal', 'hard', 'nightmare']) if (C[L]) rows.push(`<tr><td>${nm}</td><td>${L === 'hard' ? '<span style="color:#ffb35c">하드</span>' : '노말'}</td><td><b>${C[L].stage}</b>단계</td><td>${infTime(C[L].time)}${C[L].cp ? ' <span style="opacity:.6">(쉼터부터)</span>' : ''}</td><td>${C[L].date}</td></tr>`); }
+    for (const L of ['normal', 'hard', 'nightmare', 'hell']) if (C[L]) rows.push(`<tr><td>${nm}</td><td>${infLoopTag(L)}</td><td><b>${C[L].stage}</b>단계</td><td>${infTime(C[L].time)}${C[L].cp ? ' <span style="opacity:.6">(쉼터부터)</span>' : ''}</td><td>${C[L].date}</td></tr>`); }
   const td = 'style="padding:2px 8px"', tb = rows.length ? `<table style="border-collapse:collapse;font-size:13px;margin:4px 0">${'<tr style="opacity:.7"><td>직업</td><td>회차</td><td>최고</td><td>걸린 시간</td><td>날짜</td></tr>' + rows.join('')}</table>`.replace(/<td>/g, `<td ${td}>`) : '<div style="opacity:.7">아직 새겨진 기록이 없다. 균열 보스를 쓰러뜨려 단계를 올리자.</div>';
   const emb = INF_EMB.map(([s, ico, name]) => R.emb[s] ? `<span title="${R.emb[s]}" style="margin-right:10px">${ico} <b>${name}</b> <small>(${s}단계 · ${R.emb[s]})</small></span>` : `<span style="margin-right:10px;opacity:.35">🔒 ${s}단계</span>`).join('');
-  const W = R.wk, wk = W.best ? `이번 주 최고 <b>${W.best}단계</b> · ${CLASSES[W.cls] ? CLASSES[W.cls].name : ''} · ${W.mode === 'hard' ? '하드' : '노말'} · ${infTime(W.time)}` : '이번 주에는 아직 도전하지 않았다';
+  const W = R.wk, wk = W.best ? `이번 주 최고 <b>${W.best}단계</b> · ${CLASSES[W.cls] ? CLASSES[W.cls].name : ''} · ${infLoopTag(W.mode)} · ${infTime(W.time)}` : '이번 주에는 아직 도전하지 않았다';
   return `<div style="margin-bottom:6px">전체 최고 <b>${S.best}단계</b>${S.bestCls && CLASSES[S.bestCls] ? ` (${CLASSES[S.bestCls].name})` : ''}</div>${tb}
     <div style="margin-top:8px"><b>엠블럼</b><br>${emb}</div>
     <div style="margin-top:8px"><b>🗓 이번 주의 틈</b> (${infWeek()}번째 주) — ${wk}<br><small style="opacity:.75">주간 보너스: ${INF_WEEK_BONUS.map(([s, f]) => `${W.bonus[s] ? '✅' : '▫'} ${s}단계 🧩${f}`).join(' · ')}</small></div>`;
@@ -195,6 +198,6 @@ function infWeekMenu() {
   UI.dialog('🗓 이번 주의 틈', `이번 주(${w}번째 주) 동안 모두에게 같은 길 — <b>섬 순서 · 섬 변이 · 보스 순서</b>가 정해져 있다.<br>
     · 포탈 3개 대신 <b>정해진 균열 하나</b> · 쉼터 기록으로 이어 하기 없음 · 쓰러지면 끝<br>· 보상은 보통 런과 같고, 이번 주에 처음 ${INF_WEEK_BONUS.map(([s, f]) => `${s}단계 🧩${f}`).join(' · ')} 보너스
     <div style="margin-top:6px;font-size:12px;opacity:.85">첫 길: ${pv} …</div>
-    <div style="margin-top:6px">이번 주 최고: <b>${W.best}단계</b>${W.cls && CLASSES[W.cls] ? ` (${CLASSES[W.cls].name} · ${W.mode === 'hard' ? '하드' : '노말'})` : ''}</div>`,
+    <div style="margin-top:6px">이번 주 최고: <b>${W.best}단계</b>${W.cls && CLASSES[W.cls] ? ` (${CLASSES[W.cls].name} · ${infLoopTag(W.mode)})` : ''}</div>`,
     [{ label: '🗓 도전 시작', fn: () => infStart(false, true) }, { label: '돌아가기', fn: () => talk('stone') }]);
 }

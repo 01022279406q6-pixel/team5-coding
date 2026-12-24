@@ -162,7 +162,7 @@ function infSummon() {
   const type = all[Math.floor(infWeekRnd('boss') * all.length)]; if (!type) return; I.last = type;   // v0.57 주간 틈은 씨앗 난수
   if (terr.includes(type)) { infPullStart(type); return; }
   const R = infRoomOf(type), c = infOpenSpot(G.map), M = G.map; I.boss = []; I.pend = true;   // 대기 중에도 boss 가 있어 다시 소환되지 않음
-  I.room = R.id; I.off = [c[0] - R.u.x, c[1] - R.u.y];
+  I.room = R.id; I.off = [c[0] - R.u.x, c[1] - R.u.y]; I.ctr = c.slice(); I.ctrFrom = [PS.x, PS.y];   // v0.63 나이트메어 패턴 · 실 매듭의 「방 가운데」
   const types = [type].concat(MONSTERS[type].twin ? (MAP_ART[R.id].uniques || []).filter(u => u.type !== type && MONSTERS[u.type] && MONSTERS[u.type].twin).map(u => u.type) : []);
   addFx({ k: 'ring', x: c[0], y: c[1], r: 6, col: '#c79bff', max: 1.2 }); G.shake = 10; sfx('rift_tear'); I.circ = { x: c[0], y: c[1], t: G.time };   // v0.57 균열 소환진 (#638)
   toast(`🌀 균열이 찢어졌다 — <b>${MONSTERS[type].name}</b>의 기억이 나타난다!`, 'boss', 3200);
@@ -174,6 +174,7 @@ function infSummon() {
       const b = spawnMob(t, x, y, null, false); b.infBoss = true; b.aggro = true; I.boss.push(b); addPx('poof', x, y, { sc: 2 }); }
     for (let i = 0; i < 3; i++) { const s = G.map.spawns[Math.floor(Math.random() * G.map.spawns.length)]; if (!s) break; const [x, y] = randomFloor(G.map, c[0], c[1], 5); const e = spawnMob(s.type, x, y, null, i === 0); e.aggro = true; }
     G.bossTarget = I.boss[0];
+    if (typeof nmInfKnots === 'function' && nmInf()) nmInfKnots(c, Math.atan2(I.ctrFrom[1] - c[1], I.ctrFrom[0] - c[0]));   // v0.63 무한 나이트메어: 「오딘의 실」 매듭 3개 (nm_coop.js)
   }, 1100);
 }
 function infBossDown(mob) {
@@ -349,7 +350,7 @@ function infPrice(it) { return it.price; }   // 조각은 회차끼리 같이 �
 function infBought(it) { const S = infSave(); if (S.buy.w !== infWeek()) S.buy = { w: infWeek() }; return S.buy[it.id] || 0; }
 function infShopHtml() {
   const S = infSave();
-  return `<div style="margin-bottom:6px">${INF_FRAG_IMG} 연대기 조각 <b>${S.frag.toLocaleString()}</b> · 최고 기록 <b>${S.best}단계</b>${infCp() ? ` · 쉼터 기록 ${infCp()}단계` : ''}${P.mode === 'hard' ? ' · <span style="color:#ffb35c">하드: 조각 1.5배</span>' : ''}</div>`;
+  return `<div style="margin-bottom:6px">${INF_FRAG_IMG} 연대기 조각 <b>${S.frag.toLocaleString()}</b> · 최고 기록 <b>${S.best}단계</b>${infCp() ? ` · 쉼터 기록 ${infCp()}단계` : ''}${P.mode === 'hard' ? ' · <span style="color:#ffb35c">하드: 조각 1.5배</span>' : P.mode === 'nightmare' ? ' · <span style="color:#d77bff">나이트메어: 조각 2배</span>' : ''}</div>`;
 }
 function infShop(back) {
   const opts = INF_SHOP.map(it => { const n = infBought(it), p = infPrice(it), out = it.week && n >= it.week;
