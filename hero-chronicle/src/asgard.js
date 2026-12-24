@@ -147,7 +147,7 @@ function asMapEnter(m) {
 
 // ---------- 죽음 · 다시 시작 ----------
 function asDie() {
-  if (!asOn()) return null; const S = asg(); if (G.map.id === 'as_root') { const q = AP('as_root', 'start'); return { id: 'as_root', x: q[0], y: q[1], as: true }; }   // 오딘 2페이즈는 2페이즈 시작부터
+  if (!asOn()) return null; const S = asg(); if (G.map.id === 'as_root') { const q = AP('as_loom', 'in_back'); S.cp = 'as_loom'; return { id: 'as_loom', x: q[0], y: q[1], as: true }; }   // v0.65.2 오딘 2페이즈에서 쓰러지면 1페이즈 입구부터 (오딘 1페이즈부터 다시)
   const id = S.cp;
   return { id, x: AP(id, id === 'as_nest' ? 'start' : 'in_back')[0], y: AP(id, id === 'as_nest' ? 'start' : 'in_back')[1], as: true };
 }
