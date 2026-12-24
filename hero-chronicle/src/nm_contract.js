@@ -19,6 +19,12 @@ const NMC = {
     desc: '공격 · 방어 +25% · 흰 방패(최대 HP 20%) · 15초. 그동안 쓰러지면 한 번 HP 40%로 일어난다.' },
 };
 const NMC_IDS = ['stone', 'oblivion', 'dead'];
+// v0.68 헬 (헬_기획안 1-10): 칸 · 상한 · 피해 몫(1%당 2.5%)은 같음 · 되감기 경고 3초 동안 준 피해 몫 ×2 는 hell_boss.js 의 nmcDmg 감싸기(한 곳)가 함
+//   기믹 몫은 하드 기믹 성공 +15%(nmcGimmick)만 — 매듭 셋 +40 · 이어진 실 +20 은 헬에서 받지 않음(장치 자체가 나이트메어만이지만 한 번 더 막음)
+//   쓸 수 있는 곳: 헬 스토리 보스방 · 네임드방 + 헬 회차의 아스가르드 보스 · 네임드방 (하드 · 나이트메어의 아스가르드는 그대로 안 됨)
+//   Ctrl+4 프레이야는 H5-3
+function nmcHell() { return !!(P && P.mode === 'hell'); }
+function nmcAsRoom() { return nmcHell() && !!G.map && !!G.map.asgard && !G.map.showroom && G.mobs.some(o => o.asBoss && !o.dead && !o.d.still && !o.d.noHit); }
 if (typeof ICON_ART !== 'undefined') for (const k of ['sk_contract_stone', 'sk_contract_oblivion', 'sk_contract_dead', 'nm_threadpiece']) ICON_ART.add(k);
 
 function nmcHas(id) { return !!(P && P.flags && P.flags[NMC[id].flag]); }
@@ -26,7 +32,7 @@ function nmcAny() { return NMC_IDS.some(nmcHas); }
 function nmcLoopOk() { return !!(P && isLoopAtLeast('nightmare')); }
 function nmcVal() { return typeof hasMyth === 'function' && hasMyth('valknut'); }
 // 게이지가 차는 방: 나이트메어(이상) 스토리의 보스 · 네임드가 살아 있는 방
-function nmcRoom() { return nmcLoopOk() && typeof nmStory === 'function' && nmStory() && G.mobs.some(o => nmBossy(o) || (o.nmcBoss && !o.dead)); }
+function nmcRoom() { return nmcLoopOk() && ((typeof nmStory === 'function' && nmStory() && G.mobs.some(o => nmBossy(o) || (o.nmcBoss && !o.dead))) || nmcAsRoom()); }
 function nmcState() { if (!G.nmc) G.nmc = { g: 0, cd: 0, act: {}, sh: 0, fx: [], seenK: 0, seenP: 0, first: false }; return G.nmc; }
 function nmcReset() { const S = nmcState(); for (const id in S.act) nmcEnd(id, true); S.g = 0; S.act = {}; S.sh = 0; S.cd = 0; S.seenK = 0; S.seenP = 0; S.ring = 0; }
 function nmcAdd(v) {   // 하드 기믹 성공 등 바깥에서도 부름 (게이지 단위: 1칸 = 100)
@@ -100,7 +106,15 @@ function nmcUse(id) {
   S.fx.push({ id, t: 0 });
   nmSfx('contract_' + id, 'buff'); G.shake = Math.max(G.shake, 4); addPx('buff', PS.x, PS.y, { h: 20 });
   addText(PS.x, PS.y - 1.1, C.ic + ' ' + C.name, C.col, true);
+  nmcHellLine(id);
   UI.hud();
+}
+// v0.68 헬: 계약을 쓸 때 그 계약 동료가 보스방에 있으면 한 줄 (스크립트_헬 5-5 · 8-5)
+function nmcHellLine(id) {
+  if (!nmcHell() || !G.map || G.map.asgard) return;
+  const has = t => G.mobs.some(o => o.type === t && !o.dead);
+  if (id === 'stone' && has('hrungnir')) setTimeout(() => toast(faceTag('hrungnir_2') + '흐룽니르: 「내 심장이 나를 막는구나. 하하! 좋다!」', 'boss', 2600), 500);
+  if (id === 'oblivion' && has('runeFetter')) setTimeout(() => toast(faceTag('nidhogg') + '니드호그 (묶인 채): 「묶여 있어도 숨은 쉰다!」', 'boss', 2600), 500);
 }
 function nmcEnd(id, quiet) {
   const S = G.nmc; if (!S || !S.act[id]) return; const A = S.act[id]; delete S.act[id];
@@ -124,8 +138,8 @@ function nmcTick(dt) {
   S.fx = S.fx.filter(f => (f.t += dt) < 1);
   // 매듭 셋을 모두 끊었을 때 · 협공 회복을 막았을 때 (nm_coop 의 횟수를 지켜봄)
   const K = G.nmKnots, R = G.nmPair;
-  if (K && (K.saves || 0) > S.seenK) { S.seenK = K.saves; nmcAdd(NMC_KNOTS); }
-  if (R && (R.saves || 0) > S.seenP) { S.seenP = R.saves; nmcAdd(NMC_PAIR); }
+  if (K && (K.saves || 0) > S.seenK) { S.seenK = K.saves; if (!nmcHell()) nmcAdd(NMC_KNOTS); }
+  if (R && (R.saves || 0) > S.seenP) { S.seenP = R.saves; if (!nmcHell()) nmcAdd(NMC_PAIR); }
   if (!nmcRoom() && S.g > 0 && !G.mobs.some(o => (o.d.boss || o.d.named) && !o.dead)) S.g = 0;
 }
 function id0(o) { return Object.keys(o); }
@@ -152,7 +166,7 @@ function nmcHudEl() {
   return el;
 }
 function nmcHudTick() {
-  const show = P && nmcAny() && nmcLoopOk() && G.map && !G.map.inf && !G.map.asgard;
+  const show = P && nmcAny() && nmcLoopOk() && G.map && !G.map.inf && (!G.map.asgard || nmcHell());   // v0.68: 헬 회차는 아스가르드에서도
   const el = nmcHudEl(); if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; nmcShieldBar(0); return; }
   el.style.display = 'flex'; const S = nmcState(), room = nmcRoom();
   let cells = ''; for (let i = 0; i < 3; i++) { const f = Math.max(0, Math.min(1, (S.g - i * NMC_CELL) / NMC_CELL)); cells += `<div class="nmcCell${f >= 1 ? ' full' : ''}"><div style="width:${(f * 100).toFixed(1)}%"></div></div>`; }

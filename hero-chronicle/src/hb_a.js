@@ -1,5 +1,6 @@
 // 하드 보스 기믹 — 팀원 파일 (hard_boss.js 의 HB 에 등록)
 // v0.54 하드: 팀원 A 담당 — 왕 말랑이 · 박쥐 우두머리 · 그롬 · 나방 여왕 · 가시덩굴 수호자 · 에이린 · 용광로 골렘 · 브로크 · 스콜 (기획안 1-1 ~ 3-2, 6-1)
+// v0.68 헬: 헬 강화에 쓰는 숫자는 const 대신 let — hell_bosses.js 가 헬 회차에서만 헬 숫자로 바꿔 끼움 (HLB_NUM)
 
 // ---------- 공용 도우미 ----------
 const HBA_XP = lv => Math.round(8 * Math.pow(lv, 1.45) + 4);
@@ -41,7 +42,7 @@ const hbaAlive = t => G.mobs.filter(o => o.type === t && !o.dead);
 
 // ========== 1-1 왕 말랑이 「분열」 ==========
 // HP 66% · 33% 에서 작은 왕 말랑이 2마리 (각자 남은 HP 의 40%). 작은 둘이 닿으면 합쳐져 HP 일부 회복. 셋 다 잡아야 끝.
-const KS_SPLIT = [0.66, 0.33], KS_PART = 0.4, KS_MERGE_GRACE = 2.5, KS_MERGE_HEAL = 0.15;
+let KS_SPLIT = [0.66, 0.33], KS_PART = 0.4, KS_MERGE_GRACE = 2.5, KS_MERGE_HEAL = 0.15;
 HB.kingSlime = {
   init(m) { m.hbSplit = 0; },
   tick(m) {
@@ -84,7 +85,7 @@ HB.hb_kslime = {
 
 // ========== 1-2 동굴 박쥐 우두머리 「어둠의 날갯짓」 ==========
 // 15초마다 6초 어둠 (내 주변 반지름 4만 보임). 어둠 동안 박쥐가 보이지 않는 곳에서 돌진 — 바닥 초음파 고리만 보임.
-const BAT_DARK_EVERY = 15, BAT_DARK_T = 6, BAT_SEE_R = 4, BAT_DIVE_WARN = 1.15, BAT_DIVE_GAP = 1.0, BAT_DIVE_LEN = 14, BAT_DIVE_W = 1.3;
+let BAT_DARK_EVERY = 15, BAT_DARK_T = 6, BAT_SEE_R = 4, BAT_DIVE_WARN = 1.15, BAT_DIVE_GAP = 1.0, BAT_DIVE_LEN = 14, BAT_DIVE_W = 1.3;
 HB.batChief = {
   init(m) { m.hbDarkCd = 6; },
   tick(m, dt) {
@@ -135,7 +136,7 @@ function hbaBatHit(m, v) {
 
 // ========== 1-3 트롤 대장 그롬 「몽둥이 던지기」 + 「진지 깃발」 ==========
 const GROM_CLUB_EVERY = 9, GROM_CLUB_WARN = 0.85, GROM_CLUB_LEN = 9, GROM_CLUB_FLY = 0.45, GROM_CLUB_HANG = 0.2, GROM_FIST_T = 4, GROM_FIST_MUL = 1.2;
-const GROM_FLAG_BACK = 60, GROM_CALL_EVERY = 30;
+let GROM_FLAG_BACK = 60, GROM_CALL_EVERY = 30;
 HB.grom = {
   init(m) {
     m.hbClubCd = 5; m.hbCallCd = GROM_CALL_EVERY; m.hbFist = 0;
@@ -202,7 +203,7 @@ HB.hb_flag = {
 // ========== 2-1 나방 여왕 「빛 삼키기」 ==========
 // 빛 구슬 3개. 여왕이 20초마다 하나로 날아가 삼키면 HP +10% · 공격력 +15% (중첩). 플레이어가 먼저 건드리면 터지며 여왕 2초 기절.
 // (하드 서브 hx_1 「노래의 빛」은 hard.js 가 여왕 처치 때 떨어뜨림 — 구슬에서는 주지 않음)
-const MOTH_EAT_EVERY = 20, MOTH_FLY_SPD = 5.5, MOTH_HEAL = 0.10, MOTH_ATK = 0.15, MOTH_STUN = 2, MOTH_ORB_BACK = 25, MOTH_TOUCH = 0.95;
+let MOTH_EAT_EVERY = 20, MOTH_FLY_SPD = 5.5, MOTH_HEAL = 0.10, MOTH_ATK = 0.15, MOTH_STUN = 2, MOTH_ORB_BACK = 25, MOTH_TOUCH = 0.95;
 HB.mothQueen = {
   init(m) {
     m.hbEatCd = 10; m.hbStack = 0; m.hbAtk0 = m.atk;
@@ -221,7 +222,7 @@ HB.mothQueen = {
       hbaGone(o, false); for (const q of O) if (q.mob === o) q.t = MOTH_ORB_BACK;
       m.hbStack++; m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * MOTH_HEAL)); m.atk = Math.round(m.hbAtk0 * Math.pow(1 + MOTH_ATK, m.hbStack));
       addPx('heal', m.x, m.y, { h: 30 }); addFx({ k: 'ring', x: m.x, y: m.y, r: 2.6, col: '#fff3a0', max: 0.7 }); sfx('lantern_light');
-      addText(m.x, m.y - 1.6, `빛을 삼켰다! HP +10% · 공격력 +15% (×${m.hbStack})`, '#fff3a0', true);
+      addText(m.x, m.y - 1.6, `빛을 삼켰다! HP +${Math.round(MOTH_HEAL * 100)}% · 공격력 +15% (×${m.hbStack})`, '#fff3a0', true);
       toast(`🦋 나방 여왕이 빛 구슬을 삼켰다! 공격력 +15% 중첩 ${m.hbStack}`, 'warn', 2200);
       m.hbEat = null; m.hbEatCd = MOTH_EAT_EVERY; return false;
     }
@@ -251,7 +252,7 @@ HB.hb_lightorb = {
 
 // ========== 2-2 가시덩굴 수호자 「가시 울타리」 ==========
 // HP 70% · 40% 에서 둘레 가시 울타리가 좁혀 옴 (닿으면 피해 + 둔화). 발밑 뿌리 4개를 부수면 울타리가 물러남.
-const THORN_AT = [0.7, 0.4], THORN_R0 = 12, THORN_RMIN = 3.4, THORN_CLOSE_T = 24, THORN_DMG = 0.05, THORN_TICK = 0.5;
+let THORN_AT = [0.7, 0.4], THORN_R0 = 12, THORN_RMIN = 3.4, THORN_CLOSE_T = 24, THORN_DMG = 0.05, THORN_TICK = 0.5, THORN_ROOT_N = 4;
 HB.thornGuard = {
   init(m) { m.hbHome = [m.x, m.y]; m.hbFenceN = 0; },
   tick(m, dt) {
@@ -282,7 +283,7 @@ HB.thornGuard = {
 };
 function hbaFenceStart(m) {
   const H = m.hbHome || [m.x, m.y], old = G.hb.fence; if (old) for (const r of old.roots) hbaGone(r, false);
-  const roots = [0, 1, 2, 3].map(i => { const [x, y] = hbaSpot(m.x, m.y, i * Math.PI / 2 + Math.PI / 4, 2.4, 0.3); return hbaProp('hb_thornroot', x, y); });
+  const roots = Array.from({ length: THORN_ROOT_N }, (_, i) => { const [x, y] = hbaSpot(m.x, m.y, i * Math.PI * 2 / THORN_ROOT_N + Math.PI / 4, 2.4, 0.3); return hbaProp('hb_thornroot', x, y); });
   G.hb.fence = { cx: H[0], cy: H[1], r: THORN_R0, ph: 'close', cd: 0, roots }; sfx('roar');
   toast('🌿 수호자: "숲이… 너를 가둔다…" — 가시 울타리가 좁혀 온다!', 'boss', 3200);
 }
@@ -292,7 +293,7 @@ HB.hb_thornroot = {
 };
 
 // ========== 2-3 에이린 「빛의 검진」 + 「기사의 맹세」 ==========
-const ELF_SWORD_N = 6, ELF_SWORD_R = 1.5, ELF_SWORD_HIT = 1.35, ELF_SWORD_WARN = 1.4, ELF_SWORD_GAP = 0.4, ELF_OATH_AT = 0.5, ELF_OATH_T = 8, ELF_OATH_CUT = 0.9, ELF_TURN = 1.1;
+let ELF_SWORD_N = 6, ELF_SWORD_R = 1.5, ELF_SWORD_HIT = 1.35, ELF_SWORD_WARN = 1.4, ELF_SWORD_GAP = 0.4, ELF_OATH_AT = 0.5, ELF_OATH_T = 8, ELF_OATH_CUT = 0.9, ELF_TURN = 1.1;
 HB.elfCaptain = {
   pattern(m, p) { if (p !== 'multi') return false; hbaElfSwords(m); return true; },   // 「연속 장판」 자리를 빛의 검진으로
   tick(m, dt) {
@@ -355,7 +356,7 @@ function hbaSwordHit(m, s) {
 
 // ========== 3-1 용광로 골렘 「과열」 ==========
 // 패턴을 쓸 때마다 과열 +15% (hx_2 60초 처치를 위해 20→15). 100% 면 주변 화염 장판 + 받는 피해 −50%. 양옆 냉각수 홈 위로 끌어들이면 게이지 0 + 3초 기절.
-const FG_HEAT_PER = 15, FG_HOT_T = 14, FG_HOT_CUT = 0.5, FG_AURA_R = 2.8, FG_AURA_DMG = 0.04, FG_GROOVE_R = 1.7, FG_GROOVE_OFF = 5.5, FG_STUN = 3, FG_GROOVE_CD = 5;
+let FG_HEAT_PER = 15, FG_HOT_T = 14, FG_HOT_CUT = 0.5, FG_AURA_R = 2.8, FG_AURA_DMG = 0.04, FG_GROOVE_R = 1.7, FG_GROOVE_OFF = 5.5, FG_STUN = 3, FG_GROOVE_CD = 5;
 HB.forgeGolem = {
   init(m) {
     m.hbHeat = 0; m.hbHot = 0; m.hbAura = 0; m.hbGrooveCd = 0;
@@ -378,7 +379,7 @@ HB.forgeGolem = {
       if (m.hbHeat >= 50 && m.hbGrooveCd <= 0) {
         m.hbHeat = 0; m.hbHot = 0; m.hbGrooveCd = FG_GROOVE_CD; m.stun = FG_STUN; m.wind = 0; m.onWind = null; m.curPat = null; G.hb.fgCool = (G.hb.fgCool || 0) + 1;
         sfx('cool_steam'); for (let i = 0; i < 5; i++) addPx('poof', m.x + rand(-0.8, 0.8), m.y + rand(-0.8, 0.8), { sc: 1.6 }); addFx({ k: 'ring', x: g[0], y: g[1], r: 2.4, col: '#9fe0ff', max: 0.8 });
-        addText(m.x, m.y - 1.6, '치이익— 식었다! (3초 기절)', '#9fe0ff', true);
+        addText(m.x, m.y - 1.6, `치이익— 식었다! (${FG_STUN}초 기절)`, '#9fe0ff', true);
       } else if (m.hbHot <= 0) m.hbHeat = Math.max(0, m.hbHeat - 15 * dt);
     }
     return false;
@@ -402,7 +403,7 @@ HB.forgeGolem = {
 
 // ========== 3-2 브로크의 망령 「아홉 번의 망치질」 ==========
 // 모루를 두드려 9번이 되면 보스방 전체 충격파. 두드리는 사이 모루를 때리면 횟수 −1. 끝까지 막으면 5초 무방비.
-const BROKK_EVERY = 22, BROKK_GAP = 0.8, BROKK_N = 9, BROKK_SWINGS = 13, BROKK_STUN = 5, BROKK_ANVIL_CD = 0.3;
+let BROKK_EVERY = 22, BROKK_GAP = 0.8, BROKK_N = 9, BROKK_SWINGS = 13, BROKK_STUN = 5, BROKK_ANVIL_CD = 0.3;
 HB.brokk = {
   init(m) {
     m.hbHamCd = 9; const [x, y] = hbaSpot(m.x, m.y, Math.PI * 0.75, 2.6, 0.6);
@@ -459,7 +460,7 @@ HB.hb_anvil = {
 
 // ========== 6-1 불꽃 늑대 스콜 「해를 쫓는 자」 ==========
 // 해 그림자(밝은 장판)가 천천히 돎. 스콜이 그 안이면 공격 속도 +40%. 반대편 달 그림자(푸른 장판)로 끌어내면 둔해지고 받는 피해 +25%.
-const SKOLL_ORBIT = 6, SKOLL_SPOT_R = 3.2, SKOLL_SPIN = 0.11, SKOLL_SUN_SPD = 0.4, SKOLL_MOON_MUL = 1.25;
+let SKOLL_ORBIT = 6, SKOLL_SPOT_R = 3.2, SKOLL_SPIN = 0.11, SKOLL_SUN_SPD = 0.4, SKOLL_MOON_MUL = 1.25;
 HB.skoll = {
   init(m) { const c = infPt('center') || [m.x, m.y];   // v0.55 무한: 섬에서도 보스방 가운데(이동량 반영)
     G.hb.sun = { cx: c[0], cy: c[1], a: Math.random() * 6.283 }; },

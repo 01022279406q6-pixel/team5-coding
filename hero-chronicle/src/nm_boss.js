@@ -6,6 +6,8 @@
 // 보스 대사 · 외침은 패턴을 알려 주지 않음 (스크립트 머리말 규칙)
 const NMB_D2R = Math.PI / 180;
 function nmbOn() { return !!(P && isNightmare() && G.map && !G.map.inf && !G.map.asgard && !G.map.showroom); }
+// v0.68 헬 H5-2 ②: 룬 족쇄 헬 판 (헬_기획안 3-1) — 헬 회차 스토리에서도 6막 nidroot 는 니드호그 대신 족쇄 (티르는 나이트메어만)
+function nmbRfHell() { return !!(P && typeof isHell === 'function' && isHell() && G.map && !G.map.inf && !G.map.asgard && !G.map.showroom); }
 function nmbName(t) { return String(t).split('{이름}').join(esc(P.name)); }
 function nmbThreads() { let n = 0; for (const k in (P && P.flags) || {}) if (k.startsWith('thr_')) n++; return n; }
 function nmbDone(id) { return !!(P.quests[id] && P.quests[id].state === 'done'); }
@@ -30,6 +32,7 @@ Object.assign(MONSTERS, {
     boss: true, art: MOB_ART && MOB_ART.tyr_base ? 'tyr' : 'hermod', artFilter: MOB_ART && MOB_ART.tyr_base ? null : 'hue-rotate(-28deg) saturate(1.5) brightness(0.92)',
     face: 'tyr', enrageFace: 'tyr_wrath', loot: ['rune7', 'soulorb', 'soulorb'], aoe: 1.2, xp: Math.round(MONSTERS.hel.xp * 1.1), noSpawn: true, nmN3: true },
   hb_nmrune: { act: 0, id: 'hb_nmrune', name: '금빛 룬', lv: 1, hp: 100, atk: 0, def: 0, spd: 0, still: true, size: 1, shape: 'slime', color: '#ffd84d', loot: [], xp: 0, noXp: true, noSpawn: true },
+  hb_hlthread: { act: 0, id: 'hb_hlthread', name: '금빛 실', lv: 1, hp: 100, atk: 0, def: 0, spd: 0, still: true, size: 0.8, shape: 'slime', color: '#ffe27a', loot: [], xp: 0, noXp: true, noSpawn: true },   // v0.68 헬 룬 족쇄 25%
   hb_nmxknot: { act: 0, id: 'hb_nmxknot', name: '오딘의 실 매듭', lv: 1, hp: 100, atk: 0, def: 0, spd: 0, still: true, size: 0.9, shape: 'slime', color: '#ffd166', loot: [], xp: 0, noXp: true, noSpawn: true },
   nm_wolf: { act: 7, id: 'nm_wolf', name: '펜리르의 이빨', lv: 100, hp: 100, atk: 300, def: 60, spd: 4.2, shape: 'dog', color: '#2a2a38', glow: '#ff4d4d', size: 1.5, art: 'helhound', named: false, loot: [], xp: 0, noXp: true, noSpawn: true },
   nm_spirit: { act: 1, id: 'nm_spirit', name: '빛꽃 정령', lv: 20, hp: 100, atk: 0, def: 0, spd: 0, still: true, size: 1.1, shape: 'slime', color: '#ffe9a8', glow: '#ffe27a', art: 'pollenfae', loot: [], xp: 0, noXp: true, noSpawn: true },
@@ -277,6 +280,7 @@ const NM_BOSS = {
   tyr: { enter: ['tyr', '⚔️ 전쟁의 신 티르: "맹세의 신 티르가 맹세를 지킨다. 칼을 들어라."'] },
 };
 function nmBossMsg(m) {
+  if (nmbRfHell() && m.id === 'nidroot' && m.bossRoom) return [null, RF_HELL_TXT.enter];   // v0.68 헬 (스크립트_헬 8-5)
   if (!nmbOn() || !m.uniques || !m.bossRoom) return null;
   for (const u of m.uniques) { const B = NM_BOSS[nmbSwap(m, u.type)]; if (B && B.enter) return [B.enter[0], (B.enter[1].includes('"') && !B.enter[1].startsWith('⚔️') ? '⚔️ ' : '') + B.enter[1]]; }
   return null;
@@ -287,12 +291,13 @@ function nmbEnrageMsg(type) { const B = NM_BOSS[type]; return B && B.self ? B.se
 function nmbPairRage(o) { const B = isNightmare() && NM_BOSS[o.type]; return B && B.rage ? B.rage : null; }
 
 // ---------- 6막 니드호그 · 종막 헬 대신 (loadMap 유니크 줄) ----------
-function nmbSwap(m, type) { if (!nmbOn()) return type; if (m.id === 'nidroot' && type === 'nidhogg') return 'runeFetter'; if (m.id === 'eljudnir' && type === 'hel') return 'tyr'; return type; }
+function nmbSwap(m, type) { if (m.id === 'nidroot' && type === 'nidhogg' && (nmbOn() || nmbRfHell())) return 'runeFetter'; if (!nmbOn()) return type; if (m.id === 'eljudnir' && type === 'hel') return 'tyr'; return type; }
 function nmbSkipUnique(m, u) {
   const t = nmbSwap(m, u.type); if (t === u.type) return false;
   const mob = spawnMob(t, u.x, u.y, null, false); mob.unique = true; mob.nmcBoss = true; return true;
 }
-function nmbKillType(mob) { if (!isNightmare()) return mob.type; return mob.type === 'runeFetter' ? 'nidhogg' : mob.type === 'tyr' ? 'hel' : mob.type; }
+function nmbKillType(mob) { if (mob.type === 'runeFetter' && P && P.mode === 'hell') return 'nidhogg';   // v0.68 헬: 족쇄 = 6막 처치 (l_f5 는 H5-3)
+  if (!isNightmare()) return mob.type; return mob.type === 'runeFetter' ? 'nidhogg' : mob.type === 'tyr' ? 'hel' : mob.type; }
 // 주는 피해 배율 (damageMob)
 function nmbDmgMul(mob, opts) {
   if (mob.type === 'runeFetter' && mob.nmF) return 1 + 0.15 * mob.nmF.chains;
@@ -308,29 +313,45 @@ function nmbDmgMul(mob, opts) {
 // ========== 4장 오딘의 금빛 룬 족쇄 ==========
 const RF = { R: 5.2, ROT: 0.16, RING_CD: 20, RING_GAP: 0.5, RING_WARN: 1.2, RING_R: 2.4, RING_DMG: 0.2, WHIP: [4, 6], WHIP_WARN: 0.8, WHIP_DMG: 0.15, WHIP_LEN: 15, WHIP_W: 1.5,
   SQ_CD: 60, SQ_CD2: 45, SQ_T: 8, SQ_R0: 14, SQ_R1: 6, SQ_DMG: 0.1, RUNE_HP: 0.03, BREATH: 20, BREATH_DMG: 0.02, MELT_T: 8, MELT_LEN: 15, MELT_ARC: 50, REBIND_T: 3 };
+// v0.68 헬 판 (헬_기획안 3-1): 일곱 룬 0.42초 · 죄어듦 50초(50% 아래 38초) · 오딘의 실(매듭) 없음 · 50% 다시 묶기 없음(공통 되감기가 대신 — 되감길 때 깬 룬 하나가 돌아옴)
+//   25% 한 번만 「금빛 실」 3초 (HP = 족쇄 최대 HP 1%) — 끊으면 실패(하드 기믹 성공 +15% 계약 게이지), 못 끊으면 깬 룬 하나가 되살아남 · 니드호그 브레스 그대로 · 제한 시간 3분(HELL_TIME)
+//   「사슬 하나 미리 끊김」(nx_6 보상)은 헬에 없음. HP 배율은 hell_boss.js HELL_BOSS_HP.runeFetter
+const RF_HELL = { RING_GAP: 0.42, SQ_CD: 50, SQ_CD2: 38, TH_AT: 0.25, TH_T: 3, TH_HP: 0.01 };
+const RF_HELL_TXT = {
+  enter: '세 번째 뿌리. 다시 묶인 니드호그 앞에서 금빛 룬 일곱 개가 돌고 있다. 그중 하나에 처음부터 금이 가 있다',
+  nid: '니드호그 (묶인 채): "왔군. 빨리도. 저 영감의 고집을 또 깨 다오. 이번엔 서둘러라. 족쇄도 닳아서 더 세게 조인다."',
+  thread: '🧵 하늘에서 금빛 실 한 가닥이 천천히 내려온다…',
+  rwRune: '깨진 룬 하나가 금 가루를 거꾸로 빨아들이며 제자리로 돌아간다',
+  die: '일곱 룬이 금 가루가 되어 흩어진다. 금 간 룬 하나만 바닥에 떨어져 남는다',
+  dieNid: '니드호그: "…가볍다. 이번엔 \'또\'라고 하지 않겠다."',
+};
 function rfDefy(v) { return v / nmcDefMul(); }
 function rfHurt(frac) { trueHurt(rfDefy(P.d.maxHp * frac), '#ffd84d'); }
 HB.runeFetter = {
   init(m) {
     m.face = 0; m.aggro = true;
-    const F = m.nmF = { a: 0, runes: [], broken: 0, chains: nmbDone('nx_6') ? 1 : 0, ringT: 6, whipT: 3, sqT: RF.SQ_CD * 0.6, breathT: 8, rebind: [0.5, 0.25], rb: null, sq: null, ring: null, melt: [], enr: false };
+    const hell = P.mode === 'hell';
+    const F = m.nmF = { a: 0, runes: [], broken: 0, chains: !hell && nmbDone('nx_6') ? 1 : 0, ringT: 6, whipT: 3, sqT: (hell ? RF_HELL.SQ_CD : RF.SQ_CD) * 0.6, breathT: 8, rebind: hell ? [] : [0.5, 0.25], rb: null, sq: null, ring: null, melt: [], enr: false,
+      hell, th: null, thDone: false };
     for (let i = 0; i < 7; i++) { const r = hbaProp('hb_nmrune', m.x, m.y); r.maxHp = r.hp = Math.max(50, Math.round(m.maxHp * RF.RUNE_HP)); r.nmRune = i; r.nmOwner = m; F.runes.push(r); }
     rfPlace(m);
     if (F.chains) setTimeout(() => { if (!m.dead) nmbSay('nidhogg', '니드호그: "하나는… 이미 끊겨 있구나. 누가 뿌리를 다녀갔지."'); }, 5200);
-    setTimeout(() => { if (!m.dead && G.mobs.includes(m)) nmbSay('nidhogg', '니드호그 (묶인 채): "왔구나. 이번엔 나를 보지 마라. 저것을 보아라."'); }, 2200);
+    setTimeout(() => { if (!m.dead && G.mobs.includes(m)) nmbSay('nidhogg', hell ? RF_HELL_TXT.nid : '니드호그 (묶인 채): "왔구나. 이번엔 나를 보지 마라. 저것을 보아라."'); }, 2200);
   },
   tick(m, dt) {
     const F = m.nmF; if (!F) return true;
     if (PS.dead) return true;
     G.bossTarget = G.bossTarget || m;
     const stun = m.stun > 0; if (stun) m.stun -= dt;
-    const mul = F.enr ? 0.8 : 1, hpR = m.hp / m.maxHp;
+    let mul = F.enr ? 0.8 : 1; const hpR = m.hp / m.maxHp;
+    if (F.hell && m.hlEnr) mul = Math.max(mul * HL_ENR.cd, m.hlFast ? HL_FLOOR.cd / HL_OVER.cd : HL_FLOOR.cd);   // v0.68 헬 광폭화: 패턴 간격 −30% (시간 초과는 hbMobTick 이 이미 빠르게 돌림 · 하한 0.5배)
     if (!stun) F.a += RF.ROT * dt;
     rfPlace(m);
     if (!F.enr && hpR < 0.25) { F.enr = true; m.enraged = true; addFx({ k: 'ring', x: m.x, y: m.y, r: 4, col: '#ff4d4d', max: 0.8 }); nmbSay(null, '족쇄: 「…묶어라. 묶어라. 묶어라.」'); nmSfx('chain_heavy', 'boom'); }
     // 다시 묶기 (50% · 25%)
     if (F.rebind.length && hpR < F.rebind[0] && !F.rb) { F.rebind.shift(); F.rb = { t: RF.REBIND_T }; toast('🧵 하늘에서 금빛 실 한 가닥이 천천히 내려온다…', 'warn', 2600); sfx('summon'); }
     if (F.rb) { F.rb.t -= dt; if (F.rb.t <= 0) { F.rb = null; rfRebind(m); } }
+    if (F.hell) rfThreadTick(m, F, hpR, dt);   // v0.68 헬: 25% 금빛 실 (한 번)
     // 니드호그의 숨 (족쇄를 태우고 녹은 자리를 남김)
     F.breathT -= dt; if (F.breathT <= 0) { F.breathT = Math.max(8, RF.BREATH - 4 * F.chains); rfBreath(m); }
     F.melt = F.melt.filter(z => (z.t -= dt) > 0);
@@ -340,13 +361,13 @@ HB.runeFetter = {
       S.tick -= dt; if (S.tick <= 0) { S.tick = 0.5; if (Math.hypot(PS.x - m.x, PS.y - m.y) > S.r && !rfInMelt(m, PS.x, PS.y)) { rfHurt(RF.SQ_DMG * 0.5); addText(PS.x, PS.y - 0.9, '죄어든다', '#ffd84d'); } }
       if (S.t >= RF.SQ_T + 1.5) F.sq = null;
     } else if (!stun) {
-      F.sqT -= dt * (1 / mul); if (F.sqT <= 0) { F.sqT = hpR < 0.5 ? RF.SQ_CD2 : RF.SQ_CD;
+      F.sqT -= dt * (1 / mul); if (F.sqT <= 0) { F.sqT = F.hell ? (hpR < 0.5 ? RF_HELL.SQ_CD2 : RF_HELL.SQ_CD) : hpR < 0.5 ? RF.SQ_CD2 : RF.SQ_CD;
         if (!nmcForget('죄어듦')) { F.sq = { t: 0, r: RF.SQ_R0, tick: 1 }; nmbSay(null, '족쇄: 「…죄어라.」'); setTimeout(() => { if (!m.dead && F.sq) nmbSay('nidhogg', '니드호그: 「크르르… 숨을 쉬어라, 작은 자여!」'); }, 1600); nmSfx('chain_heavy', 'boom'); }
         else { F.sq = { t: 0, r: RF.SQ_R0, tick: 9 }; setTimeout(() => { if (F.sq) F.sq = null; }, 1000); } }
     }
     if (stun) return true;
     // 일곱 룬의 고리
-    if (F.ring) { F.ring.t -= dt; if (F.ring.t <= 0) { const r = F.ring.list.shift(); if (r && !r.dead) rfRuneBlast(m, r); F.ring.t = F.enr ? 0.4 : RF.RING_GAP; if (!F.ring.list.length) F.ring = null; } }
+    if (F.ring) { F.ring.t -= dt; if (F.ring.t <= 0) { const r = F.ring.list.shift(); if (r && !r.dead) rfRuneBlast(m, r); F.ring.t = F.enr ? (F.hell ? Math.min(0.4, RF_HELL.RING_GAP) : 0.4) : F.hell ? RF_HELL.RING_GAP : RF.RING_GAP; if (!F.ring.list.length) F.ring = null; } }
     else { F.ringT -= dt / mul; if (F.ringT <= 0) { F.ringT = RF.RING_CD; const list = F.runes.filter(r => !r.dead); if (list.length) { if (nmcForget('일곱 룬의 고리')) F.ringT = RF.RING_CD * 0.5; else { F.ring = { list, t: 0 }; nmSfx('bell', 'zap'); } } } }
     // 금빛 사슬 채찍
     F.whipT -= dt / mul; if (F.whipT <= 0) { F.whipT = rand(RF.WHIP[0], RF.WHIP[1]) * mul; rfWhip(m); }
@@ -354,6 +375,35 @@ HB.runeFetter = {
   },
   kill(m) { },
   draw(m) { return rfDraw(m); },
+  // v0.68 헬: 공통 되감기 직후 (hell_boss.js hlRewind) — 50% 「다시 묶기」 자리: 깬 룬 하나가 돌아옴
+  hlRewind(m) { const F = m.nmF; if (!F || !F.hell || !F.runes.some(r => r.dead)) return; rfRebind(m); setTimeout(() => toast(RF_HELL_TXT.rwRune, 'boss', 2600), 1600); },
+};
+// v0.68 헬 25% 「금빛 실」: 하늘에서 내려온 실(소품 hb_hlthread)을 3초 안에 끊으면 실패, 못 끊으면 깬 룬 하나가 되살아남 (깬 룬이 없으면 그냥 사라짐)
+function rfThreadTick(m, F, hpR, dt) {
+  if (!F.thDone && hpR < RF_HELL.TH_AT) {
+    F.thDone = true;
+    const a = Math.atan2(m.y - PS.y, m.x - PS.x), [x, y] = hbaSpot(PS.x, PS.y, a, 1.8, 0.4);
+    const o = hbaProp('hb_hlthread', x, y); o.maxHp = o.hp = Math.max(50, Math.round(m.maxHp * RF_HELL.TH_HP)); o.nmOwner = m; o.thT = RF_HELL.TH_T;
+    F.th = o; toast(RF_HELL_TXT.thread, 'warn', 2600); sfx('summon');
+  }
+  const o = F.th; if (!o) return;
+  if (o.dead) { F.th = null; return; }   // 끊음 → HB.hb_hlthread.kill
+  o.thT -= dt;
+  if (o.thT <= 0) { F.th = null; hbaGone(o, false); addFx({ k: 'ring', x: o.x, y: o.y, r: 1.2, col: '#ffd84d', max: 0.5 }); rfRebind(m); }
+}
+HB.hb_hlthread = {
+  draw(m) {
+    const [sx, sy] = W2S(m.x, m.y), k = Math.max(0, Math.min(1, 1 - (m.thT || 0) / RF_HELL.TH_T));
+    ctx.save(); ctx.strokeStyle = m.flash > 0 ? '#ffffff' : '#ffe27a'; ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; ctx.lineWidth = 3 + 2 * Math.sin(G.time * 12);
+    ctx.beginPath(); ctx.moveTo(sx, sy - 600); for (let i = 1; i <= 20; i++) { const yy = sy - 600 + i * (600 - 10) / 20; ctx.lineTo(sx + Math.sin(G.time * 5 + i * 0.7) * 3, yy); } ctx.stroke();
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(sx, sy - 10, 6 + 4 * k, 0, 7); ctx.fill();
+    ctx.restore(); shadow(sx, sy, 10); m._sprH = 60; drawMobUI(m, sx, sy, 1); return true;
+  },
+  kill(m) {
+    addPx('slash_gold', m.x, m.y, { h: 26 }); addText(m.x, m.y - 1, '실이 끊어졌다', '#ffd166', true); nmSfx('thread_cut', 'enh_ok');
+    if (typeof nmcGimmick === 'function') nmcGimmick();   // 헬_기획안 1-10: 하드 기믹 성공 +15%
+    setTimeout(() => toast(faceTag('nidhogg') + '니드호그: 「…좋다. 그 실이면 충분하다.」', 'boss', 2400), 500);
+  },
 };
 function rfPlace(m) { const F = m.nmF; for (const r of F.runes) { if (r.dead) continue; const a = F.a + r.nmRune * Math.PI * 2 / 7; const x = m.x + Math.cos(a) * RF.R, y = m.y + Math.sin(a) * RF.R; r.hbAt = [x, y]; r.x = x; r.y = y; } }
 function rfRuneBlast(m, r) {
@@ -756,6 +806,7 @@ function nmbOnSwitch(first) {
 }
 // 퀘스트를 끝냈을 때 (completeQuest)
 function nmbQuestDone(id) {
+  if (P && isHell() && (id === 'f5' || id === 'l_f5')) delete MAP_CACHE.nidroot;   // v0.68 헬: 족쇄를 깬 뒤 뿌리 맵을 다시 만듦 (니드호그 NPC)
   if (!P || !isNightmare()) return;
   const auto = { c5: 'n_c6', d5: 'n_d6', e5: 'n_e6', f5: 'n_f6' }[id];
   if (auto && !P.quests[auto]) setTimeout(() => { if (!P.quests[auto]) hardAccept(auto); }, 1400);
@@ -768,6 +819,14 @@ function nmbKill(mob) {
   if (mob.nxSpirit) { nxFail('nx_1'); return; }
   if (mob.nxGiant) { nxFail('nx_3'); return; }
   if (mob.type === 'nm_wolf') { nmcAdd(10); return; }
+  if (isHell() && mob.type === 'runeFetter') {   // v0.68 헬 (스크립트_헬 8-5 족쇄 파괴) — 뒤 흐름(l_f5 → l_f6 · 금이 간 룬 · lx_6)은 H5-3
+    for (const r of (mob.nmF && mob.nmF.runes) || []) hbaGone(r, false);
+    if (mob.nmF && mob.nmF.th) hbaGone(mob.nmF.th, false);
+    G.shake = Math.max(G.shake, 12); nmSfx('thread_break_all', 'boom');
+    toast('🔗 ' + RF_HELL_TXT.die, 'good', 4200);
+    setTimeout(() => nmbSay('nidhogg', RF_HELL_TXT.dieNid), 2200);
+    return;
+  }
   if (!isNightmare()) return;
   if (mob.type === 'runeFetter') {
     for (const r of (mob.nmF && mob.nmF.runes) || []) hbaGone(r, false);

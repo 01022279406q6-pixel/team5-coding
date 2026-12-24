@@ -1,5 +1,6 @@
 // 하드 보스 기믹 — 팀원 파일 (hard_boss.js 의 HB 에 등록)
 // v0.54 하드: 팀원 B — 파프니르 · 베르그리시 · 환술사 · 흐룽니르 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드 · 스바르트오름 · 레바테인
+// v0.68 헬: 헬 강화에 쓰는 숫자는 const 대신 let — hell_bosses.js 가 헬 회차에서만 헬 숫자로 바꿔 끼움 (HLB_NUM)
 // (boss.js 쪽 하드 분기: 흐룽니르 포효 24줄 · 브륀힐드 심판 경고 · 두 번째 심판 · 레바테인 불꽃 줄기 4개 · 역류)
 
 // v0.54 하드: 소품형 몬스터 — 흐룽니르의 돌 심장 파편 (core: 경험치 · 전리품 없음, 레벨 비율로만 커짐 — 체력은 소환할 때 줄 수로 다시 정함)
@@ -25,7 +26,7 @@ function hbbSpots(cx, cy, r, n, sep) { const out = []; for (let i = 0; i < n; i+
 // 3-3 파프니르 「황금 비」 — 노란 장판 4~6개 → 2초 뒤 굳어 금화 벽(20초, 지나갈 수 없음). 벽 뒤에 숨으면 독 브레스를 막음
 //      강화: 「독 브레스」(부채꼴, 지나간 자리에 독 장판 8초) 2번 — 두 번째는 반대 방향
 // ======================================================================
-const FAF_RAIN_CD = 16, FAF_RAIN_WARN = 2, FAF_WALL_T = 20, FAF_WALL_HX = 0.45, FAF_WALL_HY = 1.25, FAF_POOL_T = 8;
+let FAF_RAIN_CD = 16, FAF_RAIN_WARN = 2, FAF_WALL_T = 20, FAF_WALL_HX = 0.45, FAF_WALL_HY = 1.25, FAF_POOL_T = 8;
 const FAF_BR_WARN = 1.3, FAF_BR_GAP = 1.2, FAF_BR_LEN = 11, FAF_BR_ARC = 0.95, FAF_BR_DMG = 2.0, FAF_POOL_DMG = 0.025;
 // 금화 벽: 화면에서 왼쪽 아래 → 오른쪽 위로 누운 그림 = 월드 y 방향으로 긴 직사각형
 function fafInWall(w, x, y, pad) { return Math.abs(x - w.x) < FAF_WALL_HX + pad && Math.abs(y - w.y) < FAF_WALL_HY + pad; }
@@ -113,7 +114,7 @@ HB_GLOBAL.floor.push(() => {
 // 4-1 베르그리시 「바위 사태」 — 구르기(roll) 때 거인이 가운데 줄을 따라 굴러감.
 //      벽에 부딪히면 천장에서 바위(그림자 원 3개), 얼음 바위 기둥에 부딪히면 4초 기절 · 바위 없음
 // ======================================================================
-const BERG_PIL = [[63.5, 44], [67.5, 49.6], [72.5, 40.6]], BERG_PIL_R = 0.75, BERG_STUN = 4, BERG_ROLL = 12;
+let BERG_PIL = [[63.5, 44], [67.5, 49.6], [72.5, 40.6]], BERG_PIL_R = 0.75, BERG_STUN = 4, BERG_ROLL = 12;
 HB_BLOCK.push((x, y) => { const Q = G.hb && G.hb.bpil; if (!Q) return false; for (const q of Q) if (Math.hypot(x - q[0], y - q[1]) < BERG_PIL_R + 0.3) return true; return false; });
 function bergRockfall(m) {
   const A = m.atk, spots = [[PS.x, PS.y]].concat(hbbSpots(PS.x, PS.y, 3.5, 2, 2.4));
@@ -167,7 +168,7 @@ HB_GLOBAL.floor.push(() => {   // 얼음 바위 기둥 (바닥 그림자 + 기�
 // 4-2 환술사 「바뀌는 진짜」 — 분신이 있는 동안 4초마다 진짜가 분신 하나와 자리를 바꿈 (그 순간 금빛 실이 둘을 이음)
 //      가짜를 때리면 1.5초 조작 반전 (움직인 만큼 반대로 밀어 되돌림)
 // ======================================================================
-const ILL_SWAP = 4, ILL_THREAD = 0.45, ILL_CONFUSE = 1.5;
+let ILL_SWAP = 4, ILL_THREAD = 0.45, ILL_CONFUSE = 1.5;
 HB.illusionist = {
   tick(m, dt) {
     const cl = G.mobs.filter(o => o.type === 'illusionClone' && !o.dead);
@@ -208,7 +209,7 @@ HB_GLOBAL.top.push(() => { if (G.hb.confuse > 0 && !PS.dead) { const [sx, sy] = 
 // 4-3 흐룽니르 「돌 심장 파편」 — 포효를 시작할 때 심장 파편 3개 소환. 파편이 살아 있으면 받는 피해 −60% (게이지도)
 //      강화: 포효 게이지 18 → 24줄 (boss.js updateRoar) · 포효 중 얼음 장판(동상) 범위 +20%
 // ======================================================================
-const HR_SHARD_N = 3, HR_SHARD_LINES = 1.2, HR_SHARD_CUT = 0.4, HR_ICE_CD = 3, HR_ICE_R = 1.5 * 1.2;
+let HR_SHARD_N = 3, HR_SHARD_LINES = 1.2, HR_SHARD_CUT = 0.4, HR_ICE_CD = 3, HR_ICE_R = 1.5 * 1.2;
 function hrShards(m) { return (m.hbShards || []).filter(s => !s.dead); }
 HB.hrungnir = {
   tick(m, dt) {
@@ -254,7 +255,7 @@ HB.hb_heartshard = {
 // 5-1 힐디스빈 「금빛 갈기」 — 기둥에 부딪혀 기절할 때마다 갈기 하나가 금빛. 3번이면 10초 동안 받는 피해 +50%
 //      대신 기둥은 두 번 부딪히면 무너짐 (4개 × 2번)
 // ======================================================================
-const BOAR_PIL_HP = 2, MANE_N = 3, MANE_T = 10, MANE_MUL = 1.5;
+let BOAR_PIL_HP = 2, MANE_N = 3, MANE_T = 10, MANE_MUL = 1.5;
 HB.hildisvini = {
   init(m) { G.hb.boarPil = [0, 1, 2, 3].map(i => AP(G.map.id, 'pillar' + i)).filter(Boolean).map(q => ({ x: q[0], y: q[1], hp: BOAR_PIL_HP })); m.hbMane = 0; m.hbManeT = 0; },
   tick(m, dt) { if (m.hbManeT > 0) { m.hbManeT -= dt; if (m.hbManeT <= 0) toast('힐디스빈의 갈기가 다시 빛을 잃었다', 'boss', 1600); } return false; },
@@ -303,7 +304,7 @@ HB_GLOBAL.top.push(() => {
 //      번개 · 무속성은 둘 다 보통 피해. HP 차이가 30% 넘으면 약한 쪽이 강한 쪽에게서 HP를 나눠 받음(둘이 같아짐)
 // 속성: opts.burn → 불, opts.zap → 번개, 아니면 방금 쓴 스킬(재사용 대기가 새로 걸린 스킬)의 속성 — 그 스킬이 끝날 때까지
 // ======================================================================
-const TWIN_SWAP = 20, TWIN_GAP = 0.3, TWIN_WEAK = 1.5;
+let TWIN_SWAP = 20, TWIN_GAP = 0.3, TWIN_WEAK = 1.5;
 const HB_ELEM = {};
 function hbSkillElem(id) {
   if (HB_ELEM[id] !== undefined) return HB_ELEM[id]; const s = SKILLS[id]; let e = null;
@@ -385,7 +386,7 @@ HB.brynhild = {
 //      나온 굴에는 용암 장판(12초)이 남음 · 강화: 나올 때 용암 고리 2겹
 // ======================================================================
 const SV_MARK = 1.1, SV_WARN = 1.2, SV_BLOCK_R = 1.8, SV_POOL_T = 12, SV_POOL_R = 2.1, SV_POOL_DMG = 0.04;
-const SV_RINGS = [[3.0, 4.2, 0.55], [5.0, 6.2, 1.05]];   // [안 반지름, 바깥 반지름, 나온 뒤 터지는 시각]
+let SV_RINGS = [[3.0, 4.2, 0.55], [5.0, 6.2, 1.05]];   // [안 반지름, 바깥 반지름, 나온 뒤 터지는 시각]
 function svPoolsAt(h) { return (G.hb.svPools || []).filter(p => Math.hypot(p.x - h[0], p.y - h[1]) < 2.5).length; }
 HB.svartormr = {
   pattern(m, p) {
@@ -452,10 +453,11 @@ HB_GLOBAL.top.push(() => { const D = G.hb.svDive; if (D && D.t > 0) { if (hbbNea
 // ======================================================================
 // 6-3 레바테인 「역류」 — 회전하는 불꽃 줄기가 한 번 방향을 바꿈 (1초 전 검이 하얗게 번쩍) · 강화: 줄기 3 → 4개
 // 판정 · 회전은 boss.js msTick (G.flameLines.hb). 그리기만 여기서 — render.js 의 3줄 그림은 F.a 가 없어 그려지지 않음
+let LAE_FLASH = 1;   // 역류 예고(검이 하얗게 번쩍) 초 — v0.68 헬 0.7 (hell_bosses.js)
 // ======================================================================
 HB_GLOBAL.floor.push(() => {
   const F = G.flameLines; if (!F || !F.hb) return;
-  const warn = F.warn > 0, flash = F.revIn != null && F.revIn <= 1 && !warn;
+  const warn = F.warn > 0, flash = F.revIn != null && F.revIn <= LAE_FLASH && !warn;
   ctx.lineCap = 'round';
   for (const a of flameAngs(F)) {
     const x2 = F.cx + Math.cos(a) * FLAME_LEN, y2 = F.cy + Math.sin(a) * FLAME_LEN;
@@ -467,7 +469,7 @@ HB_GLOBAL.floor.push(() => {
 HB.laevateinn = {
   top(m) {
     const F = G.flameLines; if (!F || !F.hb) return;
-    const flash = F.revIn != null && F.revIn <= 1 && F.warn <= 0;
+    const flash = F.revIn != null && F.revIn <= LAE_FLASH && F.warn <= 0;
     if (flash && !m.hidden) {   // 검이 하얗게 번쩍
       const [sx, sy] = W2S(m.x, m.y), h = 90 * (G.map.mobScale || 1); const k = 0.55 + 0.45 * Math.sin(G.time * 30);
       const g = ctx.createRadialGradient(sx, sy - h * 0.6, 0, sx, sy - h * 0.6, h * 0.9); g.addColorStop(0, `rgba(255,255,255,${0.9 * k})`); g.addColorStop(1, 'rgba(255,255,255,0)');

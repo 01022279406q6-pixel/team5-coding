@@ -159,6 +159,7 @@ HB_GLOBAL.floor.push(() => {   // 맥박 직전 파편이 푸르게 부풂
 
 // ======================================================================
 // 3-5 브륀힐드 「발할라의 문」 — 심판이 끝나면, 그 뒤 45초마다: 에인헤랴르 전사 4명이 실 매듭 곁을 지킴 (매듭 받는 피해 −80%)
+//      v0.68 헬 판: 네 귀퉁이에서 창을 꽂고 섬 — 모래시계 1.5배 (nmGateOpenHell · hell_bosses.js hlbTimeMul)
 // ======================================================================
 const NMP_GATE_CD = 45, NMP_GATE_WARN = 1.5, NMP_EIN_N = 4, NMP_EIN_HP = 0.02, NMP_EIN_LIFE = 30, NMP_EIN_GUARD = 3, NMP_EIN_KNOT_CUT = 0.8, NMP_KNOT_BACK_GUARD = 25;
 MONSTERS.nm_einherjar = Object.assign({}, MONSTERS.einherjar_sword || {}, { id: 'nm_einherjar', name: '에인헤랴르 전사', art: 'einherjar_sword', as: false, lv: 60, hp: 1000, atk: 100, def: 60, xp: 0, noXp: true, loot: [], noSpawn: true, named: false, boss: false });
@@ -171,7 +172,20 @@ nmWrap('brynhild', 'tick', (m, dt) => {
   m.nmGateCd -= dt; if (m.nmGateCd > 0) return; m.nmGateCd = NMP_GATE_CD;
   G.hb.nmGate = { t: NMP_GATE_WARN }; sfx('hermod_horn'); nmSay(m, '발할라의 문이 열린다. 일어나라, 전사들이여!');
 });
+// v0.68 헬 (헬_기획안 2-4): 매듭이 없으므로 전사 4명이 보스방 네 귀퉁이에 서서 창을 땅에 꽂음 — 살아 있는 동안 모래시계가 빨리 흐름
+//   (흐름 배율은 hell_bosses.js hlbTimeMul — e.hlbSpear 표시를 셈) · 전사 HP · 30초 · 45초마다 · 경고(금빛 문 · 뿔나팔 · 대사)는 나이트메어와 같음
+const NMP_EIN_CORNER = 9;   // 보스방 가운데에서 귀퉁이까지 (벽이면 안쪽으로)
+function nmGateOpenHell(m) {
+  const c = nmpCenter();
+  for (let i = 0; i < NMP_EIN_N; i++) {
+    const [x, y] = hbaSpot(c[0], c[1], Math.PI / 4 + i * Math.PI / 2, NMP_EIN_CORNER, 0.8);
+    const e = spawnMob('nm_einherjar', x, y, null, false); e.summoned = true; e.maxHp = e.hp = Math.max(100, Math.round(m.maxHp * NMP_EIN_HP)); e.atk = Math.round(m.atk * 0.55); e.def = Math.round(m.def * 0.6); e.mdef = Math.round(e.def * 0.7);
+    e.nmGuard = [x, y]; e.nmLife = NMP_EIN_LIFE; e.aggro = true; e.hlbSpear = true; addPx('poof', x, y, { sc: 1.4 });
+  }
+  G.hb.nmGateN = (G.hb.nmGateN || 0) + 1; G.shake = Math.max(G.shake, 5); sfx('spear_fall');
+}
 function nmGateOpen(m) {
+  if (isHell()) return nmGateOpenHell(m);
   const K = G.nmKnots, spots = K && K.list.length ? K.list.map(k => [k.x, k.y]) : [[m.x + 3, m.y], [m.x - 3, m.y]];
   const alive = K ? K.list.filter(k => !k.dead).map(k => [k.x, k.y]) : []; const use = alive.length ? alive : spots;
   for (let i = 0; i < NMP_EIN_N; i++) {
@@ -233,9 +247,11 @@ HB_GLOBAL.floor.push(() => {
 });
 
 // ======================================================================
+// v0.68 헬 판: 혼자 · 40초마다 (헬 광폭화 뒤 30초) — NMP_COIL_CD_HELL
 // 3-9 요르문간드 「세계를 두른 뱀」 — 45초마다 보스방 반쪽(무작위 방향 반원)을 8초 동안 독으로 (2초 경고: 비늘 그림자가 둘레를 기어감)
 // ======================================================================
 const NMP_COIL_CD = 45, NMP_COIL_CD_ALONE = 30, NMP_COIL_WARN = 2, NMP_COIL_T = 8, NMP_COIL_R = 22, NMP_COIL_DMG = 0.06;
+const NMP_COIL_CD_HELL = 40, NMP_COIL_CD_HELL_ENR = 30;   // v0.68 헬 (헬_기획안 2-4): 혼자 · 40초마다, 헬 광폭화(HP 30%) 뒤 30초 — 반쪽 독 8초 · 1초마다 6% 그대로
 nmWrap('jormungandr', 'tick', (m, dt) => {
   const C = G.hb.nmCoil;
   if (C) {
@@ -247,9 +263,10 @@ nmWrap('jormungandr', 'tick', (m, dt) => {
   }
   if (!m.aggro) return;
   if (m.nmCoilCd == null) m.nmCoilCd = 12;
+  if (isHell() && m.hlEnr && m.nmCoilCd > NMP_COIL_CD_HELL_ENR) m.nmCoilCd = NMP_COIL_CD_HELL_ENR;   // 광폭화 순간 남은 기다림도 30초로 줄임
   m.nmCoilCd -= dt; if (m.nmCoilCd > 0) return;
   const hs = G.mobs.some(o => o.type === 'helshadow' && !o.dead); if (hs) G.hb.nmHelSeen = true;
-  m.nmCoilCd = (G.hb.nmHelSeen && !hs) || nmPairAlone(m) ? NMP_COIL_CD_ALONE : NMP_COIL_CD;   // 같은 방의 헬의 그림자가 쓰러지면 30초 (다시 들어와 이미 쓰러져 있어도)
+  m.nmCoilCd = isHell() ? (m.hlEnr ? NMP_COIL_CD_HELL_ENR : NMP_COIL_CD_HELL) : (G.hb.nmHelSeen && !hs) || nmPairAlone(m) ? NMP_COIL_CD_ALONE : NMP_COIL_CD;   // 같은 방의 헬의 그림자가 쓰러지면 30초 (다시 들어와 이미 쓰러져 있어도)
   const c = nmpCenter(); G.hb.nmCoil = { cx: c[0], cy: c[1], a: Math.random() * 6.283, t: NMP_COIL_T + NMP_COIL_WARN, tick: 0, on: false };
   G.hb.nmCoilN = (G.hb.nmCoilN || 0) + 1; sfx('serpent_hiss'); nmSay(m, '세계는 내 몸 안에 있다.');
 });

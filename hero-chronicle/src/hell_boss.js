@@ -19,6 +19,28 @@ const HL_FLOOR = { cd: 0.5, warn: 0.8 };   // 1-2 하한: 패턴 간격은 원�
 const HL_RW = { at: 0.5, warn: 3, back: 10, keep: 2, snapDt: 0.5, snapN: 28 };   // 1-3: HP 50% · 경고 3초 · 경고 시작 10초 전으로 · 경고 중 피해 ×2 남김 · 0.5초 × 28개(14초)
 const HL_ENR = { at: 0.3, spd: 1.25, cd: 0.7 };   // 1-4: HP 30% · 이동 +25% · 패턴 간격 −30%
 const HL_TICK_FROM = 10;   // 마지막 10초 째깍
+// v0.68 8-2: 헬 보스 HP 배율 (NM_BOSS_HP 와 같은 방식 — 회차 곡선 뒤에 곱함, P.mode === 'hell' 일 때만 · 표에 없으면 1). 측정(H5-4) 뒤 목표 안으로 맞춤
+const HELL_BOSS_HP = { grom: 1, elfCaptain: 1, fafnir: 1, hrungnir: 1, brynhild: 1, laevateinn: 1, garm: 1, hrym: 1, helshadow: 1, jormungandr: 1, runeFetter: 2.0 };
+{ const orig = loopMon; loopMon = function (type) {
+  const o = orig(type);   // LOOP_MON 에 보관된 같은 객체가 다시 오므로 한 번만 곱함 (hlHpX 표시)
+  if (o && P && P.mode === 'hell' && o !== MONSTERS[type] && !o.hlHpX) { const k = HELL_BOSS_HP[type] || 1; o.hlHpX = k; if (k !== 1) o.hp = Math.round(o.hp * k); }
+  return o;
+}; }
+
+// ---------- v0.68 팀원 A 훅 (hell_bosses.js 「되감기와 맞물리는 점」) — 전역 함수가 없으면 그냥 지나감 ----------
+// 모두 (b = 그 묶음의 앞장 보스(hlLead) 하나, g = 묶음 G.hlt.groups[key], B = 묶음의 살아 있는 몸 전부) 를 받음.
+//   hlbHold(b, g, B) → true      되감기 경고 시작을 미룸 (HP 문턱을 넘은 채로 매 프레임 다시 물음 — false 가 되는 순간 경고 시작)
+//   hlbTimeMul(b, g, B) → 수     모래시계 흐름 배율 (g.t 증가에 곱함 · 없거나 수가 아니면 1 · 0 이상)
+//   hlbAfterRewind(b, g)         되감기가 끝난 직후 (보스 · 나의 자리 · HP 를 되돌린 다음)
+//   hlbHpFrac(b, g, B) → 0~1     되감기 문턱(50%)에 쓰는 HP 비율 (여러 몸 합 등) — 수가 아니면 원래 값(묶음 HP 합 / 최대 HP 합)
+function hlRewindHold(b, g, B) { try { return typeof hlbHold === 'function' && !!hlbHold(b, g, B); } catch (e) { console.error(e); return false; } }
+function hlTimeMul(b, g, B) { if (typeof hlbTimeMul !== 'function') return 1; try { const k = +hlbTimeMul(b, g, B); return isFinite(k) && k >= 0 ? k : 1; } catch (e) { console.error(e); return 1; } }
+function hlAfterRewind(b, g) { if (typeof hlbAfterRewind !== 'function') return; try { hlbAfterRewind(b, g); } catch (e) { console.error(e); } }
+function hlHpFrac(b, g, B) {
+  if (typeof hlbHpFrac === 'function') { try { const v = hlbHpFrac(b, g, B); if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.min(1, v)); } catch (e) { console.error(e); } }
+  const hp = B.reduce((s, o) => s + Math.max(0, o.hp), 0), mx = B.reduce((s, o) => s + o.maxHp, 0);
+  return mx > 0 ? hp / mx : 1;
+}
 
 // ---------- 소리 (사운드 E1 이 오기 전까지 있는 소리로 대신 — 이름 · 대체를 여기 한 곳에) ----------
 // 파일(media/sfx/sfx_<이름>.mp3)을 넣으면 HL_SFX_READY 에 이름을 적을 것 → SFX_FILES 에 들어가 미리 불러지고, 그 소리를 씀.
@@ -39,9 +61,47 @@ const HL_TXT = {
   overBox: '마지막 모래가 떨어지자, 보스를 묶은 실이 끝까지 조여진다. 보스의 눈이 흐려지고, 몸이 실을 따라 움직인다. 화면 가장자리가 붉게 물든다.<br>늦었다. 그래도 — 아직 끝난 건 아니다.',
   rewindBox: '세상이 한 번 숨을 들이쉬듯 뒤로 당겨진다. 방금 휘두른 칼이 다시 손에 있고, 방금 받은 상처가 사라져 있다. 보스도 방금 그 자리에 서 있다.<br>보스의 몸 몇 군데에 금빛 실 가루가 들러붙어 반짝인다. 되감긴 실 틈에 끼어 미처 지워지지 못한 자국처럼.<br>위에서 누군가 이 싸움을 되감았다. 손이 떨렸다.',
 };
-// 보스마다 한 줄 (각 막 「보스방 입장 · 전투 대사」 — H5-3 에서 채움): HL_LINES[type] = { over, rewind, enrage }
-const HL_LINES = {};
+// 보스마다 한 줄 (v0.68 — 스크립트_헬 2-5 ~ 9-5 각 막 「보스방 입장 · 전투 대사」의 시간 초과 · 되감기 순간 · 분노(광폭화))
+//   HL_LINES[type] = { over, rewind, enrage } — 값은 글 한 줄(보스 초상화 hbSay) 또는 [초상화, 글](다른 이가 말함 · null = 초상화 없이 지문)
+//   패턴을 알려 주는 말은 쓰지 않음 (v0.58 규칙). ★ = 스크립트에 없어 문서 톤으로 새로 쓴 줄 (네임드 · 레바테인 되감기)
+const HL_LINES = {
+  // 막 보스 (스크립트 그대로)
+  grom: { over: '그롬: "늦었어… 실이 다시 조인다. 이건… 내가 아니다!"', rewind: '그롬: "…어? 방금 그 주먹, 내가 이미 휘둘렀는데."', enrage: '그롬: "크아아! 몸이 말을 안 듣는다! 빨리, 빨리 쳐라!"' },
+  elfCaptain: { over: '에이린: "늦었구나. 실이 내 어깨를 조인다. 이 검은— 이제 내 것이 아니다."', rewind: '에이린: "…이 걸음, 방금 걸었다. 하늘이 우리를 다시 쓴다."', enrage: '에이린: "검이 나를 끌고 간다! 멈추지 마라, 너는!"' },
+  fafnir: { over: '파프니르: "늦었다. 금이 나를 다시 덮는다. 다시 용이다. 다시, 다시—"', rewind: '파프니르: "…방금 센 금을 또 센다. 같은 숫자다. 늘 같은 숫자였다."', enrage: '파프니르: "굶주림이 목까지 찼다! 이건 내 배고픔이 아니다!"' },
+  hrungnir: { over: '흐룽니르: "늦었다… 심장 소리가 실의 박자로 돌아간다. 이건 싫다!"', rewind: '흐룽니르: "…이 결투, 방금 한 번 했다. 거인은 같은 빚을 두 번 지지 않는다!"', enrage: '흐룽니르: "실이 심장을 쥔다! 쥐어짜기 전에— 어서!"' },
+  brynhild: { over: '브륀힐드: "늦었다. 맹세가 다시 나를 감싼다. 오늘도 같은 날이 된다…"', rewind: '브륀힐드: "…보았느냐. 이것이 에인헤랴르의 하루다. 방금이 다시 온다."', enrage: '브륀힐드: "창이 나를 고른다! 발키리가 골라지다니!"' },
+  laevateinn: { over: ['surtr', '수르트: "실이 검을 쥐었다. 나 대신. …늦기 전에 끝내라!"'], rewind: [null, '불꽃이 거꾸로 칼날 속으로 빨려 들어갔다가, 다시 터져 나온다'], enrage: ['surtr', '수르트: "나는 여기 있다. 그러나 너를 다시 들지는 않는다."'] },
+  runeFetter: { over: ['nidhogg', '족쇄: 「…다시. 처음부터. 묶어라.」 / 니드호그: "숨이… 막힌다. 늦지 마라!"'], rewind: ['nidhogg', '니드호그: "또 감았군. 영감은 같은 수밖에 모른다."'], enrage: ['nidhogg', '니드호그: 「크르르, 이 고집 덩어리!」'] },
+  // 종막 4천왕 (스크립트 9-5 그대로)
+  garm: { over: '가름: "늦었다. 사슬이 짧아진다. 짖는다. 짖는다. 짖는다!"', rewind: '가름: "…같은 길이다. 사슬도, 이 순간도."', enrage: '가름: "사슬이 목을 조인다! 크르릉— 내 소리가 아니다!"' },
+  hrym: { over: '흐림: "늦었다. 배가 나를 다시 선장으로 만든다. 라그나로크의 선장으로…"', rewind: '흐림: "…방금 그 파도, 다시 친다. 이 강은 늘 같은 파도다."', enrage: '흐림: "닻이 손을 끌어당긴다! 이 손은 배를 태우고 싶은데!"' },
+  helshadow: { over: '헬의 그림자: "늦었다. 이제 나는 네 그림자다. 주인님의 그림자가 아니라…"', rewind: '헬의 그림자: "…네가 방금 한 것을 나도 방금 했다. 둘 다 다시 한다."', enrage: '헬의 그림자: "네 모습이 빨라진다! 아니, 내가 너를 따라잡는 거다!"' },
+  jormungandr: { over: '요르문간드: "늦었다. 꼬리가 더 깊이 물린다. 실이 이빨을 꿰맨다."', rewind: '요르문간드: "…또다시 처음이다. 방금도 처음이었는데."', enrage: '요르문간드: "놓으면 세상이 풀린다! 놓지 마라, 놓지 마라!"' },
+  // 네임드 ★ (스크립트에 시간 초과 · 되감기 · 분노 줄이 없어 화해 한 줄의 결에 맞춰 새로 씀)
+  kingSlime: { over: [null, '왕 말랑이의 몸이 금빛 실에 감겨 한껏 부풀어 오른다'], rewind: [null, '왕 말랑이가 방금 튀어 오른 자리로 도로 미끄러져 돌아간다'], enrage: [null, '왕 말랑이가 부르르 떨며 몸을 크게 부풀린다'] },
+  batChief: { over: [null, '박쥐 우두머리의 날개에 금빛 실이 감긴다. 날갯짓이 실의 박자를 따른다'], rewind: [null, '박쥐 우두머리가 방금 지나간 길을 거꾸로 날아 돌아온다'], enrage: [null, '박쥐 우두머리가 귀를 찢는 소리로 운다'] },
+  mothQueen: { over: [null, '나방 여왕의 날개가 실에 꿰매여 다시 빛을 삼키기 시작한다'], rewind: [null, '흩어졌던 빛가루가 나방 여왕의 날개 속으로 거꾸로 빨려 든다'], enrage: [null, '나방 여왕이 날개를 활짝 편다. 빛이 꺼질 듯 흔들린다'] },
+  thornGuard: { over: '수호자: "늦었다… 덩굴이 실을 따라 자란다. 내 뜻이 아니다."', rewind: '수호자: "…이 가지, 방금 꺾였는데. 다시 돋았구나."', enrage: '수호자: "뿌리가 나를 끌어당긴다! 서둘러라, 작은 자여!"' },
+  forgeGolem: { over: [null, '골렘의 가슴에서 금빛 실이 화로처럼 달아오른다. 망치 소리가 실의 박자로 바뀐다'], rewind: [null, '식어 가던 골렘의 화로에 불이 거꾸로 되돌아온다'], enrage: [null, '골렘의 몸에서 쇳물이 끓는 소리가 난다'] },
+  brokk: { over: '브로크: "늦었다, 꼬마의 친구여. 망치가 내 손을 쥐었다."', rewind: '브로크: "…이 쇠, 방금 두드렸다. 같은 자리를 또 두드리는구나."', enrage: '브로크: "손이 멈추지 않는다! 어서 끝내라!"' },
+  bergrisi: { over: '베르그리시: "늦었다… 산이 다시 나를 일으킨다."', rewind: '베르그리시: "…이 걸음, 산이 기억한다. 방금 디뎠다."', enrage: '베르그리시: "산이 운다! 내 울음이 아니다!"' },
+  illusionist: { over: '환술사: "늦었구나. 이제 진짜가 어느 쪽인지 나도 모르겠다."', rewind: '환술사: "…이건 내 환술이 아니다. 하늘의 환술이다."', enrage: '환술사: "거울이 나를 비춘다! 비추지 마라!"' },
+  hildisvini: { over: [null, '힐디스빈의 금빛 갈기에 실이 엉겨 붙는다. 눈빛이 흐려진다'], rewind: [null, '힐디스빈이 방금 달려간 길을 콧김째 거꾸로 되짚어 온다'], enrage: [null, '힐디스빈이 땅을 긁으며 거칠게 콧김을 뿜는다'] },
+  witchfire: { over: '글로드: "늦었어. 실이 내 불을 다시 지핀다."', rewind: '글로드: "…이 주문, 방금 외웠는데. 언니, 들었어?"', enrage: '글로드: "불이 나를 태운다! 내 불이 아니야!"' },
+  witchfrost: { over: '프로스타: "늦었어. 얼음이 실을 따라 다시 언다."', rewind: '프로스타: "…같은 눈송이. 방금 떨어진 거야."', enrage: '프로스타: "추워… 내가 추운 건 처음이야!"' },
+  skoll: { over: '스콜: "늦었다. 다리가 다시 해를 쫓는다…"', rewind: '스콜: "…이 길, 방금 달렸다. 또 처음부터냐."', enrage: '스콜: "다리가 멈추지 않는다! 쫓을 해도 없는데!"' },
+  svartormr: { over: [null, '스바르트오름의 비늘 틈으로 금빛 실이 파고든다. 몸이 다시 굴 쪽으로 감긴다'], rewind: [null, '흘러내린 용암이 스바르트오름의 몸속으로 거꾸로 되돌아간다'], enrage: [null, '스바르트오름이 몸을 뒤틀며 굴 전체를 울린다'] },
+  hvera: { over: '흐베라: "늦었다… 물이 다시 어제의 물이 된다."', rewind: '흐베라: "…이 물방울, 방금 떨어졌다. 다시 떨어진다."', enrage: '흐베라: "샘이 얼어붙는다! 흐르고 싶은데!"' },
+  murkr: { over: '무르크: (분신들이 한꺼번에) "늦었다— 늦었다— 안개가 짙어진다—"', rewind: '무르크: "…방금— 방금— 같은 말을— 했다—"', enrage: '무르크: "흩어진다— 흩어진다— 내가 아니다—"' },
+};
 function hlLine(o, k) { const L = HL_LINES[o.type]; return L && L[k] || null; }
+// 대사 한 줄 말하기: 문자열 = 보스 초상화 · [얼굴, 글] = 그 얼굴(지문은 null)
+function hlSay(o, k, fb) {
+  const t = hlLine(o, k) || fb; if (!t) return false;
+  if (Array.isArray(t)) toast(faceTag(t[0]) + t[1], 'boss', 2800); else hbSay(o, t);
+  return true;
+}
 function hlStory() { return isHell() && !!G.map && !G.map.asgard && !G.map.inf; }   // 이야기 상자 · 외침은 헬 스토리에서만 (아스가르드는 자기 이야기가 있음)
 function hlFirst(flag, title, txt) { if (!hlStory() || P.flags[flag]) return; P.flags[flag] = true; setTimeout(() => nmbPages([[title, null, txt]]), 400); }
 
@@ -108,7 +168,7 @@ function hlGroupTick(g, dt) {
   const engaged = B.some(o => o.aggro || G.bossTarget === o);
   if (!engaged && !g.warn) return;   // 보스가 나를 알아챈 순간부터 흐름
   if (!g.started) { g.started = true; if (!G.map.asgard) hlFirst('hl_seen_hg', '⌛ 모래시계', HL_TXT.hgBox); }
-  g.t += dt;
+  g.t += dt * hlTimeMul(L[0], g, B);   // v0.68 훅 (b): 모래시계 흐름 배율 (브륀힐드 「발할라의 문」 등)
   const noRw = L.some(o => o.d.noRewind);   // 오딘은 자기 방식(반정산)이 있음
   // 되감기 (1-3)
   if (!noRw) {
@@ -116,8 +176,7 @@ function hlGroupTick(g, dt) {
     if (g.snapT <= 0) { g.snapT = HL_RW.snapDt; g.snaps.push({ t: g.t, px: PS.x, py: PS.y, php: P.hp, mobs: B.map(o => ({ o, hp: o.hp, x: o.x, y: o.y })) }); while (g.snaps.length > HL_RW.snapN) g.snaps.shift(); }
     if (g.warn) { g.warn.t -= dt; hlWarnFx(g, B, dt); if (g.warn.t <= 0) hlRewind(g); }
     else if (!g.rewound) {
-      const hp = B.reduce((s, o) => s + Math.max(0, o.hp), 0), mx = B.reduce((s, o) => s + o.maxHp, 0);
-      if (mx > 0 && hp / mx <= HL_RW.at && g.snaps.length > 4) hlRewindWarn(g, B);
+      if (hlHpFrac(L[0], g, B) <= HL_RW.at && g.snaps.length > 4 && !hlRewindHold(L[0], g, B)) hlRewindWarn(g, B);   // v0.68 훅 (d) HP 비율 · (a) 미루기
     }
   }
   // 시간 초과 (1-2)
@@ -155,7 +214,7 @@ function hlOverStart(g, L) {
   g.over = 1; g.atkUp = 0;
   if (G.map.asgard && G.as) G.as.over = 1;
   toast(HL_TXT.over, 'warn', 3000); hlSfx('over'); G.shake = Math.max(G.shake || 0, 6);
-  for (const o of L) { const t = hlLine(o, 'over'); if (t) { hbSay(o, t); break; } }
+  for (const o of L) if (hlSay(o, 'over')) break;
   hlFirst('hl_seen_over', '⌛ 시간 초과', HL_TXT.overBox);
 }
 // 경고 시간 ×0.7 (하한 0.8초) — 시간을 넘긴 보스가 살아 있는 동안 그 맵의 모든 장판 경고 (오딘은 자기 방식이 있어 뺌)
@@ -194,6 +253,7 @@ function hlRewind(g) {
   const s = S.find(q => q.t >= at) || S[0]; if (!s) return;
   for (const r of s.mobs) {
     const o = r.o; if (o.dead || !G.mobs.includes(o)) continue;
+    if (o.type === 'hb_kslime') continue;   // v0.68 팀장: 갈라진 작은 말랑이는 졸개 취급 — 되감기지 않음 (헬_기획안 2-1, HP 합 문턱에는 들어감)
     const lost = Math.max(0, (W.hp.has(o) ? W.hp.get(o) : o.hp) - o.hp);   // 경고 3초 동안 준 피해 × 2 는 남음
     o.hp = Math.max(1, Math.min(o.maxHp, r.hp - lost * HL_RW.keep));
     if (!G.map.isBlocked(r.x, r.y)) { o.x = r.x; o.y = r.y; }
@@ -206,8 +266,11 @@ function hlRewind(g) {
   for (const r of s.mobs) if (!r.o.dead) addFx({ k: 'ring', x: r.o.x, y: r.o.y, r: 2.4, col: '#ffe27a', max: 0.7 });
   G.hlt.flash = 0.6;
   const lead = s.mobs.map(r => r.o).find(o => o.hlLead && !o.dead);
-  if (lead && hlStory()) { const t = hlLine(lead, 'rewind') || (!P.flags.hl_seen_rw ? HL_TXT.rewindBoss : null); if (t) setTimeout(() => hbSay(lead, t), 700); }
+  if (lead && hlStory()) { const fb = !P.flags.hl_seen_rw ? HL_TXT.rewindBoss : null; if (hlLine(lead, 'rewind') || fb) setTimeout(() => hlSay(lead, 'rewind', fb), 700); }
   hlFirst('hl_seen_rw', '⏪ 되감기', HL_TXT.rewindBox);
+  // v0.68 되감기 직후: 보스마다 자기 몫 (HB[type].hlRewind — 룬 족쇄: 깬 룬 하나가 돌아옴) → 팀원 A 훅 (c)
+  for (const o of s.mobs.map(r => r.o)) { if (o.dead || !o.hlLead) continue; const h = HB[o.type]; if (h && h.hlRewind) try { h.hlRewind(o); } catch (e) { console.error(e); } }
+  hlAfterRewind(lead || s.mobs.map(r => r.o).find(o => o.hlLead) || null, g);
 }
 // 계약 게이지: 되감기 경고 3초 동안 준 피해로 차는 양 ×2 (헬_기획안 1-3 · 1-10)
 { const orig = nmcDmg; nmcDmg = function (mob, dmg) { return orig(mob, hlWarnOn(mob) ? dmg * 2 : dmg); }; }
@@ -219,7 +282,7 @@ function hlEnrage(o) {
   hlSfx('enrage'); addFx({ k: 'ring', x: o.x, y: o.y, r: 3.2, col: '#ff3b2b', max: 0.8 }); G.shake = Math.max(G.shake || 0, 5);
   if (hlStory()) {
     if (!P.flags.hl_seen_enr) { P.flags.hl_seen_enr = true; toast(HL_TXT.enrageFirst, 'boss', 3200); }
-    else { const t = hlLine(o, 'enrage'); if (t) hbSay(o, t); }
+    else hlSay(o, 'enrage');
   }
 }
 

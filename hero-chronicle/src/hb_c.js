@@ -1,5 +1,6 @@
 // 하드 보스 기믹 — 팀원 C 파일 (hard_boss.js 의 HB 에 등록) · v0.54
 // 6막: 흐베라 「얼어붙는 샘」 · 무르크 「발자국」 · 니드호그 「가짜 등불」 / 종막 4천왕: 가름 「사슬 둘」 · 흐림 「되살아나는 더미」 · 헬의 그림자 「움직이는 빛줄기」 · 요르문간드 「머리 둘」
+// v0.68 헬: 헬 강화에 쓰는 숫자는 const 대신 let — hell_bosses.js 가 헬 회차에서만 헬 숫자로 바꿔 끼움 (HLB_NUM)
 // 노말 기믹 코드(boss.js)는 그대로 두고, 상태 객체(m.spring · G.fog · m.obl · m.piles · G.tele …)를 훅에서 바꿔 하드 규칙을 얹는다.
 
 // ---------- 공용 도우미 ----------
@@ -16,7 +17,7 @@ function hbcRing(x, y, r, col, w, dash) { ctx.strokeStyle = col; ctx.lineWidth =
 
 // ---------- 7-1 흐베라 「얼어붙는 샘」 ----------
 // 샘이 12초마다 하나씩 차례로 얼어붙음(얼음 위는 미끄러짐). 흐베라는 녹은 샘에만 숨어 회복. 숨은 샘을 3번 때리면 얼어(15초) 회복이 끊김
-const HBC_ICE_CYCLE = 12, HBC_ICE_R = 2.6, HBC_FREEZE_HITS = 3, HBC_FREEZE_T = 15, HBC_SLIDE = 0.8;
+let HBC_ICE_CYCLE = 12, HBC_ICE_R = 2.6, HBC_FREEZE_HITS = 3, HBC_FREEZE_T = 15, HBC_SLIDE = 0.8;
 Object.assign(MONSTERS, { hb_spring: { name: '흐베라의 샘', lv: 84, hp: 3, atk: 0, def: 0, spd: 0, still: true, noXp: true, size: 1.2, shape: 'slime', color: '#7fd0ff', loot: [] } });
 function hbcHv() { return G.hb.hv || (G.hb.hv = { t0: G.time, ice: {}, rot: -1, vx: 0, vy: 0, lx: PS.x, ly: PS.y }); }
 function hbcFrozen(i) {
@@ -76,14 +77,14 @@ HB.hb_spring = {
   },
   draw(m) {
     const [sx, sy] = W2S(m.x, m.y); ctx.save(); ctx.globalAlpha = 0.8;
-    for (let k = 0; k < HBC_FREEZE_HITS; k++) { ctx.fillStyle = k < m.hbN ? '#dff6ff' : 'rgba(40,60,90,.7)'; ctx.beginPath(); ctx.arc(sx + (k - 1) * 14, sy - 34, 5, 0, 7); ctx.fill(); ctx.strokeStyle = '#0a2030'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    for (let k = 0; k < HBC_FREEZE_HITS; k++) { ctx.fillStyle = k < m.hbN ? '#dff6ff' : 'rgba(40,60,90,.7)'; ctx.beginPath(); ctx.arc(sx + (k - (HBC_FREEZE_HITS - 1) / 2) * 14, sy - 34, 5, 0, 7); ctx.fill(); ctx.strokeStyle = '#0a2030'; ctx.lineWidth = 1.5; ctx.stroke(); }
     ctx.restore(); return true;
   },
 };
 
 // ---------- 7-2 무르크 「발자국」 ----------
 // 분신 4체(노말 3 + 1). 분신도 그림자를 흉내 내 겉모습으로는 구별 불가 → 진짜만 서리 발자국을 남김. 가짜에게 맞으면 시야 −1(최대 3번)
-const HBC_FOG_R0 = 7, HBC_FOG_MAX = 3, HBC_STEP_LIFE = 6;
+let HBC_FOG_R0 = 7, HBC_FOG_MAX = 3, HBC_STEP_LIFE = 6;
 function hbcMk() { return G.hb.mk || (G.hb.mk = { fog: 0, steps: [], lx: null, ly: null, side: 0, wave: 0 }); }
 function hbcFogUp() {
   const M = hbcMk(); if (M.fog >= HBC_FOG_MAX) return; M.fog++;
@@ -175,7 +176,7 @@ HB.nidhogg = {
 
 // ---------- 8-1 가름 「사슬 둘」 ----------
 // 쇠말뚝 2개 · 고리 2개(반지름 9). 두 고리가 겹친 곳에서만 자유 — 어느 고리 밖으로 끌어내도 사슬에 걸림. 피의 울부짖음 때 겹친 곳에 장판 6개 더
-const HBC_CHAIN_R = 9;
+let HBC_CHAIN_R = 9, HBC_HOWL_N = 6;   // v0.68 헬: let (hell_bosses.js)
 function hbcStakes() {
   const s = AP(G.map.id, 'stake'), c = AP(G.map.id, 'center'); if (!s || !c) return null;
   return [s, [c[0] + (c[0] - s[0]) * 0.5, c[1] + (c[1] - s[1]) * 0.5]];
@@ -203,7 +204,7 @@ HB.garm = {
     }
     if (m.howlCd && m.howlCd !== m.hbHowl) {   // 피의 울부짖음: 겹친 곳은 두 배
       m.hbHowl = m.howlCd; const mid = [(ss[0][0] + ss[1][0]) / 2, (ss[0][1] + ss[1][1]) / 2];
-      for (let i = 0; i < 6; i++) { let q = mid; for (let k = 0; k < 20; k++) { q = randomFloor(G.map, mid[0], mid[1], 7); if (hbcInLens(q[0], q[1], ss, HBC_CHAIN_R)) break; }
+      for (let i = 0; i < HBC_HOWL_N; i++) { let q = mid; for (let k = 0; k < 20; k++) { q = randomFloor(G.map, mid[0], mid[1], 7); if (hbcInLens(q[0], q[1], ss, HBC_CHAIN_R)) break; }
         tele({ tk: 'red', shape: 'circle', x: q[0], y: q[1], r: 1.8, delay: 1.3 + i * 0.12, dmg: m.atk * 1.8, onHit: (t) => { addPx('quake', t.x, t.y, { sc: 1.1 }); G.shake = Math.max(G.shake, 5); sfx('boom'); } }); }
       toast('🐺 울부짖음이 겹쳐 울린다!', 'warn', 1600);
     }
@@ -225,7 +226,7 @@ HB.garm = {
 
 // ---------- 8-2 흐림 「되살아나는 더미」 ----------
 // 부순 손톱 더미는 25초 뒤 다시 생김(3초 전 보랏빛이 모임). 셋을 10초 안에 모두 부수면 60초 동안 안 생김. 강화: 닻 내리찍기 범위 +15%
-const HBC_PILE_RE = 25, HBC_PILE_LONG = 60, HBC_PILE_WIN = 10, HBC_PILE_WARN = 3, HBC_ANCHOR_K = 1.15;
+let HBC_PILE_RE = 25, HBC_PILE_LONG = 60, HBC_PILE_WIN = 10, HBC_PILE_WARN = 3, HBC_ANCHOR_K = 1.15;
 HB.hrym = {
   tick(m, dt) {
     hbcTele(t => t.tk === 'yellow' && t.shape === 'circle' && t.r === 3 && Math.abs(t.max - 1.2) < 0.01, t => { t.r = 3 * HBC_ANCHOR_K; });
@@ -259,7 +260,7 @@ HB.hrym = {
 
 // ---------- 8-3 헬의 그림자 「움직이는 빛줄기」 ----------
 // 빛줄기 4곳이 회랑 가운데를 축으로 40초에 한 바퀴. 방금 쓴 공격 스킬을 3초 뒤 그림자가 따라 씀
-const HBC_LIGHT_LAP = 40, HBC_ECHO_T = 3, HBC_ECHO_GAP = 4;
+let HBC_LIGHT_LAP = 40, HBC_ECHO_T = 3, HBC_ECHO_GAP = 4;
 // 하드에서 쓸 빛줄기 자리 (노말 · 다른 맵은 AP 그대로). boss.js inLight · render.js 빛줄기 그리기가 이것을 쓰도록 바꿔 끼울 수 있음
 function hbcLightPos(i) {
   const id = G.map && G.map.id, q = infPt('light' + i); if (!q) return null;   // v0.55 무한: 섬에서는 보스방 지점 + 이동량
@@ -308,7 +309,7 @@ HB.helshadow = {
 
 // ---------- 8-4 요르문간드 「머리 둘」 ----------
 // 솟을 때 보라 표시 2개 — 하나는 머리, 하나는 꼬리. 꼬리는 피해 1/4(본체에 들어감) · 솟을 때 둥근 독 장판. 강화: 독 해일 부채꼴 +15°
-const HBC_TAIL_CUT = 0.25, HBC_TAIL_T = 9, HBC_POOL_R = 2.2, HBC_POOL_T = 7, HBC_POOL_DMG = 0.03, HBC_WAVE_ADD = 15 * Math.PI / 180;
+let HBC_TAIL_CUT = 0.25, HBC_TAIL_T = 9, HBC_POOL_R = 2.2, HBC_POOL_T = 7, HBC_POOL_DMG = 0.03, HBC_WAVE_ADD = 15 * Math.PI / 180;
 Object.assign(MONSTERS, { hb_jtail: { name: '요르문간드의 꼬리', lv: 98, hp: 3, atk: 0, def: 138, spd: 0, still: true, noXp: true, size: 2.2, shape: 'bat', art: 'jormungandr', color: '#1a3a2a', glow: '#8be04a', loot: [] } });
 function hbcTailDown() { const t = G.hb.jt; if (t && !t.dead) { t.dead = true; addPx('poof', t.x, t.y, { sc: 1.8 }); sfx('serpent_hiss'); } G.hb.jt = null; }
 HB.jormungandr = {
