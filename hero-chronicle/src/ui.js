@@ -595,7 +595,7 @@ const UI = {
     this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
     const face = this.face && NPC_FACES.includes(this.face) ? `<img class="dface" src="media/faces/${this.face}.webp" alt="">` : '';
     el.innerHTML = `<div class="dbox${face ? ' hasface' : ''}">${face}<div class="dmain"><div class="dn">${esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div></div>`;
-    el.querySelectorAll('button').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });
+    el.querySelectorAll('.dopts > button[data-i]').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });   // v0.72: 아래쪽 선택지만 — 본문 안 버튼(변경권 · +5 강화 · 무기 변환)의 onclick 을 덮어쓰던 문제
     this._opts = opts;
   },
   closeModal() { if (this.modal === 'clear') G.storyBgm = null; this.modal = null; this.face = null; ['#dialog', '#jobModal', '#deathModal', '#clearModal'].forEach(s => $(s).style.display = 'none'); this.refresh(); },
@@ -632,14 +632,14 @@ const UI = {
     }
     const list = optTargets(mode); h = T[1];
     if (!list.length) h += `<div class="sub">${mode === 'enh5' ? '0강인 장비가 없습니다.' : '옵션이 있는 장비가 없습니다.'}</div>`;
-    else h += list.map(x => itRow(x, mode === 'rand' ? `<button class="btn sm" onclick="if(rerollOpts(${x.uid}))UI.closeModal()">굴리기</button>` : mode === 'enh5' ? `<button class="btn sm" onclick="if(applyEnh5(${x.uid}))UI.closeModal()">+5 강화</button>` : `<button class="btn sm" onclick="UI.openOptChange('pick',${x.uid})">고르기</button>`)).join('');
+    else h += '<div class="tklist">' + list.map(x => itRow(x, mode === 'rand' ? `<button class="btn sm" onclick="if(rerollOpts(${x.uid}))UI.closeModal()">굴리기</button>` : mode === 'enh5' ? `<button class="btn sm" onclick="if(applyEnh5(${x.uid}))UI.closeModal()">+5 강화</button>` : `<button class="btn sm" onclick="UI.openOptChange('pick',${x.uid})">고르기</button>`)).join('') + '</div>';
     this.dialog(T[0], h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   },
   openWconv() {   // v0.42 무기 변환권
     const w = CLASS_WEAPON[P.cls] || 'sword', [mk, sk] = clsStats(P.cls), list = wconvTargets();
     let h = `지금 직업 <b>${CLASSES[P.cls].name}</b>의 무기 <b>${WEAPON_TYPES[w].icon} ${WEAPON_TYPES[w].name}</b>(으)로 바꿉니다.<div class="qbox">· 영웅 등급 이상 무기만 · 레벨 · 등급 · 강화 단계는 그대로<br>· 옵션 중 2종은 무조건 <b>${mk.toUpperCase()}(주스탯) · ${sk.toUpperCase()}(부스탯) 옵션(중급 등급)</b>이 됩니다 (나머지 옵션은 부위 전용 · 높은 등급 순으로 남김)</div>`;
     if (!list.length) h += '<div class="sub">바꿀 수 있는 무기가 없습니다. (가방 · 장착 중인 영웅 등급 이상의 다른 직업 무기)</div>';
-    else h += list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm">${rarName(it.rarity, esc(itemLabel(it)))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('');
+    else h += '<div class="tklist">' + list.map(it => `<div class="shopi"><span class="ic">${icoImg(itemIconKey(it), itemEmoji(it))}</span><span class="nm">${rarName(it.rarity, esc(itemLabel(it)))}<small>Lv ${it.lv} · ${RARITY[it.rarity].name}${P.equip.weapon === it ? ' · 장착 중' : ''} · ${it.opts.map(o => (OPT_POOL.find(q => q.k === o.k) || SPECIAL_OPTS.find(q => q.k === o.k) || { name: o.k }).name).join(' / ')}</small></span><button class="btn sm" onclick="if(convertWeapon(${it.uid}))UI.closeModal()">변환</button></div>`).join('') + '</div>';
     this.dialog('🔁 무기 변환권', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   },
   openJob(free) {

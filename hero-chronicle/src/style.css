@@ -423,6 +423,7 @@ body.incombat .panel:hover{opacity:.95}
 .dbox .drow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dbox .drow .btn small{opacity:.75;font-size:11px}
 
 /* v0.47 캐시상점 · 쿠폰 */
+.tklist{max-height:52vh;overflow-y:auto;margin-top:8px}
 .optpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:280px;overflow:auto}
 .srow.coupon{display:flex;gap:8px;align-items:center}
 .srow.coupon input{flex:1;padding:6px 8px;font-size:15px;text-transform:uppercase;border-radius:6px;border:1px solid #8a7550;background:#1d1a15;color:#f3e6c4}

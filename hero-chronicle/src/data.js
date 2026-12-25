@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.71';
+const GAME_VERSION = 'v0.72';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -410,9 +410,9 @@ const CONSUMABLES = {
   hp_l: { name: '큰 HP 물약', icon: '❤️‍🔥', color: '#ff2050', price: 160, use: { hp: 300, hpPct: 0.15 }, desc: 'HP 300 + 최대 HP의 15% 회복' },   // v0.51.1: 후반용 (고정 회복량은 후반에 너무 작음)
   mp_s: { name: '작은 MP 물약', icon: '🫐', color: '#5c9dff', price: 25, use: { mp: 80 }, desc: 'MP 80 회복' },
   mp_m: { name: '중간 MP 물약', icon: '🧪', color: '#3b6dff', price: 70, use: { mp: 240 }, desc: 'MP 240 회복' },
-  // v0.57: 상급 물약 — 제작으로만 (상점에 없음)
-  hp_x: { name: '상급 HP 물약', icon: '💖', color: '#ff2f7a', price: 300, use: { hp: 600, hpPct: 0.25 }, desc: 'HP 600 + 최대 HP의 25% 회복 (제작으로만 얻음)' },
-  mp_x: { name: '상급 MP 물약', icon: '💠', color: '#2f8bff', price: 300, use: { mp: 300, mpPct: 0.25 }, desc: 'MP 300 + 최대 MP의 25% 회복 (제작으로만 얻음)' },
+  // v0.57: 상급 물약 — 제작 · v0.72: Lv 100 이상 몬스터도 떨어뜨림 (일반 상점에는 없음)
+  hp_x: { name: '상급 HP 물약', icon: '💖', color: '#ff2f7a', price: 300, use: { hp: 600, hpPct: 0.25 }, desc: 'HP 600 + 최대 HP의 25% 회복 (제작 · Lv 100 이상 몬스터)' },
+  mp_x: { name: '상급 MP 물약', icon: '💠', color: '#2f8bff', price: 300, use: { mp: 300, mpPct: 0.25 }, desc: 'MP 300 + 최대 MP의 25% 회복 (제작 · Lv 100 이상 몬스터)' },
   ap_e: { name: '능력의 비약', icon: '🌟', color: '#ffd84d', price: 0, use: { ap: 1 }, desc: 'AP(능력치 포인트) +1' },
   sp_e: { name: '기술의 비약', icon: '💠', color: '#6df0ff', price: 0, use: { sp: 1 }, desc: 'SP(스킬 포인트) +1' },
   recall: { name: '귀환 스크롤', icon: '📜', color: '#f5e6b8', price: 50, use: { recall: 1 }, desc: '지금 있는 막의 마을로 돌아간다' },
@@ -804,6 +804,18 @@ const NPCS = {
   torvald: { name: '나무꾼 토르발', color: '#6b4a2a', hair: '#c0502e', beard: true, title: '마을 뒷길의 나무꾼', hardOnly: true },   // v0.52 하드 전용 NPC
   stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
 };
+
+// v0.72 물약 드랍: 몬스터 레벨 → 등급별 비중(%). 사이 레벨은 이어서 계산. d.lv 는 회차 · 무한 모드 · 아스가르드에서 이미 올라간 레벨
+const POTION_DROP = {
+  hp: { ids: ['hp_s', 'hp_m', 'hp_l', 'hp_x'], tbl: [[1, [100, 0, 0, 0]], [8, [60, 40, 0, 0]], [20, [15, 85, 0, 0]], [30, [0, 100, 0, 0]], [50, [0, 60, 40, 0]], [80, [0, 10, 90, 0]], [99, [0, 0, 100, 0]], [100, [0, 0, 85, 15]], [180, [0, 0, 60, 40]], [250, [0, 0, 30, 70]]] },
+  mp: { ids: ['mp_s', 'mp_m', 'mp_x'], tbl: [[1, [100, 0, 0]], [8, [80, 20, 0]], [20, [30, 70, 0]], [30, [0, 100, 0]], [99, [0, 100, 0]], [100, [0, 75, 25]], [180, [0, 40, 60]], [250, [0, 10, 90]]] },
+};
+function potionWeights(k, lv) {
+  const t = POTION_DROP[k].tbl; if (lv <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (lv <= t[i][0]) { const [a, A] = t[i - 1], [b, B] = t[i], f = (lv - a) / (b - a); return A.map((v, j) => v + (B[j] - v) * f); }
+  return t[t.length - 1][1];
+}
+function rollPotion(k, lv) { const w = potionWeights(k, lv), ids = POTION_DROP[k].ids; let r = Math.random() * 100; for (let i = 0; i < ids.length; i++) { if (r < w[i]) return ids[i]; r -= w[i]; } return ids[w.reduce((m, v, i) => v > 0 ? i : m, 0)]; }
 
 const SHOP_LIST = ['hp_s', 'hp_m', 'hp_l', 'mp_s', 'mp_m', 'recall', 'stone'];
 

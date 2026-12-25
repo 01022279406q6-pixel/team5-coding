@@ -865,8 +865,8 @@ function killMob(mob) {
     if (Math.random() < 0.03) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else {
     if (Math.random() < (mob.elite ? 0.65 : infOn() ? 0.12 : 0.1) * infAutoMul('equip')) { const it = makeEquip(Math.random() < 0.3 ? 'weapon' : randomSlot(false), ilv, mob.elite ? Math.max(1, rollRarity(1)) : rollRarity(0), Math.random() < 0.6 ? CLASS_WEAPON[P.cls] : null, act); dropAt(mob.x, mob.y, { kind: 'item', item: it }); }
-    if (Math.random() < 0.09) dropAt(mob.x, mob.y, { kind: 'cons', id: d.lv >= 6 && Math.random() < 0.4 ? 'hp_m' : 'hp_s', n: 1 });
-    if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: 'mp_s', n: 1 });
+    if (Math.random() < 0.09) dropAt(mob.x, mob.y, { kind: 'cons', id: rollPotion('hp', d.lv), n: 1 });   // v0.72: 몬스터 레벨에 맞는 등급 (data.js POTION_DROP)
+    if (Math.random() < 0.06) dropAt(mob.x, mob.y, { kind: 'cons', id: rollPotion('mp', d.lv), n: 1 });
     if (Math.random() < (mob.elite ? 0.3 : 0.025) * infAutoMul('mat')) dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 1 });
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
     if (Math.random() < 0.0015) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
