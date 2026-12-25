@@ -748,9 +748,9 @@ function addFx(o) { o.t = 0; G.fx.push(o); }
 // v0.9: pixelfx 이펙트 (art/fx/make_fx.py 로 구운 시트). key 는 FX_ART 의 이름, h 는 땅에서 띄울 높이(화면 px), a 는 방향
 function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]) return; const M = FX_ART[key]; const f = Object.assign({ k: 'px', key, x, y, max: M.n / M.fps / ((o && o.spd) || 1) }, o || {}); addFx(f); if (f.t0 && !f.loop) f.t = Math.min(f.max, f.t0); }   // v0.74 t0: 중간부터 · spd: 빠르기 · gl: 바닥 층 · rot: 끝까지 돌림 · loop · al: 진하기
 function mobRadius(m) { return 0.35 * m.size; }   // 몸 크기 (걷기 · 밀어내기 · 보스가 때리는 거리)
-// v0.75 보스 피격 판정: 플레이어 · 소환수의 공격이 닿는 크기만 넓힘. 인간형 보스의 옛 판정을 1 × 1 로 보고 보스 · 네임드 3 × 3, 용은 5 × 5
-const HURT_DRAGON = { fafnir: 1, nidhogg: 1, jormungandr: 1 }, HURT_BOSS = 3, HURT_DRAGON_R = 4.5;   // 4.5 = 인간형 보스 옛 반지름 0.9 × 5
-function mobHurt(m) { const r = mobRadius(m); if (!m.d.boss && !m.d.named) return r; return Math.max(r, HURT_DRAGON[m.d.art || m.type] ? HURT_DRAGON_R : r * HURT_BOSS); }
+// v0.75 보스 피격 판정: 플레이어 · 소환수의 공격이 닿는 크기만 넓힘. 인간형 보스의 옛 판정을 1 × 1 로 보고 막 보스 3 × 3 · 네임드 2.5 × 2.5 (v0.75.1) · 용은 5 × 5
+const HURT_DRAGON = { fafnir: 1, nidhogg: 1, jormungandr: 1 }, HURT_BOSS = 3, HURT_NAMED = 2.5, HURT_DRAGON_R = 4.5;   // 4.5 = 인간형 보스 옛 반지름 0.9 × 5
+function mobHurt(m) { const r = mobRadius(m); if (!m.d.boss && !m.d.named) return r; return Math.max(r, HURT_DRAGON[m.d.art || m.type] ? HURT_DRAGON_R : r * (m.d.boss ? HURT_BOSS : HURT_NAMED)); }
 // 넓힌 판정에 스친 투사체: 몸에 가장 가까워진 순간에 맞음(그 앞에 졸개 · 기믹이 있으면 그쪽이 먼저). 그 너머의 다른 적을 겨눈 것이면 지나감
 function projGraze(p, end) {
   for (const m of G.mobs) {
