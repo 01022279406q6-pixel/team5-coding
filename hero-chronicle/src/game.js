@@ -747,7 +747,25 @@ function addText(x, y, txt, col, big) { G.fx.push({ k: 'text', x, y, z: 0, txt, 
 function addFx(o) { o.t = 0; G.fx.push(o); }
 // v0.9: pixelfx 이펙트 (art/fx/make_fx.py 로 구운 시트). key 는 FX_ART 의 이름, h 는 땅에서 띄울 높이(화면 px), a 는 방향
 function addPx(key, x, y, o) { if (typeof FX_ART === 'undefined' || !FX_ART[key]) return; const M = FX_ART[key]; const f = Object.assign({ k: 'px', key, x, y, max: M.n / M.fps / ((o && o.spd) || 1) }, o || {}); addFx(f); if (f.t0 && !f.loop) f.t = Math.min(f.max, f.t0); }   // v0.74 t0: 중간부터 · spd: 빠르기 · gl: 바닥 층 · rot: 끝까지 돌림 · loop · al: 진하기
-function mobRadius(m) { return 0.35 * m.size; }
+function mobRadius(m) { return 0.35 * m.size; }   // 몸 크기 (걷기 · 밀어내기 · 보스가 때리는 거리)
+// v0.75 보스 피격 판정: 플레이어 · 소환수의 공격이 닿는 크기만 넓힘. 인간형 보스의 옛 판정을 1 × 1 로 보고 보스 · 네임드 3 × 3, 용은 5 × 5
+const HURT_DRAGON = { fafnir: 1, nidhogg: 1, jormungandr: 1 }, HURT_BOSS = 3, HURT_DRAGON_R = 4.5;   // 4.5 = 인간형 보스 옛 반지름 0.9 × 5
+function mobHurt(m) { const r = mobRadius(m); if (!m.d.boss && !m.d.named) return r; return Math.max(r, HURT_DRAGON[m.d.art || m.type] ? HURT_DRAGON_R : r * HURT_BOSS); }
+// 넓힌 판정에 스친 투사체: 몸에 가장 가까워진 순간에 맞음(그 앞에 졸개 · 기믹이 있으면 그쪽이 먼저). 그 너머의 다른 적을 겨눈 것이면 지나감
+function projGraze(p, end) {
+  for (const m of G.mobs) {
+    if (m.dead || p.hit.has(m) || m.hp <= 0 || m.hidden || m.d.noHit || !(m.d.boss || m.d.named)) continue;
+    const d = Math.hypot(m.x - p.x, m.y - p.y), g = p.gz || (p.gz = new Map()), o = g.get(m);
+    if (d >= mobHurt(m) + p.size && !(o && o.near)) continue;
+    if (!o) { g.set(m, { d, near: false }); if (!end) continue; }
+    const q = g.get(m); if (d < q.d) { q.near = true; q.d = d; if (!end) continue; }
+    if (!q.near) { q.d = d; continue; }
+    const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, left = Math.max(0, p.ttl) * sp;
+    if (!end && G.mobs.some(o2 => { if (o2 === m || o2.dead || o2.hp <= 0 || o2.d.noHit || p.hit.has(o2)) return false; const rx = o2.x - p.x, ry = o2.y - p.y, al = rx * ux + ry * uy; return al > 0 && al < left && Math.abs(-rx * uy + ry * ux) < mobRadius(o2) + p.size; })) { q.near = false; continue; }
+    return m;
+  }
+  return null;
+}
 
 function damageMob(mob, mult, opts) {
   if (mob.d.noHit) return;   // v0.52 헬의 시험: 헬은 싸우지 않음
@@ -1156,10 +1174,20 @@ function tryMove(e, dx, dy, r, slide) {
 }
 
 // ---------- 플레이어 공격 / 스킬 ----------
-function aimAngle() { const w = screenToWorld(Input.mx, Input.my); return Math.atan2(w.y - PS.y, w.x - PS.x); }
+// v0.75 커서가 큰 보스의 몸 그림 위에 있으면(판정은 발밑이라 그대로 쓰면 뒤쪽 땅을 겨눔) 그 보스를 겨눔. 커서 밑에 다른 적이 있으면 그대로
+function aimPoint() {
+  const w = screenToWorld(Input.mx, Input.my); let best = null, bs = 1e9;
+  for (const m of G.mobs) {
+    if (m.dead || m.hp <= 0 || m.hidden || m.d.noHit) continue; const [sx, sy] = W2S(m.x, m.y), h = m._sprH || 60, dx = Math.abs(Input.mx - sx), up = sy - Input.my;
+    if (!m.d.boss && !m.d.named) { if (Math.hypot(m.x - w.x, m.y - w.y) < 0.8 || (dx < 22 && up > -12 && up < h)) return w; continue; }
+    if (up > 0 && up < h && dx < Math.min(mobHurt(m) * 45 * 0.8, h * 0.75) && dx < bs) { bs = dx; best = m; }
+  }
+  return best && Math.hypot(best.x - w.x, best.y - w.y) > mobHurt(best) * 0.5 ? { x: best.x, y: best.y } : w;
+}
+function aimAngle() { const w = aimPoint(); return Math.atan2(w.y - PS.y, w.x - PS.x); }
 const SKILL_SFX = { su_wolf: 'wolf', su_golem: 'summon', su_wisp: 'summon', gs_guard: 'guard', mk_bell: 'guard', as_shadow: 'teleport', th_smoke: 'teleport', gn_snipe: 'gun', gn_shotgun: 'gun', gn_grenade: 'rocket', hg_gatling: 'gatling', hg_flame: 'flamethrower', hg_rocket: 'rocket', kn_guard: 'guard', kn_counter: 'counter', nj_shuriken: 'shuriken', su_salamander: 'summon', su_tele: 'teleport', el_bolt: 'zap', el_icelance: 'ice', el_flame: 'fire' };
-function mobsInCone(r, arcDeg, ang) { const out = []; const half = arcDeg * Math.PI / 360; for (const m of G.mobs) { if (m.dead) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > r + mobRadius(m)) continue; if (d < 0.5 + mobRadius(m) || angDiff(Math.atan2(m.y - PS.y, m.x - PS.x), ang) <= half) out.push(m); } return out; }
-function mobsAround(x, y, r) { return G.mobs.filter(m => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + mobRadius(m)); }
+function mobsInCone(r, arcDeg, ang) { const out = []; const half = arcDeg * Math.PI / 360; for (const m of G.mobs) { if (m.dead) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); const R = mobHurt(m); if (d > r + R) continue; const wide = R > mobRadius(m) ? Math.asin(Math.min(1, R / Math.max(d, 0.01))) : 0;   /* v0.75 넓은 몸의 가장자리가 부채꼴에 걸려도 맞음 */ if (d < 0.5 + mobRadius(m) || angDiff(Math.atan2(m.y - PS.y, m.x - PS.x), ang) <= half + wide) out.push(m); } return out; }
+function mobsAround(x, y, r) { return G.mobs.filter(m => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + mobHurt(m)); }
 
 function basicAttack() {
   if (ccLocked()) return;
@@ -1177,8 +1205,8 @@ function basicAttack() {
 }
 // v0.36: 사거리 안 살아 있는 적 중 커서에 가장 가까운 적 (커서가 적 위에 있으면 그 적). 없으면 null → 커서 방향
 function autoAimTarget(range) {
-  const w = screenToWorld(Input.mx, Input.my); let best = null, bs = 1e9;
-  for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; if (typeof hbAimSkip === 'function' && hbAimSkip(m)) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > range + mobRadius(m)) continue; const sc = Math.hypot(m.x - w.x, m.y - w.y) - mobRadius(m); if (sc < bs) { bs = sc; best = m; } }
+  const w = aimPoint(); let best = null, bs = 1e9;
+  for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; if (typeof hbAimSkip === 'function' && hbAimSkip(m)) continue; const d = Math.hypot(m.x - PS.x, m.y - PS.y); if (d > range + mobHurt(m)) continue; const sc = Math.hypot(m.x - w.x, m.y - w.y) - mobRadius(m); if (sc < bs) { bs = sc; best = m; } }
   return best;
 }
 function shoot(ang, speed, mult, o) {
@@ -1371,14 +1399,14 @@ function castSkill(slot, key) {
     }
     case 'chain': {
       let from = { x: PS.x, y: PS.y }; const hit = new Set(); const jumps = s.jumps + Math.floor((lv - 1) / 3);
-      let cand = G.mobs.filter(m => !m.dead && Math.hypot(m.x - PS.x, m.y - PS.y) < s.r).sort((a, b) => angDiff(Math.atan2(a.y - PS.y, a.x - PS.x), ang) * 3 + Math.hypot(a.x - PS.x, a.y - PS.y) * 0.3 - (angDiff(Math.atan2(b.y - PS.y, b.x - PS.x), ang) * 3 + Math.hypot(b.x - PS.x, b.y - PS.y) * 0.3));
+      let cand = G.mobs.filter(m => !m.dead && Math.hypot(m.x - PS.x, m.y - PS.y) < s.r + mobHurt(m) - mobRadius(m)).sort((a, b) => angDiff(Math.atan2(a.y - PS.y, a.x - PS.x), ang) * 3 + Math.hypot(a.x - PS.x, a.y - PS.y) * 0.3 - (angDiff(Math.atan2(b.y - PS.y, b.x - PS.x), ang) * 3 + Math.hypot(b.x - PS.x, b.y - PS.y) * 0.3));
       let tgt = cand[0];
       if (!tgt) { const w = screenToWorld(Input.mx, Input.my); addFx({ k: 'bolt', x1: PS.x, y1: PS.y, x2: PS.x + Math.cos(ang) * 4, y2: PS.y + Math.sin(ang) * 4, max: 0.25 }); }
       for (let j = 0; j <= jumps && tgt; j++) {
         hit.add(tgt); const t = tgt, f = from;
         G.delayed.push({ t: j * 0.07, fn: () => { addFx({ k: 'bolt', x1: f.x, y1: f.y, x2: t.x, y2: t.y, max: 0.3, c0: id === 'el_storm' ? '#6b2cc0' : null, c1: id === 'el_storm' ? '#c684ff' : null }); if (id === 'el_storm') addPx('el_bolt', t.x, t.y, { sc: 0.68, spd: 1.35, a: j % 2 ? Math.PI * 0.75 : null }); damageMob(t, mult, { type, sk: id, zap: true }); } });
         from = { x: tgt.x, y: tgt.y };
-        tgt = G.mobs.filter(m => !m.dead && !hit.has(m) && Math.hypot(m.x - from.x, m.y - from.y) < 4.5).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+        tgt = G.mobs.filter(m => !m.dead && !hit.has(m) && Math.hypot(m.x - from.x, m.y - from.y) < 4.5 + mobHurt(m) - mobRadius(m)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
       }
       snd('zap'); break;
     }
@@ -1398,7 +1426,7 @@ function castSkill(slot, key) {
       PS.nextCrit = true; snd('teleport'); break;
     }
     case 'rain': {
-      const w = screenToWorld(Input.mx, Input.my); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > s.range) { dx *= s.range / d; dy *= s.range / d; }
+      const w = aimPoint(); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > s.range) { dx *= s.range / d; dy *= s.range / d; }
       const tx = PS.x + dx, ty = PS.y + dy;
       const gap = s.gap || 0.3;
       addFx({ k: 'mark', x: tx, y: ty, r: s.r, col: s.col || '#ffe066', max: s.ticks * gap + 0.35 });
@@ -1412,7 +1440,7 @@ function castSkill(slot, key) {
       const sx0 = PS.x, sy0 = PS.y;
       if (s.lunge) { for (let i = 0; i < Math.round(s.lunge / 0.15); i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; } }
       const L = s.len, x0 = PS.x, y0 = PS.y, ex = x0 + Math.cos(ang) * L, ey = y0 + Math.sin(ang) * L;
-      const hitL = () => { for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0; const al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 || al > L + mobRadius(m)) continue; if (Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) < s.w / 2 + mobRadius(m)) damageMob(m, mult, { type, sk: id, zap: s.bolt }); } };
+      const hitL = () => { for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0; const al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 || al > L + mobHurt(m)) continue; if (Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) < s.w / 2 + mobHurt(m)) damageMob(m, mult, { type, sk: id, zap: s.bolt }); } };
       if (s.bolt) { skillFx(id, s, ang); G.delayed.push({ t: 0.12, fn: hitL }); snd('zap'); }
       else { skillFx(id, s, ang); hitL(); snd('whoosh'); }
       break;
@@ -1715,8 +1743,10 @@ function update(dt) {
   // 투사체
   for (const p of G.projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.ttl -= dt;
+    const mine = p.from === 'p' || p.from === 'a', grz = mine ? projGraze(p, p.ttl <= 0 || (!p.wave && G.map.isBlocked(p.x, p.y))) : null;
+    if (grz) { p.hit.add(grz); if (p.boom) { boom(p); p.ttl = 0; continue; } damageMob(grz, p.mult, { type: p.type, ally: p.ally, sk: p.sk }); if (p.pierce-- <= 0) { p.ttl = 0; continue; } }
     if (G.map.isBlocked(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
-    if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); }   // v0.38 풍마 수리검: 돌아오며 한 번 더
+    if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); p.gz = null; }   // v0.38 풍마 수리검: 돌아오며 한 번 더
     if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
     if (p.from === 'p' || p.from === 'a') {
       for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally, sk: p.sk }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }

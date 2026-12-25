@@ -192,6 +192,16 @@ const MOB_SPR = {
 const NPC_SPR = { loki: 112, infkeeper: 116, infmerchant: 100, chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, torvald: 104, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
+// v0.75 자세마다 원화 배율 · 발 위치가 다른 보스를 대기 그림 크기에 맞춤: [배율, 발 높이(원화 px)]
+const POSE_FIX = {
+  nidhogg_atk_front: [1.2], nidhogg_atk_back: [1.45, 195], nidhogg_atk_left: [1.8, 129], nidhogg_atk_right: [1.8, 129],
+  nidhogg_sp_front: [1.55, 138], nidhogg_sp_back: [1.85, 147], nidhogg_sp_left: [2.1, 136], nidhogg_sp_right: [2.1, 136],
+  fafnir_wing_front: [1.6], fafnir_wing_back: [1.6], fafnir_wing_left: [1.55], fafnir_wing_right: [1.55],
+  garm_atk_front: [1.2], garm_atk_back: [1.2], garm_atk_left: [1.2], garm_atk_right: [1.2], garm_sp_front: [1.4], garm_sp_back: [1.35], garm_sp_left: [1.45], garm_sp_right: [1.45],
+  hildisvini_atk_front: [1.2], hildisvini_atk_back: [1.2], hildisvini_atk_left: [1.42], hildisvini_atk_right: [1.42],
+  hrungnir_atk_front: [1.2, 290], hrungnir_atk_back: [1.18],
+};
+if (typeof MOB_ART !== 'undefined') for (const k in POSE_FIX) if (MOB_ART[k]) { const [fs, ay] = POSE_FIX[k]; MOB_ART[k].fs = fs; if (ay != null) MOB_ART[k].ay = ay; }
 function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
   for (const p of [pose, 'idle']) { const nm = key + '_' + p + '_' + dir, M = MOB_ART[nm]; if (!M) continue; const im = mobImg(nm); if (im.complete && im.naturalWidth) return [M, im]; }
   return null;
@@ -218,7 +228,7 @@ function mobPose(m) {
 function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   const ak = mobArtKey(m); const cfg = MOB_SPR[ak]; if (!cfg || typeof MOB_ART === 'undefined' || !MOB_ART[ak + '_base']) return false;
   const pk = sprPick(ak, mobPose(m), heroDir(m.face)); if (!pk) return false;
-  let [M, im] = pk; const k = cfg.h * s / MOB_ART[ak + '_base'];
+  let [M, im] = pk; let k = cfg.h * s / MOB_ART[ak + '_base'];
   // v0.29: 달리기 원화(프레임 띠)가 있는 보스는 움직이는 동안 그걸로
   const mv = m._lx !== undefined && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.001; m._lx = m.x; m._ly = m.y;
   m._mvT = mv ? 0.2 : Math.max(0, (m._mvT || 0) - 1 / 60);
@@ -237,6 +247,7 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
   if (d.artFilter && ak !== m.type) ctx.filter = d.artFilter;   // v0.63 티르: 원화가 없으면 헤르모드 그림을 물들여서
+  k *= M.fs || 1;
   const put = () => { if (fi >= 0) ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k); };
   if (fi >= 0) bob = 0;
   put();

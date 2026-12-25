@@ -931,7 +931,7 @@ function importSave() { const i = document.createElement('input'); i.type = 'fil
 const BGM = $('#bgm');
 let bgmFade = null, bgmLeaving = false;
 function bgmTarget() { return muted ? 0 : SET.bgm / 100; }
-function bgmApply() { if (!bgmLeaving) BGM.volume = bgmTarget(); $('#tMute').textContent = muted ? '🔇' : '🔊'; }
+function bgmApply() { if (!bgmLeaving) BGM.volume = bgmTarget(); $('#tMute').classList.toggle('off', muted); }
 function bgmPlay() {
   if (bgmLeaving || G.running) return;
   bgmApply(); const pr = BGM.play();
