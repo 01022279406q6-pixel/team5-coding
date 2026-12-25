@@ -1073,7 +1073,7 @@ function uiEditStart() {
 }
 function uiEditEnd() { document.body.classList.remove('uiedit'); UI.modal = null; applyUiLayout(); sfx('click'); toast('UI 배치를 저장했습니다', 'good'); }
 function uiReset() { SET.ui = {}; saveSettings(); applyUiLayout(); toast('UI를 기본 배치로 되돌렸습니다'); syncUiSettings(); }
-function syncUiSettings() {
+function syncUiSettings() { $('#sFxAlpha').value = SET.fxAlpha == null ? 100 : SET.fxAlpha; $('#sFxAlphaV').textContent = $('#sFxAlpha').value + '%';
   $('#sUiScale').value = SET.uiScale; $('#sUiScaleV').textContent = SET.uiScale + '%';
   const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
   $('#sUiEdit').disabled = !G.running;
@@ -1100,6 +1100,7 @@ function syncCursorSettings() {
 applyCursor();
 $('#sBuffScale').oninput = e => { SET.buffScale = +e.target.value; saveSettings(); syncBuffSettings(); if (P) renderBuffs(); };
 $('#sBuffReset').onclick = () => { SET.buffPri = {}; saveSettings(); syncBuffSettings(); sfx('click'); };
+$('#sFxAlpha').oninput = e => { SET.fxAlpha = +e.target.value; saveSettings(); syncUiSettings(); };   // v0.74
 $('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };
 $('#sUiEdit').onclick = uiEditStart; $('#sUiReset').onclick = uiReset;
 $('#uiEditDone').onclick = uiEditEnd; $('#uiEditReset').onclick = () => { uiReset(); };

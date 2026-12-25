@@ -237,9 +237,10 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
   if (d.artFilter && ak !== m.type) ctx.filter = d.artFilter;   // v0.63 티르: 원화가 없으면 헤르모드 그림을 물들여서
-  if (m.flash > 0) ctx.filter = 'brightness(2.2) saturate(0.4)';
-  if (fi >= 0) { bob = 0; ctx.translate(0, 0); ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); }
-  else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
+  const put = () => { if (fi >= 0) ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k); };
+  if (fi >= 0) bob = 0;
+  put();
+  if (m.flash > 0) { ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'lighter'; put(); put(); }   // v0.74 맞은 번쩍임: 색 필터(몹마다 십수 ms) 대신 같은 그림을 밝게 겹침
   ctx.restore();
   m._sprH = M.ay * k + bob;
   return true;
@@ -597,8 +598,8 @@ function drawNfFog() {
 }
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
-  if (f.k === 'slash') { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.55; const half = f.arc * Math.PI / 360; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), f.a - half, f.a + half); ctx.closePath(); ctx.fill(); }
-  else if (f.k === 'ring') { ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.3 + k * 0.7), 0, 7); ctx.stroke(); if (f.fill) { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.4; ctx.fill(); } }
+  if (f.k === 'slash') { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * (f.soft ? 0.16 : 0.55); const half = f.arc * Math.PI / 360; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), f.a - half, f.a + half); ctx.closePath(); ctx.fill(); }
+  else if (f.k === 'ring') { ctx.strokeStyle = f.col; ctx.globalAlpha = (1 - k) * (f.soft ? 0.45 : 1); ctx.lineWidth = f.soft ? 0.1 : 0.18; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.3 + k * 0.7), 0, 7); ctx.stroke(); if (f.fill) { ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * 0.4; ctx.fill(); } }
   else if (f.k === 'quake') { ctx.fillStyle = '#c98b4a'; ctx.globalAlpha = (1 - k) * 0.6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 0.08; for (let i = 0; i < 7; i++) { const a = i * 0.9; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r); ctx.stroke(); } }
   else if (f.k === 'mark') { ctx.strokeStyle = f.col; ctx.globalAlpha = 0.7; ctx.lineWidth = 0.08; ctx.setLineDash([0.3, 0.2]); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   else if (f.k === 'trail') { ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 0.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
@@ -607,34 +608,46 @@ function drawGroundFx(f) {
 // v0.9: pixelfx 시트 이펙트 — 픽셀이 뭉개지지 않게 최근접 확대, 방향(a)이 있으면 화면 방향으로 돌림
 const FX_IMG = {};
 function fxImg(key) { return FX_IMG[key] || (FX_IMG[key] = artImg('media/fx/' + key + '.webp')); }
-if (typeof FX_ART !== 'undefined') for (const k in FX_ART) fxImg(k);
 function drawPx(f) {
   const M = FX_ART[f.key], im = fxImg(f.key); if (!M || !im.complete || !im.naturalWidth) return;
-  const fr = Math.min(M.n - 1, Math.floor(f.t * M.fps));
-  const x = f.follow ? PS.x : f.x, y = f.follow ? PS.y : f.y;
+  let fr = Math.floor((f.loop ? f.t + (f.t0 || 0) : f.t) * M.fps * (f.spd || 1)); fr = f.loop ? fr % M.n : Math.min(M.n - 1, fr);
+  let x = f.follow ? PS.x : f.x, y = f.follow ? PS.y : f.y;
+  if (f.orb) { const O = f.orb, a = O.a + f.t * O.w; x = (O.follow ? PS.x : O.x) + Math.cos(a) * O.r; y = (O.follow ? PS.y : O.y) + Math.sin(a) * O.r; }   // v0.74 둘레를 도는 회오리
   const cs = (G.map && G.map.charScale) || 1, S = 1.45 * cs * (f.sc || 1);
   const [sx, sy] = W2S(x, y);
-  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const left = f.max - f.t, tail = f.loop ? 0.18 : Math.min(0.3, f.max * 0.25);   // v0.74 끝에서 툭 끊기지 않게
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.max(0, Math.min(1, left / tail)) * (f.al || 1) * fxAlpha();
   ctx.translate(sx, sy - (f.h || 0) * cs);
-  if (f.a != null) {
-    const [ax, ay] = W2S(x + Math.cos(f.a), y + Math.sin(f.a)); const ang = Math.atan2(ay - sy, ax - sx);
-    let th; if (ax - sx < 0) { ctx.scale(-1, 1); th = Math.PI - ang; } else th = ang;
-    th = Math.atan2(Math.sin(th), Math.cos(th)); ctx.rotate(Math.max(-0.9, Math.min(0.9, th)));
+  const fa = f.aim ? PS.face + (f.off || 0) : f.a;
+  if (fa != null) {
+    const [ax, ay] = W2S(x + Math.cos(fa), y + Math.sin(fa)); const ang = Math.atan2(ay - sy, ax - sx);
+    let th; if (ax - sx < -1e-6) { ctx.scale(-1, 1); th = Math.PI - ang; } else th = ang;
+    th = Math.atan2(Math.sin(th), Math.cos(th)); const lim = f.rot ? 1.6 : 0.9; th = Math.max(-lim, Math.min(lim, th));
+    if (f.rot === 'p') ctx.rotate(th); else if (f.rot) { ctx.translate(0, -24 * cs); ctx.rotate(th); ctx.translate(0, 24 * cs); } else ctx.rotate(th);   // 끝까지 도는 것은 몸 가운데를 축으로
   }
-  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S);
+  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, (-M.px + (f.dx || 0)) * S, -M.py * S, M.w * S, M.h * S);
   ctx.restore();
 }
 function drawAirFx(f) {
   const k = f.t / f.max;
   if (f.k === 'text') { const [sx, sy] = W2S(f.x, f.y); ctx.font = `800 ${f.big ? 20 : 14}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - k * k; strokeText(f.txt, sx + (f.ox || 0), sy - 46 - k * 34, f.col, 3.5); ctx.globalAlpha = 1; }
   else if (f.k === 'poof') { const [sx, sy] = W2S(f.x, f.y); ctx.fillStyle = f.col; ctx.globalAlpha = 1 - k; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 26 * k * f.s, sy - 14 + Math.sin(a) * 12 * k * f.s - k * 10, 6 * (1 - k) * f.s + 1, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-  else if (f.k === 'bolt') { const a = W2S(f.x1, f.y1), b = W2S(f.x2, f.y2); ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 3; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.moveTo(a[0], a[1] - 24); for (let i = 1; i < 6; i++) { const q = i / 6; ctx.lineTo(a[0] + (b[0] - a[0]) * q + rand(-8, 8), a[1] - 24 + (b[1] - a[1]) * q + rand(-8, 8)); } ctx.lineTo(b[0], b[1] - 20); ctx.stroke(); ctx.globalAlpha = 1; }
+  else if (f.k === 'bolt') drawBolt(f, k);
   else if (f.k === 'arrowfall') { const [sx, sy] = W2S(f.x, f.y); ctx.strokeStyle = '#fff3c0'; ctx.lineWidth = 2; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.moveTo(sx + 6, sy - 80 + k * 76 - 18); ctx.lineTo(sx, sy - 80 + k * 76); ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'levelup') { const [sx, sy] = W2S(f.x, f.y); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffe066'; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + k * 3; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 30, sy - 20 - k * 60 + Math.sin(a) * 10, 3, 0, 7); ctx.fill(); } ctx.font = '900 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText('LEVEL UP!', sx, sy - 80 - k * 20, '#ffe066', 4); ctx.globalAlpha = 1; }
 }
 function drawProj(p) {
   const [sx, sy] = W2S(p.x, p.y); const hy = sy - 22;
   const [ax, ay] = [(Math.cos(p.a) - Math.sin(p.a)) * HW, (Math.cos(p.a) + Math.sin(p.a)) * HH]; const ang = Math.atan2(ay, ax);
+  if (p.px && FX_ART[p.px[0]]) {   // v0.74 투사체 시트 (머리가 기준점)
+    const M = FX_ART[p.px[0]], im = fxImg(p.px[0]);
+    if (im.complete && im.naturalWidth) {
+      const cs = (G.map && G.map.charScale) || 1, S = 1.45 * cs * p.px[1], fr = Math.floor((G.time + (p.x0 || (p.x0 = Math.random()))) * M.fps) % M.n;
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.max(0.5, fxAlpha()); ctx.translate(sx, sy - 24 * cs);
+      const va = Math.atan2((p.vx + p.vy) * HH, (p.vx - p.vy) * HW); if (Math.cos(va) < 0) { ctx.scale(-1, 1); ctx.rotate(Math.PI - va); } else ctx.rotate(va);
+      ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S); ctx.restore(); return;
+    }
+  }
   ctx.save(); ctx.translate(sx, hy); ctx.rotate(ang);
   if (p.arrow) { ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.fillStyle = p.color || '#ddd'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(6, -3); ctx.lineTo(6, 3); ctx.closePath(); ctx.fill(); }
   else if (p.spear) { ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(10, 0); ctx.stroke(); ctx.fillStyle = '#ccc'; ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(9, -3); ctx.lineTo(9, 3); ctx.fill(); }
@@ -724,6 +737,7 @@ function render() {
   ctx.save(); screenTransform(); nmbDrawFloor(); ctx.restore();   // v0.63 N-3 룬 족쇄 · 티르 바닥 (죄어듦 · 결투장 · 판결 · 사슬 묶인 헬)
   drawHardOverlay();   // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 뿔나팔
   for (const f of G.fx) if (f.k === 'slash' || f.k === 'ring' || f.k === 'quake' || f.k === 'mark' || f.k === 'trail') drawGroundFx(f);
+  skFxPreload(); drawSkFloor(); for (const f of G.fx) if (f.k === 'px' && f.gl) drawPx(f);   // v0.74 바닥 층 이펙트
   // 정렬 그리기
   const list = [];
   const c0 = screenToWorld(0, 0), c1 = screenToWorld(CW, 0), c2 = screenToWorld(0, CH + 120), c3 = screenToWorld(CW, CH + 120);
@@ -744,7 +758,8 @@ function render() {
   list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[jobRoot(P.cls)] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (buffSum('manaShield')) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); if (P.title) { ctx.font = '700 10px Pretendard, sans-serif'; strokeText('「' + P.title + '」', sx, sy + 3, '#ffd86a'); ctx.font = '700 12px Pretendard, sans-serif'; } const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
-  for (const f of G.fx) if (f.k === 'px') drawPx(f);
+  for (const f of G.fx) if (f.k === 'px' && !f.gl) drawPx(f);
+  drawSkBody();
   for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
   if (!G.trial && !G.horn) { const X = hxHudText(); if (X) { ctx.save(); screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(X, CW / 2, 120, '#ffe27a', 4); ctx.restore(); } }   // v0.53 「오늘은 다르게」 안내 (건물에 가리지 않게 맨 위)
   infDrawTop();   // v0.55 무한 모드 단계 · 균열 게이지

@@ -1,20 +1,35 @@
-# pixelfx 이펙트를 게임용 스프라이트 시트로 굽는 스크립트 (v0.9)
-#   python3 art/fx/make_fx.py <pixelfx 체크아웃 경로>
+# pixelfx 이펙트를 게임용 스프라이트 시트로 굽는 스크립트 (v0.9 · v0.74 스킬별 이펙트)
+#   python3 art/fx/make_fx.py <pixelfx 체크아웃 경로> [key ...]     key 를 주면 그것만 다시 구움
 # pixelfx: https://github.com/patch-gg/pixelfx (MIT) — 고정 커밋 PIXELFX_REV 로 렌더
+# art/fx/custom/*.js 는 이 게임용으로 직접 만든 이펙트 (체크아웃의 src/fx/custom 으로 복사해서 구움)
 # 결과: media/fx/<key>.webp (프레임 격자) + src/fx_art.js (FX_ART 메타)
-import json, os, subprocess, sys
+import json, os, re, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 PIXELFX_REV = '5294518ce7c72e48b6100a744596e0acf57f2826'
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-PX = os.path.abspath(sys.argv[1])
+PX = os.path.abspath(sys.argv[1]); ONLY = sys.argv[2:]
 GOLD = ["#1e1206", "#4a2c08", "#86520c", "#c48412", "#f0b424", "#ffe066", "#fff6c4", "#ffffff"]
 VOLT = ["#0a0f2e", "#172a78", "#2550d0", "#3f8cff", "#7cc8ff", "#c8f0ff", "#ffffff"]
 SHADOW = ["#0f0a18", "#2c1a4a", "#432468", "#5e3290", "#8048b8", "#a970e0", "#e0c8ff"]
 BLOOD = ["#14040a", "#3a0a14", "#6a101c", "#a01824", "#d42a30", "#ff5a50", "#ff9a8a"]
+FIRE = ["#1f0b10", "#4a1118", "#8c1d1c", "#cc3a1a", "#f2701f", "#ffae35", "#ffe27a", "#fff8d6"]
+ICE = ["#0c1430", "#162c5c", "#1f4f94", "#2f7fcc", "#58b4ec", "#9bdcff", "#d8f4ff", "#ffffff"]
+VENOM = ["#0d1a0c", "#173a14", "#265e18", "#3f8a1e", "#6cb82a", "#a8e04a", "#e0ff8a", "#ffffff"]
+LEAF = ["#0c1a0e", "#163418", "#225224", "#357530", "#4f9a3a", "#7cc048", "#b4e070", "#f4ffd0"]
+MINT = ["#041c1a", "#0a3a34", "#107060", "#1ca488", "#48d4b0", "#8ff0d8", "#d4fff2", "#ffffff"]
+EARTH = ["#1a100a", "#3a2614", "#5e3f22", "#86602f", "#b08748", "#d8b06c", "#f4dca4", "#fffbe8"]
+STEEL = ["#0c0e14", "#1c2230", "#2e3648", "#4a5468", "#7e8aa0", "#b4c0d4", "#e4ecf8", "#ffffff"]
+BONE = ["#1a1814", "#3a352c", "#5e5648", "#8a806c", "#b8ad96", "#e4dcc8", "#fffaf0", "#ffffff"]
+VIOLET = ["#140a26", "#2b1252", "#481c88", "#6b2cc0", "#9a48ec", "#c684ff", "#ecc8ff", "#ffffff"]
+CURSED = ["#12040c", "#36081c", "#6a0e30", "#a81a44", "#e83a5a", "#ff7e8a", "#ffd0d0", "#ffffff"]   # 마검: 검붉은 불꽃
+INK = ["#0a0814", "#141028", "#221a40", "#3a2c68", "#e83a5a", "#ff9aa0", "#ffe4e4", "#ffffff"]        # 흑염: 검은 몸에 붉은 테
 LIGHT = 0.3
-# key: (pixelfx id, opts, fps, cut 초)
+AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
+# key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
 FX = {
+  # ---------- 공용 (v0.9) ----------
   'slash':     ('melee/sword-slash', {}, 30, 0.55),
   'slash_gold':('melee/sword-slash', {'palette': GOLD}, 30, 0.55),
   'slash_mob': ('melee/sword-slash', {'palette': BLOOD}, 30, 0.45),
@@ -29,19 +44,135 @@ FX = {
   'heal':      ('holy/heal-aoe', {}, 20, 2.2),
   'buff':      ('arcane/mana-burst', {}, 20, 1.4),
   'levelup':   ('ui/level-up', {}, 20, 2.6),
+  # ---------- v0.74 맞는 순간 ----------
+  'h_blunt':   ('impacts/blunt-hit', {}, 24, 0.55),
+  'h_ice':     ('ice/snowflake-burst', {}, 24, 0.95, 0.2),
+  'h_fire':    ('impacts/hit-spark', {'palette': FIRE}, 30, 0.45),
+  'h_gold':    ('impacts/hit-spark', {'palette': GOLD}, 30, 0.45),
+  'h_dark':    ('impacts/hit-spark', {'palette': VIOLET}, 30, 0.45),
+  'h_cursed':  ('impacts/hit-spark', {'palette': CURSED}, 30, 0.45),
+  'h_holy':    ('impacts/parry', {'palette': GOLD}, 24, 0.55),
+  'h_leaf':    ('impacts/hit-spark', {'palette': LEAF}, 30, 0.45),
+  'h_zap':     ('lightning/zap-hit', {}, 24, 0.6, 0.08),
+  'h_bullet':  ('impacts/bullet-impact', {}, 24, 0.5),
+  'h_hex':     ('shadow/hex-sigil', {}, 20, 3.4, 2.3),
+  'h_root':    ('nature/root-snare', {}, 20, 1.5, 0.1),
+  # ---------- 초보자 · 전사 ----------
+  'b_power':   ('melee/heavy-cleave', {'palette': BONE}, 24, 1.05, 0.3),
+  'b_heal':    ('nature/healing-bloom', {}, 20, 1.9, 0.3),
+  'w_smash':   ('melee/hammer-smash', {'palette': STEEL}, 24, 1.1, 0.13),
+  'w_charge':  ('melee/thrust', {'palette': FIRE}, 30, 0.6),
+  'w_cry':     AU('horn', FIRE),
+  # ---------- 마법사 ----------
+  'm_fire':    ('fire/fireball', {}, 20, 1.2),
+  'm_nova':    ('ice/frost-nova', {}, 20, 2.0, 0.55),
+  'm_shield':  AU('bubble', ICE, 5),
+  'p_bolt':    ('projectiles/plasma-shot', {'palette': VIOLET}, 20, 0.8),
+  # ---------- 도적(암살자) ----------
+  'a_stab':    ('melee/dagger-flurry', {}, 24, 0.8),
+  'a_fan':     ('custom/windmill-shuriken', {'size': 11, 'palette': STEEL}, 30, 0.4),
+  'a_blink':   ('arcane/blink-out', {'palette': SHADOW}, 24, 1.3, 0.42),
+  'a_blinkin': ('melee/double-slash', {'palette': VIOLET}, 24, 0.6),
+  'a_poison':  AU('fang', VENOM, 7),
+  # ---------- 궁수 ----------
+  'p_arrow':   ('projectiles/arrow', {}, 20, 0.6),
+  'r_pierce':  ('custom/power-arrow', {}, 20, 0.6),
+  'r_multi':   ('projectiles/arrow', {'palette': ["#86520c", "#f0b424", "#ffe066", "#ffffff"], 'wind': '#ffe066'}, 20, 0.6),
+  'r_rain':    ('custom/arrow-rain', {}, 24, 0.95),
+  'r_hawk':    AU('eye', GOLD, 9),
+  # ---------- 무투가 ----------
+  'f_combo':   ('custom/fist-flurry', {'hits': 6, 'span': 0.4, 'reach': 54, 'size': 1.15, 'palette': GOLD}, 30, 0.7),
+  'f_wave':    ('custom/blade-wave', {'palette': ICE, 'half': 28, 'thick': 8, 'licks': 18}, 20, 0.6),
+  'f_kick':    ('melee/uppercut', {}, 24, 0.7),
+  'f_ring':    ('impacts/heavy-landing', {}, 24, 0.9),
+  'f_qi':      AU('swirl', ICE, 11),
+  # ---------- 대검전사 ----------
+  'gs_cleave': ('melee/heavy-cleave', {}, 24, 1.25, 0.3),
+  'gs_quake':  ('nature/earth-spike', {}, 20, 1.6, 0.25),
+  'gs_guard':  AU('tower', STEEL, 13),
+  # ---------- 원소술사 ----------
+  'el_meteor': ('fire/meteor', {}, 20, 1.9, 0.3),
+  'el_blizzard':('ice/blizzard-vortex', {}, 20, 2.0),
+  'el_ring':   ('fire/fire-ring', {}, 20, 1.6, 0.25),
+  'el_flame':  ('fire/fire-tornado', {}, 20, 2.0),
+  'el_icelance':('custom/arrow-rain', {'kind': 'ice', 'palette': ICE, 'count': 9, 'seed': 8}, 24, 1.05),
+  'el_bolt':   ('lightning/lightning-strike', {}, 24, 1.35, 0.79),
+  # ---------- 소환사 ----------
+  'su_wolf':   ('spawn/spawn-portal', {'palette': MINT}, 20, 2.9, 1.5),
+  'su_golem':  ('spawn/spawn-portal', {'palette': EARTH, 'seed': 4}, 20, 2.9, 1.5),
+  'su_sala':   ('spawn/spawn-portal', {'palette': FIRE, 'seed': 6}, 20, 2.9, 1.5),
+  'su_claw':   ('melee/claw-swipe', {'palette': MINT}, 24, 0.6),
+  'su_wisp':   AU('wisp', GOLD, 15),
+  'su_pact':   AU('pact', MINT, 17),
+  'su_tele':   ('arcane/blink-out', {'palette': MINT}, 24, 1.3, 0.42),
+  # ---------- 시프 · 그림자 ----------
+  'th_flurry': ('melee/spin-slash', {'palette': VENOM, 'seed': 5}, 30, 0.5),
+  'th_smoke':  ('explosions/smoke-bomb', {}, 20, 2.6, 1.0),
+  'th_luck':   AU('clover', LEAF, 19),
+  'as_mark':   ('projectiles/plasma-shot', {'palette': VIOLET, 'seed': 8}, 20, 0.8),
+  'as_shadow': ('melee/scythe-reap', {}, 24, 1.35, 0.3),
+  'as_veil':   AU('moon', VIOLET, 21),
+  # ---------- 레인저 · 거너 ----------
+  'rg_volley': ('projectiles/arrow', {'palette': ["#225224", "#4f9a3a", "#b4e070", "#ffffff"], 'wind': '#b4e070'}, 20, 0.6),
+  'rg_storm':  ('custom/arrow-rain', {'palette': LEAF, 'count': 22, 'radius': 76, 'seed': 12}, 24, 0.95),
+  'rg_trap':   ('ice/frost-nova', {'palette': LEAF, 'seed': 9}, 20, 2.0, 0.55),
+  'p_bullet':  ('projectiles/bullet-tracer', {}, 20, 0.6),
+  'gn_snipe':  ('projectiles/laser-bolt', {'palette': FIRE}, 20, 0.5),
+  'gn_muzzle': ('projectiles/muzzle-pistol', {}, 24, 0.6),
+  'gn_shotgun':('projectiles/muzzle-shotgun', {}, 24, 0.75),
+  'gn_grenade':('custom/grenade-shot', {}, 20, 0.6),
+  # ---------- 격투가 · 몽크 ----------
+  'br_rush':   ('melee/uppercut', {'palette': FIRE}, 24, 0.7),
+  'br_dash':   ('melee/thrust', {'palette': BLOOD}, 30, 0.6),
+  'br_barrage':('custom/fist-flurry', {'hits': 14, 'span': 0.72, 'reach': 74, 'size': 1.5, 'palette': FIRE, 'seed': 9}, 30, 1.0),
+  'br_spirit': AU('fist', BLOOD, 23),
+  'mk_palm':   ('custom/palm-shot', {}, 20, 0.6),
+  'mk_bell':   ('custom/golden-bell', {}, 24, 1.2),
+  'mk_zen':    AU('lotus', MINT, 25),
+  # ---------- 마검사 ----------
+  'sb_thrust': ('melee/thrust', {'palette': CURSED}, 30, 0.6),
+  'sb_wave':   ('custom/blade-wave', {'palette': CURSED, 'core': ["#0a0410", "#1c0a24", "#4a0e34"], 'half': 27, 'thick': 13, 'licks': 34}, 20, 0.6),
+  'sb_awaken': AU('runeblade', CURSED, 27),
+  # ---------- 나이트 ----------
+  'kn_guard':  ('holy/divine-shield', {'palette': ICE}, 20, 2.4),
+  'kn_block':  ('impacts/shield-block', {}, 24, 0.75),
+  'kn_counter':('impacts/parry', {}, 24, 0.8),
+  'kn_cut':    ('melee/heavy-cleave', {'palette': GOLD}, 24, 1.05, 0.3),
+  'kn_smite':  ('melee/double-slash', {'palette': GOLD}, 24, 0.65),
+  'kn_pillar': ('holy/smite', {}, 20, 1.7, 0.55),
+  'kn_bash':   ('melee/thrust', {'palette': ICE}, 30, 0.6),
+  'kn_aura_war':  AU('sword', BLOOD, 29),
+  'kn_aura_iron': AU('shield', STEEL, 31),
+  'kn_aura_life': AU('leaf', LEAF, 33),
+  'kn_floor_war':  ('arcane/rune-circle', {'palette': BLOOD}, 8, 4.0),
+  'kn_floor_iron': ('arcane/rune-circle', {'palette': STEEL}, 8, 4.0),
+  'kn_floor_life': ('arcane/rune-circle', {'palette': LEAF}, 8, 4.0),
+  # ---------- 헤비거너 · 닌자 ----------
+  'hg_gatling':('projectiles/muzzle-smg', {}, 20, 1.0),
+  'hg_rocket': ('projectiles/rocket', {}, 20, 1.2),
+  'hg_boom':   ('explosions/big-explosion', {}, 20, 1.7, 0.05),
+  'hg_flame':  ('fire/flamethrower', {}, 20, 1.6),
+  'nj_shuriken':('custom/windmill-shuriken', {}, 30, 0.4),
+  'nj_clone':  AU('shades', SHADOW, 35),
+  'nj_fire':   ('fire/flame-pillar', {}, 20, 2.0, 0.5),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
-meta = {}
-for key, (fid, opts, fps, cut) in FX.items():
+cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)
+for f in os.listdir(os.path.join(HERE, 'custom')): shutil.copy(os.path.join(HERE, 'custom', f), cdst)
+rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=PX, capture_output=True, text=True).stdout.strip()
+if rev != PIXELFX_REV: print('주의: pixelfx 커밋이 고정값과 다름', rev)
+art = os.path.join(ROOT, 'src/fx_art.js'); meta = {}
+if ONLY and os.path.exists(art): meta = json.loads(re.search(r'const FX_ART = (.*);', open(art).read()).group(1))
+
+def bake(key):
+  fid, opts, fps, cut, *rest = FX[key]; start = rest[0] if rest else 0
   out = os.path.join('/tmp', 'pxfx_' + key)
-  cmd = ['node', 'tools/render.mjs', fid, '--no-actor', '--sheet', '--fps', str(fps), '--out', out]
   opts = dict({'light': LIGHT}, **opts)  # 밝은 맵 위에서 빛 번짐이 탁해지지 않게 빛 세기를 낮춤
-  cmd += ['--opts', json.dumps(opts)]
-  subprocess.run(cmd, cwd=PX, check=True, capture_output=True)
+  subprocess.run(['node', 'tools/render.mjs', fid, '--no-actor', '--sheet', '--fps', str(fps), '--out', out, '--opts', json.dumps(opts)], cwd=PX, check=True, capture_output=True)
   name = fid.split('/')[1]; d = os.path.join(out, fid)
   J = json.load(open(os.path.join(d, name + '.json'))); sheet = Image.open(os.path.join(d, name + '.png')).convert('RGBA')
-  pm = J['meta']['pixelfx']; fw, fh = pm['frameSize']; n = min(pm['frames'], int(cut * fps) + 1)
-  frames = [sheet.crop((f['frame']['x'], f['frame']['y'], f['frame']['x'] + fw, f['frame']['y'] + fh)) for f in J['frames'][:n]]
+  pm = J['meta']['pixelfx']; fw, fh = pm['frameSize']; i0 = int(round(start * fps)); n1 = min(pm['frames'], int(cut * fps) + 1)
+  frames = [sheet.crop((f['frame']['x'], f['frame']['y'], f['frame']['x'] + fw, f['frame']['y'] + fh)) for f in J['frames'][i0:n1]]; n = len(frames)
   # 모든 프레임을 합친 영역만 남김 (빈 테두리 잘라 용량 줄이기)
   bb = None
   for im in frames:
@@ -52,8 +183,13 @@ for key, (fid, opts, fps, cut) in FX.items():
   outim = Image.new('RGBA', (cols * w, rows * h))
   for i, im in enumerate(frames): outim.paste(im.crop(bb), ((i % cols) * w, (i // cols) * h))
   dst = os.path.join(ROOT, 'media/fx', key + '.webp'); outim.save(dst, 'WEBP', lossless=True, quality=100, method=6)
-  meta[key] = {'w': w, 'h': h, 'n': n, 'cols': cols, 'fps': fps, 'px': pm['pivot'][0] - x0, 'py': pm['pivot'][1] - y0}
-  print(key, fid, n, 'frames', w, 'x', h, os.path.getsize(dst) // 1024, 'KB')
-open(os.path.join(ROOT, 'src/fx_art.js'), 'w').write(
+  shutil.rmtree(out, ignore_errors=True)
+  return key, {'w': w, 'h': h, 'n': n, 'cols': cols, 'fps': fps, 'px': pm['pivot'][0] - x0, 'py': pm['pivot'][1] - y0}, os.path.getsize(dst)
+
+keys = [k for k in FX if not ONLY or k in ONLY]
+with ThreadPoolExecutor(4) as ex:
+  for key, m, size in ex.map(bake, keys): meta[key] = m; print(key, FX[key][0], m['n'], 'frames', m['w'], 'x', m['h'], size // 1024, 'KB')
+meta = {k: meta[k] for k in FX if k in meta}
+open(art, 'w').write(
   '// art/fx/make_fx.py 가 만듦 — pixelfx (MIT, github.com/patch-gg/pixelfx) 이펙트를 구운 시트\n'
   'const FX_ART = ' + json.dumps(meta) + ';\n')
