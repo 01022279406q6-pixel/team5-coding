@@ -266,6 +266,7 @@ function infAutoLoot() {
     if (o.got) continue;
     if (o.kind === 'gold') { P.gold += o.n; o.got = true; }
     else if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) o.got = true; else if (bagFree('equip') > 0 && addEquip(o.item)) o.got = true; }
+    else if (alcPick(o)) { o.got = true; loot = true; }   // v0.73
     else if (o.kind === 'cons' || o.kind === 'loot') { const ex = P.bag.find(e => e.kind === o.kind && e.id === o.id); if ((ex || bagFree(bagTabOf(o)) > 0) && addStack(o.kind, o.id, o.n)) { o.got = true; loot = true; } }
     if (o.got) got++; else left++;
   }

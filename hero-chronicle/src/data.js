@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.72';
+const GAME_VERSION = 'v0.73';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -434,8 +434,21 @@ const COUPONS = {
   HCTESTER: { name: '테스터 쿠폰', gold: 50000, items: [['elixir', 100], ['jobscroll', 16]] },
 };
 // v0.42 지역 귀환서: 각 막 마을 상점에서만 판다. 어느 막에서 써도 그 막의 마을로 바로 이동
+// v0.73 막 특산품(버프 아이템): 그 막 마을 상점에서 팔고, 연금 가루로 어디서든 제작. fx 는 pfx 키(비율)
+const BUFF_ITEM_MAX = 2;   // 동시에 걸 수 있는 가짓수
+const BUFF_ITEMS = {
+  bf_mid: { hub: 'town', lv: 1, pow: 15, name: '새싹 마을 꿀빵', icon: '🍞', color: '#ffd98a', price: 300, dur: 120, fx: { hpP: 0.1 }, txt: '최대 HP +10%' },
+  bf_alf: { hub: 'alfhub', lv: 11, pow: 20, name: '빛꽃 이슬', icon: '🌼', color: '#c8ffb0', price: 600, dur: 90, fx: { regen: 0.008, mpRegen: 0.008 }, txt: 'HP · MP 를 매초 최대치의 0.8%씩 더 회복' },
+  bf_sva: { hub: 'svhub', lv: 25, pow: 30, name: '드베르그 쇳가루 연고', icon: '🛡️', color: '#c9b08a', price: 1200, dur: 90, fx: { physCut: 0.2 }, txt: '받는 물리 피해 -20%' },
+  bf_jot: { hub: 'jthub', lv: 40, pow: 40, name: '거인의 고깃국', icon: '🍲', color: '#ffb48a', price: 2000, dur: 90, fx: { atkP: 0.1, matkP: 0.1 }, txt: '물리 · 마법 공격력 +10%' },
+  bf_van: { hub: 'vnhub', lv: 55, pow: 50, name: '황금 보리빵', icon: '🥖', color: '#ffe27a', price: 3000, dur: 120, fx: { goldP: 0.25 }, txt: '골드 획득 +25%' },
+  bf_mus: { hub: 'mshub', lv: 68, pow: 60, name: '불씨막이 물약', icon: '🔥', color: '#ff9a5a', price: 4000, dur: 90, fx: { magCut: 0.2 }, txt: '받는 마법 피해 -20%' },
+  bf_nif: { hub: 'nfhub', lv: 80, pow: 70, name: '서리 바람 병', icon: '🌬️', color: '#a8e6ff', price: 5000, dur: 60, fx: { mspd: 0.25 }, txt: '이동 속도 +25%' },
+  bf_hel: { hub: 'hlhub', lv: 90, pow: 80, name: '망자의 등불 기름', icon: '🪔', color: '#b9a8ff', price: 6000, dur: 90, fx: { bossDmg: 0.12 }, txt: '보스 · 네임드에게 주는 피해 +12%' },
+};
 const RECALL_HUBS = { town: '새싹 마을', alfhub: '요정 마을 리오스', svhub: '니다벨리르', jthub: '스림헤임', vnhub: '노아툰', mshub: '엘드보르', nfhub: '엘리바가르 나루', hlhub: '헬그린드' };
 const RECALL_ACT = { town: '서막', alfhub: '1막', svhub: '2막', jthub: '3막', vnhub: '4막', mshub: '5막', nfhub: '6막', hlhub: '종막' };
+for (const id in BUFF_ITEMS) { const b = BUFF_ITEMS[id]; CONSUMABLES[id] = { name: b.name, icon: b.icon, color: b.color, price: b.price, sell: 20, use: { buff: id }, desc: `${b.dur}초 동안 ${b.txt} (${BUFF_ITEM_MAX}가지까지 함께)` }; }
 for (const h in RECALL_HUBS) CONSUMABLES['rc_' + h] = { name: `${RECALL_HUBS[h]} 귀환서`, icon: '🗺️', color: '#ffe9a8', price: 120, use: { recallTo: h }, desc: `[${RECALL_ACT[h]}] 어디서든 ${RECALL_HUBS[h]}(으)로 바로 돌아간다 (${RECALL_HUBS[h]} 상점에서만 판매)` };
 // 직업별 주스탯 · 부스탯 (AP 자동 분배 비율이 가장 큰 두 능력치, 같으면 공격 능력치 STR/INT 우선)
 function clsStats(cls) {
@@ -471,6 +484,7 @@ const LOOT = {
   shadowdust: { name: '그림자 가루', icon: '🌑', price: 40 },
   song: { name: '요정의 노래 조각', icon: '🎵', price: 0, quest: true, special: true },
   // v0.23 분해 재료
+  alpow: { name: '연금 가루', icon: '⚱️', price: 2, mat: true, desc: '몬스터 전리품을 분해해 얻는 가루. 제작 창(N)에서 물약 · 귀환 스크롤 · 강화석 · 막 특산품을 만든다. 하드 회차부터는 몬스터가 직접 떨어뜨리기도 한다.' },
   shard: { name: '장비 파편', icon: '🔩', price: 6, mat: true, desc: '장비를 분해해서 얻는 재료. 대장간에서 강화석 1개로 바꿀 수 있다 (노말 10개 · 하드 20개 · 나이트메어 35개 · 헬 50개)' },
   rune: { name: '오딘의 룬 조각 (알프헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.32 2막 스바르트알프헤임
@@ -555,32 +569,25 @@ function icoImg(key, emoji, cls) { return ICON_ART.has(key) ? `<img class="ico${
 function itemIco(e) { return icoImg(itemIconKey(e), itemEmoji(e)); }
 function skillIco(id) { const s = SKILLS[id]; return s ? icoImg('sk_' + id, s.icon, 'sk') : ''; }
 
-// v0.29 제작: 재료(전리품) + 골드 → 결과물. cat: potion(물약) · scroll(주문서) · book(스킬북 — 나중에 희귀 스킬은 제작으로만 얻음)
-const CRAFT_CATS = [['potion', '🧪 물약'], ['scroll', '📜 주문서'], ['mat', '💎 재료'], ['book', '📕 스킬북']];
-// v0.30 밸런스: 제작 비용(재료 판매가 + 수수료) ≈ 상점가의 55~65%. 파편(분해)을 중간 물약·주문서에 써서 「분해 → 제작」 흐름을 만든다
-// 엘릭서는 특전 아이템이라 제작 목록에서 뺐다. 스토리 후반에 몬스터가 떨어뜨리는 「엘릭서 제작서」로 다시 열 예정
+// v0.29 제작: 재료(v0.73부터 연금 가루) + 골드 → 결과물. cat: potion(물약) · scroll(주문서) · book(스킬북 — 나중에 희귀 스킬은 제작으로만 얻음)
+const CRAFT_CATS = [['potion', '🧪 물약'], ['buff', '🍲 특산품'], ['scroll', '📜 주문서'], ['mat', '💎 재료'], ['book', '📕 스킬북']];
+// v0.73 간소화: 재료는 연금 가루(alpow) 하나. 전리품 분해 = 판매가 15 G 당 1개(최소 1 · 최대 30) → 제작 비용(가루 × 15 G + 골드) ≈ 상점가의 60~70%
+const POW_PER_GOLD = 15, POW_MAX = 30;
+const POW_DROP = [[250, 15], [180, 10], [100, 5]];   // Lv 100 이상 몬스터: 전리품을 떨어뜨릴 때 가루도 함께 (회차 서막에서도 후반 막만큼 모이게)
+const REWARD_POTION = { hp: ['hp_l', 'hp_x', 'hp_x'], mp: ['mp_x', 'mp_x', 'mp_x'] };   // 퀘스트 보상 물약의 최소 등급 [하드, 나이트메어, 헬]
+// 엘릭서는 특전 아이템이라 제작 목록에서 뺐다
 const RECIPES = [
-  { id: 'c_hp_s', cat: 'potion', out: 'hp_s', n: 3, need: { jelly: 3 }, gold: 25 },
-  { id: 'c_mp_s', cat: 'potion', out: 'mp_s', n: 3, need: { pjelly: 2, spore: 1 }, gold: 25 },
-  { id: 'c_hp_m', cat: 'potion', out: 'hp_m', n: 2, need: { fang: 2, moss: 1, shard: 1 }, gold: 25, lv: 8 },
-  { id: 'c_mp_m', cat: 'potion', out: 'mp_m', n: 2, need: { spore: 3, wing: 1, shard: 1 }, gold: 35, lv: 8 },
-  { id: 'c_hp_m2', cat: 'potion', out: 'hp_m', n: 3, need: { petal: 1, thorn: 1, shard: 2 }, gold: 20, lv: 16 },
-  { id: 'c_mp_m2', cat: 'potion', out: 'mp_m', n: 3, need: { wingdust: 2, petal: 1, shard: 2 }, gold: 30, lv: 16 },
-  { id: 'c_recall', cat: 'scroll', out: 'recall', n: 1, need: { wing: 1, shard: 2 }, gold: 5 },
-  // v0.36: 1막 후반 · 2막 · 3막 전리품도 제작에 쓰이게 (재료 판매가 + 골드 ≈ 상점가의 55~68%)
-  { id: 'c_recall2', cat: 'scroll', out: 'recall', n: 3, need: { horn: 1, shadowdust: 1, shard: 1 }, gold: 10, lv: 16 },
-  { id: 'c_hp_m3', cat: 'potion', out: 'hp_m', n: 4, need: { charcoal: 1, lavascale: 1, shard: 2 }, gold: 20, lv: 30 },
-  { id: 'c_mp_m3', cat: 'potion', out: 'mp_m', n: 3, need: { emberwing: 1, shell: 1, shard: 2 }, gold: 20, lv: 30 },
-  { id: 'c_recall3', cat: 'scroll', out: 'recall', n: 3, need: { helmshard: 1, shard: 2 }, gold: 10, lv: 30 },
-  { id: 'c_hp_m4', cat: 'potion', out: 'hp_m', n: 6, need: { snowjelly: 1, trollhide: 1, shard: 2 }, gold: 20, lv: 40 },
-  { id: 'c_mp_m4', cat: 'potion', out: 'mp_m', n: 4, need: { wispcrystal: 1, wolffang: 1, shard: 2 }, gold: 10, lv: 40 },
-  // v0.57: 상급 물약 (6막 · 종막 전리품)
-  { id: 'c_hp_x', cat: 'potion', out: 'hp_x', n: 3, need: { frostcore: 2, soulorb: 1, shard: 3 }, gold: 400, lv: 85 },
-  { id: 'c_mp_x', cat: 'potion', out: 'mp_x', n: 3, need: { iciclecrystal: 2, halffeather: 1, shard: 3 }, gold: 400, lv: 85 },
-  { id: 'c_hp_x2', cat: 'potion', out: 'hp_x', n: 4, need: { bladescale: 2, helplate: 1, shard: 3 }, gold: 300, lv: 95 },
-  { id: 'c_mp_x2', cat: 'potion', out: 'mp_x', n: 4, need: { deadnail: 2, crowfeather: 1, shard: 3 }, gold: 300, lv: 95 },
-  { id: 'c_stone', cat: 'mat', out: 'stone', n: 2, need: { giantbone: 1, wyvernscale: 1, shard: 3 }, gold: 0, lv: 50 },
+  { id: 'c_hp_s', cat: 'potion', out: 'hp_s', n: 3, need: { alpow: 2 }, gold: 10 },
+  { id: 'c_hp_m', cat: 'potion', out: 'hp_m', n: 3, need: { alpow: 5 }, gold: 25, lv: 8 },
+  { id: 'c_hp_l', cat: 'potion', out: 'hp_l', n: 3, need: { alpow: 15 }, gold: 80, lv: 50 },
+  { id: 'c_hp_x', cat: 'potion', out: 'hp_x', n: 3, need: { alpow: 22 }, gold: 300, lv: 85 },
+  { id: 'c_mp_s', cat: 'potion', out: 'mp_s', n: 3, need: { alpow: 2 }, gold: 15 },
+  { id: 'c_mp_m', cat: 'potion', out: 'mp_m', n: 3, need: { alpow: 7 }, gold: 30, lv: 8 },
+  { id: 'c_mp_x', cat: 'potion', out: 'mp_x', n: 3, need: { alpow: 22 }, gold: 300, lv: 85 },
+  { id: 'c_recall', cat: 'scroll', out: 'recall', n: 3, need: { alpow: 5 }, gold: 20 },
+  { id: 'c_stone', cat: 'mat', out: 'stone', n: 2, need: { alpow: 12, shard: 3 }, gold: 0, lv: 50 },
 ];
+for (const id in BUFF_ITEMS) RECIPES.push({ id: 'c_' + id, cat: 'buff', out: id, n: 2, need: { alpow: BUFF_ITEMS[id].pow }, gold: Math.round(BUFF_ITEMS[id].price / 10), lv: BUFF_ITEMS[id].lv });
 // v0.57: 영웅 등급 공용 패시브 스킬북 — 하드 스토리 네임드의 각인 60개 + 골드
 for (const id in PASSIVES) if (PASSIVES[id].cls === 'all' && PASSIVES[id].grades.includes(3) && CONSUMABLES[`pb_${id}_3`]) RECIPES.push({ id: 'c_pb_' + id, cat: 'book', out: `pb_${id}_3`, n: 1, need: { h_namemark: 60 }, gold: 30000, lv: 100 });
 // v0.36: 전리품 → 쓰이는 제작법 (아이템 정보창 힌트)

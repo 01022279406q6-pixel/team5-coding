@@ -49,8 +49,8 @@ button{font-family:inherit}
 #roarFill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(#ffe97a,#f5b800);transition:width .1s}
 #roarTxt{position:absolute;inset:0;font-size:10px;line-height:10px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
 #bossPct{position:absolute;inset:0;font-size:11px;line-height:12px;font-weight:800;text-shadow:0 1px 2px #000}
-#bottom{left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
-#vitals{left:50%;bottom:calc(22px + 58px * var(--uis,1));transform:translateX(-50%);display:flex;gap:8px}
+#bottom{left:min(50%,calc(100% - 742px));bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+#vitals{left:min(50%,calc(100% - 742px));bottom:calc(22px + 58px * var(--uis,1));transform:translateX(-50%);display:flex;gap:8px}
 #vitals .bar{width:246px;height:16px;border-width:1.5px}
 #vitals .bar span{font-size:11px;line-height:13px}
 .bar{width:210px;height:22px;background:rgba(0,0,0,.55);border-radius:11px;overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.25)}
@@ -423,6 +423,7 @@ body.incombat .panel:hover{opacity:.95}
 .dbox .drow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dbox .drow .btn small{opacity:.75;font-size:11px}
 
 /* v0.47 캐시상점 · 쿠폰 */
+.alcbar{font-size:14px;padding:4px 6px}.alcbar b{font-size:16px}
 .tklist{max-height:52vh;overflow-y:auto;margin-top:8px}
 .optpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:280px;overflow:auto}
 .srow.coupon{display:flex;gap:8px;align-items:center}

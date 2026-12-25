@@ -379,7 +379,7 @@ function mythicHud() {
 // 화면 담당용: 강화 시도 전에 부르면 됨 — 신화면 토스트 띄우고 true
 function mythEnhGuard(it) { if (!isMythic(it)) return false; toast('신화 장비는 강화할 수 없습니다', 'warn'); sfx('nope'); return true; }
 function itemLabel(it) { return (it.enh ? `+${it.enh} ` : '') + (typeof nmEnchPre === 'function' ? nmEnchPre(it) : '') + it.name; }   // v0.62 인챈트 접두
-function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') return Math.floor((CONSUMABLES[e.id].price || 0) * 0.3); if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
+function sellPrice(e) { if (e.kind === 'equip') return Math.round((10 + e.lv * 6) * (1 + e.rarity * 0.8) * (1 + e.enh * 0.2)); if (e.kind === 'cons') { const c = CONSUMABLES[e.id]; return c.sell != null ? c.sell : Math.floor((c.price || 0) * 0.3); } if (e.kind === 'loot') return LOOT[e.id].price; return 0; }
 
 // ---------- 가방 ----------
 const BAG_SIZE = 48;   // v0.29: 장비 · 소비 · 기타 탭마다 따로 48칸
@@ -426,7 +426,7 @@ function tryGivePendant() {
 }
 function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
   const need = { equip: 0, cons: 0, etc: 0 };
-  for (const r of q.reward.items) { const [id] = r.split(':'); if (id === 'legend') { need.equip++; continue; } if (id.startsWith('hxmem_') || id.startsWith('title_')) continue; if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
+  for (const r of q.reward.items.map(loopReward)) { const [id] = r.split(':'); if (id === 'legend') { need.equip++; continue; } if (id.startsWith('hxmem_') || id.startsWith('title_')) continue; if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
   return need;
 }
 function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
@@ -457,6 +457,7 @@ function useItem(idx) {
   if (u.hp) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp) { toast('HP가 가득 차 있습니다'); return; } const ha = Math.round((u.hp + (u.hpPct || 0) * P.d.maxHp) * (1 + pfx('potion') + infThreadVal('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + ha); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ha, '#7dff8a'); }
   if (u.mp) { if (PS.potCd > 0) return; if (P.mp >= P.d.maxMp) { toast('MP가 가득 차 있습니다'); return; } const ma = Math.round((u.mp + (u.mpPct || 0) * P.d.maxMp) * (1 + pfx('potion') + infThreadVal('potion'))); P.mp = Math.min(P.d.maxMp, P.mp + ma); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + ma, '#7db7ff'); }
   if (u.hpP) { if (PS.potCd > 0) return; if (P.hp >= P.d.maxHp && P.mp >= P.d.maxMp) { toast('HP · MP가 가득 차 있습니다'); return; } const h = Math.round(P.d.maxHp * u.hpP * (1 + pfx('potion') + infThreadVal('potion'))), m = Math.round(P.d.maxMp * u.mpP * (1 + pfx('potion') + infThreadVal('potion'))); P.hp = Math.min(P.d.maxHp, P.hp + h); P.mp = Math.min(P.d.maxMp, P.mp + m); PS.potCd = 0.8; addText(PS.x, PS.y, '+' + h, '#7dff8a'); }
+  if (u.buff) { if (!useBuffItem(u.buff)) return; }   // v0.73 막 특산품
   if (u.ap) { P.ap += u.ap; toast('AP +1', 'good'); }
   if (u.sp) { P.sp += u.sp; toast('SP +1', 'good'); }
   if ((u.recall || u.recallTo) && (G.ending || (G.map && G.map.id === 'bifrost'))) { toast('🌈 무너지는 비프로스트에서는 귀환할 수 없다! 다리 끝까지 걸어가자.', 'warn', 2600); sfx('nope'); return; }   // v0.51: 엔딩 도중 귀환하면 엔딩이 멈추던 문제
@@ -882,7 +883,7 @@ function killMob(mob) {
     if (L.quest) {
       const qd = QUEST_DROPS[l];   // v0.51: 퀘스트 전리품은 data.js 표로 (q: 진행 중이어야 할 퀘스트 · p: 확률 · max: 가방에 이만큼까지)
       if (qd && (!qd.q || questActive(qd.q)) && (qd.max == null || bagCount(l) < qd.max) && Math.random() < qd.p) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
-    } else if (Math.random() < (d.boss || d.named ? 1 : 0.35) * infAutoMul('mat')) dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 });
+    } else if (Math.random() < (d.boss || d.named ? 1 : 0.35) * infAutoMul('mat')) { dropAt(mob.x, mob.y, { kind: 'loot', id: l, n: 1 }); const pw = !L.mat && POW_DROP.find(q => d.lv >= q[0]); if (pw) dropAt(mob.x, mob.y, { kind: 'loot', id: 'alpow', n: pw[1] }); }   // v0.73
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
@@ -943,7 +944,7 @@ function hurtPlayer(raw, magic, src) {
   let dmg = defTaken(raw * rand(0.9, 1.1), (magic ? P.d.mdef : P.d.def) * nmcDefMul(), src && src.lv);   // v0.63 계약: 방어 +
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
-  const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
+  const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut') + pfx(magic ? 'magCut' : 'physCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
   if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
   dmg = nmTaken(dmg, src);   // v0.60 나이트메어: 변이 각인 · 서리
@@ -1276,7 +1277,7 @@ function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id
 function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
 function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
-function pfx(k) { if (!P) return 0; const l = PFX[k]; let v = P.gearFx && P.gearFx[k] || 0; if (l) for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계 · v0.58: + 장비 효과(고대 세트 · 신화, P.gearFx — 같은 비율 단위)
+function pfx(k) { if (!P) return 0; const l = PFX[k]; let v = (P.gearFx && P.gearFx[k] || 0) + itemBuffSum(k); if (l) for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계 · v0.58: + 장비 효과(고대 세트 · 신화, P.gearFx — 같은 비율 단위)
 function passiveDmgMul(mob) {
   let k = 1;
   if (plv('calm') && mob.d.lv > P.lv) k += pv('calm');
@@ -1754,6 +1755,7 @@ function update(dt) {
     else if (dd < 1.0) {
       if (o.kind === 'item') { if (autoDisMatch(o.item) && autoDismantle(o.item)) { o.got = true; } else if (addEquip(o.item)) { o.got = true; toast(`획득: ${rarName(o.item.rarity, esc(itemLabel(o.item)))}`, 'item'); sfx('pick'); } }
       else if (o.kind === 'recipe') { learnRecipe(o.act); o.got = true; }   // v0.58 고대 무기 제작서: 주우면 바로 등록 (가방이 가득 차도)
+      else if (alcPick(o)) { o.got = true; sfx('pick'); }   // v0.73 전리품 자동 분해
       else if (o.kind === 'cons' || o.kind === 'loot') { if (addStack(o.kind, o.id, o.n)) { o.got = true; const def = o.kind === 'cons' ? CONSUMABLES[o.id] : LOOT[o.id]; toast(`획득: ${def.icon} ${hasGrade(o) ? rarName(itemGrade(o), def.name) : def.name}${o.n > 1 ? ' x' + o.n : ''}`, 'item'); sfx('pick'); questCheck(); } }
     }
   }
@@ -1801,7 +1803,7 @@ function questCheck() { for (const id in P.quests) if (questActive(id) && questD
 function acceptQuest(id) { P.quests[id] = { state: 'active', prog: 0 }; questReadyNotified[id] = false; toast(`📜 퀘스트 수락: ${QUESTS[id].name}`, 'good'); sfx('quest'); questCheck(); saveGame(); }
 function completeQuest(id) {
   const q = QUESTS[id]; if (q.goal.item) removeStack(q.goal.item, q.goal.n);
-  const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(it);
+  const rw = questReward(id); P.quests[id].state = 'done'; P.gold += rw.gold; for (const it of q.reward.items) giveReward(loopReward(it));   // v0.73: 물약은 회차에 맞는 등급
   const od = QUEST_DONE[id] || {};   // v0.51: 퀘스트를 끝냈을 때 일어나는 일은 data.js 표로
   if (od.loopClear) loopClear();   // 어떤 길로 끝내도 회차 클리어 (엔딩이 끊겨도 다음 회차가 열림)
   toast(`🏆 퀘스트 완료: ${q.name}  (+${rw.gold.toLocaleString()} G)`, 'good', 3200); jingle('quest');
