@@ -247,10 +247,13 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   else if (d.shape === 'slime') { const q = Math.sin(t * 5) * 0.05; sqx = 1 - q; sqy = 1 + q; }
   else bob = Math.abs(Math.sin(t * (m.aggro ? 7 : 2.2))) * (m.aggro ? 2 : 0.8) * s;
   ctx.save(); ctx.translate(sx, sy - bob); ctx.scale(sqx, sqy);
-  if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
+  if (m.wind > 0 && !d.ai && d.shape !== 'ally') { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 14; } else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
   if (d.artFilter && ak !== m.type) ctx.filter = d.artFilter;   // v0.63 티르: 원화가 없으면 헤르모드 그림을 물들여서
   k *= M.fs || 1;
+  if (d.tint) {   // v0.78 되살린 동료: 한 칸만 떠서 어둡게 물들임
+    J3_CV.width = M.w; J3_CV.height = M.h; const q = J3_CV.getContext('2d'); q.drawImage(im, fi >= 0 ? fi * M.w : 0, 0, M.w, M.h, 0, 0, M.w, M.h); q.globalCompositeOperation = 'source-atop'; q.fillStyle = d.tint; q.fillRect(0, 0, M.w, M.h); im = J3_CV; if (fi > 0) fi = 0;
+  }
   const put = () => { if (fi >= 0) ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k); };
   if (fi >= 0) bob = 0;
   put();
@@ -263,7 +266,7 @@ function drawMobBody(m, sx, sy, s, d) {
   if (drawMobSprite(m, sx, sy, s, d)) { drawMobStatus(m, sx, sy, s); return; }
   const col = m.flash > 0 ? '#ffffff' : (m.elite ? shade(d.color, -0.1) : d.color); const flip = faceFlip(m.face) ? -1 : 1; const t = m.anim;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(flip * s, s);
-  if (m.wind > 0 && !d.ai) { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
+  if (m.wind > 0 && !d.ai && d.shape !== 'ally') { ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; }
   if (m.elite) { ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 12; }
   else if (d.glow) { ctx.shadowColor = d.glow; ctx.shadowBlur = 16; }
   if (d.shape === 'slime') {

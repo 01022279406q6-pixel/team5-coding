@@ -312,6 +312,7 @@ function hbSkillElem(id) {
   return HB_ELEM[id] = e;
 }
 function hbHitElem(opts) {
+  if (opts.el) return opts.el;   // v0.78 소서리스: 한 스킬 안에서 원소가 바뀜
   if (opts.burn) return 'fire'; if (opts.zap) return 'bolt'; if (opts.dot || opts.ally) return null;
   const c = G.hb.cast; return c && G.time <= c.until ? c.el : null;
 }

@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.77';
+const GAME_VERSION = 'v0.78';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -126,7 +126,8 @@ Object.assign(CLASSES, {
 });
 // v0.77 J-1 3차 전직 (docs/3차전직_기획안.md) — Lv 100 · 하드가 열린 뒤. 2차마다 두 갈래. 표에 없는 2차 직업은 아직 만들지 않은 길
 //   tone: 성향(단단 · 보통 · 화력) — 기본 능력치 = 2차 값 + J3_TONE. star: 사냥 · 보스 · 생존 · 난도
-const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'] };
+const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'],
+  elemental: ['sorceress', 'battlemage'], summoner: ['necromancer', 'converge'] };   // v0.78 J-2 마법사 계열
 const JOB3_LV = 100, J3_SKILL_LV = [100, 100, 115, 130, 150], J3_SWITCH_GOLD = 1000;   // 길 바꾸기 비용 = 레벨 × 이 값 (첫 번째는 무료)
 const J3_TONE = { solid: [30, 4, 1], mid: [20, 3, 1], fire: [10, 2, 1] };
 const J3_CLASSES = {
@@ -136,6 +137,11 @@ const J3_CLASSES = {
   vanguard:  { parent: 'spellblade', tone: 'mid',   name: '뱅가드', color: '#7a5cff', star: [4, 4, 3, 3], look: '마검이 변한 긴 마창', skills: ['vg_combo', 'vg_charge', 'vg_throw', 'vg_one', 'vg_rain'], desc: '마검을 자신의 일부로 받아들였다. 긴 창으로 가장 먼저 뚫고 들어간다.' },
   lancer:    { parent: 'knight',     tone: 'solid', name: '랜서', color: '#3f86d8', star: [3, 4, 5, 4], look: '랜스와 대형 방패', skills: ['lc_thrust', 'lc_riposte', 'lc_shield', 'lc_push', 'lc_aegis'], desc: '큰 방패로 받아 내고 랜스로 되갚는다. 막기와 반격의 전문가.' },
   paladin:   { parent: 'knight',     tone: 'solid', name: '팔라딘', color: '#e0b040', star: [3, 3, 5, 3], look: '빛나는 검과 문장 방패', skills: ['pl_strike', 'pl_judge', 'pl_immortal', 'pl_conse', 'pl_miracle'], desc: '다섯 오라로 상황을 지배한다. 쓰러질 순간을 한 번 넘기고, 상태 이상에 걸리지 않는다.' },
+  // v0.78 J-2 마법사 계열. near: 마법사지만 붙어서 싸움 (자동전투 거리)
+  sorceress:   { parent: 'elemental', tone: 'mid',  name: '소서리스', color: '#a05cff', star: [5, 3, 1, 3], look: '세 원소가 도는 큰 지팡이', skills: ['sc_rain', 'sc_army', 'sc_iceage', 'sc_net', 'sc_end'], desc: '화면을 뒤덮는 광역 마법. 불 · 얼음 · 번개를 돌려 쓸수록 강해진다.' },
+  battlemage:  { parent: 'elemental', tone: 'fire', name: '배틀메이지', color: '#3f9cff', star: [2, 5, 2, 4], near: true, look: '짧은 전투 지팡이와 손의 마력 칼날', skills: ['bm_flurry', 'bm_flash', 'bm_saw', 'bm_armor', 'bm_sing'], desc: '마법사인데 붙어서 싸운다. 짧은 간격으로 수없이 때리는 보스전 특화.' },
+  necromancer: { parent: 'summoner',  tone: 'mid',  name: '네크로맨서', color: '#3fae8a', star: [5, 3, 3, 3], look: '해골 지팡이와 등불', skills: ['nc_arrow', 'nc_raise', 'nc_corpse', 'nc_wall', 'nc_gate'], desc: '방금 쓰러뜨린 몬스터를 되살려 동료로 쓴다. 싸울수록 군대가 커진다.' },
+  converge:    { parent: 'summoner',  tone: 'mid',  name: '컨버전시', color: '#4fd6a8', star: [3, 4, 4, 4], look: '정령의 문양이 새겨진 몸', skills: ['cv_fist', 'cv_rush', 'cv_heart', 'cv_trio', 'cv_one'], desc: '소환수와 스스로 하나가 된다. 어떤 정령과 합치느냐로 싸우는 법이 바뀐다.' },
 };
 for (const k in J3_CLASSES) { const c = J3_CLASSES[k], p = CLASSES[c.parent], t = J3_TONE[c.tone]; CLASSES[k] = Object.assign({ tier: 3, type: p.type, atk: p.atk, auto: p.auto, hp: p.hp + t[0], mp: p.mp, hpG: p.hpG + t[1], mpG: p.mpG + t[2] }, c); }
 // 고유 장치 (V 키): max 게이지 · need V 에 필요한 양 · cd V 재사용. 동작은 job3.js
@@ -146,6 +152,10 @@ const J3_ID = {
   vanguard:  { name: '돌파', v: '선봉의 길', icon: '🔱', max: 5, need: 5, cd: 10, gain: '꿰뚫는 돌격으로 적을 지나가거나 창끝(사거리 끝 1칸)으로 맞히면 +1', eff: '1칸마다 이동 속도 +3% · 방어 무시 +3%', vd: '돌파 5칸을 모두 써서 커서 쪽 10칸을 꿰뚫음. 도중 무적' },
   lancer:    { name: '반격', v: '철벽 돌격', icon: '🛡️', max: 5, need: 1, cd: 8, gain: '방패 막기 성공 +1 · 맞기 직전(0.2초 안)에 막으면 +2', eff: '1칸마다 「반격」 · 「응수」 · 「철벽 돌격」 피해 +10%', vd: '모인 칸을 모두 써서 방패를 든 채 8칸 돌진. 칸이 많을수록 강하고, 잠깐 모든 공격을 완전히 막음' },
   paladin:   { name: '신앙', v: '성역', icon: '☀️', max: 100, need: 100, cd: 20, gain: '오라를 켜 두면 초당 +1 · 공격 적중 +1 · 막기 성공 +8(1초에 한 번)', eff: '오라를 켜는 순간 신앙 10을 써서 그 오라의 효과가 3초 동안 2배', vd: '신앙 100에서 8초 동안 발밑에 빛의 땅. 그 위에서는 다섯 오라가 모두 켜짐' },
+  sorceress:   { name: '원소 순환', v: '대순환', icon: '🔮', max: 3, need: 3, cd: 25, gain: '불 · 얼음 · 번개 마법을 쓰면 그 색 구슬이 켜짐 (1차 · 2차 마법도). 「원소 폭우」는 꺼진 구슬부터 하나 켬', eff: '구슬 3개가 켜지면 다음 원소 마법의 범위 +30% · 피해 +30% (구슬을 씀)', vd: '구슬 3개를 써서 5초 동안 모든 스킬의 재사용 시간이 2배 빨리 줄어듦' },
+  battlemage:  { name: '과부하', v: '영점 폭발', icon: '💠', max: 10, need: 10, cd: 10, gain: '3칸 안의 적을 마법으로 맞히면 +1 (0.4초에 한 번). 3칸 안에 적이 없으면 2초마다 −1', eff: '1칸마다 마법 피해 +2% · 받는 피해 −1.5%', vd: '10칸을 모두 써서 코앞에 큰 폭발 + 최대 MP 20% 회복' },
+  necromancer: { name: '영혼', v: '망자의 행진', icon: '💀', max: 12, need: 4, cd: 15, gain: '적을 쓰러뜨리면 +1 · 보스와 네임드는 HP 4%를 깎을 때마다 +1', eff: '「되살리기」에 하나당 영혼 2를 씀 (동료 최대 5마리, 40초). 동료가 하나도 없을 때 첫 하나는 공짜', vd: '영혼을 모두 써서 군대가 커서 쪽으로 한꺼번에 돌진. 영혼이 많을수록 강함' },
+  converge:    { name: '융합', v: '융합 · 해제', icon: '☯️', max: 100, need: 30, cd: 1, gain: '정령이 필드에 있으면 초당 +2 · 정령이 때리면 +1 (융합 중에는 안 오름)', eff: '융합하지 않을 때 정령 공격력 +15%', vd: '커서에 가장 가까운 정령과 합침 (초당 −3, 다시 누르면 해제). 늑대: 이동 · 공격 속도 +25% · 「정령권」 재사용 −20% / 대지: 받는 피해 −25% / 살라만더: 주는 피해 +20%' },
 };
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
@@ -261,6 +271,31 @@ const SKILLS = {
   pl_conse: { name: '축성', cls: 'paladin', j3: true, max: 30, lv3: 130, mp: 24, cd: 10, kind: 'rain', range: 6, r: 3, ticks: 12, gap: 0.5, mult: 2.8, per: 0.087, icon: '🌟', desc: '커서 자리에 6초 동안 빛의 땅을 깐다. 적은 타고, 나는 초당 최대 HP 1%를 회복한다.' },
   pl_miracle: { name: '기적', cls: 'paladin', j3: true, max: 30, lv3: 150, mp: 60, cd: 75, kind: 'around', r: 5, dur: 12, ult: true, mult: 75, per: 2.328, icon: '🕊️', desc: '주변에 빛이 터진다. 12초 안에 쓰러질 피해를 받으면 한 번 HP 30%로 버티고 2초 동안 무적.' },
   // 고유 장치(V)로 켜지는 상태 — 스킬창에는 나오지 않고 버프 줄에만 보임
+  // ---------- v0.78 3차 직업 마법사 계열 ----------
+  sc_rain: { name: '원소 폭우', cls: 'sorceress', j3: true, max: 30, lv3: 100, mp: 30, cd: 1.8, kind: 'rain', range: 9, r: 3.8, ticks: 6, gap: 0.2, col: '#c9a0ff', mult: 2.3, per: 0.071, icon: '🌈', desc: '불 · 얼음 · 번개가 커서 자리에 번갈아 여섯 번 떨어진다. 꺼진 구슬의 원소가 먼저 나와 그 구슬을 켠다.' },
+  sc_army: { name: '운석 군단', cls: 'sorceress', j3: true, max: 30, lv3: 100, mp: 46, cd: 9, kind: 'rain', range: 9, r: 5, ticks: 5, gap: 0.28, fire: true, col: '#ff8a3c', mult: 4.4, per: 0.137, icon: '☄️', desc: '작은 운석 다섯이 넓게 떨어진다. (불)' },
+  sc_iceage: { name: '빙하기', cls: 'sorceress', j3: true, max: 30, lv3: 115, mp: 46, cd: 11, kind: 'around', r: 6, hits: 3, gap: 0.45, ice: true, mult: 3.4, per: 0.106, icon: '🧊', desc: '내 주변 땅이 얼어붙으며 세 번 깨진다. (얼음)' },
+  sc_net: { name: '천둥 그물', cls: 'sorceress', j3: true, max: 30, lv3: 130, mp: 38, cd: 6, kind: 'chain', r: 9.6, jumps: 11, mult: 7, per: 0.217, icon: '🕸️', desc: '번개가 적 사이를 열두 번 뛴다. (번개)' },
+  sc_end: { name: '세계의 마지막 날씨', cls: 'sorceress', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'around', r: 9, hits: 12, gap: 0.5, ult: true, mult: 7.6, per: 0.236, icon: '🌌', desc: '6초 동안 하늘이 무너지듯 세 원소가 함께 쏟아진다. 쓰는 동안 움직일 수 있다. 구슬 셋이 모두 켜진다.' },
+  bm_flurry: { name: '마력 난타', cls: 'battlemage', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.3, kind: 'cone', r: 2.4, arc: 90, hits: 8, gap: 0.08, mult: 1.45, per: 0.045, icon: '👊', desc: '손에 두른 마력으로 앞을 여덟 번 때린다.' },
+  bm_flash: { name: '섬광 접근', cls: 'battlemage', j3: true, max: 30, lv3: 100, mp: 28, cd: 5, kind: 'blink', dist: 6, r: 2.2, hits: 3, gap: 0.12, mult: 2, per: 0.062, icon: '💫', desc: '커서 쪽 적 바로 앞으로 순간 이동해 세 번 터뜨린다.' },
+  bm_saw: { name: '원소 톱니', cls: 'battlemage', j3: true, max: 30, lv3: 115, mp: 40, cd: 12, kind: 'around', r: 2.2, hits: 18, gap: 0.333, mult: 1.6, per: 0.05, icon: '⚙️', desc: '불 · 얼음 · 번개 칼날이 6초 동안 내 주위를 돌며 계속 벤다.' },
+  bm_armor: { name: '마력 갑옷', cls: 'battlemage', j3: true, max: 30, lv3: 130, mp: 40, cd: 35, cdPer: -0.012, kind: 'buff', dur: 15, buff: {}, mult: 0, per: 0, icon: '🦾', desc: '15초 동안 받는 피해 −20% (줄인 만큼 MP를 씀) · 과부하가 줄지 않음. 스킬 레벨마다 재사용이 짧아진다.' },
+  bm_sing: { name: '특이점', cls: 'battlemage', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'rain', range: 6, r: 2.5, ticks: 24, gap: 0.165, ult: true, col: '#5cb8ff', mult: 4.6, per: 0.143, icon: '🕳️', desc: '한 점에 마력을 몰아 4초 동안 스물네 번 터뜨린다. 좁은 대신 한 적에게 모두 맞는다.' },
+  nc_arrow: { name: '영혼 화살', cls: 'necromancer', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.4, kind: 'proj', speed: 13, count: 2, spread: 5, pierce: 99, size: 0.45, color: '#46bd98', mult: 4.6, per: 0.143, icon: '👻', desc: '적을 꿰뚫는 영혼 둘을 쏜다. 되살린 동료는 이 화살에 맞은 적을 먼저 노린다.' },
+  nc_raise: { name: '되살리기', cls: 'necromancer', j3: true, max: 30, lv3: 100, mp: 30, cd: 3, kind: 'summon', ally: 'undead', mult: 2.6, per: 0.081, icon: '🧟', desc: '영혼 2마다 가까운 시체 하나를 40초 동안 동료로 일으킨다(최대 5마리). 시체가 없으면 해골 병사가 나온다. 배율은 다섯 마리가 1초에 주는 피해의 합.' },
+  nc_corpse: { name: '시체 폭발', cls: 'necromancer', j3: true, max: 30, lv3: 115, mp: 36, cd: 6, kind: 'rain', range: 8, r: 3, ticks: 1, mult: 14, per: 0.434, icon: '💥', desc: '커서에 가까운 시체를 터뜨린다. 시체가 없으면 되살린 동료 하나를 터뜨린다.' },
+  nc_wall: { name: '뼈의 벽', cls: 'necromancer', j3: true, max: 30, lv3: 130, mp: 36, cd: 14, cdPer: -0.012, kind: 'rain', range: 6, r: 2.5, ticks: 1, dur: 5, mult: 0, per: 0, icon: '🦴', desc: '커서 자리에 5초 동안 뼈의 벽을 세운다. 투사체와 일반 몬스터를 막고, 벽 뒤에 있으면 받는 피해 −15%. 스킬 레벨마다 재사용이 짧아진다.' },
+  nc_gate: { name: '헬헤임의 문', cls: 'necromancer', j3: true, max: 30, lv3: 150, mp: 95, cd: 70, kind: 'rain', range: 6, r: 5, ticks: 12, gap: 1, ult: true, mult: 8, per: 0.248, icon: '🚪', desc: '커서 자리에 12초 동안 문이 열려 망자의 손이 1초마다 주변을 할퀸다. 열려 있는 동안 동료 공격 속도 +30%.' },
+  cv_fist: { name: '정령권', cls: 'converge', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.4, kind: 'proj', speed: 13, r: 2.9, hits: 3, gap: 0.12, mult: 3.6, per: 0.112, icon: '🐾', desc: '융합한 정령에 따라 달라진다. 융합 전: 정령탄 세 발 / 늑대: 앞을 할퀴기 / 대지: 주변 내려찍기 / 살라만더: 멀리 터지는 화염탄.' },
+  cv_rush: { name: '공명 돌진', cls: 'converge', j3: true, max: 30, lv3: 100, mp: 34, cd: 7, kind: 'dash', dist: 6, blast: 2.8, armor: 0.4, mult: 17, per: 0.528, icon: '🌀', desc: '정령의 모습으로 커서 자리까지 달려들어 터진다.' },
+  cv_heart: { name: '나눠 가진 심장', cls: 'converge', j3: true, max: 30, lv3: 115, mp: 40, cd: 40, kind: 'buff', dur: 12, buff: {}, mult: 0, per: 0, icon: '💞', desc: '정령들의 남은 HP 절반을 가져와 12초 동안 내 보호막으로 바꾼다(스킬 레벨마다 보호막 +2%).' },
+  cv_trio: { name: '삼중창', cls: 'converge', j3: true, max: 30, lv3: 130, mp: 40, cd: 10, kind: 'rain', range: 8, r: 2.4, ticks: 4, gap: 0.18, mult: 4.5, per: 0.14, icon: '🎶', desc: '융합하지 않은 정령들이 커서 자리로 달려들어 네 번 함께 공격한다.' },
+  cv_one: { name: '완전한 하나', cls: 'converge', j3: true, max: 30, lv3: 150, mp: 95, cd: 70, kind: 'around', r: 3.6, hits: 10, gap: 1, dur: 10, ult: true, mult: 9.6, per: 0.298, icon: '☯️', desc: '10초 동안 세 정령과 모두 합친다. 세 효과를 함께 얻고 1초마다 주변에 폭발이 인다. 융합 게이지가 줄지 않는다.' },
+  cv_f_wolf: { name: '융합 — 늑대', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🐺', desc: '이동 · 공격 속도 +25% · 「정령권」 재사용 −20%' },
+  cv_f_golem: { name: '융합 — 대지', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🗿', desc: '받는 피해 −25%' },
+  cv_f_salamander: { name: '융합 — 살라만더', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🦎', desc: '주는 피해 +20%' },
+  sc_flow: { name: '대순환', cls: 'sorceress', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🔮', desc: '재사용 시간이 2배 빨리 줄어듦' },
   bz_sadism: { name: '가학심', cls: 'berserk', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 8, buff: { aspd: 0.25, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '공격 속도 +25% · 준 피해로 HP 회복 · 받는 피해 +15%' },
   dk_demon:  { name: '마검 개방', cls: 'demonkn', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '😈', desc: '스킬 범위 +30% · 적중마다 HP 회복. 끝나면 침식 0 · 최대 HP 15%를 잃음' },
 };
@@ -409,6 +444,10 @@ const PASSIVES = {
   vg_p_long:   { name: '긴 손', cls: 'vanguard', per: 1.5, icon: '📏', desc: '창끝에 맞은 적에게 주는 피해 +{v}%' },
   lc_p_repay:  { name: '기사의 되갚음', cls: 'lancer', per: 2, icon: '🎖️', desc: '「반격」 · 「응수」 · 「철벽 돌격」 피해 +{v}%' },
   pl_p_faith:  { name: '굳은 믿음', cls: 'paladin', per: 1.5, icon: '🙏', desc: '오라의 효과 +{v}%' },
+  sc_p_sky:    { name: '넓은 하늘', cls: 'sorceress', per: 1, icon: '🌤️', desc: '광역 마법의 범위 +{v}%' },
+  bm_p_near:   { name: '초근접 이론', cls: 'battlemage', per: 1.2, icon: '📐', desc: '3칸 안의 적에게 주는 마법 피해 +{v}%' },
+  nc_p_friend: { name: '죽음의 친구', cls: 'necromancer', per: 1.5, icon: '⚰️', desc: '되살린 동료의 피해 · HP +{v}%' },
+  cv_p_bond:   { name: '깊은 유대', cls: 'converge', per: 1.2, icon: '🔗', desc: '융합 중 주는 피해 +{v}%' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }

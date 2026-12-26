@@ -22,10 +22,10 @@ function j3BuffMul(id) {   // 팔라딘: 오라 효과 배수
   if (!P || P.cls !== 'paladin' || !SKILLS[id] || SKILLS[id].kind !== 'aura') return 1;
   const S = PS.j3; return (1 + pv('pl_p_faith')) * (S && S.boost && S.boost.id === id ? 2 : 1);
 }
-function j3Recalc(d) { if (j3Is('vanguard') && PS.j3 && PS.j3.cls === 'vanguard') { const n = Math.floor(PS.j3.g); d.mspd += 0.03 * n; d.pen = Math.min(0.65, d.pen + 0.03 * n); } }
+function j3Recalc(d) { if (j3Is('vanguard') && PS.j3 && PS.j3.cls === 'vanguard') { const n = Math.floor(PS.j3.g); d.mspd += 0.03 * n; d.pen = Math.min(0.65, d.pen + 0.03 * n); } if (cvHas('wolf')) { d.mspd += 0.25; d.aspd += 0.25; } }
 const J3_COUNTER = { kn_counter: 1, lc_riposte: 1, lc_v: 1 };
 function j3DmgMul(mob, opts) {
-  let k = mob.j3vuln > 0 ? 1.08 : 1; if (!j3On() || opts.ally) return k;
+  let k = mob.j3vuln > 0 ? 1.08 : 1; if (!j3On() || opts.ally) return k; if (jobRoot() === 'mage') return k * j3mDmg(mob, opts);
   const S = j3S(), c = P.cls;
   if (c === 'berserk') k *= 1 + 0.002 * S.g;
   else if (c === 'demonkn') { if (S.g >= 100) k *= 1.2; if (opts.sk && SKILLS[opts.sk] && SKILLS[opts.sk].hpc) k *= 1 + pv('dk_p_hunger'); }
@@ -34,6 +34,7 @@ function j3DmgMul(mob, opts) {
 }
 function j3Heal(v) { if (PS.dead || PS.noHeal || v <= 0) return; P.hp = Math.min(P.d.maxHp, P.hp + v); }
 function j3OnHit(mob, dmg, opts) {   // 때린 뒤: 게이지 · 흡혈. 한 번 쓴 공격(G.atkSeq)마다 한 번씩만 셈
+  if (j3On() && jobRoot() === 'mage') { j3mOnHit(mob, dmg, opts); return; }
   if (!j3On() || opts.dot || opts.ally || opts.clone) return;
   const S = j3S(), c = P.cls, first = S.hitSeq !== G.atkSeq; S.hitSeq = G.atkSeq; S.idle = 0;
   if (c === 'berserk') {
@@ -46,8 +47,8 @@ function j3OnHit(mob, dmg, opts) {   // 때린 뒤: 게이지 · 흡혈. 한 번
   } else if (c === 'vanguard') { if (opts.sk === 'vg_charge' && first) j3Add(1); }
   else if (c === 'paladin') { if (first && opts.sk !== 'pl_judge') j3Add(1); }
 }
-function j3Kill() { if (j3Is('berserk') && plv('bz_p_thirst')) j3Heal(P.d.maxHp * pv('bz_p_thirst')); }
-function j3Taken(dmg) { return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
+function j3Kill(mob) { if (j3Is('necromancer')) { ncDie(mob); return; } if (j3Is('berserk') && plv('bz_p_thirst')) j3Heal(P.d.maxHp * pv('bz_p_thirst')); }
+function j3Taken(dmg) { if (j3On() && jobRoot() === 'mage') return j3mTaken(dmg); return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
 function j3Hurt(dmg, src) {   // 맞은 뒤
   if (!j3On() || PS.dead) return; const S = j3S();
   if (P.cls === 'berserk') { S.idle = 0; j3Add(dmg / P.d.maxHp * 200); }
@@ -92,16 +93,17 @@ function j3Update(dt) {
   for (const z of S.zones) {   // 축성 · 성역
     z.t -= dt; if (z.map !== G.map.id) z.t = 0; const inz = z.t > 0 && Math.hypot(PS.x - z.x, PS.y - z.y) <= z.r;
     if (z.k === 'conse') { if (inz) j3Heal(P.d.maxHp * 0.01 * dt); }
-    else for (const a of J3_AURAS) { const b = P.buffs[a]; if (b && b.aura) continue; if (inz) { if (!b) rc = true; P.buffs[a] = { t: z.t + 0.1, max: z.max, zone: true }; } else if (b && b.zone) { delete P.buffs[a]; rc = true; } }
+    else if (z.k === 'sanct') for (const a of J3_AURAS) { const b = P.buffs[a]; if (b && b.aura) continue; if (inz) { if (!b) rc = true; P.buffs[a] = { t: z.t + 0.1, max: z.max, zone: true }; } else if (b && b.zone) { delete P.buffs[a]; rc = true; } }
   }
   S.zones = S.zones.filter(z => z.t > 0);
+  if (jobRoot() === 'mage') j3mUpdate(dt);
   if (rc) recalc();
 }
 const J3_AURAS = ['kn_aura_war', 'kn_aura_iron', 'kn_aura_life', 'pl_judge', 'pl_immortal'];
 function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id === 'pl_immortal') PS.status = null; if (S.g >= 10) { S.g -= 10; S.boost = { id, t: 3 }; addText(PS.x, PS.y - 1, '오라 2배!', '#ffe27a', true); recalc(); } }
 
 // ---- 스킬 ----
-function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } return true; }
+function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } return j3mPre(id, s); }
 function j3PayHp(pct) { const v = Math.min(P.d.maxHp * pct, Math.max(0, P.hp - P.d.maxHp * 0.1)); if (v >= 1) { P.hp -= v; addText(PS.x, PS.y, '-' + Math.round(v), '#c23a7a'); } return v / P.d.maxHp; }
 function j3LineHits(x0, y0, ang, L, w) {
   const out = []; for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0, al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 || al > L + mobHurt(m) || Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) >= w / 2 + mobHurt(m)) continue; out.push({ m, al }); } return out;
@@ -128,6 +130,7 @@ function j3Cast(id, s, lv, ang, mult) {
     if (s.hpc) j3Add(j3PayHp(s.hpc) * 300);
     if (P.buffs.dk_demon && s.kind !== 'buff') { s = Object.assign({}, s); for (const k of ['r', 'len', 'dist', 'size', 'w']) if (s[k]) s[k] *= 1.3; if (s.speed) s.speed *= 1.2; }
   }
+  if (jobRoot() === 'mage') return j3mCast(id, s, lv, ang, mult);
   switch (id) {
     // ---- 광전사 ----
     case 'bz_rage': j3Add(30); return { s, mult };
@@ -173,9 +176,11 @@ function j3Cast(id, s, lv, ang, mult) {
 function j3Identity() {
   if (!P || !G.running || PS.dead || ccLocked() || UI.blocking()) return;
   if (!j3On()) return; const S = j3S(), D = J3_ID[P.cls];
+  if (P.cls === 'converge') { if (!(PS.j3cd > 0)) cvFuse(); return; }
   if (PS.j3cd > 0) { toast(`${D.icon} ${D.v} 재사용 대기 ${PS.j3cd.toFixed(1)}초`, 'warn', 900); return; }
   if (S.g < D.need || S.v) { if (!S.v) { toast(`${D.icon} ${D.v} — ${D.name} ${D.need} 필요 (지금 ${Math.floor(S.g)})`, 'warn', 1200); sfx('nope'); } return; }
   G.atkSeq = (G.atkSeq || 0) + 1; PS.j3cd = D.cd; const ang = aimAngle(), k = j3VMul(), x = PS.x, y = PS.y; PS.face = ang; PS.swing = 0.3;
+  if (jobRoot() === 'mage') { j3mIdentity(S, k, ang, x, y); return; }
   switch (P.cls) {
     case 'berserk': P.buffs.bz_sadism = { t: 8, max: 8 }; S.heal = 0; S.v = true; recalc(); skPx('bz_burst', x, y, { sc: 1.1 }); skPx('bz_rage', x, y, { follow: true }); sfx('enrage'); G.shake = Math.max(G.shake, 5); break;
     case 'demonkn': P.buffs.dk_demon = { t: 10, max: 10 }; S.v = true; recalc(); skPx('dk_burst', x, y, { sc: 0.9, spd: 2 }); sfx('enrage'); G.shake = Math.max(G.shake, 6); break;
@@ -193,7 +198,7 @@ function j3AutoGuard(A) {   // 자동전투: 방패 3차 직업은 맞기 직전
 }
 function j3Auto(m, isBoss, d) {   // 무한 모드 자동전투: 써도 될 때 V 를 씀
   if (!j3On() || PS.j3cd > 0) return false; const S = j3S(), D = J3_ID[P.cls]; if (S.g < D.need || S.v) return false;
-  const ok = { berserk: isBoss, demonkn: isBoss && P.hp > P.d.maxHp * 0.5, destroyer: d < 4.5, vanguard: d < 8, lancer: S.g >= 3 && d < 7, paladin: d < 4 }[P.cls]; if (!ok) return false;
+  const ok = { berserk: isBoss, demonkn: isBoss && P.hp > P.d.maxHp * 0.5, destroyer: d < 4.5, vanguard: d < 8, lancer: S.g >= 3 && d < 7, paladin: d < 4, sorceress: true, battlemage: d < 2.8, necromancer: S.g >= (isBoss ? 8 : 11) && d < 7, converge: !S.fuse && S.g >= 60 && !P.buffs.cv_one && cvSpirits().length > 0 }[P.cls]; if (!ok) return false;
   iaAimAt(m.x, m.y, () => j3Identity()); return true;
 }
 
@@ -244,15 +249,15 @@ const J3_FX = {
 function j3HasArt() { return !!HERO_ART[P.cls + '_' + (P.gender === 'f' ? 'f' : 'm') + '_idle_front']; }
 function j3DrawFloor() {
   if (!j3On() || PS.dead) return; const S = j3S();
-  for (const z of S.zones) drawPx({ key: 'pl_floor', x: z.x, y: z.y, t: G.time, max: 1e9, loop: true, sc: fxScR('kn_floor_war', z.r), al: Math.min(1, z.t) * (z.k === 'sanct' ? 0.95 : 0.8) });
+  if (jobRoot() === 'mage') j3mFloor(); else for (const z of S.zones) drawPx({ key: 'pl_floor', x: z.x, y: z.y, t: G.time, max: 1e9, loop: true, sc: fxScR('kn_floor_war', z.r), al: Math.min(1, z.t) * (z.k === 'sanct' ? 0.95 : 0.8) });
   if (P.buffs.pl_judge && P.buffs.pl_judge.aura || P.buffs.pl_immortal && P.buffs.pl_immortal.aura) drawPx({ key: 'pl_floor', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.45 });
   // 3차 원화가 오기 전: 2차 모습 뒤에 직업 색 빛
-  const [sx, sy] = W2S(PS.x, PS.y), k = fxCs(), hot = S.g >= J3_ID[P.cls].need || S.v, col = CLASSES[P.cls].color;
+  const [sx, sy] = W2S(PS.x, PS.y), k = fxCs(), hot = S.g >= J3_ID[P.cls].need || S.v || !!S.fuse, col = CLASSES[P.cls].color;
   if (j3HasArt() && !hot && !S.v) return;
   ctx.save(); screenTransform(); const R = (hot ? 52 : 40) * k * (1 + 0.05 * Math.sin(G.time * 3)), g = ctx.createRadialGradient(sx, sy - 24 * k, 4, sx, sy - 24 * k, R); g.addColorStop(0, col + (S.v ? 'cc' : hot ? 'aa' : '77')); g.addColorStop(0.55, col + '40'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(sx - R, sy - 24 * k - R, R * 2, R * 2); ctx.restore();
 }
 function j3DrawBody() {
-  if (!j3On() || PS.dead) return; const S = j3S();
+  if (!j3On() || PS.dead) return; const S = j3S(); if (jobRoot() === 'mage') { j3mBody(); return; }
   if (P.buffs.dk_demon) drawPx({ key: 'dk_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 1.05, al: 0.6 });
   if (P.buffs.bz_sadism) drawPx({ key: 'bz_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.55 });
 }
@@ -263,7 +268,7 @@ function j3HudTick() {
   const el = document.getElementById('j3v'); if (!el || !j3On()) return; const S = j3S(), D = J3_ID[P.cls], q = S.g / D.max;
   const n = '' + Math.floor(S.g), t = document.getElementById('j3n'); if (t.textContent !== n) t.textContent = n;
   const w = (q * 100).toFixed(0) + '%', arc = document.getElementById('j3arc'); if (arc._w !== w) { arc._w = w; arc.style.setProperty('--g', w); }
-  el.classList.toggle('full', (S.g >= D.need && !(PS.j3cd > 0)) || !!S.v); document.getElementById('cdV').style.height = D.cd && PS.j3cd > 0 ? 100 * PS.j3cd / D.cd + '%' : '0';
+  el.classList.toggle('full', (S.g >= D.need && !(PS.j3cd > 0)) || !!S.v || !!S.fuse); document.getElementById('cdV').style.height = D.cd && PS.j3cd > 0 ? 100 * PS.j3cd / D.cd + '%' : '0';
 }
 function j3SkillHead() { const D = J3_ID[P.cls], c = CLASSES[P.cls]; return `<div class="sub sksec" style="color:${c.color}">🌠 3차 · ${c.name} <small>(스킬 레벨 상한 ${Math.min(30, 10 + Math.max(0, Math.floor((P.lv - 100) / 5)))} — 캐릭터 5레벨마다 +1, Lv 200에 30)</small></div><div class="qbox j3id"><b>${D.icon} 고유 장치 「${D.name}」</b> (0 ~ ${D.max})<br>· 모으기: ${D.gain}<br>· 효과: ${D.eff}<br>· <b>V 「${D.v}」</b> ${D.vd}${D.cd ? ` · 재사용 ${D.cd}초` : ''}</div>`; }
 function j3RowInfo(id, lv) {   // 스킬창 한 줄의 수치
@@ -302,11 +307,11 @@ function chooseJob3(j) {
     for (const id of CLASSES[old].passives || []) { back += P.skills[id] || 0; delete P.skills[id]; }
     P.sp += back;
   }
-  P.cls = j; j3Reset(); P.buffs = {}; if (!P.skills[c.skills[0]]) P.skills[c.skills[0]] = 1;
+  P.cls = j; j3Reset(); P.buffs = {}; G.allies = G.allies.filter(a => a.ward); if (!P.skills[c.skills[0]]) P.skills[c.skills[0]] = 1;
   ensureHot(); for (const id of c.skills) { if (SKILLS[id].kind === 'always' || P.hot.includes(id)) continue; const i = P.hot.indexOf(null); if (i < 0) break; P.hot[i] = id; }   // 빈 칸부터만 — 놓아둔 스킬은 밀어내지 않음
   if (!P.flags.j3gift) { P.flags.j3gift = true; const r = Math.min(RAR_RELIC, 3 + loopIdx()), w = makeEquip('weapon', Math.min(P.lv, lvCap()), Math.max(3, r), CLASS_WEAPON[j]); w.name = '기억의 ' + w.name; if (!addEquip(w)) dropAt(PS.x + 0.8, PS.y + 0.8, { kind: 'item', item: w }); }
   recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; SKFX_CLS = null; UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
-  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 V 키 · 새 스킬은 K 스킬창`, 'good', 5200); UI.refresh(); saveGame();
+  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 V 키 · 새 스킬은 K 스킬창`, 'good', 5200); if (!P.hot.some(id => id && SKILLS[id].cls === j)) setTimeout(() => toast('⌨️ 스킬 칸이 가득 차 있습니다 — K 스킬창에서 새 스킬 옆의 글자 버튼을 눌러 바꿔 넣으세요', 'warn', 5200), 900); UI.refresh(); saveGame();
   if (!sw) setTimeout(() => { if (UI.modal || PS.dead) return; UI.face = 'trainer'; UI.dialog(NPCS.trainer.name, '저도 이 앞은 가르쳐 본 적이 없어요. 다음에 오면, 당신이 저에게 가르쳐 줄래요?', [{ label: '확인', fn: () => UI.closeModal() }]); }, 1600);
 }
 UI.openJob3 = function (root) {
@@ -358,7 +363,7 @@ function j3TrialTick(m, dt) {
   if (m.jx) { const k = Math.min(1, dt * 14 / Math.max(0.01, Math.hypot(m.jx[0] - m.x, m.jx[1] - m.y))); m.x += (m.jx[0] - m.x) * k; m.y += (m.jx[1] - m.y) * k; if (k >= 1) m.jx = null; return; }
   if (J.wind > 0) { J.wind -= dt; return; }
   m.face = a; J.next -= dt; J.dash -= dt;
-  const far = CLASSES[J.cls].atk === 'melee' ? 1.9 : 5.5;
+  const far = CLASSES[J.cls].atk === 'melee' || CLASSES[J.cls].near ? 1.9 : 5.5;
   if (d > far) { const sp = m.d.spd * (m.slow > 0 ? 0.6 : 1) * dt; tryMove(m, Math.cos(a) * sp, Math.sin(a) * sp, 0.3, true); m.moving = true; }
   if (J.ph === 2 && J.dash <= 0) { J.dash = 3.2; const s = Math.random() < 0.5 ? 1 : -1, b = a + s * 1.3; let r = 3; while (r > 0 && G.map.isBlocked(m.x + Math.cos(b) * r, m.y + Math.sin(b) * r)) r -= 0.5; if (r > 0) { addPx('poof', m.x, m.y, { sc: 0.6 }); m.jx = [m.x + Math.cos(b) * r, m.y + Math.sin(b) * r]; sfx('dash'); } return; }
   if (J.next > 0) return;

@@ -26,6 +26,8 @@ VIOLET = ["#140a26", "#2b1252", "#481c88", "#6b2cc0", "#9a48ec", "#c684ff", "#ec
 CURSED = ["#12040c", "#36081c", "#6a0e30", "#a81a44", "#e83a5a", "#ff7e8a", "#ffd0d0", "#ffffff"]   # 마검: 검붉은 불꽃
 INK = ["#0a0814", "#141028", "#221a40", "#3a2c68", "#e83a5a", "#ff9aa0", "#ffe4e4", "#ffffff"]        # 흑염: 검은 몸에 붉은 테
 DEMON = ["#0c0416", "#260a30", "#520f48", "#8a1f5c", "#d02a78", "#ff5c98", "#ffb4d4", "#ffffff"]   # v0.77 데몬나이트: 검보라에 진분홍 날
+SOUL = ["#04120f", "#0a2a28", "#12504a", "#1f8272", "#46bd98", "#93ecc0", "#dcffe8", "#ffffff"]     # v0.78 네크로맨서: 푸른 도깨비불
+ARC = ["#08102e", "#1a2070", "#3a34c0", "#5a68ff", "#5cb8ff", "#a8f0ff", "#ecffff", "#ffffff"]      # 배틀메이지: 남보라에 하늘빛 날
 LIGHT = 0.3
 AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
 # key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
@@ -199,6 +201,48 @@ FX = {
   'pl_revive': ('holy/resurrection', {}, 20, 2.6, 0.6),
   'pl_judge':  AU('scales', GOLD, 49),
   'pl_immortal': AU('infinity', ICE, 51),
+  # ---------- v0.78 3차 마법사: 소서리스 ----------
+  'sc_orb_f':  ('arcane/arcane-orb', {'palette': FIRE}, 12, 2.4),
+  'sc_orb_i':  ('arcane/arcane-orb', {'palette': ICE, 'seed': 4}, 12, 2.4),
+  'sc_orb_z':  ('arcane/arcane-orb', {'palette': GOLD, 'seed': 5}, 12, 2.4),
+  'sc_spikes': ('ice/ice-spikes', {}, 20, 1.7),
+  'sc_cloud':  ('lightning/storm-cloud', {}, 12, 3.0),
+  'sc_clap':   ('lightning/thunderclap', {}, 24, 1.1),
+  'sc_floor':  ('arcane/rune-circle', {'palette': VIOLET}, 8, 4.0),
+  # ---------- 배틀메이지 ----------
+  'bm_flurry': ('melee/dagger-flurry', {'palette': ARC, 'seed': 4}, 24, 0.8),
+  'bm_blink':  ('arcane/blink-out', {'palette': ARC}, 24, 1.3, 0.42),
+  'bm_plasma': ('explosions/plasma-explosion', {'palette': ARC}, 24, 1.2),
+  'bm_saw_f':  ('projectiles/energy-disc', {'palette': FIRE}, 24, 0.5),
+  'bm_saw_i':  ('projectiles/energy-disc', {'palette': ICE}, 24, 0.5),
+  'bm_saw_z':  ('projectiles/energy-disc', {'palette': GOLD}, 24, 0.5),
+  'bm_armor':  AU('plate', ARC, 53),
+  'bm_shell':  ('holy/divine-shield', {'palette': ARC}, 20, 2.4),
+  'bm_hole':   ('shadow/black-hole', {'palette': ARC}, 12, 4.0),
+  'bm_implode':('explosions/implosion', {'palette': ARC}, 24, 1.6),
+  'bm_elec':   ('lightning/electrified', {}, 16, 2.0),
+  # ---------- 네크로맨서 ----------
+  'nc_arrow':  ('fire/fireball', {'palette': SOUL}, 20, 1.2),
+  'nc_rise':   ('spawn/spawn-portal', {'palette': SOUL, 'seed': 8}, 20, 2.9, 1.5),
+  'nc_burst':  ('shadow/dark-explosion', {'palette': SOUL}, 20, 2.6, 0.7),
+  'nc_bone':   ('nature/earth-spike', {'palette': BONE, 'seed': 9}, 20, 1.6, 0.25),
+  'nc_gate':   ('arcane/portal', {'palette': SOUL}, 16, 2.4),
+  'nc_hands':  ('shadow/grasping-hands', {'palette': SOUL}, 20, 2.2, 0.2),
+  'nc_skulls': ('shadow/necro-skulls', {'palette': SOUL}, 16, 3.0),
+  'nc_wisp':   ('fire/spirit-flame', {'palette': SOUL}, 12, 3.0),
+  'nc_floor':  ('arcane/rune-circle', {'palette': SOUL}, 8, 4.0),
+  'h_soul':    ('impacts/hit-spark', {'palette': SOUL}, 30, 0.45),
+  # ---------- 컨버전시 ----------
+  'cv_orb':    ('projectiles/plasma-shot', {'palette': MINT}, 20, 0.8),
+  'cv_thrust': ('melee/thrust', {'palette': MINT}, 30, 0.6),
+  'cv_burst':  ('arcane/mana-burst', {'palette': MINT, 'seed': 6}, 24, 1.3, 0.35),
+  'cv_heart':  AU('heart', MINT, 55),
+  'cv_shell':  ('holy/divine-shield', {'palette': MINT}, 20, 2.4),
+  'cv_one':    AU('triad', GOLD, 57),
+  'cv_floor':  ('arcane/rune-circle', {'palette': MINT}, 8, 4.0),
+  'cv_flame_w':('shadow/shadow-flames', {'palette': MINT}, 20, 2.4),
+  'cv_flame_g':('shadow/shadow-flames', {'palette': EARTH}, 20, 2.4),
+  'cv_flame_s':('shadow/shadow-flames', {'palette': FIRE}, 20, 2.4),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
 cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)

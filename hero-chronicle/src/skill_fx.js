@@ -2,11 +2,11 @@
 // 시트는 art/fx/make_fx.py 로 구움. 도트 1칸 = 화면 1.45 × charScale px (drawPx 와 같음)
 const SKFX_TILE = 45.25;   // 월드 반지름 1 = 화면 가로 45.25px
 // 시트 안에서 바닥 고리의 가로 반지름(도트) — 스킬 범위에 크기를 맞출 때 씀
-const SKFX_R0 = { spin: 48, th_flurry: 48, m_nova: 105, rg_trap: 105, el_ring: 92, mk_bell: 98, quake: 100, f_ring: 62, r_rain: 62, rg_storm: 82, el_icelance: 60, kn_floor_war: 50, kn_floor_iron: 50, kn_floor_life: 50, el_meteor: 62, nj_fire: 50, as_shadow: 54, th_smoke: 72, boom: 62, hg_boom: 110, gs_quake: 40, bz_ring: 92, ds_slam: 100, ds_ring: 62, ds_whirl: 48, dk_burst: 100, pl_ring: 92, pl_floor: 50 };
+const SKFX_R0 = { spin: 48, th_flurry: 48, m_nova: 105, rg_trap: 105, el_ring: 92, mk_bell: 98, quake: 100, f_ring: 62, r_rain: 62, rg_storm: 82, el_icelance: 60, kn_floor_war: 50, kn_floor_iron: 50, kn_floor_life: 50, el_meteor: 62, nj_fire: 50, as_shadow: 54, th_smoke: 72, boom: 62, hg_boom: 110, gs_quake: 40, bz_ring: 92, ds_slam: 100, ds_ring: 62, ds_whirl: 48, dk_burst: 100, pl_ring: 92, pl_floor: 50, sc_floor: 50, nc_floor: 50, cv_floor: 50, bm_plasma: 92, bm_implode: 82, bm_hole: 80, nc_burst: 100, cv_burst: 84, sc_clap: 118 };
 // 시트 안에서 기준점부터 끝까지의 길이(도트) — 뻗는 이펙트를 스킬 길이에 맞출 때 씀
 const SKFX_L0 = { w_charge: 118, br_dash: 118, kn_bash: 118, sb_thrust: 118, hg_flame: 134, gn_shotgun: 98, a_stab: 80, f_combo: 92, br_barrage: 118, w_smash: 78, b_power: 80, gs_cleave: 84, kn_cut: 84, kn_smite: 92 };
 // 투사체 그림: 직업 기본 공격과 스킬
-const SKFX_PROJ = { m_fire: ['m_fire', 0.95], a_fan: ['a_fan', 1], r_pierce: ['r_pierce', 1.05], r_multi: ['r_multi', 0.95], f_wave: ['f_wave', 1], as_mark: ['as_mark', 1.05], rg_volley: ['rg_volley', 0.95], gn_snipe: ['gn_snipe', 1.35], gn_grenade: ['gn_grenade', 1], mk_palm: ['mk_palm', 1.05], sb_wave: ['sb_wave', 0.95], hg_rocket: ['hg_rocket', 0.85], nj_shuriken: ['nj_shuriken', 1.05], hg_gatling: ['p_bullet', 0.62], salamander: ['m_fire', 0.7], dk_wave: ['dk_wave', 0.95], vg_throw: ['vg_throw', 1.5] };
+const SKFX_PROJ = { nc_arrow: ['nc_arrow', 1.05], m_fire: ['m_fire', 0.95], a_fan: ['a_fan', 1], r_pierce: ['r_pierce', 1.05], r_multi: ['r_multi', 0.95], f_wave: ['f_wave', 1], as_mark: ['as_mark', 1.05], rg_volley: ['rg_volley', 0.95], gn_snipe: ['gn_snipe', 1.35], gn_grenade: ['gn_grenade', 1], mk_palm: ['mk_palm', 1.05], sb_wave: ['sb_wave', 0.95], hg_rocket: ['hg_rocket', 0.85], nj_shuriken: ['nj_shuriken', 1.05], hg_gatling: ['p_bullet', 0.62], salamander: ['m_fire', 0.7], dk_wave: ['dk_wave', 0.95], vg_throw: ['vg_throw', 1.5] };
 // 맞는 순간: [그림, 크기, 높이]  (치명타는 언제나 공용 crit)
 const SKFX_HIT = {
   b_power: 'h_blunt', w_smash: 'h_blunt', w_charge: 'h_fire', m_fire: 'h_fire', m_nova: 'h_ice', m_chain: 'h_zap', a_stab: 'h_dark', a_fan: 'h_dark', a_blink: 'h_dark', r_pierce: 'h_gold', r_multi: 'h_gold', r_rain: 'h_gold',
@@ -15,9 +15,10 @@ const SKFX_HIT = {
   br_rush: 'h_blunt', br_barrage: 'h_fire', mk_palm: 'h_holy', mk_bell: 'h_holy', sb_thrust: 'h_cursed', sb_wave: 'h_cursed', kn_counter: 'h_holy', kn_smite: 'h_holy', kn_bash: 'h_blunt', hg_gatling: 'h_bullet', hg_rocket: 'h_fire', hg_flame: 'h_fire', nj_shuriken: 'hit', nj_fire: 'h_fire',
   bz_flurry: 'h_fire', bz_leap: 'h_blunt', bz_price: 'h_fire', bz_massacre: 'h_fire', ds_hammer: 'h_blunt', ds_fissure: 'h_blunt', ds_whirl: 'h_blunt', ds_mjolnir: 'h_zap', ds_shock: 'h_blunt', ds_v: 'h_blunt', dk_wave: 'h_cursed', dk_heart: 'h_cursed', dk_burst: 'h_dark', dk_shadow: 'h_cursed',
   vg_combo: 'h_dark', vg_charge: 'h_dark', vg_throw: 'h_dark', vg_rain: 'h_dark', vg_v: 'h_dark', lc_thrust: 'hit', lc_riposte: 'h_holy', lc_push: 'h_blunt', lc_aegis: 'h_holy', lc_v: 'h_holy', pl_strike: 'h_holy', pl_judge: 'h_gold', pl_conse: 'h_gold', pl_miracle: 'h_holy',
+  sc_rain: 'h_fire', sc_army: 'h_fire', sc_iceage: 'h_ice', sc_net: 'h_zap', sc_end: 'h_zap', bm_flurry: 'h_zap', bm_flash: 'h_dark', bm_saw: 'h_zap', bm_sing: 'h_dark', bm_v: 'h_zap', nc_arrow: 'h_soul', nc_corpse: 'h_soul', nc_gate: 'h_soul', nc_v: 'h_soul', cv_fist: 'h_soul', cv_rush: 'h_soul', cv_trio: 'h_soul', cv_one: 'h_fire',
 };
 const SKFX_HITPOS = { h_blunt: [0.8, 10], h_ice: [0.62, 0], h_holy: [0.7, 14], h_zap: [0.85, 34], h_bullet: [0.85, 12], h_hex: [0.85, 0], h_root: [1.05, 0] };
-const SKFX_LAYER = { m_nova: 1, rg_trap: 1, el_ring: 1, quake: 1, f_ring: 1, bz_ring: 1, ds_slam: 1, ds_ring: 1, pl_ring: 1 };   // 캐릭터 · 몬스터보다 아래(바닥)에 깔림
+const SKFX_LAYER = { m_nova: 1, rg_trap: 1, el_ring: 1, quake: 1, f_ring: 1, bz_ring: 1, ds_slam: 1, ds_ring: 1, pl_ring: 1, sc_floor: 1, nc_floor: 1, cv_floor: 1, nc_rise: 1 };   // 캐릭터 · 몬스터보다 아래(바닥)에 깔림
 // 전투가 뭉개지지 않게: 화면에 겹치는 타격 그림 수 제한
 const SKFX_HIT_MAX = 40;
 

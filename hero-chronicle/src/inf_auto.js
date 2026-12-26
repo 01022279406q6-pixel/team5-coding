@@ -582,6 +582,7 @@ function iaPickTarget(maxD) {
 // ---------- ④ 스킬 ----------
 const IA_AOE = { around: 1, rain: 1, chain: 1 };
 function iaSkillRange(s) {
+  const jr = j3Range(s); if (jr) return jr;   // v0.78 융합한 정령에 따라 닿는 거리가 바뀜
   switch (s.kind) {
     case 'cone': case 'around': case 'chain': return s.r || 2;
     case 'proj': case 'burst': return Math.min(11, (s.speed || 12) * 0.85);
@@ -591,7 +592,7 @@ function iaSkillRange(s) {
     default: return 0;
   }
 }
-function iaBasicRange() { const c = CLASSES[P.cls]; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
+function iaBasicRange() { const c = CLASSES[P.cls]; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
 function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 때 — 움직이지 않고 닿으면 때리기만
   const d = Math.hypot(m.x - PS.x, m.y - PS.y), rad = mobRadius(m), canHit = iaHittable(m);
   const near = G.mobs.filter(o => !o.dead && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 3).length;
@@ -602,14 +603,14 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
     const hot = hotbar();
     for (let i = 0; i < 8; i++) {
       const id = hot[i]; if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = P.skills[id] || 0; if (!s || !lv) continue;
-      if ((PS.cds[id] || 0) > 0) continue;
+      if ((PS.cds[id] || 0) > 0 || !j3AutoOk(id, m, isBoss, d)) continue;
       const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
       if (P.mp < mp) continue;
       let sc = 0;
       if (s.kind === 'buff') { if (!isBoss || P.buffs[id]) continue; sc = 50; }
       else if (s.kind === 'aura') { if (P.buffs[id] || Object.keys(P.buffs).some(k => SKILLS[k] && SKILLS[k].kind === 'aura')) continue; sc = 60; }
       else if (s.kind === 'heal') { if (P.hp > P.d.maxHp * 0.6) continue; sc = 90; }
-      else if (s.kind === 'summon') { if (G.allies.some(a => a.sk === id)) continue; sc = 40; }
+      else if (s.kind === 'summon') { if (id !== 'nc_raise' && G.allies.some(a => a.sk === id)) continue; sc = 40; }
       else if (s.kind === 'guard') continue;
       else if (s.kind === 'counter') { if (!(PS.counterT > 0)) continue; sc = 80; }
       else if (s.kind === 'blink' && s.noHit) continue;   // 이동기 (서먼 텔레포트)
