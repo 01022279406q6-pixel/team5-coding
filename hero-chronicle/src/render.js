@@ -92,8 +92,8 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   if (o.swing > 0) pose = 'atk';
   else if (o.moving && PS.running) { ph = Math.floor((o.walk || 0) / 2.4) % 2; pose = ph ? 'run2' : 'run1'; }
   else if (o.moving) { ph = Math.floor((o.walk || 0) / 1.5) % 4; pose = ['walk1', 'idle', 'walk2', 'idle'][ph]; }
-  const ac = HERO_ART[P.cls + '_' + g + '_idle_front'] ? P.cls : jobRoot(P.cls);   // v0.33: 2차 직업 원화가 없으면 1차 직업 원화
-  const base = (HERO_JOB_ART[ac] || CLASSES[ac].tier === 2) && HERO_ART[ac + '_' + g + '_idle_front'] ? ac + '_' + g : g;
+  const ac = classLine(P.cls).find(c => c !== 'beginner' && HERO_ART[c + '_' + g + '_idle_front']) || jobRoot(P.cls);   // v0.33: 2차 직업 원화가 없으면 1차 직업 원화
+  const base = (HERO_JOB_ART[ac] || CLASSES[ac].tier >= 2) && HERO_ART[ac + '_' + g + '_idle_front'] ? ac + '_' + g : g;
   if (pose === 'run2' && base !== g && !HERO_ART[base + '_run2_front']) pose = 'run1';   // 직업 달리기 그림이 한 장뿐이면 두 박자 모두 그 그림
   let name = base + '_' + pose + '_' + heroDir(PS.face);
   let meta = HERO_ART[name], im = meta ? heroImg(name) : null;   // 그림 정보가 없는 이름은 불러오지 않음(404 방지)
@@ -138,6 +138,7 @@ function faceFlip(a) { return ((Math.cos(a) - Math.sin(a)) < 0); }
 
 // --- 몬스터 ---
 function drawMob(m) {
+  if (m.d.pastme && j3DrawPast(m)) { const [px, py] = W2S(m.x, m.y); drawMobUI(m, px, py, m.size); return; }   // v0.77
   if (hbDrawMob(m)) return;   // v0.54 하드 소품형 몬스터
   if (m.hidden) return;
   const g = m.gim; let fly = 0;   // v0.32: 파프니르가 날아오르고(fly) 내려앉는(land) 높이

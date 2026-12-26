@@ -25,6 +25,7 @@ BONE = ["#1a1814", "#3a352c", "#5e5648", "#8a806c", "#b8ad96", "#e4dcc8", "#fffa
 VIOLET = ["#140a26", "#2b1252", "#481c88", "#6b2cc0", "#9a48ec", "#c684ff", "#ecc8ff", "#ffffff"]
 CURSED = ["#12040c", "#36081c", "#6a0e30", "#a81a44", "#e83a5a", "#ff7e8a", "#ffd0d0", "#ffffff"]   # 마검: 검붉은 불꽃
 INK = ["#0a0814", "#141028", "#221a40", "#3a2c68", "#e83a5a", "#ff9aa0", "#ffe4e4", "#ffffff"]        # 흑염: 검은 몸에 붉은 테
+DEMON = ["#0c0416", "#260a30", "#520f48", "#8a1f5c", "#d02a78", "#ff5c98", "#ffb4d4", "#ffffff"]   # v0.77 데몬나이트: 검보라에 진분홍 날
 LIGHT = 0.3
 AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
 # key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
@@ -155,6 +156,49 @@ FX = {
   'nj_shuriken':('custom/windmill-shuriken', {}, 30, 0.4),
   'nj_clone':  AU('shades', SHADOW, 35),
   'nj_fire':   ('fire/flame-pillar', {}, 20, 2.0, 0.5),
+  # ---------- v0.77 3차 전사: 광전사 ----------
+  'bz_flurry': ('melee/claw-swipe', {'palette': BLOOD}, 30, 0.55),
+  'bz_price':  ('melee/heavy-cleave', {'palette': BLOOD, 'seed': 5}, 24, 1.05, 0.3),
+  'bz_ring':   ('fire/fire-ring', {'palette': BLOOD}, 20, 1.3, 0.25),
+  'bz_burst':  ('impacts/crit-hit', {'palette': BLOOD}, 24, 0.7),
+  'bz_flame':  ('shadow/shadow-flames', {'palette': BLOOD}, 20, 2.4),
+  'bz_rage':   AU('skull', BLOOD, 41),
+  # ---------- 디스트로이어 ----------
+  'ds_hammer': ('melee/hammer-smash', {'palette': GOLD}, 24, 1.1, 0.13),
+  'ds_slam':   ('impacts/ground-slam', {'palette': EARTH}, 20, 1.6),
+  'ds_ring':   ('impacts/heavy-landing', {'palette': GOLD}, 24, 0.9),
+  'ds_spike':  ('nature/earth-spike', {'palette': EARTH, 'seed': 7}, 20, 1.6, 0.25),
+  'ds_whirl':  ('melee/spin-slash', {'palette': EARTH}, 30, 0.6),
+  'ds_bolt':   ('lightning/lightning-strike', {'palette': GOLD}, 24, 1.35, 0.79),
+  'ds_weight': AU('mountain', EARTH, 43),
+  # ---------- 데몬나이트 ----------
+  'dk_cut':    ('melee/double-slash', {'palette': DEMON}, 24, 0.65),
+  'dk_wave':   ('custom/blade-wave', {'palette': DEMON, 'core': ["#06020c", "#160620", "#3a0c3c"], 'half': 30, 'thick': 15, 'licks': 38, 'seed': 6}, 20, 0.6),
+  'dk_heart':  ('melee/thrust', {'palette': DEMON}, 30, 0.6),
+  'dk_burst':  ('shadow/dark-explosion', {'palette': DEMON}, 20, 2.6, 0.7),
+  'dk_reap':   ('melee/scythe-reap', {'palette': DEMON}, 24, 1.1, 0.3),
+  'dk_eclipse':('shadow/eclipse', {'palette': DEMON}, 12, 4.0),
+  'dk_flame':  ('shadow/shadow-flames', {'palette': DEMON}, 20, 2.4),
+  'dk_pact':   AU('scroll', DEMON, 45),
+  # ---------- 뱅가드 ----------
+  'vg_thrust': ('melee/thrust', {'palette': VIOLET}, 30, 0.6),
+  'vg_star':   ('impacts/parry', {'palette': VIOLET}, 24, 0.6),
+  'vg_throw':  ('custom/power-arrow', {'palette': VIOLET}, 20, 0.6),
+  'vg_fall':   ('custom/lance-fall', {}, 24, 1.1),
+  'vg_one':    AU('heartspear', VIOLET, 47),
+  # ---------- 랜서 ----------
+  'lc_thrust': ('melee/thrust', {'palette': STEEL}, 30, 0.6),
+  'lc_gold':   ('melee/thrust', {'palette': GOLD}, 30, 0.6),
+  'lc_push':   ('melee/heavy-cleave', {'palette': ICE, 'seed': 9}, 24, 0.95, 0.3),
+  'lc_pillar': ('holy/holy-pillar', {}, 20, 1.8, 0.3),
+  # ---------- 팔라딘 ----------
+  'pl_strike': ('melee/sword-slash', {'palette': GOLD, 'seed': 6}, 30, 0.55),
+  'pl_ring':   ('holy/heal-aoe', {'palette': GOLD}, 20, 1.8, 0.2),
+  'pl_floor':  ('arcane/rune-circle', {'palette': GOLD}, 8, 4.0),
+  'pl_feather':('holy/feather-burst', {}, 20, 1.8),
+  'pl_revive': ('holy/resurrection', {}, 20, 2.6, 0.6),
+  'pl_judge':  AU('scales', GOLD, 49),
+  'pl_immortal': AU('infinity', ICE, 51),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
 cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)

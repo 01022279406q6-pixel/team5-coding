@@ -603,7 +603,7 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
     for (let i = 0; i < 8; i++) {
       const id = hot[i]; if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = P.skills[id] || 0; if (!s || !lv) continue;
       if ((PS.cds[id] || 0) > 0) continue;
-      const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
+      const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
       if (P.mp < mp) continue;
       let sc = 0;
       if (s.kind === 'buff') { if (!isBoss || P.buffs[id]) continue; sc = 50; }
@@ -627,7 +627,9 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
   if (noMove) { /* 자리는 해설서가 */ }
   else if (d > want + rad || !clearLine(PS.x, PS.y, m.x, m.y, 0.1)) { if (iaHazard(m.x, m.y) && !iaHazard(PS.x, PS.y)) iaStop(); else iaGo(m.x, m.y); }   // 위험한 곳에 선 적은 쫓아 들어가지 않음
   else iaStop();
+  if (j3AutoGuard(A)) return;   // v0.77
   if (!canHit) return;
+  if (j3Auto(m, isBoss, d)) return;   // v0.77 3차 고유 장치
   if (pick != null) { const s = SKILLS[hotbar()[pick]], R = iaSkillRange(s); if (!R || d <= R + rad) { iaAimAt(m.x, m.y, () => castSkill(pick)); return; } }
   if (PS.atkT <= 0 && d <= brange + rad) iaAimAt(m.x, m.y, () => basicAttack());
 }

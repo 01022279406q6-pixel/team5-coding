@@ -2,20 +2,22 @@
 // 시트는 art/fx/make_fx.py 로 구움. 도트 1칸 = 화면 1.45 × charScale px (drawPx 와 같음)
 const SKFX_TILE = 45.25;   // 월드 반지름 1 = 화면 가로 45.25px
 // 시트 안에서 바닥 고리의 가로 반지름(도트) — 스킬 범위에 크기를 맞출 때 씀
-const SKFX_R0 = { spin: 48, th_flurry: 48, m_nova: 105, rg_trap: 105, el_ring: 92, mk_bell: 98, quake: 100, f_ring: 62, r_rain: 62, rg_storm: 82, el_icelance: 60, kn_floor_war: 50, kn_floor_iron: 50, kn_floor_life: 50, el_meteor: 62, nj_fire: 50, as_shadow: 54, th_smoke: 72, boom: 62, hg_boom: 110, gs_quake: 40 };
+const SKFX_R0 = { spin: 48, th_flurry: 48, m_nova: 105, rg_trap: 105, el_ring: 92, mk_bell: 98, quake: 100, f_ring: 62, r_rain: 62, rg_storm: 82, el_icelance: 60, kn_floor_war: 50, kn_floor_iron: 50, kn_floor_life: 50, el_meteor: 62, nj_fire: 50, as_shadow: 54, th_smoke: 72, boom: 62, hg_boom: 110, gs_quake: 40, bz_ring: 92, ds_slam: 100, ds_ring: 62, ds_whirl: 48, dk_burst: 100, pl_ring: 92, pl_floor: 50 };
 // 시트 안에서 기준점부터 끝까지의 길이(도트) — 뻗는 이펙트를 스킬 길이에 맞출 때 씀
 const SKFX_L0 = { w_charge: 118, br_dash: 118, kn_bash: 118, sb_thrust: 118, hg_flame: 134, gn_shotgun: 98, a_stab: 80, f_combo: 92, br_barrage: 118, w_smash: 78, b_power: 80, gs_cleave: 84, kn_cut: 84, kn_smite: 92 };
 // 투사체 그림: 직업 기본 공격과 스킬
-const SKFX_PROJ = { m_fire: ['m_fire', 0.95], a_fan: ['a_fan', 1], r_pierce: ['r_pierce', 1.05], r_multi: ['r_multi', 0.95], f_wave: ['f_wave', 1], as_mark: ['as_mark', 1.05], rg_volley: ['rg_volley', 0.95], gn_snipe: ['gn_snipe', 1.35], gn_grenade: ['gn_grenade', 1], mk_palm: ['mk_palm', 1.05], sb_wave: ['sb_wave', 0.95], hg_rocket: ['hg_rocket', 0.85], nj_shuriken: ['nj_shuriken', 1.05], hg_gatling: ['p_bullet', 0.62], salamander: ['m_fire', 0.7] };
+const SKFX_PROJ = { m_fire: ['m_fire', 0.95], a_fan: ['a_fan', 1], r_pierce: ['r_pierce', 1.05], r_multi: ['r_multi', 0.95], f_wave: ['f_wave', 1], as_mark: ['as_mark', 1.05], rg_volley: ['rg_volley', 0.95], gn_snipe: ['gn_snipe', 1.35], gn_grenade: ['gn_grenade', 1], mk_palm: ['mk_palm', 1.05], sb_wave: ['sb_wave', 0.95], hg_rocket: ['hg_rocket', 0.85], nj_shuriken: ['nj_shuriken', 1.05], hg_gatling: ['p_bullet', 0.62], salamander: ['m_fire', 0.7], dk_wave: ['dk_wave', 0.95], vg_throw: ['vg_throw', 1.5] };
 // 맞는 순간: [그림, 크기, 높이]  (치명타는 언제나 공용 crit)
 const SKFX_HIT = {
   b_power: 'h_blunt', w_smash: 'h_blunt', w_charge: 'h_fire', m_fire: 'h_fire', m_nova: 'h_ice', m_chain: 'h_zap', a_stab: 'h_dark', a_fan: 'h_dark', a_blink: 'h_dark', r_pierce: 'h_gold', r_multi: 'h_gold', r_rain: 'h_gold',
   f_combo: 'h_gold', f_wave: 'h_blunt', f_kick: 'h_blunt', gs_cleave: 'h_fire', gs_quake: 'h_blunt', el_meteor: 'h_fire', el_blizzard: 'h_ice', el_flame: 'h_fire', el_icelance: 'h_ice', el_bolt: 'h_zap', el_storm: 'h_zap',
   th_flurry: 'h_leaf', th_smoke: 'h_dark', as_mark: 'h_hex', as_shadow: 'h_dark', rg_volley: 'h_leaf', rg_storm: 'h_leaf', rg_trap: 'h_root', gn_snipe: 'h_bullet', gn_shotgun: 'h_bullet', gn_grenade: 'h_fire',
   br_rush: 'h_blunt', br_barrage: 'h_fire', mk_palm: 'h_holy', mk_bell: 'h_holy', sb_thrust: 'h_cursed', sb_wave: 'h_cursed', kn_counter: 'h_holy', kn_smite: 'h_holy', kn_bash: 'h_blunt', hg_gatling: 'h_bullet', hg_rocket: 'h_fire', hg_flame: 'h_fire', nj_shuriken: 'hit', nj_fire: 'h_fire',
+  bz_flurry: 'h_fire', bz_leap: 'h_blunt', bz_price: 'h_fire', bz_massacre: 'h_fire', ds_hammer: 'h_blunt', ds_fissure: 'h_blunt', ds_whirl: 'h_blunt', ds_mjolnir: 'h_zap', ds_shock: 'h_blunt', ds_v: 'h_blunt', dk_wave: 'h_cursed', dk_heart: 'h_cursed', dk_burst: 'h_dark', dk_shadow: 'h_cursed',
+  vg_combo: 'h_dark', vg_charge: 'h_dark', vg_throw: 'h_dark', vg_rain: 'h_dark', vg_v: 'h_dark', lc_thrust: 'hit', lc_riposte: 'h_holy', lc_push: 'h_blunt', lc_aegis: 'h_holy', lc_v: 'h_holy', pl_strike: 'h_holy', pl_judge: 'h_gold', pl_conse: 'h_gold', pl_miracle: 'h_holy',
 };
 const SKFX_HITPOS = { h_blunt: [0.8, 10], h_ice: [0.62, 0], h_holy: [0.7, 14], h_zap: [0.85, 34], h_bullet: [0.85, 12], h_hex: [0.85, 0], h_root: [1.05, 0] };
-const SKFX_LAYER = { m_nova: 1, rg_trap: 1, el_ring: 1, quake: 1, f_ring: 1 };   // 캐릭터 · 몬스터보다 아래(바닥)에 깔림
+const SKFX_LAYER = { m_nova: 1, rg_trap: 1, el_ring: 1, quake: 1, f_ring: 1, bz_ring: 1, ds_slam: 1, ds_ring: 1, pl_ring: 1 };   // 캐릭터 · 몬스터보다 아래(바닥)에 깔림
 // 전투가 뭉개지지 않게: 화면에 겹치는 타격 그림 수 제한
 const SKFX_HIT_MAX = 40;
 
@@ -37,6 +39,7 @@ function skHitPx(sk, mob, a) {
 }
 // 스킬을 쓰는 순간의 그림. o: 스킬 처리 중에 나온 좌표들
 function skillFx(id, s, ang, o) {
+  if (s.j3) { j3Fx(id, s, ang, o); return; }   // v0.77 3차 스킬
   o = o || {}; const x = PS.x, y = PS.y, dx = Math.cos(ang), dy = Math.sin(ang);
   switch (id) {
     // ---- 부채꼴 ----
@@ -79,6 +82,7 @@ function skillFx(id, s, ang, o) {
 }
 // 떨어지는 스킬 (화살비 · 메테오 · 빙창 · 업화구). t 번째 판정에 맞춰 그림을 미리 시작
 function skillRainFx(id, s, tx, ty, i, at) {
+  if (s.j3) { skLater(at - 0.2, () => j3RainFx(id, s, tx, ty, i)); return; }
   const M = { r_rain: 0.2, rg_storm: 0.2, el_icelance: 0.2, el_meteor: 0.42, nj_fire: 0.1 }[id]; if (M == null) return;   // 그림 안에서 땅에 닿는 시각
   const start = at - M, go = () => {
     const fl = i % 2 ? Math.PI * 0.75 : null;
@@ -94,6 +98,7 @@ const SKFX_ALSO = { gs_cleave: ['gs_quake'], th_flurry: ['a_stab'], el_blizzard:
 function skFxKeys(cls) {
   const S = new Set(SKFX_COMMON); const add = k => { if (k && FX_ART[k]) S.add(k); };
   for (const id of usableSkills(cls)) { add(id); add(SKFX_HIT[id]); if (SKFX_PROJ[id]) add(SKFX_PROJ[id][0]); (SKFX_ALSO[id] || []).forEach(add); }
+  (J3_FX[cls] || []).forEach(add);
   add('p_arrow'); add('p_bolt'); add('p_bullet'); return S;
 }
 let SKFX_CLS = null;
@@ -102,8 +107,9 @@ function skFxPreload() { if (!P || SKFX_CLS === P.cls) return; SKFX_CLS = P.cls;
 function drawSkFloor() {
   if (!P || PS.dead) return;
   for (const k of ['war', 'iron', 'life']) if (P.buffs['kn_aura_' + k]) drawPx({ key: 'kn_floor_' + k, x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.5 });
+  j3DrawFloor();
 }
-function drawSkBody() { if (P && !PS.dead && PS.guardT > 0) drawPx({ key: 'kn_guard', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.35 + 0.6 * guardPow() }); }
+function drawSkBody() { j3DrawBody(); if (P && !PS.dead && PS.guardT > 0) drawPx({ key: 'kn_guard', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.35 + 0.6 * guardPow() }); }
 // 번개: 도트 느낌의 세 겹 줄기 + 잔가지 (0.05초마다 새로 갈라짐)
 function drawBolt(f, k) {
   const a = W2S(f.x1, f.y1), b = W2S(f.x2, f.y2), ay = a[1] - 30, by = b[1] - 26, L = Math.hypot(b[0] - a[0], by - ay), n = Math.max(3, Math.round(L / 22)); if (f.sd == null) f.sd = Math.random() * 1e3;

@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.76';
+const GAME_VERSION = 'v0.77';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -124,6 +124,29 @@ Object.assign(CLASSES, {
   monk:       { parent: 'fighter', tier: 2, name: '무승', hp: 150, mp: 55, hpG: 21, mpG: 7, type: 'phys', atk: 'melee', color: '#d6b25e', auto: [2, 1, 0, 1, 1, 0], skills: ['mk_palm', 'mk_bell', 'mk_zen'], desc: '내공으로 몸을 지키고 장풍을 날린다. 오래 버티는 수행자.' },
   ninja:      { parent: 'fighter', tier: 2, name: '인술사', hp: 135, mp: 55, hpG: 18, mpG: 7, type: 'phys', atk: 'melee', color: '#2c3e66', auto: [2, 2, 0, 1, 0, 0], skills: ['nj_shuriken', 'nj_clone', 'nj_fire'], desc: '닌자도와 거대한 수리검, 그림자 분신과 화둔 인술.' },
 });
+// v0.77 J-1 3차 전직 (docs/3차전직_기획안.md) — Lv 100 · 하드가 열린 뒤. 2차마다 두 갈래. 표에 없는 2차 직업은 아직 만들지 않은 길
+//   tone: 성향(단단 · 보통 · 화력) — 기본 능력치 = 2차 값 + J3_TONE. star: 사냥 · 보스 · 생존 · 난도
+const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'] };
+const JOB3_LV = 100, J3_SKILL_LV = [100, 100, 115, 130, 150], J3_SWITCH_GOLD = 1000;   // 길 바꾸기 비용 = 레벨 × 이 값 (첫 번째는 무료)
+const J3_TONE = { solid: [30, 4, 1], mid: [20, 3, 1], fire: [10, 2, 1] };
+const J3_CLASSES = {
+  berserk:   { parent: 'greatsword', tone: 'fire',  name: '광전사', color: '#d02a2a', star: [4, 4, 2, 3], look: '피에 젖은 대검', skills: ['bz_flurry', 'bz_leap', 'bz_rage', 'bz_price', 'bz_massacre'], desc: '맞을수록, 때릴수록 쌓이는 분노로 강해진다.' },
+  destroyer: { parent: 'greatsword', tone: 'mid',   name: '디스트로이어', color: '#b8742e', star: [5, 4, 3, 2], look: '거인의 양손 망치', skills: ['ds_hammer', 'ds_fissure', 'ds_whirl', 'ds_weight', 'ds_mjolnir'], desc: '느리지만 한 방에 땅이 부서진다. 부서진 땅 위에서 충격이 한 번 더 온다.' },
+  demonkn:   { parent: 'spellblade', tone: 'fire',  name: '데몬나이트', color: '#8a1f5c', star: [4, 5, 2, 4], look: '마검에 잠식된 팔과 검', skills: ['dk_wave', 'dk_heart', 'dk_pact', 'dk_burst', 'dk_shadow'], desc: '힘을 갈망해 마검에 먹혀 간다. HP를 깎아 더 큰 힘을 얻는다.' },
+  vanguard:  { parent: 'spellblade', tone: 'mid',   name: '뱅가드', color: '#7a5cff', star: [4, 4, 3, 3], look: '마검이 변한 긴 마창', skills: ['vg_combo', 'vg_charge', 'vg_throw', 'vg_one', 'vg_rain'], desc: '마검을 자신의 일부로 받아들였다. 긴 창으로 가장 먼저 뚫고 들어간다.' },
+  lancer:    { parent: 'knight',     tone: 'solid', name: '랜서', color: '#3f86d8', star: [3, 4, 5, 4], look: '랜스와 대형 방패', skills: ['lc_thrust', 'lc_riposte', 'lc_shield', 'lc_push', 'lc_aegis'], desc: '큰 방패로 받아 내고 랜스로 되갚는다. 막기와 반격의 전문가.' },
+  paladin:   { parent: 'knight',     tone: 'solid', name: '팔라딘', color: '#e0b040', star: [3, 3, 5, 3], look: '빛나는 검과 문장 방패', skills: ['pl_strike', 'pl_judge', 'pl_immortal', 'pl_conse', 'pl_miracle'], desc: '다섯 오라로 상황을 지배한다. 쓰러질 순간을 한 번 넘기고, 상태 이상에 걸리지 않는다.' },
+};
+for (const k in J3_CLASSES) { const c = J3_CLASSES[k], p = CLASSES[c.parent], t = J3_TONE[c.tone]; CLASSES[k] = Object.assign({ tier: 3, type: p.type, atk: p.atk, auto: p.auto, hp: p.hp + t[0], mp: p.mp, hpG: p.hpG + t[1], mpG: p.mpG + t[2] }, c); }
+// 고유 장치 (V 키): max 게이지 · need V 에 필요한 양 · cd V 재사용. 동작은 job3.js
+const J3_ID = {
+  berserk:   { name: '분노', v: '가학심', icon: '🩸', max: 100, need: 100, cd: 0, gain: '스킬이 맞으면 +4 · 잃은 HP 1%마다 +2. 5초 동안 싸움이 없으면 초당 −4', eff: '1점마다 주는 피해 +0.2% (100이면 +20%)', vd: '분노 100에서 8초 동안 공격 속도 +25% · 준 피해로 HP 회복(초당 최대 HP 3%까지) · 대신 받는 피해 +15%. 끝나면 분노 0' },
+  destroyer: { name: '균열', v: '지각 붕괴', icon: '🔨', max: 3, need: 3, cd: 12, gain: '망치 스킬을 쓸 때마다 +1. 8초 동안 안 치면 −1', eff: '3이면 다음 망치 스킬에 충격파가 한 번 더 (그 스킬 피해의 50%)', vd: '균열 3을 한 번에 써서 주변(반경 5)에 큰 충격파. 일반 몬스터는 공중에 뜬다' },
+  demonkn:   { name: '침식', v: '마검 개방', icon: '😈', max: 100, need: 50, cd: 0, gain: '3차 스킬이 MP 대신 HP를 쓰고(최대 HP 2 ~ 4%), 쓴 만큼 침식이 오름', eff: '침식 50부터 검기가 하나 더 · 100이면 주는 피해 +20%', vd: '침식 50 이상에서 10초 동안 악마의 힘. 스킬 범위 +30% · 적중마다 HP 회복. 끝나면 침식 0 · 최대 HP 15%를 잃음' },
+  vanguard:  { name: '돌파', v: '선봉의 길', icon: '🔱', max: 5, need: 5, cd: 10, gain: '꿰뚫는 돌격으로 적을 지나가거나 창끝(사거리 끝 1칸)으로 맞히면 +1', eff: '1칸마다 이동 속도 +3% · 방어 무시 +3%', vd: '돌파 5칸을 모두 써서 커서 쪽 10칸을 꿰뚫음. 도중 무적' },
+  lancer:    { name: '반격', v: '철벽 돌격', icon: '🛡️', max: 5, need: 1, cd: 8, gain: '방패 막기 성공 +1 · 맞기 직전(0.2초 안)에 막으면 +2', eff: '1칸마다 「반격」 · 「응수」 · 「철벽 돌격」 피해 +10%', vd: '모인 칸을 모두 써서 방패를 든 채 8칸 돌진. 칸이 많을수록 강하고, 잠깐 모든 공격을 완전히 막음' },
+  paladin:   { name: '신앙', v: '성역', icon: '☀️', max: 100, need: 100, cd: 20, gain: '오라를 켜 두면 초당 +1 · 공격 적중 +1 · 막기 성공 +8(1초에 한 번)', eff: '오라를 켜는 순간 신앙 10을 써서 그 오라의 효과가 3초 동안 2배', vd: '신앙 100에서 8초 동안 발밑에 빛의 땅. 그 위에서는 다섯 오라가 모두 켜짐' },
+};
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
 const STAT_DESC = {
@@ -206,6 +229,40 @@ const SKILLS = {
   nj_clone:   { name: '그림자 분신술', cls: 'ninja', max: 10, mp: 28, cd: 40, kind: 'buff', dur: 20, buff: { clone: 0.2, clonePer: 0.01 }, icon: '👥', desc: '20초간 분신 2체가 함께 공격한다(공격할 때마다 분신이 따라 벰).' },
   nj_fire:    { name: '화둔 업화구', cls: 'ninja', max: 10, mp: 24, cd: 4.3, kind: 'rain', r: 3.6, range: 8, ticks: 1, mult: 7.46, per: 0.75, col: '#ff7a2e', fall: 'fire', icon: '☄️', desc: '커서 위치에 거대한 불덩이를 터뜨린다.' },
   mk_zen:     { name: '선정', cls: 'monk', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 20, buff: { regen: 0.03, defP: 0.4 }, icon: '🪷', desc: '20초간 초당 HP 3% 재생, 방어력 40% 증가.' },
+  // ---------- v0.77 3차 직업 전사 계열 (job3.js). mult 는 Lv 1 한 타 배율, Lv 30 에서 1.9배 ----------
+  bz_flurry: { name: '피의 난도질', cls: 'berserk', j3: true, max: 30, lv3: 100, mp: 16, cd: 1.4, kind: 'cone', r: 2.6, arc: 120, hits: 5, gap: 0.09, mult: 2.5, per: 0.078, icon: '🩸', desc: '앞을 다섯 번 마구 베어 가른다.' },
+  bz_leap: { name: '도약 강타', cls: 'berserk', j3: true, max: 30, lv3: 100, mp: 24, cd: 6, kind: 'blink', dist: 6.5, r: 2.8, heavy: true, armor: 0.5, mult: 18, per: 0.559, icon: '🦘', desc: '커서 자리로 뛰어올라 내리찍는다. 다음 공격은 치명타.' },
+  bz_rage: { name: '광폭화', cls: 'berserk', j3: true, max: 30, lv3: 115, mp: 30, cd: 40, kind: 'buff', dur: 15, buff: { atkP: 0.2, atkPer: 0.005, aspd: 0.15, aspdPer: 0 }, mult: 0, per: 0, icon: '😤', desc: '15초 동안 공격력 +20%(레벨마다 +0.5%) · 공격 속도 +15%. 켜는 순간 분노 +30.' },
+  bz_price: { name: '피의 대가', cls: 'berserk', j3: true, max: 30, lv3: 130, mp: 20, cd: 10, kind: 'cone', r: 3.2, arc: 90, heavy: true, mult: 9, per: 0.279, icon: '🗡️', desc: '최대 HP의 8%를 바쳐 크게 벤다. 잃은 HP가 많을수록 피해가 커져 최대 2배. HP 10% 아래로는 깎이지 않는다.' },
+  bz_massacre: { name: '끝없는 학살', cls: 'berserk', j3: true, max: 30, lv3: 150, mp: 60, cd: 60, kind: 'cone', r: 3, arc: 150, hits: 12, gap: 0.33, armor: 4.2, ult: true, mult: 9, per: 0.279, icon: '💢', desc: '4초 동안 커서 쪽을 따라가며 열두 번 벤다. 쓰는 동안 경직에 걸리지 않고 분노가 줄지 않는다.' },
+  ds_hammer: { name: '거인의 망치질', cls: 'destroyer', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.8, kind: 'rain', range: 2.6, r: 2.8, ticks: 1, armor: 0.7, hammer: true, mult: 14.4, per: 0.447, icon: '🔨', desc: '망치를 머리 위로 들어 커서 쪽 땅을 내리친다. 휘두르기 시작하면 경직에 걸리지 않는다.' },
+  ds_fissure: { name: '대지 파쇄', cls: 'destroyer', j3: true, max: 30, lv3: 100, mp: 24, cd: 8, kind: 'line', len: 8, w: 2, hits: 4, gap: 0.16, hammer: true, mult: 5.4, per: 0.168, icon: '🌋', desc: '땅이 앞으로 갈라지며 네 번 터진다.' },
+  ds_whirl: { name: '분쇄 회전', cls: 'destroyer', j3: true, max: 30, lv3: 115, mp: 24, cd: 10, kind: 'around', r: 3.2, hits: 5, gap: 0.4, armor: 2, hammer: true, mult: 1.6, per: 0.05, icon: '🌪️', desc: '2초 동안 망치를 돌리며 천천히 움직인다. 일반 몬스터를 가운데로 끌어모은다.' },
+  ds_weight: { name: '산의 무게', cls: 'destroyer', j3: true, max: 30, lv3: 130, mp: 30, cd: 40, cdPer: -0.012, kind: 'buff', dur: 15, buff: { defP: 0.4 }, mult: 0, per: 0, icon: '⛰️', desc: '15초 동안 방어력 +40% · 경직 · 에어본 면역 · 망치 스킬 범위 +20%. 스킬 레벨마다 재사용이 짧아진다.' },
+  ds_mjolnir: { name: '묠니르의 메아리', cls: 'destroyer', j3: true, max: 30, lv3: 150, mp: 60, cd: 60, kind: 'rain', range: 7, r: 5, ticks: 3, gap: 0.75, hammer: true, ult: true, mult: 32, per: 0.993, icon: '⚡', desc: '거대한 망치의 벼락이 커서 자리에 세 번 떨어진다. 마지막 한 방이 가장 넓다.' },
+  dk_wave: { name: '갈망의 검기', cls: 'demonkn', j3: true, max: 30, lv3: 100, mp: 0, cd: 1.5, kind: 'proj', speed: 13, count: 3, spread: 26, pierce: 99, size: 0.5, color: '#ff3d7a', crescent: true, hpc: 0.02, mult: 4.5, per: 0.14, icon: '🌙', desc: '검은 검기 세 갈래. 가까울수록 한 적에게 많이 맞는다.' },
+  dk_heart: { name: '심장 꿰기', cls: 'demonkn', j3: true, max: 30, lv3: 100, mp: 0, cd: 7, kind: 'line', len: 7, w: 1.8, lunge: 2, hpc: 0.03, mult: 22, per: 0.683, icon: '💘', desc: '마검으로 꿰뚫고 상처에서 HP를 되찾는다(최대 HP 6%).' },
+  dk_pact: { name: '피의 계약서', cls: 'demonkn', j3: true, max: 30, lv3: 115, mp: 0, cd: 40, kind: 'buff', dur: 20, buff: { atkP: 0.25, atkPer: 0.005 }, mult: 0, per: 0, icon: '📜', desc: '현재 HP의 20%를 바쳐 20초 동안 공격력 +25%(레벨마다 +0.5%).' },
+  dk_burst: { name: '잠식 폭발', cls: 'demonkn', j3: true, max: 30, lv3: 130, mp: 0, cd: 12, kind: 'around', r: 3.6, hpc: 0.04, mult: 16, per: 0.497, icon: '💥', desc: '쌓인 침식을 반만 써서 터뜨린다. 침식이 높을수록 최대 1.5배.' },
+  dk_shadow: { name: '마왕의 그림자', cls: 'demonkn', j3: true, max: 30, lv3: 150, mp: 0, cd: 60, kind: 'cone', r: 6, arc: 160, hits: 6, gap: 0.3, hpc: 0.04, armor: 1.8, ult: true, mult: 18, per: 0.559, icon: '👿', desc: '등 뒤에 거대한 마검의 그림자가 일어나 여섯 번 휘두른다.' },
+  vg_combo: { name: '마창 연격', cls: 'vanguard', j3: true, max: 30, lv3: 100, mp: 16, cd: 1.4, kind: 'line', len: 5, w: 1.3, hits: 3, gap: 0.12, tip: 0.3, mult: 3.7, per: 0.115, icon: '🔱', desc: '긴 창으로 세 번 찌른다. 창끝(사거리 끝 1칸)에 맞으면 피해 +30%.' },
+  vg_charge: { name: '꿰뚫는 돌격', cls: 'vanguard', j3: true, max: 30, lv3: 100, mp: 24, cd: 6, kind: 'dash', dist: 7, armor: 0.6, mult: 16, per: 0.497, icon: '🏇', desc: '창을 앞세워 달려 지나간 적을 모두 꿰뚫는다.' },
+  vg_throw: { name: '마창 투척', cls: 'vanguard', j3: true, max: 30, lv3: 115, mp: 20, cd: 9, kind: 'proj', speed: 13, pierce: 99, size: 0.5, boomerang: true, color: '#a98bff', mult: 6, per: 0.186, icon: '🎯', desc: '창을 던졌다가 손으로 불러들인다. 갈 때와 올 때 모두 맞는다.' },
+  vg_one: { name: '하나 된 마음', cls: 'vanguard', j3: true, max: 30, lv3: 130, mp: 30, cd: 40, cdPer: -0.012, kind: 'buff', dur: 20, buff: { atkP: 0.15, aspd: 0.2, aspdPer: 0, magAdd: 0.3 }, mult: 0, per: 0, icon: '🤝', desc: '20초 동안 공격력 +15% · 공격 속도 +20% · 공격에 마법 피해 30% 추가 · 창 길이 +25%. HP를 잃지 않는 「마검 해방」(함께 켤 수 없음). 스킬 레벨마다 재사용이 짧아진다.' },
+  vg_rain: { name: '천 갈래 창', cls: 'vanguard', j3: true, max: 30, lv3: 150, mp: 60, cd: 60, kind: 'rain', range: 7.5, r: 4.5, ticks: 12, gap: 0.18, ult: true, mult: 8, per: 0.248, icon: '🌠', desc: '하늘에서 마창 열두 자루가 떨어져 꽂힌다.' },
+  lc_thrust: { name: '랜스 찌르기', cls: 'lancer', j3: true, max: 30, lv3: 100, mp: 14, cd: 1.2, kind: 'line', len: 5.5, w: 1.4, mult: 8.2, per: 0.254, icon: '🔰', desc: '랜스로 깊게 찌른다. 방패 막기를 든 채로도 쓸 수 있다.' },
+  lc_riposte: { name: '응수', cls: 'lancer', j3: true, max: 30, lv3: 100, mp: 12, cd: 4, kind: 'counter', r: 7, w: 1.8, mult: 8, per: 0.248, icon: '⚔️', desc: '방패 막기에 성공한 뒤 3초 안에만 쓰는 반격 창(길이 7). 이어서 「반격」도 쓸 수 있다.' },
+  lc_shield: { name: '대형 방패', cls: 'lancer', j3: true, max: 30, lv3: 115, mp: 0, cd: 0, kind: 'always', mult: 0, per: 0, icon: '🛡️', desc: '늘 적용. 방패 막기가 약해지는 정도가 30%(레벨마다 +1%) 줄고, 아무리 약해져도 40%는 막는다.' },
+  lc_push: { name: '방패 밀치기', cls: 'lancer', j3: true, max: 30, lv3: 130, mp: 20, cd: 9, kind: 'cone', r: 3, arc: 100, mult: 14, per: 0.434, icon: '🚧', desc: '방패로 밀어낸다. 보스에게는 3초 동안 받는 피해 +8%.' },
+  lc_aegis: { name: '아이기스의 창', cls: 'lancer', j3: true, max: 30, lv3: 150, mp: 60, cd: 60, kind: 'dash', dist: 10, blast: 4, armor: 0.9, ult: true, mult: 41, per: 1.272, icon: '☄️', desc: '커서 자리까지(최대 10칸) 무엇에도 막히지 않고 달려가 터진다. 끝난 뒤 5초 동안 막기가 약해지지 않는다.' },
+  pl_strike: { name: '신성한 일격', cls: 'paladin', j3: true, max: 30, lv3: 100, mp: 14, cd: 1.2, kind: 'cone', r: 2.9, arc: 110, hits: 2, gap: 0.14, mult: 4.1, per: 0.127, icon: '✨', desc: '빛을 두른 검으로 두 번 벤다.' },
+  pl_judge: { name: '심판의 오라', cls: 'paladin', j3: true, max: 30, lv3: 100, mp: 10, cd: 1, kind: 'aura', buff: { reflect: 2, reflectPer: 0.1 }, mult: 0, per: 0, icon: '⚖️', desc: '켜 두는 동안 나를 때린 적에게 피해를 돌려준다(0.5초에 한 번 · 오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
+  pl_immortal: { name: '불멸의 오라', cls: 'paladin', j3: true, max: 30, lv3: 115, mp: 10, cd: 1, kind: 'aura', mpx: 2, buff: { dmgCut: 0.05, dmgCutPer: 0.002, statusImm: 1 }, mult: 0, per: 0, icon: '♾️', desc: '켜 두는 동안 상태 이상 면역 · 받는 피해 −5%(레벨마다 −0.2%). MP를 다른 오라의 2배로 쓴다. 다시 쓰면 끔.' },
+  pl_conse: { name: '축성', cls: 'paladin', j3: true, max: 30, lv3: 130, mp: 24, cd: 10, kind: 'rain', range: 6, r: 3, ticks: 12, gap: 0.5, mult: 2.8, per: 0.087, icon: '🌟', desc: '커서 자리에 6초 동안 빛의 땅을 깐다. 적은 타고, 나는 초당 최대 HP 1%를 회복한다.' },
+  pl_miracle: { name: '기적', cls: 'paladin', j3: true, max: 30, lv3: 150, mp: 60, cd: 75, kind: 'around', r: 5, dur: 12, ult: true, mult: 75, per: 2.328, icon: '🕊️', desc: '주변에 빛이 터진다. 12초 안에 쓰러질 피해를 받으면 한 번 HP 30%로 버티고 2초 동안 무적.' },
+  // 고유 장치(V)로 켜지는 상태 — 스킬창에는 나오지 않고 버프 줄에만 보임
+  bz_sadism: { name: '가학심', cls: 'berserk', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 8, buff: { aspd: 0.25, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '공격 속도 +25% · 준 피해로 HP 회복 · 받는 피해 +15%' },
+  dk_demon:  { name: '마검 개방', cls: 'demonkn', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '😈', desc: '스킬 범위 +30% · 적중마다 HP 회복. 끝나면 침식 0 · 최대 HP 15%를 잃음' },
 };
 
 // v0.31 패시브 스킬: SP를 투자하지만 단축키에 등록하지 않는다. 투자 상한은 읽은 스킬북 등급(고급 3 · 희귀 5 · 영웅 10 · 전설 15)
@@ -345,6 +402,13 @@ const PASSIVES = {
   nj_p_step: { name: '축지', cls: 'ninja', per: 1, icon: '👣', fx: 'mspd', desc: '이동 속도 +{v}%' },
   nj_p_fire: { name: '화둔', cls: 'ninja', per: 0.4, icon: '🔥', fx: 'crit', desc: '치명타 확률 +{v}%' },
   nj_p_kill: { name: '일격 필살', cls: 'ninja', per: 2, icon: '⚰️', fx: 'exec', desc: 'HP가 30% 이하인 적에게 주는 피해 +{v}%' },
+  // v0.77 3차 직업 패시브 (스킬북은 하드 이상에서만 떨어짐)
+  bz_p_thirst: { name: '피의 갈증', cls: 'berserk', per: 0.2, icon: '🩸', desc: '적을 쓰러뜨릴 때 최대 HP의 {v}% 회복. 보스 · 네임드에게는 강한 스킬(도약 강타 · 피의 대가)이 맞을 때마다 같은 양' },
+  ds_p_ground: { name: '부서진 땅', cls: 'destroyer', per: 2, icon: '🪨', desc: '균열 충격파 · 지각 붕괴 피해 +{v}%' },
+  dk_p_hunger: { name: '마검의 허기', cls: 'demonkn', per: 1.5, icon: '🗡️', desc: 'HP를 쓰는 스킬의 피해 +{v}%' },
+  vg_p_long:   { name: '긴 손', cls: 'vanguard', per: 1.5, icon: '📏', desc: '창끝에 맞은 적에게 주는 피해 +{v}%' },
+  lc_p_repay:  { name: '기사의 되갚음', cls: 'lancer', per: 2, icon: '🎖️', desc: '「반격」 · 「응수」 · 「철벽 돌격」 피해 +{v}%' },
+  pl_p_faith:  { name: '굳은 믿음', cls: 'paladin', per: 1.5, icon: '🙏', desc: '오라의 효과 +{v}%' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }
@@ -373,7 +437,7 @@ const WEAPON_TYPES = {
   knuckle: { name: '너클', cls: ['beginner', 'fighter'], icon: '🥊' },
 };
 const CLASS_WEAPON = { beginner: 'sword', warrior: 'sword', mage: 'staff', assassin: 'dagger', archer: 'bow', fighter: 'knuckle' };
-for (const c in CLASSES) { const P0 = CLASSES[c].parent; if (CLASSES[c].tier === 2) { CLASS_WEAPON[c] = CLASS_WEAPON[P0]; WEAPON_TYPES[CLASS_WEAPON[c]].cls.push(c); } }   // v0.33: 2차 직업은 1차 직업 무기를 그대로
+for (const c in CLASSES) { const P0 = CLASSES[c].parent; if (CLASSES[c].tier >= 2) { CLASS_WEAPON[c] = CLASS_WEAPON[P0]; WEAPON_TYPES[CLASS_WEAPON[c]].cls.push(c); } }   // v0.33: 2차 직업은 1차 직업 무기를 그대로
 const TIERS = [[1, '나무'], [5, '청동'], [10, '철'], [20, '강철'], [35, '은빛'], [50, '미스릴'], [70, '룬'], [90, '용린']];
 const OPT_POOL = [
   { k: 'str', name: 'STR', base: 1, per: 0.25 }, { k: 'dex', name: 'DEX', base: 1, per: 0.25 },
@@ -694,6 +758,7 @@ const MONSTERS = {
   hel: { act: 7, name: '마왕 헬', lv: 100, hp: 2400000, bars: 400, atk: 420, def: 146, spd: 2.2, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 2.4, boss: true, ai: 'pattern', pats: ['fan', 'slam', 'ring', 'multi', 'charge', 'spin'], spPats: ['ring', 'fan'], cd: [2.3, 3.1], gimmick: 'scale', face: 'hel_1', loot: ['rune7', 'soulorb', 'soulorb'] },
   helwrath: { act: 7, name: '헬(분노)', lv: 100, hp: 1320000, bars: 220, atk: 420, def: 146, spd: 2.5, shape: 'human', color: '#2a1a20', glow: '#ff4d4d', size: 2.6, boss: true, art: 'helwrath', ai: 'pattern', pats: ['hands', 'charge', 'ring', 'hands', 'fan', 'slam'], spPats: ['hands', 'ring'], cd: [2.0, 2.8], gimmick: 'scale', face: 'hel_2', enrageFace: 'hel_2', enrageAt: 0.06, enrageMsg: '헬: "다음엔… 오딘의 전령을 믿지 마."', noSpawn: true, loot: ['rune7', 'soulorb', 'soulorb'] },
   // v0.52 하드 종막: 헬의 시험(싸우지 않는 헬 — 무적, 저울만) · 오딘의 전령 헤르모드(하드 최종 보스)
+  pastme: { name: '지난 루프의 나', lv: 100, hp: 1000, bars: 60, atk: 100, def: 40, spd: 3.6, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 1, boss: true, pastme: true, noXp: true, noSpawn: true, loot: [] },   // v0.77 3차 전직 「길의 시험」 (job3.js)
   heltrial: { act: 7, name: '마왕 헬 (시험)', lv: 100, hp: 2400000, bars: 1, atk: 420, def: 146, spd: 0, shape: 'human', color: '#2a2230', glow: '#ffd84d', size: 2.4, boss: true, art: 'hel', ai: 'trial', gimmick: 'scale', noHit: true, face: 'hel_1', noSpawn: true, loot: [] },
   hermod: { act: 7, name: '오딘의 전령 헤르모드', lv: 100, hp: 2600000, bars: 400, atk: 430, def: 148, spd: 2.6, shape: 'human', color: '#e8d8a8', glow: '#ffe27a', size: 2.0, boss: true, ai: 'pattern', pats: ['horn', 'fan', 'herald', 'multi', 'command', 'ring', 'herald', 'slam'], spPats: ['horn', 'command'], cd: [2.2, 3.0], face: 'hermod', enrageFace: 'hermod_wrath', enrageAt: 0.25, enrageMsg: '헤르모드: "나도 기억한다. 매번 같은 말을 전하고, 매번 같은 나팔을 불었다. 그게 내 실이다!"', noSpawn: true, loot: ['soulorb', 'soulorb', 'soulorb'] },
   nidhogg: { act: 6, name: '니드호그', lv: 90, hp: 1400000, bars: 320, atk: 342, def: 122, spd: 2.0, shape: 'bat', color: '#1e2a3a', glow: '#b26bff', size: 2.8, boss: true, ai: 'pattern', pats: ['slam', 'charge', 'fan', 'multi', 'spin', 'ring'], spPats: ['ring', 'spin'], cd: [2.4, 3.2], gimmick: 'oblivion', face: 'nidhogg', enrageFace: 'nidhogg', enrageAt: 0.12, enrageMsg: '니드호그: "사슬이… 조여 온다… 오딘, 또 너냐…!"', status: { k: 'root', t: 2, v: 0, name: '빙결' }, loot: ['mistrune', 'mistrune', 'rune6'] },
@@ -773,6 +838,7 @@ const QUESTS = {
   p_guide: { global: true, name: '[안내] 몸에 새기는 기술', giver: 'elara', after: 'a0', desc: '알프헤임부터 몬스터가 지금 직업에 맞는 패시브 스킬북을 떨어뜨린다고 한다. 요정 수호자 엘라라에게 패시브 스킬 이야기를 듣자.', goal: { guide: true }, reward: { gold: 0, xp: 0, items: ['pb_calm_1'] } },
   s1: { name: '[서브] 대장간의 톱니바퀴', giver: 'smith', desc: '고블린들이 지닌 녹슨 톱니 5개를 모아 대장장이 브론에게 가져가자.', goal: { item: 'gear', n: 5 }, reward: { gold: 150, xp: 85, items: ['stone', 'stone'] }, minLv: 4 },
   s2: { name: '[서브] 잃어버린 리본', giver: 'mina', desc: '미나의 리본을 동굴 박쥐 우두머리가 물어 갔다. 이끼 동굴에서 되찾아 오자.', goal: { item: 'ribbon', n: 1 }, reward: { gold: 200, xp: 170, items: ['deco_ribbon'] }, minLv: 6 },
+  h_job3: { auto: true, global: true, name: '세 번째 길', giver: 'trainer', desc: '전직 교관 레아가 연 시험장에서 「지난 루프의 나」를 넘어서자.', goal: { kill: 'pastme', n: 1 }, reward: { gold: 0, xp: 0, items: [] } },   // v0.77 3차 전직
 };
 
 // NPC

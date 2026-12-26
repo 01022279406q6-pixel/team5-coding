@@ -113,7 +113,7 @@ function recalc() {
   for (const sl of SLOTS) { const it = P.equip[sl]; if (!it) continue; const s = itemStats(it); for (const k in s) add[k] = (add[k] || 0) + s[k]; }
   const STR = st.str + add.str, DEX = st.dex + add.dex, INT = st.int + add.int, LUK = st.luk + add.luk;
   const b = P.buffs; let atkP = add.atkP / 100, defP = 0, critAdd = 0, aspd = add.aspd / 100;
-  for (const id in b) { const bf = SKILLS[id] && SKILLS[id].buff; if (!bf) continue; const lv = P.skills[id] || 1; if (bf.atkP) atkP += bf.atkP + (bf.atkPer || 0) * (lv - 1); if (bf.defP) defP += bf.defP; if (bf.critAdd) critAdd += bf.critAdd; if (bf.aspd) aspd += bf.aspd + 0.02 * (lv - 1); }
+  for (const id in b) { const bf = SKILLS[id] && SKILLS[id].buff; if (!bf) continue; const lv = P.skills[id] || 1, jk = j3BuffMul(id); if (bf.atkP) atkP += (bf.atkP + (bf.atkPer || 0) * (lv - 1)) * jk; if (bf.defP) defP += bf.defP * jk; if (bf.critAdd) critAdd += bf.critAdd * jk; if (bf.aspd) aspd += bf.aspd + (bf.aspdPer ?? 0.02) * (lv - 1); }
   const d = {};
   d.STR = STR; d.DEX = DEX; d.INT = INT; d.LUK = LUK;
   d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body') + pv('c_vigor') + pfx('hpP')));
@@ -130,6 +130,7 @@ function recalc() {
   d.pen = Math.min(0.5, LUK * 0.001 + add.pen / 100);
   d.aspd = aspd + pv('f_p_flow') + pfx('aspd'); d.bossDmg = add.bossDmg / 100; d.bossDef = Math.min(0.9, add.bossDef / 100); d.normDmg = add.normDmg / 100; d.mpBack = add.mpBack / 100;
   d.mspd = add.mspd / 100 + pv('rg_p_wind') + pv('c_swift') + pfx('mspd'); d.goldP = add.goldP / 100;
+  j3Recalc(d);   // v0.77 뱅가드 돌파
   d.power = c.type === 'mag' ? d.matk : d.atk;
   if (typeof infThreadVal === 'function') { d.maxHp = Math.round(d.maxHp * (1 + infThreadVal('hpP'))); d.crit = Math.min(0.75, d.crit + infThreadVal('crit')); d.aspd += infThreadVal('aspd'); d.mspd += infThreadVal('mspd'); }   // v0.57 무한: 운명의 실
   P.d = d;
@@ -717,7 +718,7 @@ function spawnMob(type, x, y, spawn, elite) {
   const d = infMon(type) || loopMon(type); const e = elite ? 1 : 0;   // v0.55 무한 모드: 기준 레벨 + 단계
   const mob = {
     id: UID++, type, d, x, y, sp: spawn, elite: !!elite,
-    maxHp: Math.round(d.hp * (e ? 2.6 : 1)), atk: Math.round(d.atk * (e ? 1.35 : 1)), def: d.def, mdef: Math.round(d.def * 0.7),
+    maxHp: Math.round(d.hp * (e ? 2.6 : 1) * j3MobHp(d)), atk: Math.round(d.atk * (e ? 1.35 : 1)), def: d.def, mdef: Math.round(d.def * 0.7),
     spd: d.spd, size: (d.size || 1) * (e ? 1.2 : 1), face: Math.random() * 6.28, state: 'idle', t: rand(0, 2), atkCd: rand(0.5, 1.5), wind: 0,
     stun: 0, slow: 0, poison: null, flash: 0, aggro: false, wander: null, anim: Math.random() * 10, pat: 0, patCd: 2.5, phase: 0,
   };
@@ -747,6 +748,7 @@ function loadMap(id, x, y) {
   nmMapEnter(m);   // v0.60 나이트메어: 보스방 HP 기억
   hlMapEnter(m);   // v0.67 헬 H5-2: 제한 시간 · 되감기 · 광폭화 (hell_boss.js — 아스가르드 포함, 사망 기억 G.hlKeep 을 씀)
   nmcReset(); nmbMapEnter(m); nmcRoomEnter();   // v0.63 N-3 계약 게이지 0 · 룬 족쇄 · 티르 · 이야기
+  j3TrialEnter(m);   // v0.77 길의 시험
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
 }
 
@@ -791,6 +793,7 @@ function damageMob(mob, mult, opts) {
   dmg *= 60 / (60 + def);
   dmg *= nmDmgMul(mob);   // v0.60 나이트메어: 수호 · 실 묶인 · 변이 각인
   if (!opts.ally) dmg *= nmcAtkMul() * nmbDmgMul(mob, opts);   // v0.63 계약 스킬 공격 · N-3 보스 (방패 정면 · 맹세의 파기)
+  dmg *= j3DmgMul(mob, opts);   // v0.77 3차 고유 장치
   if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
@@ -800,10 +803,11 @@ function damageMob(mob, mult, opts) {
   if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
   if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
-  dmg = hbDmgIn(mob, dmg, opts); if (dmg <= 0) { addText(mob.x, mob.y, '막힘', '#9aa'); return; }   // v0.54 하드 보스 기믹: 감소 · 약점 · 무적
+  dmg = mob.j3 ? j3TrialIn(mob, dmg) : hbDmgIn(mob, dmg, opts); if (dmg <= 0) { addText(mob.x, mob.y, '막힘', '#9aa'); return; }   // v0.54 하드 보스 기믹: 감소 · 약점 · 무적
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
   hbHit(mob, dmg, opts);   // v0.54
+  j3OnHit(mob, dmg, opts);
   nmcDmg(mob, dmg); nmbHit(mob, dmg);   // v0.63 계약 게이지 · 룬 족쇄의 룬
   if (rn) runeProcs(mob, dmg, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
@@ -844,6 +848,8 @@ function killMob(mob) {
   if (nmUndead(mob)) return;   // v0.60 나이트메어 💀 망자의: 한 번 다시 일어남
   const d = mob.d;
   if (d.still && mob.type.startsWith('hb_')) { hbKill(mob); return; }   // v0.54 하드 소품: 보상 없음
+  if (d.pastme) { j3TrialWin(mob); return; }   // v0.77 길의 시험
+  j3Kill();
   if (d.mistclone) { mistCounter(mob); return; }   // v0.43 무르크의 안개 분신: 가짜를 때리면 안개 주먹 반격
   if (d.clone) { addPx('poof', mob.x, mob.y, { sc: 1.2 }); addText(mob.x, mob.y - 0.6, '환영이었다!', '#b9a8ff'); return; }
   if (d.phantom) { addPx('poof', mob.x, mob.y, { sc: 1.4 }); phantomKill(); return; }
@@ -959,10 +965,11 @@ function defTaken(raw, def, lv) { const K = Math.max(80, 14 * (lv || P.lv)); ret
 function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
+  if (PS.j3inv > 0) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.77 선봉의 길 · 기적
   if (infThreadVal('dashInv') && G.time - (PS.lastDashT ?? -9) < infThreadVal('dashInv')) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.57 실: 대쉬 뒤 무적
   { const di = pfx('dashIframe'); if (di && G.time - (PS.lastDashT ?? -9) < DASH_TIME + di) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; } }   // v0.58 신화 스키드블라드니르: 대시(0.2초) + 뒤 무적 N초
   PS.combatT = COMBAT_HOLD;
-  if (PS.guardT > 0) {   // v0.38 나이트 방패 막기 · v0.42: 처음 100% → 막을수록 · 오래 들수록 30%까지 약해짐
+  if (PS.guardT > 0 || PS.j3full > 0) {   // v0.38 나이트 방패 막기 · v0.42: 처음 100% → 막을수록 · 오래 들수록 30%까지 약해짐
     const pow = guardPow(); guardSuccess(pow); if (PS.guardHold) PS.guardHold.blocks++;
     if (pow >= 0.999) return 'guard';
     raw *= 1 - pow;
@@ -975,19 +982,22 @@ function hurtPlayer(raw, magic, src) {
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut') + pfx(magic ? 'magCut' : 'physCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
   if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
+  dmg = j3Taken(dmg);
   dmg = nmTaken(dmg, src);   // v0.60 나이트메어: 변이 각인 · 서리
   dmg = Math.round(nmcAbsorb(dmg)); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.25; G.shake = Math.min(8, G.shake + (dmg > P.d.maxHp * 0.15 ? 6 : 2));
   addText(PS.x, PS.y, '-' + dmg, '#ff5a5a');
   sfx('hurt');
+  j3Hurt(dmg, src);
   if (P.hp <= 0) die();
   else if (dmg > P.d.maxHp * 0.2) mythFire('bigHit');   // v0.58 신화 비다르의 장화
 }
 // v0.32: 방어 · 회피를 무시하는 피해 (지속 피해 · 파프니르 독 브레스)
 function trueHurt(v, col) {
-  if (PS.dead || P.hp <= 0 || PS.god) return; const dmg = Math.round(nmcAbsorb(Math.max(1, Math.round(v)))); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
+  if (PS.dead || P.hp <= 0 || PS.god || PS.j3inv > 0) return; const dmg = Math.round(nmcAbsorb(Math.max(1, Math.round(v)))); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
   P.hp -= dmg; G.hurtN = (G.hurtN || 0) + 1; PS.hurtT = 0.2; addText(PS.x, PS.y, '-' + dmg, col || '#ff5a5a');
+  if (j3Is('berserk')) j3Hurt(dmg);
   if (P.hp <= 0) die();
 }
 // v0.40: 각 막의 최종 보스(보스방 + boss 몬스터)와 싸우다 쓰러지면 경험치를 잃지 않고, 마을 / 보스 포탈 앞 중 골라 일어난다
@@ -1002,13 +1012,14 @@ function bossGateOf(id) {   // 보스방으로 들어가는 포탈이 있는 맵
   return null;
 }
 function die() {
+  if (j3Miracle()) return;   // v0.77 팔라딘 「기적」 (계약보다 먼저)
   if (nmcDefy()) return;   // v0.63 망자의 계약: 한 번 일어남
-  nmcReset();
+  nmcReset(); j3Reset();
   P.hp = 0; PS.dead = true; P.deaths++; sfx('die'); setTimeout(() => jingle('death'), 450);
   const boss = isActBossMap(G.map), inf = infDie();   // v0.55 무한 모드: 런 끝 (경험치 손실 없음)
-  const loss = boss || inf ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
+  const j3g = j3TrialGate(), loss = boss || inf || j3g ? 0 : Math.floor(xpToNext(P.lv) * 0.05); P.xp = Math.max(0, P.xp - loss);
   nmDied();   // v0.60 나이트메어: 보스방 HP 기억
-  G.deathGate = asDie() || (boss ? bossGateOf(G.map.id) : null);   // v0.59 아스가르드: 베틀 실 표식
+  G.deathGate = j3g || asDie() || (boss ? bossGateOf(G.map.id) : null);   // v0.59 아스가르드: 베틀 실 표식
   UI.showDeath(loss, G.deathGate);
 }
 function respawn(where) {
@@ -1023,10 +1034,11 @@ const CC_STAGGER = 1.0, CC_AIR = 0.9;
 // 시전하는 동안(초) 경직 면역인 스킬 — air: true 면 피격 이상(에어본)도 면역 (전사 한정)
 const CC_ARMOR_SKILLS = { w_charge: { t: 0.7, air: true }, w_whirl: { t: 0.6 }, a_blink: { t: 0.5 }, f_kick: { t: 0.5 }, m_nova: { t: 0.4 }, r_rain: { t: 0.4 } };
 // 지속 중 경직 면역인 버프 — air: true 면 에어본도 면역 (전사 함성)
-const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {} };
+const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {}, ds_weight: { air: true } };
 function ccLocked() { return !!(PS.cc && PS.cc.t > 0); }
 function ccImmune(kind) {
   if (PS.dashT > 0) return true;   // 스페이스 회피 중: 경직 · 에어본 · 상태 이상 모두 면역
+  if (kind === 'status' && P.buffs.pl_immortal) return true;   // v0.77 불멸의 오라
   if (kind === 'stagger' && plv('hg_p_plate')) return true;   // v0.38 해비거너 중장갑
   if (kind === 'stagger') return PS.armorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b]);
   if (kind === 'air') return PS.airArmorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b] && CC_ARMOR_BUFFS[b].air);
@@ -1235,7 +1247,7 @@ function migrateJobTree() {
 // ---------- v0.38 나이트 방패 막기 ----------
 // v0.42 방패 막기: 키를 누르고 있는 동안 계속 유지. 막는 힘 = 100% 에서 시작해 들고 있는 시간(초당 -20%, 스킬 레벨마다 조금 느리게) · 막은 횟수(-8%)만큼 줄어 최저 30%
 const GUARD_MIN = 0.3, GUARD_DECAY = 0.2, GUARD_HIT = 0.08;
-function guardPow() { const h = PS.guardHold; if (!h) return 1; const dec = GUARD_DECAY * (1 - 0.04 * (h.lv - 1)); return Math.max(GUARD_MIN, 1 - dec * Math.max(0, h.t - 0.3) - GUARD_HIT * h.blocks); }
+function guardPow() { const h = PS.guardHold; if (!h || PS.j3full > 0 || PS.j3aegis > 0) return 1; const jk = j3GuardK(), dec = GUARD_DECAY * (1 - 0.04 * (h.lv - 1)) * jk; return Math.max(jk < 1 ? 0.4 : GUARD_MIN, 1 - dec * Math.max(0, h.t - 0.3) - GUARD_HIT * jk * h.blocks); }
 function updateGuard(dt) {
   const r = PS.guardRest; if (r) { r.t = Math.max(0, r.t - dt * 1.5); r.blocks = Math.max(0, r.blocks - dt * 1.5); if (!(r.t > 0.3) && !(r.blocks > 0)) PS.guardRest = null; }   // v0.45 재사용 대기 없음: 떼었다 다시 들어도 약해진 정도는 초당 조금씩만 회복
   const h = PS.guardHold; if (!h) return;
@@ -1244,7 +1256,7 @@ function updateGuard(dt) {
   else if (!(PS.guardT > 0)) { PS.cds[h.id] = Math.max(PS.cds[h.id] || 0, h.cd); PS.guardRest = { t: h.t, blocks: h.blocks }; PS.guardHold = null; }   // 손을 떼면 그때부터 재사용 대기
 }
 function guardSuccess(pow) {
-  if (!(PS.blockFx > 0)) { addText(PS.x, PS.y - 0.6, pow != null && pow < 0.999 ? `막음 ${Math.round(pow * 100)}%` : '막음!', '#bfe0ff', true); addPx('kn_block', PS.x, PS.y, { a: PS.face, sc: 1.1, follow: true }); sfx('guard'); PS.blockFx = 0.15; }
+  if (!(PS.blockFx > 0)) { addText(PS.x, PS.y - 0.6, pow != null && pow < 0.999 ? `막음 ${Math.round(pow * 100)}%` : '막음!', '#bfe0ff', true); addPx('kn_block', PS.x, PS.y, { a: PS.face, sc: 1.1, follow: true }); sfx('guard'); PS.blockFx = 0.15; j3Guarded(); }
   const first = !(PS.counterT > 0); PS.counterT = 3;
   if (first) { if (plv('kn_p_vow')) { P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * pv('kn_p_vow')); PS.vowT = 3; recalc(); } toast('⚔️ 반격 가능! (3초)', 'good', 1200); }
 }
@@ -1311,7 +1323,7 @@ function mobTarget(m) {
 // ---------- v0.31 패시브 스킬 ----------
 const COMMON_PASSIVES = Object.keys(PASSIVES).filter(id => PASSIVES[id].cls === 'all');   // 평정심 + v0.33 공용 패시브
 function ownPassives(cls) { const out = COMMON_PASSIVES.slice(); for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].passives || [])) out.push(id); return out; }
-function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id] && SKILLS[id].buff; if (b && b[k]) v += b[k] + (b[k + 'Per'] || 0) * ((P.skills[id] || 1) - 1); } return v; }   // v0.33: 버프 효과(독 · 마나 실드 · 재생)를 스킬 이름 대신 효과로 합산
+function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id] && SKILLS[id].buff; if (b && b[k]) v += (b[k] + (b[k + 'Per'] || 0) * ((P.skills[id] || 1) - 1)) * j3BuffMul(id); } return v; }   // v0.33: 버프 효과(독 · 마나 실드 · 재생)를 스킬 이름 대신 효과로 합산
 function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
 function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
@@ -1337,7 +1349,7 @@ function passiveDmgMul(mob) {
 }
 function readPassiveBook(e, b) {
   const p = PASSIVES[b.skill];
-  if (!ownPassives().includes(b.skill)) { toast(`📕 「${p.name}」은(는) ${CLASSES[p.cls].name} 패시브라 지금 직업으로는 읽을 수 없습니다${CLASSES[p.cls].tier === 2 ? ` (Lv ${JOB2_LV} 2차 전직 후)` : ''}`, 'warn', 2600); sfx('nope'); return; }
+  if (!ownPassives().includes(b.skill)) { toast(`📕 「${p.name}」은(는) ${CLASSES[p.cls].name} 패시브라 지금 직업으로는 읽을 수 없습니다${CLASSES[p.cls].tier === 3 ? ` (Lv ${JOB3_LV} 3차 전직 후)` : CLASSES[p.cls].tier === 2 ? ` (Lv ${JOB2_LV} 2차 전직 후)` : ''}`, 'warn', 2600); sfx('nope'); return; }
   P.pcap = P.pcap || {}; const cur = P.pcap[b.skill] || 0;
   if (cur >= b.cap) { toast(`📕 이미 「${p.name}」을(를) 상한 ${cur}까지 익혔습니다 (더 높은 등급의 스킬북이 필요)`, 'warn', 2600); sfx('nope'); return; }
   P.pcap[b.skill] = b.cap; removeStack(e.id, 1);
@@ -1347,7 +1359,7 @@ function readPassiveBook(e, b) {
 const PBOOK_DROP = 0.07;   // v0.42: 패시브가 늘어 0.05 → 0.07
 function dropPassiveBook(mob) {
   const d = mob.d; if (!(d.act >= 1) || Math.random() >= PBOOK_DROP) return;
-  const list = ownPassives().filter(id => id !== 'calm'); if (!list.length) return;   // v0.33: 지금 직업 계보(1차 · 2차) 패시브 + 공용 패시브
+  const list = ownPassives().filter(id => id !== 'calm' && (loopIdx() >= 1 || !(CLASSES[PASSIVES[id].cls] || {}).tier || CLASSES[PASSIVES[id].cls].tier < 3)); if (!list.length) return;   // v0.33: 지금 직업 계보(1차 · 2차) 패시브 + 공용 패시브
   const r = Math.random();
   const g = d.boss ? (r < 0.15 ? 4 : r < 0.45 ? 3 : 2) : d.named ? (r < 0.3 ? 3 : 2) : 2;
   // v0.32.1: 이미 읽어서 익힌(상한 등록) 스킬북은 같은 등급(과 그 아래)이 더 이상 나오지 않음. 주웠지만 안 읽은 책은 계속 나옴
@@ -1364,29 +1376,31 @@ function classLine(cls) { const out = []; for (let c = cls, k = 0; c && CLASSES[
 function usableSkills(cls) { const out = []; for (const c of classLine(cls || P.cls)) for (const id of CLASSES[c].skills) out.push(id); return out; }
 function ensureHot() {
   const own = usableSkills();
-  if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
+  if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.filter(id => SKILLS[id].kind !== 'always').slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
   for (let i = 0; i < 8; i++) if (P.hot[i] && !own.includes(P.hot[i])) P.hot[i] = null;
   return P.hot;
 }
 function hotbar() { return P.hot || ensureHot(); }
-function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id)) return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
+function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id) || SKILLS[id].kind === 'always') return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot, key) {
   if (PS.dead || ccLocked()) return; G.castKey = key || null;
   const id = hotbar()[slot]; if (!id) return; PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
-  const s = SKILLS[id]; const lv = P.skills[id] || 0;
-  if (!usableSkills().includes(id)) return;
+  let s = SKILLS[id]; const lv = P.skills[id] || 0;
+  if (!usableSkills().includes(id) || (s.j3 && !j3Pre(id, s))) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
   if ((PS.cds[id] || 0) > 0) return;
   if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
   if (s.kind === 'counter' && !(PS.counterT > 0)) { toast('⚔️ 반격은 방패 막기에 성공한 뒤 3초 안에만 쓸 수 있습니다', 'warn', 1800); sfx('nope'); return; }
-  const mp = Math.round((s.mp + Math.floor((lv - 1) * s.mp * 0.08)) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
+  const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
   P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - Math.min(0.5, pv('el_p_amp') + pfx('cdr'))); PS.mpBack = mp * (P.d.mpBack || 0);
+  G.atkSeq = (G.atkSeq || 0) + 1;
   mythCount('skill3');   // v0.58 신화 메깅요르드: 스킬 3번마다
   const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
-  const mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
+  let mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
   const col = CLASSES[s.cls].color; const snd = (n) => sfx(SKILL_SFX[id] || n);   // v0.37: 스킬별 실제 효과음
+  if (s.j3 || id === 'sb_awaken') { const r = j3Cast(id, s, lv, ang, mult); if (!r) return; s = r.s; mult = r.mult; }   // v0.77 3차 스킬 (job3.js)
   switch (s.kind) {
     case 'cone': {
       const hits = s.hits || 1;
@@ -1449,8 +1463,9 @@ function castSkill(slot, key) {
     case 'line': {   // 일직선 관통 (마검 일섬 · 뇌격)
       const sx0 = PS.x, sy0 = PS.y;
       if (s.lunge) { for (let i = 0; i < Math.round(s.lunge / 0.15); i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; } }
+      const back = Math.hypot(PS.x - sx0, PS.y - sy0);   // v0.77: 파고들며 지나친 적도 맞음
       const L = s.len, x0 = PS.x, y0 = PS.y, ex = x0 + Math.cos(ang) * L, ey = y0 + Math.sin(ang) * L;
-      const hitL = () => { for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0; const al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 || al > L + mobHurt(m)) continue; if (Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) < s.w / 2 + mobHurt(m)) damageMob(m, mult, { type, sk: id, zap: s.bolt }); } };
+      const hitL = () => { for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0; const al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 - back || al > L + mobHurt(m)) continue; if (Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) < s.w / 2 + mobHurt(m)) damageMob(m, mult, { type, sk: id, zap: s.bolt }); } };
       if (s.bolt) { skillFx(id, s, ang); G.delayed.push({ t: 0.12, fn: hitL }); snd('zap'); }
       else { skillFx(id, s, ang); hitL(); snd('whoosh'); }
       break;
@@ -1461,7 +1476,7 @@ function castSkill(slot, key) {
       PS.swing = s.shots * s.gap; break;
     }
     case 'summon': { summonAlly(s.ally, id, lv); snd('summon'); break; }
-    case 'guard': { const gr = PS.guardHold || PS.guardRest; PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardHold = { id, lv, t: gr ? gr.t : 0, blocks: gr ? gr.blocks : 0, key: G.castKey, cd: PS.cds[id] }; PS.guardRest = null; PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
+    case 'guard': { const gr = PS.guardHold || PS.guardRest; PS.guardT = s.guard + s.guardPer * (lv - 1); PS.guardHold = { id, lv, up: G.time, t: gr ? gr.t : 0, blocks: gr ? gr.blocks : 0, key: G.castKey, cd: PS.cds[id] }; PS.guardRest = null; PS.guardMax = PS.guardT; addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.1, col: '#9fd0ff', max: PS.guardT }); snd('guard'); break; }
     case 'counter': {
       PS.counterT = 0; const a = PS.face;
       for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, sk: id, stun: s.stun, bossMul: 1.5 });
@@ -1470,7 +1485,7 @@ function castSkill(slot, key) {
     }
     case 'aura': {
       for (const k in P.buffs) if (SKILLS[k] && SKILLS[k].kind === 'aura') delete P.buffs[k];
-      P.buffs[id] = { t: 9999, max: 9999, aura: true }; recalc(); skillFx(id, s, ang); toast(`${s.icon} ${s.name} 켬 (초당 MP 소모 · 다시 쓰면 끔)`, 'good'); snd('buff'); break;
+      P.buffs[id] = { t: 9999, max: 9999, aura: true }; recalc(); j3AuraOn(id); skillFx(id, s, ang); toast(`${s.icon} ${s.name} 켬 (초당 MP 소모 · 다시 쓰면 끔)`, 'good'); snd('buff'); break;
     }
     case 'heal': { const v = PS.noHeal ? 0 : Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); skillFx(id, s, ang); snd('heal'); break; }
     case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); skillFx(id, s, ang); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); snd('buff'); break; }
@@ -1490,6 +1505,7 @@ function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); nmcTe
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
+  if (m.j3) { m.poison = m.burn = null; if (!m.dead) j3TrialTick(m, dt); return; }   // v0.77 지난 루프의 나 (job3.js)
   if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); m.hp -= d; addText(m.x, m.y, '' + d, '#9be36b'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.poison && m.poison.t <= 0) m.poison = null; }
   if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a4d'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
   if (m.frozen > 0) m.frozen -= dt;
@@ -1686,11 +1702,12 @@ function update(dt) {
   // 버프
   let bchg = false; for (const id in P.buffs) { if (P.buffs[id].aura) continue; P.buffs[id].t -= dt; if (P.buffs[id].t <= 0) { delete P.buffs[id]; bchg = true; } }
   // v0.38 나이트 오라(켜 둔 동안 MP 소모) · 마검 해방(초당 HP 소모) · 방패 막기 · 반격 시간
-  for (const id in P.buffs) if (P.buffs[id].aura) { P.mp -= (P.d.maxMp * 0.006 + 0.5) * dt; if (P.mp <= 0) { P.mp = 0; delete P.buffs[id]; bchg = true; toast(`${SKILLS[id].icon} MP가 바닥나 ${SKILLS[id].name}가 꺼졌습니다`, 'warn'); } }
+  for (const id in P.buffs) if (P.buffs[id].aura) { P.mp -= (P.d.maxMp * 0.006 + 0.5) * (SKILLS[id].mpx || 1) * dt; if (P.mp <= 0) { P.mp = 0; delete P.buffs[id]; bchg = true; toast(`${SKILLS[id].icon} MP가 바닥나 ${SKILLS[id].name}가 꺼졌습니다`, 'warn'); } }
   const hd = buffSum('hpDrain'); if (hd && !PS.dead) P.hp = Math.max(1, P.hp - P.d.maxHp * hd * dt);
   updateGuard(dt); if (PS.guardT > 0) PS.guardT -= dt; if (PS.counterT > 0) PS.counterT -= dt; if (PS.blockFx > 0) PS.blockFx -= dt;
   if (PS.vowT > 0) { PS.vowT -= dt; if (PS.vowT <= 0) bchg = true; }
   if (bchg) recalc();
+  j3Update(dt);   // v0.77 3차 고유 장치
   mythTick(dt);   // v0.58 신화 자동 발동 재사용 · 지속
   for (const k in PS.cds) if (PS.cds[k] > 0) PS.cds[k] -= dt;
   if (PS.dashCd > 0) PS.dashCd -= dt;
@@ -1919,7 +1936,7 @@ function wpTarget() {   // { x, y, label, portal } — 이 맵에서 향할 곳
   return po && { x: po.x, y: po.y, label: goal.label, portal: po };
 }
 function toggleWaypoint() { SET.wpOff = !SET.wpOff; saveSettings(); sfx('click'); UI.questTracker(); }
-function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV))) return '!'; return null; }
+function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV) || j3Marker())) return '!'; return null; }
 
 // ---------- 저장 ----------
 const SAVE_KEY = 'heroChronicle.save.v1';
