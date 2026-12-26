@@ -592,7 +592,7 @@ function iaSkillRange(s) {
     default: return 0;
   }
 }
-function iaBasicRange() { const c = CLASSES[P.cls]; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
+function iaBasicRange() { const c = CLASSES[P.cls], jr = j3aBasicR(); if (jr) return jr; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
 function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 때 — 움직이지 않고 닿으면 때리기만
   const d = Math.hypot(m.x - PS.x, m.y - PS.y), rad = mobRadius(m), canHit = iaHittable(m);
   const near = G.mobs.filter(o => !o.dead && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 3).length;
@@ -602,7 +602,7 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
   if (canHit) {
     const hot = hotbar();
     for (let i = 0; i < 8; i++) {
-      const id = hot[i]; if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = P.skills[id] || 0; if (!s || !lv) continue;
+      const id = hot[i] && skHot(hot[i]); if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = skLv(id); if (!s || !lv) continue;
       if ((PS.cds[id] || 0) > 0 || !j3AutoOk(id, m, isBoss, d)) continue;
       const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
       if (P.mp < mp) continue;
@@ -610,7 +610,7 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
       if (s.kind === 'buff') { if (!isBoss || P.buffs[id]) continue; sc = 50; }
       else if (s.kind === 'aura') { if (P.buffs[id] || Object.keys(P.buffs).some(k => SKILLS[k] && SKILLS[k].kind === 'aura')) continue; sc = 60; }
       else if (s.kind === 'heal') { if (P.hp > P.d.maxHp * 0.6) continue; sc = 90; }
-      else if (s.kind === 'summon') { if (id !== 'nc_raise' && G.allies.some(a => a.sk === id)) continue; sc = 40; }
+      else if (s.kind === 'summon') { if (id !== 'nc_raise' && !s.cost && G.allies.some(a => a.sk === id)) continue; sc = 40; }
       else if (s.kind === 'guard') continue;
       else if (s.kind === 'counter') { if (!(PS.counterT > 0)) continue; sc = 80; }
       else if (s.kind === 'blink' && s.noHit) continue;   // 이동기 (서먼 텔레포트)
@@ -623,15 +623,15 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
     }
   }
   const brange = iaBasicRange();
-  const want = pick != null ? Math.max(1.0, Math.min(iaSkillRange(SKILLS[hotbar()[pick]]) || brange, brange) - 0.3) : brange - 0.3;
+  const want = pick != null ? Math.max(1.0, Math.min(iaSkillRange(SKILLS[skHot(hotbar()[pick])]) || brange, brange) - 0.3) : brange - 0.3;
   // 다가가기 (근접은 붙고, 원거리는 사거리 안에서 멈춤)
   if (noMove) { /* 자리는 해설서가 */ }
   else if (d > want + rad || !clearLine(PS.x, PS.y, m.x, m.y, 0.1)) { if (iaHazard(m.x, m.y) && !iaHazard(PS.x, PS.y)) iaStop(); else iaGo(m.x, m.y); }   // 위험한 곳에 선 적은 쫓아 들어가지 않음
-  else iaStop();
+  else if (!j3Strafe(m, d)) iaStop();
   if (j3AutoGuard(A)) return;   // v0.77
   if (!canHit) return;
   if (j3Auto(m, isBoss, d)) return;   // v0.77 3차 고유 장치
-  if (pick != null) { const s = SKILLS[hotbar()[pick]], R = iaSkillRange(s); if (!R || d <= R + rad) { iaAimAt(m.x, m.y, () => castSkill(pick)); return; } }
+  if (pick != null) { const s = SKILLS[skHot(hotbar()[pick])], R = iaSkillRange(s); if (!R || d <= R + rad) { iaAimAt(m.x, m.y, () => castSkill(pick)); return; } }
   if (PS.atkT <= 0 && d <= brange + rad) iaAimAt(m.x, m.y, () => basicAttack());
 }
 

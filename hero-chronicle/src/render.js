@@ -211,6 +211,7 @@ function sprPick(key, pose, dir) { // pose 가 없으면 idle 로
 }
 // v0.38 서먼 소환수: 몬스터 그림 그리기를 빌려 쓰고, 초록 체력 막대
 function drawAlly(a) {
+  if (a.turret && a.kind !== 'titan') { drawTurret(a); return; }   // v0.79 메카닉 터렛
   const [sx, sy] = W2S(a.x, a.y); const s = a.size;
   shadow(sx, sy, 14 * s);
   if (!drawMobSprite(a, sx, sy, s, a.d)) { ctx.fillStyle = '#8ff0d8'; ctx.beginPath(); ctx.arc(sx, sy - 18 * s, 14 * s, 0, 7); ctx.fill(); }
@@ -642,7 +643,7 @@ function drawPx(f) {
     th = Math.atan2(Math.sin(th), Math.cos(th)); const lim = f.rot ? 1.6 : 0.9; th = Math.max(-lim, Math.min(lim, th));
     if (f.rot === 'p') ctx.rotate(th); else if (f.rot) { ctx.translate(0, -24 * cs); ctx.rotate(th); ctx.translate(0, 24 * cs); } else ctx.rotate(th);   // 끝까지 도는 것은 몸 가운데를 축으로
   }
-  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, (-M.px + (f.dx || 0)) * S, -M.py * S, M.w * S, M.h * S);
+  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, (-M.px + (f.dx || 0)) * S, (-M.py + (f.dy || 0)) * S, M.w * S, M.h * S);
   ctx.restore();
 }
 function drawAirFx(f) {

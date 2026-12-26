@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.78';
+const GAME_VERSION = 'v0.79';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -127,7 +127,8 @@ Object.assign(CLASSES, {
 // v0.77 J-1 3차 전직 (docs/3차전직_기획안.md) — Lv 100 · 하드가 열린 뒤. 2차마다 두 갈래. 표에 없는 2차 직업은 아직 만들지 않은 길
 //   tone: 성향(단단 · 보통 · 화력) — 기본 능력치 = 2차 값 + J3_TONE. star: 사냥 · 보스 · 생존 · 난도
 const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'],
-  elemental: ['sorceress', 'battlemage'], summoner: ['necromancer', 'converge'] };   // v0.78 J-2 마법사 계열
+  elemental: ['sorceress', 'battlemage'], summoner: ['necromancer', 'converge'],   // v0.78 J-2 마법사 계열
+  ranger: ['sharpeye', 'deadeye'], gunner: ['weaponmaster', 'spitfire'], heavygunner: ['mechanic', 'launcher'] };   // v0.78 J-2 마법사 계열
 const JOB3_LV = 100, J3_SKILL_LV = [100, 100, 115, 130, 150], J3_SWITCH_GOLD = 1000;   // 길 바꾸기 비용 = 레벨 × 이 값 (첫 번째는 무료)
 const J3_TONE = { solid: [30, 4, 1], mid: [20, 3, 1], fire: [10, 2, 1] };
 const J3_CLASSES = {
@@ -142,6 +143,13 @@ const J3_CLASSES = {
   battlemage:  { parent: 'elemental', tone: 'fire', name: '배틀메이지', color: '#3f9cff', star: [2, 5, 2, 4], near: true, look: '짧은 전투 지팡이와 손의 마력 칼날', skills: ['bm_flurry', 'bm_flash', 'bm_saw', 'bm_armor', 'bm_sing'], desc: '마법사인데 붙어서 싸운다. 짧은 간격으로 수없이 때리는 보스전 특화.' },
   necromancer: { parent: 'summoner',  tone: 'mid',  name: '네크로맨서', color: '#3fae8a', star: [5, 3, 3, 3], look: '해골 지팡이와 등불', skills: ['nc_arrow', 'nc_raise', 'nc_corpse', 'nc_wall', 'nc_gate'], desc: '방금 쓰러뜨린 몬스터를 되살려 동료로 쓴다. 싸울수록 군대가 커진다.' },
   converge:    { parent: 'summoner',  tone: 'mid',  name: '컨버전시', color: '#4fd6a8', star: [3, 4, 4, 4], look: '정령의 문양이 새겨진 몸', skills: ['cv_fist', 'cv_rush', 'cv_heart', 'cv_trio', 'cv_one'], desc: '소환수와 스스로 하나가 된다. 어떤 정령과 합치느냐로 싸우는 법이 바뀐다.' },
+  // v0.79 J-3 궁수 계열. slots: 무기에 따라 바뀌는 스킬 칸 (웨폰마스터)
+  sharpeye:     { parent: 'ranger', tone: 'mid', name: '샤프아이', color: '#7cc23a', star: [5, 4, 3, 2], look: '키보다 큰 대궁', skills: ['se_wind', 'se_gale', 'se_path', 'se_hawk', 'se_far'], desc: '빠르게 움직이며 끊임없이 쏜다. 멈추지 않을수록 빨라진다.' },
+  deadeye:      { parent: 'ranger', tone: 'fire', name: '데드아이', color: '#c8365a', star: [2, 5, 2, 4], look: '손에 꼭 맞는 단궁', skills: ['de_rapid', 'de_vital', 'de_back', 'de_breath', 'de_last'], desc: '한 적만 본다. 약점을 찾아 짧은 순간에 모두 쏟아붓는다.' },
+  weaponmaster: { parent: 'gunner', tone: 'mid', name: '웨폰마스터', color: '#b88a3a', star: [4, 4, 3, 5], look: '저격소총 · 권총 · 산탄총 · 총검', skills: ['wm_rifle', 'wm_pistol', 'wm_shotgun', 'wm_melee', 'wm_open'], slots: ['wm_k1', 'wm_k2', 'wm_k3'], desc: '네 가지 무기를 바꿔 가며 쓴다. 무기마다 스킬 셋, 모두 열두 가지.' },
+  spitfire:     { parent: 'gunner', tone: 'fire', name: '스핏파이어', color: '#c04ad8', star: [3, 5, 2, 3], look: '룬이 새겨진 저격소총 하나', skills: ['sf_shot', 'sf_twin', 'sf_burst', 'sf_scope', 'sf_dragon'], desc: '저격소총 하나로 네 속성의 마탄을 쏜다. 한 발 한 발이 무겁다.' },
+  mechanic:     { parent: 'heavygunner', tone: 'mid', name: '메카닉', color: '#d08a2e', star: [4, 3, 4, 4], look: '공구 가방과 드베르그 터렛', skills: ['mc_gat', 'mc_span', 'mc_rocket', 'mc_wall', 'mc_titan'], desc: '터렛을 세워 진지를 만든다. 자리를 잡으면 무너지지 않는다.' },
+  launcher:     { parent: 'heavygunner', tone: 'fire', name: '런처', color: '#e0481e', star: [5, 4, 3, 2], look: '어깨에 메는 초대형 포', skills: ['ln_gren', 'ln_barrage', 'ln_burn', 'ln_stand', 'ln_end'], desc: '더 큰 화력. 뜨거워질수록 강하지만, 넘치면 멈춘다.' },
 };
 for (const k in J3_CLASSES) { const c = J3_CLASSES[k], p = CLASSES[c.parent], t = J3_TONE[c.tone]; CLASSES[k] = Object.assign({ tier: 3, type: p.type, atk: p.atk, auto: p.auto, hp: p.hp + t[0], mp: p.mp, hpG: p.hpG + t[1], mpG: p.mpG + t[2] }, c); }
 // 고유 장치 (V 키): max 게이지 · need V 에 필요한 양 · cd V 재사용. 동작은 job3.js
@@ -156,6 +164,12 @@ const J3_ID = {
   battlemage:  { name: '과부하', v: '영점 폭발', icon: '💠', max: 10, need: 10, cd: 10, gain: '3칸 안의 적을 마법으로 맞히면 +1 (0.4초에 한 번). 3칸 안에 적이 없으면 2초마다 −1', eff: '1칸마다 마법 피해 +2% · 받는 피해 −1.5%', vd: '10칸을 모두 써서 코앞에 큰 폭발 + 최대 MP 20% 회복' },
   necromancer: { name: '영혼', v: '망자의 행진', icon: '💀', max: 12, need: 4, cd: 15, gain: '적을 쓰러뜨리면 +1 · 보스와 네임드는 HP 4%를 깎을 때마다 +1', eff: '「되살리기」에 하나당 영혼 2를 씀 (동료 최대 5마리, 40초). 동료가 하나도 없을 때 첫 하나는 공짜', vd: '영혼을 모두 써서 군대가 커서 쪽으로 한꺼번에 돌진. 영혼이 많을수록 강함' },
   converge:    { name: '융합', v: '융합 · 해제', icon: '☯️', max: 100, need: 30, cd: 1, gain: '정령이 필드에 있으면 초당 +2 · 정령이 때리면 +1 (융합 중에는 안 오름)', eff: '융합하지 않을 때 정령 공격력 +15%', vd: '커서에 가장 가까운 정령과 합침 (초당 −3, 다시 누르면 해제). 늑대: 이동 · 공격 속도 +25% · 「정령권」 재사용 −20% / 대지: 받는 피해 −25% / 살라만더: 주는 피해 +20%' },
+  sharpeye:     { name: '바람결', v: '순풍', icon: '🍃', max: 20, need: 10, cd: 15, gain: '움직이면서 맞히면 +1. 3초 동안 못 맞히면 −5', eff: '1마다 공격 속도 +1% · 이동 속도 +0.5%', vd: '바람결 10을 써서 6초 동안 모든 사격이 달리면서도 느려지지 않고, 적을 둘 더 꿰뚫음' },
+  deadeye:      { name: '약점', v: '급소 개방', icon: '🎯', max: 5, need: 5, cd: 20, gain: '같은 적을 이어서 맞히면 +1. 다른 적을 맞히면 0부터', eff: '1칸마다 그 적에게 주는 치명타 피해 +6%', vd: '약점 5칸을 써서 5초 동안 모든 사격이 반드시 치명타 · 피해 +25%' },
+  weaponmaster: { name: '무기 교체', v: '교체', icon: '🔀', max: 4, need: 0, cd: 0.6, gain: 'V로 무기를 바꿈: 저격 → 권총 → 산탄 → 근접. V를 누르고 있으면 커서 방향으로 바로 고름', eff: '바꾼 뒤 첫 스킬 피해 +25% · 네 무기를 모두 거치면 6초 동안 쓰는 스킬의 재사용 −20%', vd: '「무기 기술 1 · 2 · 3」 칸이 지금 든 무기의 기술로 바뀜. 재사용 시간은 기술마다 따로 흐름' },
+  spitfire:     { name: '탄창', v: '탄 바꾸기', icon: '🔶', max: 6, need: 0, cd: 0.25, gain: '3차 공격 스킬마다 1발 사용. 다 쓰면 1.2초 동안 저절로 장전', eff: '마지막 여섯째 탄은 피해 +50%', vd: '화염(화상) → 서리(둔화) → 번개(주변으로 튐) → 룬(방어 무시). 이미 걸린 다른 속성과 만나면 피해 +20%' },
+  mechanic:     { name: '부품', v: '과부하', icon: '⚙️', max: 10, need: 0, cd: 25, gain: '3초마다 +1 · 적을 쓰러뜨리면 +1', eff: '터렛(2 · 3개)과 방벽(3개)을 세울 때 씀. 터렛은 한 번에 3기까지', vd: '모든 터렛이 6초 동안 두 배로 빨리 쏘고, 끝나면 터짐' },
+  launcher:     { name: '열기', v: '열 방출', icon: '♨️', max: 100, need: 10, cd: 6, gain: '포 스킬마다 +12 ~ 25. 한동안 안 쏘면 초당 −8', eff: '열기 60부터 주는 피해 +25%. 100이 되면 과열: 2초 동안 포 스킬을 못 씀', vd: '열기를 모두 비우며 주변에 불길. 열기가 많을수록 강함' },
 };
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
@@ -295,6 +309,56 @@ const SKILLS = {
   cv_f_wolf: { name: '융합 — 늑대', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🐺', desc: '이동 · 공격 속도 +25% · 「정령권」 재사용 −20%' },
   cv_f_golem: { name: '융합 — 대지', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🗿', desc: '받는 피해 −25%' },
   cv_f_salamander: { name: '융합 — 살라만더', cls: 'converge', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 33, buff: {}, mult: 0, per: 0, icon: '🦎', desc: '주는 피해 +20%' },
+  // ---------- v0.79 J-3 3차 궁수 계열 ----------
+  se_wind: { name: '바람 화살', cls: 'sharpeye', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.3, kind: 'proj', speed: 17, count: 3, gap: 0.09, pierce: 99, size: 0.3, color: '#ccf58a', mult: 3.5, per: 0.109, icon: '🍃', desc: '달리면서 쏠 수 있다. 적을 꿰뚫는 화살 셋이 한 줄로 이어 나간다.' },
+  se_gale: { name: '질풍 사격', cls: 'sharpeye', j3: true, max: 30, lv3: 100, mp: 34, cd: 7, kind: 'burst', shots: 12, gap: 0.165, speed: 18, size: 0.26, color: '#ccf58a', mult: 1.6, per: 0.05, icon: '🌪️', desc: '2초 동안 달리며 열두 발. 가장 가까운 적을 저절로 노린다.' },
+  se_path: { name: '화살 길', cls: 'sharpeye', j3: true, max: 30, lv3: 115, mp: 30, cd: 14, cdPer: -0.012, kind: 'rain', range: 5, r: 3, ticks: 1, dur: 8, mult: 0, per: 0, icon: '🛤️', desc: '커서 쪽으로 8초 동안 바람길을 낸다(길이 6). 길 위에서 내 이동 속도 +25%, 길을 지나간 화살은 피해 +15%. 스킬 레벨마다 재사용이 짧아진다.' },
+  se_hawk: { name: '매 부르기', cls: 'sharpeye', j3: true, max: 30, lv3: 130, mp: 36, cd: 15, kind: 'summon', ally: 'hawk', hits: 10, dur: 10, mult: 1.9, per: 0.059, icon: '🦅', desc: '10초 동안 매가 1초마다 적을 할퀸다. 매가 노리는 적은 내 치명타 확률 +10%.' },
+  se_far: { name: '천 리 화살', cls: 'sharpeye', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'rain', range: 9, r: 5, ticks: 20, gap: 0.25, ult: true, col: '#ccf58a', mult: 4.9, per: 0.152, icon: '🌠', desc: '5초 동안 하늘을 덮는 화살비. 쏟아지는 동안 마음껏 움직인다.' },
+  de_rapid: { name: '속사', cls: 'deadeye', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.1, kind: 'proj', speed: 22, count: 4, gap: 0.07, size: 0.26, color: '#ff9aa0', mult: 2.5, per: 0.078, icon: '🏹', desc: '한 적에게 화살 네 발을 빠르게 꽂는다.' },
+  de_vital: { name: '급소 화살', cls: 'deadeye', j3: true, max: 30, lv3: 100, mp: 34, cd: 7, kind: 'proj', speed: 24, size: 0.32, color: '#ff9aa0', mult: 22, per: 0.683, icon: '💘', desc: '급소를 노린 무거운 한 발. 약점이 5칸이면 재사용이 절반.' },
+  de_back: { name: '뒤로 뛰며 한 발', cls: 'deadeye', j3: true, max: 30, lv3: 115, mp: 28, cd: 6, kind: 'proj', speed: 22, back: 4, size: 0.3, color: '#ff9aa0', mult: 7, per: 0.217, icon: '↩️', desc: '커서 반대쪽으로 4칸 물러나며 쏜다. 뛰는 동안 0.3초 무적.' },
+  de_breath: { name: '숨 멈추기', cls: 'deadeye', j3: true, max: 30, lv3: 130, mp: 40, cd: 30, cdPer: -0.012, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '🤫', desc: '6초 동안 화살 속도 · 피해 +20%. 움직이면 풀린다. 스킬 레벨마다 재사용이 짧아진다.' },
+  de_last: { name: '마지막 한 발', cls: 'deadeye', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'proj', speed: 36, aim: 1.5, size: 0.5, ult: true, color: '#ffffff', mult: 115, per: 3.569, icon: '☠️', desc: '1.5초 동안 숨을 고르고 단 한 발. 약점 칸마다 피해 +4%.' },
+  wm_rifle: { name: '저격소총 숙련', cls: 'weaponmaster', j3: true, max: 30, lv3: 100, mp: 0, cd: 5, kind: 'always', line3: true, mult: 4.6, per: 0.143, icon: '🔭', desc: '「무기 기술」 칸에서 쓰는 철갑탄(방어 무시) · 관통 저격(일직선 끝까지) · 엎드려쏴(2초 조준, 큰 한 발).' },
+  wm_pistol: { name: '권총 숙련', cls: 'weaponmaster', j3: true, max: 30, lv3: 100, mp: 0, cd: 4, kind: 'always', line3: true, mult: 1.1, per: 0.034, icon: '🔫', desc: '「무기 기술」 칸에서 쓰는 쌍권총 난사(8발) · 구르며 쏘기(0.3초 무적, 3발) · 도탄(적 사이로 튐).' },
+  wm_shotgun: { name: '산탄총 숙련', cls: 'weaponmaster', j3: true, max: 30, lv3: 115, mp: 0, cd: 5, kind: 'always', line3: true, mult: 4.6, per: 0.143, icon: '💥', desc: '「무기 기술」 칸에서 쓰는 근거리 산탄(가까울수록 강함) · 밀쳐내기 · 용의 숨결탄(화상).' },
+  wm_melee: { name: '근접 숙련', cls: 'weaponmaster', j3: true, max: 30, lv3: 130, mp: 0, cd: 5, kind: 'always', line3: true, mult: 4.1, per: 0.127, icon: '🔪', desc: '「무기 기술」 칸에서 쓰는 총검 찌르기(돌진) · 개머리판(기절) · 단검 던지기.' },
+  wm_open: { name: '무기고 개방', cls: 'weaponmaster', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'around', r: 6, hits: 4, gap: 1.2, ult: true, mult: 25, per: 0.776, icon: '🧰', desc: '5초 동안 네 무기를 차례로 꺼내 쏟아붓는다. 끝나면 모든 무기 기술의 재사용이 초기화된다.' },
+  sf_shot: { name: '마탄 사격', cls: 'spitfire', j3: true, max: 30, lv3: 100, mp: 24, cd: 1.5, kind: 'proj', speed: 20, pierce: 99, size: 0.32, color: '#f8a4f0', mult: 14, per: 0.434, icon: '🔮', desc: '고른 속성의 마탄 한 발. 적을 모두 꿰뚫는다.' },
+  sf_twin: { name: '쌍발 마탄', cls: 'spitfire', j3: true, max: 30, lv3: 100, mp: 34, cd: 7, kind: 'proj', speed: 20, count: 2, pierce: 99, size: 0.32, color: '#f8a4f0', mult: 11, per: 0.341, icon: '♊', desc: '고른 속성과 그다음 속성을 함께 쏜다. 반드시 속성 반응이 일어난다.' },
+  sf_burst: { name: '탄피 폭발', cls: 'spitfire', j3: true, max: 30, lv3: 115, mp: 30, cd: 9, kind: 'around', r: 2.8, mult: 8, per: 0.248, icon: '💢', desc: '남은 탄을 한꺼번에 터뜨려 주변을 날리고 바로 장전한다.' },
+  sf_scope: { name: '룬 조준경', cls: 'spitfire', j3: true, max: 30, lv3: 130, mp: 40, cd: 40, cdPer: -0.012, kind: 'buff', dur: 15, buff: {}, mult: 0, per: 0, icon: '🔍', desc: '15초 동안 사거리 +30% · 꿰뚫은 적마다 피해 +10%(최대 셋). 스킬 레벨마다 재사용이 짧아진다.' },
+  sf_dragon: { name: '용 사냥꾼의 탄', cls: 'spitfire', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'line', len: 15, w: 2, hits: 4, gap: 0.22, ult: true, mult: 27, per: 0.838, icon: '🐉', desc: '네 속성을 한 발에 담아 화면 끝까지 꿰뚫는다. 네 번 이어서 터진다.' },
+  mc_gat: { name: '개틀링 터렛', cls: 'mechanic', j3: true, max: 30, lv3: 100, mp: 24, cd: 4, kind: 'summon', ally: 'turret', cost: 2, dur: 25, mult: 3.8, per: 0.118, icon: '🗼', desc: '부품 2개로 25초 동안 개틀링 터렛을 커서 자리에 세운다. 배율은 두 기를 세웠을 때 초당 값.' },
+  mc_span: { name: '스패너 사격', cls: 'mechanic', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.1, kind: 'proj', speed: 18, size: 0.26, color: '#f2cc70', mult: 4.6, per: 0.143, icon: '🔧', desc: '못총을 쏜다. 터렛을 지나가면 그 터렛의 HP를 고친다.' },
+  mc_rocket: { name: '로켓 터렛', cls: 'mechanic', j3: true, max: 30, lv3: 115, mp: 36, cd: 8, kind: 'summon', ally: 'turret', cost: 3, dur: 20, mult: 2.4, per: 0.074, icon: '🚀', desc: '부품 3개로 20초 동안 로켓 터렛을 세운다. 2초마다 터지는 로켓을 쏜다. 배율은 초당 값.' },
+  mc_wall: { name: '방벽 발생기', cls: 'mechanic', j3: true, max: 30, lv3: 130, mp: 36, cd: 25, cdPer: -0.012, kind: 'rain', range: 5, r: 2.5, ticks: 1, cost: 3, dur: 10, mult: 0, per: 0, icon: '🛡️', desc: '부품 3개로 10초 동안 방벽을 세운다. 안에 있으면 받는 피해 −25%, 들어온 투사체는 약해진다. 스킬 레벨마다 재사용이 짧아진다.' },
+  mc_titan: { name: '드베르그 거신', cls: 'mechanic', j3: true, max: 30, lv3: 150, mp: 95, cd: 70, kind: 'summon', ally: 'turret', r: 3, hits: 12, dur: 12, ult: true, mult: 8, per: 0.248, icon: '🤖', desc: '12초 동안 커다란 전투 기계가 내려와 적을 쫓으며 1초마다 땅을 내려친다.' },
+  ln_gren: { name: '연발 유탄', cls: 'launcher', j3: true, max: 30, lv3: 100, mp: 26, cd: 1.5, kind: 'proj', speed: 13, count: 3, gap: 0.12, boom: 2.4, heat: 12, size: 0.3, color: '#ffa840', mult: 4.6, per: 0.143, icon: '💣', desc: '크게 터지는 유탄 셋을 이어 쏜다. (열기 +12)' },
+  ln_barrage: { name: '초토화 포격', cls: 'launcher', j3: true, max: 30, lv3: 100, mp: 38, cd: 9, kind: 'rain', range: 9, r: 4, ticks: 5, gap: 0.3, heat: 25, col: '#ffa840', mult: 4.6, per: 0.143, icon: '☄️', desc: '커서 자리에 포탄 다섯 발이 넓게 떨어진다. (열기 +25)' },
+  ln_burn: { name: '소이 지대', cls: 'launcher', j3: true, max: 30, lv3: 115, mp: 32, cd: 12, kind: 'rain', range: 8, r: 3, ticks: 8, gap: 1, dur: 8, heat: 15, col: '#ff6a24', mult: 1.2, per: 0.037, icon: '🔥', desc: '8초 동안 땅을 불태운다. 그 위의 적은 포 피해를 10% 더 받는다. (열기 +15)' },
+  ln_stand: { name: '받침대', cls: 'launcher', j3: true, max: 30, lv3: 130, mp: 10, cd: 2, cdPer: -0.012, kind: 'buff', dur: 9999, buff: {}, mult: 0, per: 0, icon: '🏗️', desc: '켜 두면 움직일 수 없는 대신 사거리 +30% · 열기가 40% 천천히 오른다. 다시 쓰거나 대쉬하면 접는다. 스킬 레벨마다 재사용이 짧아진다.' },
+  ln_end: { name: '종말의 포', cls: 'launcher', j3: true, max: 30, lv3: 150, mp: 95, cd: 60, kind: 'line', len: 15, w: 3, hits: 5, gap: 0.28, ult: true, mult: 22, per: 0.683, icon: '🌋', desc: '화면 끝까지 닿는 빛줄기를 다섯 번 쏜다. 끝나면 열기 0.' },
+  wm_k1: { name: '무기 기술 1', cls: 'weaponmaster', j3: true, hidden: true, slot: 1, max: 1, lv3: 100, mp: 0, cd: 0, kind: 'slot', mult: 0, per: 0, icon: '①', desc: '지금 든 무기의 1번째 기술.' },
+  wm_k2: { name: '무기 기술 2', cls: 'weaponmaster', j3: true, hidden: true, slot: 2, max: 1, lv3: 100, mp: 0, cd: 0, kind: 'slot', mult: 0, per: 0, icon: '②', desc: '지금 든 무기의 2번째 기술.' },
+  wm_k3: { name: '무기 기술 3', cls: 'weaponmaster', j3: true, hidden: true, slot: 3, max: 1, lv3: 100, mp: 0, cd: 0, kind: 'slot', mult: 0, per: 0, icon: '③', desc: '지금 든 무기의 3번째 기술.' },
+  wm_r1: { name: '철갑탄', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_rifle', max: 30, lv3: 100, mp: 22, cd: 5, kind: 'proj', speed: 28, pierce: 99, size: 0.3, color: '#e4ecf8', mult: 4.6, per: 0.143, icon: '🔩', desc: '적의 방어를 무시하고 꿰뚫는 한 발.' },
+  wm_r2: { name: '관통 저격', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_rifle', max: 30, lv3: 100, mp: 22, cd: 5, kind: 'line', len: 15, w: 1.2, mult: 4.6, per: 0.143, icon: '➖', desc: '일직선 끝까지 한순간에 꿰뚫는다.' },
+  wm_r3: { name: '엎드려쏴', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_rifle', max: 30, lv3: 100, mp: 26, cd: 5, kind: 'proj', speed: 34, aim: 2, pierce: 99, size: 0.45, color: '#ffffff', mult: 11.04, per: 0.343, icon: '🎯', desc: '2초 동안 조준한 뒤 큰 한 발. 조준하는 동안 다른 기술도 쓸 수 있다.' },
+  wm_p1: { name: '쌍권총 난사', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_pistol', max: 30, lv3: 100, mp: 18, cd: 4, kind: 'burst', shots: 8, gap: 0.06, spread: 8, speed: 20, size: 0.2, color: '#ffe066', mult: 1.1, per: 0.034, icon: '🔫', desc: '여덟 발을 빠르게 쏜다.' },
+  wm_p2: { name: '구르며 쏘기', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_pistol', max: 30, lv3: 100, mp: 18, cd: 4, kind: 'proj', speed: 20, count: 3, gap: 0.07, back: 3, size: 0.24, color: '#ffe066', mult: 1.76, per: 0.055, icon: '🤸', desc: '3칸 구르며 세 발. 0.3초 무적.' },
+  wm_p3: { name: '도탄', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_pistol', max: 30, lv3: 100, mp: 18, cd: 4, kind: 'chain', r: 9, jumps: 5, mult: 1.98, per: 0.061, icon: '🪃', desc: '적 사이로 여섯 번 튄다. 적이 하나면 같은 적에게 세 번.' },
+  wm_g1: { name: '근거리 산탄', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_shotgun', max: 30, lv3: 100, mp: 22, cd: 5, kind: 'cone', r: 3.6, arc: 80, mult: 4.6, per: 0.143, icon: '💥', desc: '가까울수록 강한 산탄.' },
+  wm_g2: { name: '밀쳐내기', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_shotgun', max: 30, lv3: 100, mp: 22, cd: 5, kind: 'cone', r: 3.2, arc: 110, mult: 4.14, per: 0.128, icon: '🫸', desc: '일반 몬스터를 멀리 밀쳐낸다.' },
+  wm_g3: { name: '용의 숨결탄', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_shotgun', max: 30, lv3: 100, mp: 24, cd: 5, kind: 'cone', r: 4.4, arc: 60, mult: 4.6, per: 0.143, icon: '🐲', desc: '불을 뿜는 산탄. 화상을 입힌다.' },
+  wm_m1: { name: '총검 찌르기', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_melee', max: 30, lv3: 100, mp: 20, cd: 5, kind: 'dash', dist: 4, mult: 4.51, per: 0.14, icon: '🗡️', desc: '앞으로 달려들며 찌른다.' },
+  wm_m2: { name: '개머리판', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_melee', max: 30, lv3: 100, mp: 20, cd: 5, kind: 'cone', r: 2.3, arc: 120, stun: 0.9, mult: 4.51, per: 0.14, icon: '🔨', desc: '앞을 후려쳐 기절시킨다.' },
+  wm_m3: { name: '단검 던지기', cls: 'weaponmaster', j3: true, hidden: true, line: 'wm_melee', max: 30, lv3: 100, mp: 18, cd: 5, kind: 'proj', speed: 20, size: 0.28, color: '#e4ecf8', mult: 4.51, per: 0.14, icon: '🔪', desc: '단검 한 자루를 빠르게 던진다.' },
+  se_tail: { name: '순풍', cls: 'sharpeye', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '🍃', desc: '달리며 쏴도 느려지지 않음 · 관통 +2' },
+  de_open: { name: '급소 개방', cls: 'deadeye', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🎯', desc: '반드시 치명타 · 피해 +25%' },
+  wm_haste: { name: '무기 순환', cls: 'weaponmaster', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '🔀', desc: '쓰는 스킬의 재사용 −20%' },
+  mc_over: { name: '과부하', cls: 'mechanic', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '⚙️', desc: '터렛이 두 배로 빨리 쏨. 끝나면 터짐' },
   sc_flow: { name: '대순환', cls: 'sorceress', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🔮', desc: '재사용 시간이 2배 빨리 줄어듦' },
   bz_sadism: { name: '가학심', cls: 'berserk', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 8, buff: { aspd: 0.25, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '공격 속도 +25% · 준 피해로 HP 회복 · 받는 피해 +15%' },
   dk_demon:  { name: '마검 개방', cls: 'demonkn', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '😈', desc: '스킬 범위 +30% · 적중마다 HP 회복. 끝나면 침식 0 · 최대 HP 15%를 잃음' },
@@ -448,6 +512,12 @@ const PASSIVES = {
   bm_p_near:   { name: '초근접 이론', cls: 'battlemage', per: 1.2, icon: '📐', desc: '3칸 안의 적에게 주는 마법 피해 +{v}%' },
   nc_p_friend: { name: '죽음의 친구', cls: 'necromancer', per: 1.5, icon: '⚰️', desc: '되살린 동료의 피해 · HP +{v}%' },
   cv_p_bond:   { name: '깊은 유대', cls: 'converge', per: 1.2, icon: '🔗', desc: '융합 중 주는 피해 +{v}%' },
+  se_p_run:    { name: '쉬지 않는 활', cls: 'sharpeye', per: 1, icon: '🏃', desc: '움직이는 동안 주는 피해 +{v}%' },
+  de_p_eye:    { name: '외눈', cls: 'deadeye', per: 1, icon: '👁️', desc: '약점이 쌓인 적에게 주는 피해 +{v}%' },
+  wm_p_master: { name: '무기 달인', cls: 'weaponmaster', per: 1, icon: '🎖️', desc: '무기를 바꾼 뒤 6초 동안 주는 피해 +{v}%' },
+  sf_p_study:  { name: '마탄 연구', cls: 'spitfire', per: 1.2, icon: '📖', desc: '속성 반응이 일어난 공격의 피해 +{v}%' },
+  mc_p_fix:    { name: '정비사', cls: 'mechanic', per: 1.5, icon: '🧰', desc: '터렛 피해 · HP +{v}%' },
+  ln_p_sink:   { name: '방열판', cls: 'launcher', per: 1, icon: '🧊', desc: '과열까지 남은 여유 +{v}' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }

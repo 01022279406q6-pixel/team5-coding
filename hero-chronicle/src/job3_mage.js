@@ -123,7 +123,7 @@ function j3mPre(id, s) {   // 쓸 수 없는 때: MP · 재사용을 쓰기 전�
   return true;
 }
 function j3AutoOk(id, m, isBoss, d) {   // 자동전투: 지금 쓸 만한가
-  const s = SKILLS[id]; if (!j3On()) return true;
+  const s = SKILLS[id]; if (!j3On()) return true; if (j3Ar()) return j3aAutoOk(id, m, isBoss, d);
   if (s.kind === 'summon' && id !== 'nc_raise') return !(j3Is('converge') && (P.buffs.cv_one || (PS.j3 && PS.j3.fuse === s.ally)));
   if (id === 'nc_raise') { const n = ncArmy().length; return n < NC_MAX && (!n || j3S().g >= 2); }
   if (id === 'nc_corpse') return !!ncTake(m.x, m.y, 3.4) || ncArmy().length >= 4;

@@ -117,7 +117,7 @@ function recalc() {
   const d = {};
   d.STR = STR; d.DEX = DEX; d.INT = INT; d.LUK = LUK;
   d.maxHp = Math.round((c.hp + (P.lv - 1) * c.hpG + st.hp * 12 + add.hpMax) * (1 + pv('f_p_body') + pv('c_vigor') + pfx('hpP')));
-  d.hpFull = d.maxHp; if (G.allies && G.allies.length) d.maxHp = Math.round(d.maxHp * (1 - ALLY_SHARE * G.allies.filter(a => !a.undead).length));   // v0.38 서먼: 정령 하나당 최대 HP 10%를 나눠 씀
+  d.hpFull = d.maxHp; if (G.allies && G.allies.length) d.maxHp = Math.round(d.maxHp * (1 - ALLY_SHARE * G.allies.filter(a => !a.undead && !a.turret).length));   // v0.38 서먼: 정령 하나당 최대 HP 10%를 나눠 씀
   d.maxMp = Math.round((c.mp + (P.lv - 1) * c.mpG + st.mp * 8 + add.mpMax) * (1 + pv('m_p_flow') + pv('c_wisdom') + pfx('mpP')));
   d.atk = Math.round((add.atk + STR * 2 + 4) * (1 + atkP) * (1 + pv('gn_p_powder') + pfx('atkP')));
   d.matk = Math.round((add.matk + INT * 2 + 4) * (1 + atkP) * (1 + pv('m_p_focus') + pfx('matkP')));
@@ -737,7 +737,7 @@ function loadMap(id, x, y) {
   for (const u of m.uniques) { if (nmNoUnique(m, u)) continue; if (nmbSkipUnique(m, u)) continue; const mob = spawnMob(u.type, u.x, u.y, null, false); mob.unique = true; }   // v0.61 나이트메어: 협공 네임드는 자기 맵에 없음
   if (x == null || m.isBlocked(x, y)) { x = m.start.x; y = m.start.y; }
   PS.x = x; PS.y = y; PS.target = null; P.mapId = id;
-  for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴
+  G.allies = G.allies.filter(a => !a.turret || a.kind === 'titan'); for (const a of G.allies) { a.x = x; a.y = y; a.wind = 0; a.onWind = null; }   // v0.38 소환수는 맵을 따라옴
   G.portalLock = true; PS.noHeal = false;   // v0.40: 주석 속에 묻혀 있던 줄을 살림 (도착하자마자 포탈을 다시 타지 않게)
   if (!P.flags['visit_' + id]) { P.flags['visit_' + id] = true; setTimeout(questCheck, 50); }
   const [cx, cy] = iso(PS.x, PS.y); G.cam.x = cx; G.cam.y = cy;
@@ -787,6 +787,7 @@ function damageMob(mob, mult, opts) {
   const isBoss = !!mob.d.boss;
   let def = (type === 'mag' ? mob.mdef : mob.def) * (1 - P.d.pen);
   const mga = type !== 'mag' && !opts.dot && !opts.ally ? buffSum('magAdd') : 0;   // v0.38 마검 해방: 물리 공격에 마법 피해 추가
+  if (opts.noDef) def = 0;   // v0.79 철갑탄 · 룬 탄
   if (opts.bossMul && (mob.d.boss || mob.d.named)) dmg *= opts.bossMul;
   if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
   if (!isBoss && PS.mpBack > 0 && !opts.dot && !opts.ally) { P.mp = Math.min(P.d.maxMp, P.mp + PS.mpBack); addText(PS.x, PS.y - 0.6, '+' + Math.round(PS.mpBack) + ' MP', '#7fb6ff'); PS.mpBack = 0; }   // 반지: 사용한 MP 일부 회복(스킬 1회당 1번)
@@ -796,9 +797,9 @@ function damageMob(mob, mult, opts) {
   dmg *= j3DmgMul(mob, opts);   // v0.77 3차 고유 장치
   if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
-  let crit = Math.random() < P.d.crit || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
+  let crit = Math.random() < P.d.crit + j3Crit(mob, opts) || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
   if (opts.dot) crit = false;
-  if (crit) dmg *= P.d.critDmg;
+  if (crit) dmg *= P.d.critDmg + j3CritDmg(mob, opts);
   dmg = Math.max(1, Math.round(dmg));
   if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
   if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
@@ -1073,6 +1074,7 @@ function playerDash() {
   if (ix || iy) a = Math.atan2(-ix + iy, ix + iy);
   else { const w = screenToWorld(Input.mx, Input.my); const dx = w.x - PS.x, dy = w.y - PS.y; a = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : PS.face; }
   PS.dashVx = Math.cos(a) * DASH_DIST / DASH_TIME; PS.dashVy = Math.sin(a) * DASH_DIST / DASH_TIME;
+  if (P.buffs.ln_stand) delete P.buffs.ln_stand;   // v0.79 런처: 대쉬하면 받침대를 접음
   PS.dashT = DASH_TIME; PS.dashCd = DASH_CD * (1 - Math.min(0.6, pv('nj_p_shadow') + pfx('dashCdr'))); PS.lastDashT = G.time; PS.dashFrom = { x: PS.x, y: PS.y };
   PS.target = null; PS.face = a; PS.walk += 1;
   addPx('poof', PS.x, PS.y, { sc: 0.6 }); sfx('dash');
@@ -1223,7 +1225,7 @@ function basicAttack() {
     addPx(jobRoot() === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });
     sfx('swing');
   } else if (c.atk === 'bolt') { shoot(ang, 12, 1, { color: '#b49bff', type: 'mag', size: 0.25, px: ['p_bolt', 0.8] }); sfx('magic'); }
-  else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true, px: P.cls === 'gunner' || P.cls === 'heavygunner' ? ['p_bullet', 0.7] : ['p_arrow', 0.85] }); sfx(P.cls === 'gunner' || P.cls === 'heavygunner' ? 'gun' : 'bow'); }
+  else { shoot(ang, 16, 1, { color: '#f5deb3', arrow: true, px: isGun() ? ['p_bullet', 0.7] : ['p_arrow', 0.85] }); sfx(isGun() ? 'gun' : 'bow'); }
 }
 // v0.36: 사거리 안 살아 있는 적 중 커서에 가장 가까운 적 (커서가 적 위에 있으면 그 적). 없으면 null → 커서 방향
 function autoAimTarget(range) {
@@ -1233,6 +1235,7 @@ function autoAimTarget(range) {
 }
 function shoot(ang, speed, mult, o) {
   G.projs.push(Object.assign({ x: PS.x + Math.cos(ang) * 0.4, y: PS.y + Math.sin(ang) * 0.4, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, mult, from: 'p', ttl: 0.9, hit: new Set(), pierce: 0, size: 0.2 }, o));
+  j3Shot(G.projs[G.projs.length - 1]);
 }
 // ---------- v0.38 2차 전직 트리 개편: 예전 저장 옮기기 ----------
 function migrateJobTree() {
@@ -1282,14 +1285,15 @@ function allyHurt(a, raw, magic) {
   if (a.ward) return wardHurt(a, raw);   // v0.53 하드: 지킬 대상
   if (a.dead) return; const dmg = Math.max(1, Math.round(defTaken(raw * rand(0.9, 1.1), magic ? P.d.mdef : P.d.def)));
   a.hp -= dmg; a.flash = 0.12; addText(a.x, a.y, '-' + dmg, '#ffb0b0');
-  if (a.hp <= 0) { a.dead = true; addPx('poof', a.x, a.y, { sc: 0.9 }); if (!a.undead) toast(`💫 ${ALLY_DEF[a.kind].name}의 몫이 다 닳아 돌아갔습니다`, 'warn', 1800); G.allies = G.allies.filter(x => !x.dead); recalc(); }
+  if (a.hp <= 0) { a.dead = true; addPx('poof', a.x, a.y, { sc: 0.9 }); if (!a.undead && !a.turret) toast(`💫 ${ALLY_DEF[a.kind].name}의 몫이 다 닳아 돌아갔습니다`, 'warn', 1800); G.allies = G.allies.filter(x => !x.dead); recalc(); }
 }
 function clearAllies() { if (G.allies && G.allies.length) { G.allies = []; if (P) recalc(); } }
 function updateAllies(dt) {
-  if (!G.allies.length) return;
+  j3aAllies(dt); if (!G.allies.length) return;
   const asp = 1 + buffSum('allyAspd') + j3AllyAspd(), focus = j3Is('necromancer') && PS.j3 ? PS.j3.focus : null;
   if (G.allies.some(a => a.undead)) { for (const a of G.allies) if (a.undead && ((a.life -= dt) <= 0 || !j3Is('necromancer'))) { a.dead = true; addPx('poof', a.x, a.y, { sc: 0.7 }); } G.allies = G.allies.filter(a => !a.dead); }   // v0.78 되살린 동료는 40초
   G.allies.forEach((a, i) => {
+    if (a.turret) return;
     const D = allyDef(a); a.anim += dt; if (a.flash > 0) a.flash -= dt; if (a.atkT > 0) a.atkT -= dt; a.cd -= dt * asp;
     if (Math.hypot(a.x - PS.x, a.y - PS.y) > 14) { a.x = PS.x; a.y = PS.y; }
     if (a.wind > 0) { a.wind -= dt * asp; if (a.wind <= 0) { a.onWind && a.onWind(); a.atkT = 0.35; } return; }
@@ -1375,7 +1379,7 @@ function skillMult(s, lv) { return s.mult + s.per * (lv - 1); }
 // v0.30: 스킬 계보 — 전직해도 이전 단계(초보자 · 앞으로 1차 → 2차…)의 스킬은 계속 배우고 쓸 수 있다.
 // 전직 스크롤로 다른 계열로 바꾸면(전사 → 궁수) 옛 직업 스킬은 계보에 없으므로 쓸 수 없다.
 function classLine(cls) { const out = []; for (let c = cls, k = 0; c && CLASSES[c] && k < 8; c = CLASSES[c].parent, k++) out.push(c); return out; }   // [지금 직업, 부모, …, 초보자]
-function usableSkills(cls) { const out = []; for (const c of classLine(cls || P.cls)) for (const id of CLASSES[c].skills) out.push(id); return out; }
+function usableSkills(cls) { const out = []; for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].slots || []).concat(CLASSES[c].skills)) out.push(id); return out; }
 function ensureHot() {
   const own = usableSkills();
   if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.filter(id => SKILLS[id].kind !== 'always').slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
@@ -1386,9 +1390,9 @@ function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id) || SKILLS[id].kind === 'always') return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 function castSkill(slot, key) {
   if (PS.dead || ccLocked()) return; G.castKey = key || null;
-  const id = hotbar()[slot]; if (!id) return; PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
-  let s = SKILLS[id]; const lv = P.skills[id] || 0;
-  if (!usableSkills().includes(id)) return;
+  const id0 = hotbar()[slot]; if (!id0) return; const id = skHot(id0); PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
+  let s = SKILLS[id]; const lv = skLv(id);
+  if (!usableSkills().includes(id0)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
   if ((PS.cds[id] || 0) > 0 || !j3Pre(id, s)) return;
   if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
@@ -1741,7 +1745,7 @@ function update(dt) {
     PS.moving = !!(wx || wy);
     PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
     if (PS.moving) {
-      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * (PS.swing > 0 ? 0.6 : 1) * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
+      let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * j3MoveMul() * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
       if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
       const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
       const moved = Math.hypot(PS.x - ox, PS.y - oy);
@@ -1774,12 +1778,12 @@ function update(dt) {
   for (const p of G.projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.ttl -= dt;
     const mine = p.from === 'p' || p.from === 'a', grz = mine ? projGraze(p, p.ttl <= 0 || (!p.wave && G.map.isBlocked(p.x, p.y))) : null;
-    if (grz) { p.hit.add(grz); if (p.boom) { boom(p); p.ttl = 0; continue; } damageMob(grz, p.mult, { type: p.type, ally: p.ally, sk: p.sk }); if (p.pierce-- <= 0) { p.ttl = 0; continue; } }
+    if (grz) { p.hit.add(grz); if (p.boom) { boom(p); p.ttl = 0; continue; } damageMob(grz, p.mult, projOpts(p)); if (p.pierce-- <= 0) { p.ttl = 0; continue; } }
     if (G.map.isBlocked(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
     if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); p.gz = null; }   // v0.38 풍마 수리검: 돌아오며 한 번 더
     if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
     if (p.from === 'p' || p.from === 'a') {
-      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, { type: p.type, ally: p.ally, sk: p.sk }); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
+      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, projOpts(p)); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
     } else {
       if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
       for (const al of hitAllies()) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }
@@ -1840,7 +1844,7 @@ function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null;
 function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
 function p_req(p) { if (p.soon) return false; if (P && P.cheat) return true;   // v0.47: 제작자 모드는 퀘스트와 상관없이 모든 맵 입장
   if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
-function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25 }); { const bk = p.sk === 'hg_rocket' ? 'hg_boom' : 'boom'; skRing(bk, p.x, p.y, p.boom); if (bk === 'hg_boom') skRing('f_ring', p.x, p.y, p.boom); } for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, { type: p.type, sk: p.sk }); sfx('boom'); }
+function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25 }); { const bk = p.sk === 'hg_rocket' ? 'hg_boom' : 'boom'; skRing(bk, p.x, p.y, p.boom); if (bk === 'hg_boom') skRing('f_ring', p.x, p.y, p.boom); } for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, projOpts(p)); sfx('boom'); }
 
 // ---------- 퀘스트 ----------
 function questActive(id) { return P.quests[id] && P.quests[id].state === 'active'; }

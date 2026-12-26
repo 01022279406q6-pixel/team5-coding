@@ -111,14 +111,14 @@ window.addEventListener('keydown', e => {
     case 'Digit1': qsUse('hp'); break; case 'Digit2': qsUse('mp'); break; case 'Digit3': qsUse('sc'); break; case 'Digit4': qsUse('bf'); break;   // v0.68 칸마다 고른 아이템
     case 'KeyI': case 'KeyB': UI.toggle('inv'); break; case 'KeyC': UI.toggle('stat'); break; case 'KeyK': UI.toggle('skill'); break; case 'KeyJ': UI.toggle('quest'); break; case 'KeyN': UI.toggle('craft'); break; case 'KeyP': UI.toggle('cash'); break;
     case 'KeyM': UI.toggleMinimap(); break;
-    case 'KeyV': if (!e.repeat) j3Identity(); break;   // v0.77 3차 고유 장치
+    case 'KeyV': if (!e.repeat) j3VKey(true); break;   // v0.77 3차 고유 장치
     case 'Space': e.preventDefault(); playerDash(); break;
     case 'KeyG': talkNearest(); break;
     case 'Escape': if (UI.open) UI.close(UI.open); else UI.toggle('menu'); break;   // v0.40: 맨 위 창부터 하나씩 닫음
   }
 });
-window.addEventListener('keyup', e => { Input.keys[e.code] = false; });
-window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; Input.rdown = false; });
+window.addEventListener('keyup', e => { Input.keys[e.code] = false; if (e.code === 'KeyV' && G.running) j3VKey(false); });   // v0.79 V 를 뗄 때: 웨폰마스터 무기 고르기
+window.addEventListener('blur', () => { Input.keys = {}; Input.down = false; Input.rdown = false; if (PS.j3) PS.j3.vDown = null; });
 cv.addEventListener('mousemove', e => { Input.mx = e.clientX; Input.my = e.clientY; if (Input.rdown && G.running && !UI.modal) setMoveTarget(e.clientX, e.clientY, false); });
 cv.addEventListener('mousedown', e => {
   if (!G.running || UI.modal) return; Input.mx = e.clientX; Input.my = e.clientY;
@@ -418,7 +418,7 @@ const UI = {
     h += `<div class="sub">스킬 단축키: 스킬 옆 <b>Q W E R A S D F</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 최대 8개.</div>`;
     // v0.30: 지금 직업 스킬 + 이전 단계(초보자 등) 스킬. 다른 계열로 바꾼 옛 직업 스킬은 보이지 않음
     const line = classLine(P.cls); const ids = [];
-    line.forEach((c, k) => { if (!k && CLASSES[c].tier === 3) h += j3SkillHead(); if (k > 0) h += `<div class="sub sksec">⤷ 이전 단계 · ${CLASSES[c].name} 스킬 <small>(전직 후에도 배우고 등록해 쓸 수 있음)</small></div>`; CLASSES[c].skills.forEach(id => { ids.push(id); h += UI.skillRow(id, hot); }); });
+    line.forEach((c, k) => { if (!k && CLASSES[c].tier === 3) h += j3SkillHead(); if (k > 0) h += `<div class="sub sksec">⤷ 이전 단계 · ${CLASSES[c].name} 스킬 <small>(전직 후에도 배우고 등록해 쓸 수 있음)</small></div>`; (CLASSES[c].slots || []).concat(CLASSES[c].skills).forEach(id => { ids.push(id); h += UI.skillRow(id, hot); }); });
     if (CLASSES[P.cls].parent === 'beginner' && JOB2[P.cls]) h += `<div class="sub">Lv ${JOB2_LV}에 전직 교관 레아에게서 2차 전직(${JOB2[P.cls].map(c => CLASSES[c].name).join(' · ')})을 받으면 2차 스킬 3종이 열립니다.</div>`;
     if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어지고, 초보자 스킬도 계속 쓸 수 있습니다.</div>`;
     // v0.31 패시브: 스킬북으로 익히고, 읽은 책 등급만큼 SP 투자 가능
@@ -430,7 +430,7 @@ const UI = {
   },
   skillRow(id, hot) {
     let h = ''; [id].forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = skillMp(s, Math.max(1, lv)), cap = skillCap(id);
-      h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">Lv ${lv}/${cap || '—'}</span>${s.ult ? ' <small>궁극기</small>' : ''}</div><div class="sd">${s.desc}</div><div class="sd">${s.j3 ? j3RowInfo(id, lv) : (s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `) + `MP ${mp} · 재사용 ${s.cd}초`}</div></div><div class="hkset">${s.kind === 'always' ? '' : HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div><button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < cap ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; });
+      h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b></div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">${s.slot ? '무기에 따라 바뀜' : `Lv ${lv}/${cap || '—'}`}</span>${s.ult ? ' <small>궁극기</small>' : ''}</div><div class="sd">${s.desc}</div><div class="sd">${s.j3 ? j3RowInfo(id, lv) : (s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `) + `MP ${mp} · 재사용 ${s.cd}초`}</div></div><div class="hkset">${s.kind === 'always' ? '' : HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}</div>${s.slot ? '' : `<button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < cap ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button>`}</div>`; });
     return h;
   },
   questHtml() {
@@ -524,7 +524,7 @@ const UI = {
     $('#who').innerHTML = `<b${P.cheat ? ' class="lvClick" title="눌러서 레벨 바꾸기 (제작자 모드)" onclick="cheatSetLv()"' : ''}>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${cheatNum(P.ap)}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${cheatNum(P.sp)}</span>` : ''}${PS.god ? ' <span class="pt god">🛡 무적</span>' : ''}`;
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
     const ids = hotbar(); const keys = HOT_KEYS;
-    let h = j3SlotHtml(); for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i]; const s = id && SKILLS[id]; const lv = id ? (P.skills[id] || 0) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
+    let h = j3SlotHtml(); for (let i = 0; i < 8; i++) { if (i === 4) h += '<span class="sgap"></span>'; const id = ids[i] && skHot(ids[i]); const s = id && SKILLS[id]; const lv = id ? skLv(id) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}</div>`; }
     h += qsSlotHtml('hp', 1) + qsSlotHtml('mp', 2) + qsSlotHtml('sc', 3) + qsSlotHtml('bf', 4);   // v0.68 오른클릭으로 칸 아이템 바꾸기 (quickslot.js)
     h += `<div class="slot dash" title="대쉬 (재사용 ${DASH_CD}초)" onclick="playerDash()"><span class="ic">${icoImg('sk_dash', '💨', 'sk')}</span><span class="k">Space</span><div class="cd" id="cdDash"></div></div>`;
     if (typeof infAutoSlotHtml === 'function') h += infAutoSlotHtml();   // v0.56 무한: 🤖 자동전투 칸
@@ -534,7 +534,7 @@ const UI = {
     if (!P) return; const d = P.d;
     $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
-    const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i]; const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
+    const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i] && skHot(ids[i]); const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     renderBuffs(); mythHudTick(); j3HudTick(); nmcHudTick();   // v0.63 계약 칸
     const bt = G.bossTarget; const bb = $('#bossbar');
@@ -791,7 +791,7 @@ function spToAp(n) {
   P.sp -= k * SP_TO_AP; toast(`🌟 SP ${k * SP_TO_AP} → 능력의 비약 ×${k}`, 'good', 2600); sfx('buff'); UI.refresh(); saveGame();
 }
 function learnPassive(id) { if (!ownPassives().includes(id)) return; const cap = (P.pcap || {})[id] || 0; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= cap) return; P.sp--; P.skills[id] = lv + 1; recalc(); sfx('buff'); UI.refresh(); }
-function learnSkill(id) { if (!usableSkills().includes(id)) return; const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= skillCap(id)) return; P.sp--; P.skills[id] = lv + 1; if (P.buffs[id]) recalc(); sfx('buff'); UI.refresh(); }
+function learnSkill(id) { if (!usableSkills().includes(id) || SKILLS[id].slot) return; const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= skillCap(id)) return; P.sp--; P.skills[id] = lv + 1; if (P.buffs[id]) recalc(); sfx('buff'); UI.refresh(); }
 function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
 function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } if (e.locked) { toast('🔒 잠근 아이템은 팔 수 없습니다', 'warn'); sfx('nope'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); toast(`판매: +${p} G (상점 「재구매」 탭에서 되살 수 있음)`); sfx('coin'); UI.refresh(); }
 function sellJunk() { let t = 0; for (let i = P.bag.length - 1; i >= 0; i--) { const e = P.bag[i]; if (e.kind === 'loot' && !LOOT[e.id].quest && !LOOT[e.id].mat && !e.locked) { const p = sellPrice(e) * e.n; t += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); } } if (t) { P.gold += t; toast(`전리품 판매: +${t} G`, 'good'); sfx('coin'); } UI.refresh(); }

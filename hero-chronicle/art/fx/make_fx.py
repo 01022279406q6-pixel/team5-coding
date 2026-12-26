@@ -28,6 +28,11 @@ INK = ["#0a0814", "#141028", "#221a40", "#3a2c68", "#e83a5a", "#ff9aa0", "#ffe4e
 DEMON = ["#0c0416", "#260a30", "#520f48", "#8a1f5c", "#d02a78", "#ff5c98", "#ffb4d4", "#ffffff"]   # v0.77 데몬나이트: 검보라에 진분홍 날
 SOUL = ["#04120f", "#0a2a28", "#12504a", "#1f8272", "#46bd98", "#93ecc0", "#dcffe8", "#ffffff"]     # v0.78 네크로맨서: 푸른 도깨비불
 ARC = ["#08102e", "#1a2070", "#3a34c0", "#5a68ff", "#5cb8ff", "#a8f0ff", "#ecffff", "#ffffff"]      # 배틀메이지: 남보라에 하늘빛 날
+WIND = ["#0e1e0c", "#1f4416", "#3a7424", "#62a836", "#98d850", "#ccf58a", "#f0ffd0", "#ffffff"]      # v0.79 샤프아이: 연둣빛 바람
+CRIM = ["#1c0610", "#480e24", "#861a3c", "#c8365a", "#f0607a", "#ff9aa0", "#ffdcd8", "#ffffff"]      # 데드아이: 진홍
+BRASS = ["#1c1208", "#40280e", "#6e4818", "#a87428", "#d9a441", "#f2cc70", "#fff0bc", "#ffffff"]     # 웨폰마스터 · 메카닉: 놋쇠
+EMBER = ["#1c0808", "#4a0e0c", "#8c1c12", "#d83a1a", "#ff6a24", "#ffa840", "#ffe08a", "#ffffff"]     # 런처: 달아오른 포신
+RUNE = ["#1c0828", "#401058", "#74208c", "#ac3cc4", "#e06ae8", "#f8a4f0", "#ffdcf8", "#ffffff"]      # 스핏파이어: 룬탄
 LIGHT = 0.3
 AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
 # key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
@@ -243,6 +248,57 @@ FX = {
   'cv_flame_w':('shadow/shadow-flames', {'palette': MINT}, 20, 2.4),
   'cv_flame_g':('shadow/shadow-flames', {'palette': EARTH}, 20, 2.4),
   'cv_flame_s':('shadow/shadow-flames', {'palette': FIRE}, 20, 2.4),
+  # ---------- v0.79 3차 궁수: 샤프아이 ----------
+  'se_arrow':  ('custom/power-arrow', {'palette': WIND, 'turns': 3, 'seed': 5}, 20, 0.6),
+  'se_gale':   ('projectiles/arrow', {'palette': [WIND[1], WIND[3], WIND[5], WIND[7]], 'wind': WIND[5], 'seed': 4}, 20, 0.6),
+  'se_rain':   ('custom/arrow-rain', {'palette': WIND, 'count': 26, 'radius': 84, 'seed': 14}, 24, 0.95),
+  'se_leaf':   ('nature/leaf-storm', {'palette': WIND[1:7], 'leaves': ["#123818", "#2f7a2a", "#6cb83a", "#c8f070", "#1c3a10", "#4a8a20", "#98d850", "#e8ffb0", "#183020", "#3a7a4a", "#8ad890", "#e0ffe0"]}, 16, 2.4),
+  'se_hawk':   ('critters/bird', {'palette': ["#1c1008", "#40240e", "#6e441c", "#9a6a30", "#c89a50", "#ecd08c", "#fff6da"]}, 16, 2.4),
+  'se_claw':   ('melee/claw-swipe', {'palette': WIND}, 30, 0.55),
+  'se_tail':   AU('wing', WIND, 61),
+  'h_wind':    ('impacts/hit-spark', {'palette': WIND}, 30, 0.45),
+  # ---------- 데드아이 ----------
+  'de_arrow':  ('projectiles/arrow', {'palette': [CRIM[1], CRIM[3], CRIM[5], CRIM[7]], 'wind': CRIM[5], 'seed': 6}, 20, 0.6),
+  'de_vital':  ('custom/power-arrow', {'palette': CRIM, 'seed': 7}, 20, 0.6),
+  'de_last':   ('projectiles/laser-bolt', {'palette': CRIM, 'length': 60}, 20, 0.5),
+  'de_open':   ('impacts/crit-hit', {'palette': CRIM}, 24, 0.7),
+  'de_charge': ('lightning/charge-up', {'palette': CRIM}, 20, 1.6, 0.1),
+  'de_breath': AU('scope', CRIM, 63),
+  'h_crim':    ('impacts/hit-spark', {'palette': CRIM}, 30, 0.45),
+  # ---------- 웨폰마스터 ----------
+  'wm_ap':     ('projectiles/laser-bolt', {'palette': STEEL}, 20, 0.5),
+  'wm_line':   ('melee/thrust', {'palette': BRASS}, 30, 0.6),
+  'wm_ric':    ('impacts/ricochet', {}, 24, 0.7, 0.05),
+  'wm_breath': ('fire/fire-breath', {}, 20, 1.5),
+  'wm_dagger': ('projectiles/arrow', {'palette': [STEEL[2], STEEL[4], STEEL[6], STEEL[7]], 'wind': STEEL[5], 'seed': 8}, 20, 0.6),
+  'wm_ring':   ('impacts/heavy-landing', {'palette': STEEL}, 24, 0.9),
+  'wm_spin':   ('melee/spin-slash', {'palette': STEEL, 'seed': 7}, 30, 0.6),
+  'wm_swap':   AU('guns', BRASS, 65),
+  # ---------- 스핏파이어 ----------
+  'sf_f':      ('projectiles/plasma-shot', {'palette': FIRE, 'seed': 3}, 20, 0.8),
+  'sf_i':      ('projectiles/plasma-shot', {'palette': ICE, 'seed': 4}, 20, 0.8),
+  'sf_z':      ('projectiles/plasma-shot', {'palette': GOLD, 'seed': 5}, 20, 0.8),
+  'sf_r':      ('projectiles/plasma-shot', {'palette': RUNE, 'seed': 6}, 20, 0.8),
+  'sf_beam':   ('arcane/arcane-beam', {'palette': RUNE}, 20, 1.2),
+  'sf_shell':  ('arcane/mana-burst', {'palette': RUNE, 'seed': 6}, 24, 1.3, 0.35),
+  'sf_react':  ('impacts/parry', {'palette': RUNE}, 24, 0.6),
+  'sf_floor':  ('arcane/rune-circle', {'palette': RUNE}, 8, 4.0),
+  'sf_scope':  AU('scope', RUNE, 67),
+  'h_rune':    ('impacts/hit-spark', {'palette': RUNE}, 30, 0.45),
+  # ---------- 메카닉 ----------
+  'mc_gun':    ('custom/turret', {'palette': BRASS, 'kind': 'gun'}, 10, 1.2),
+  'mc_rkt':    ('custom/turret', {'palette': EMBER, 'kind': 'rocket', 'lamp': '#ffd24a'}, 10, 1.2),
+  'mc_gen':    ('custom/turret', {'palette': STEEL, 'kind': 'gen'}, 10, 1.2),
+  'mc_dome':   ('scifi/force-field', {}, 10, 2.4),
+  'mc_over':   AU('gear', BRASS, 69),
+  'mc_slam':   ('impacts/ground-slam', {'palette': BRASS}, 20, 1.6),
+  # ---------- 런처 ----------
+  'ln_gren':   ('custom/grenade-shot', {'palette': EMBER, 'seed': 5}, 20, 0.6),
+  'ln_drop':   ('fire/meteor', {'palette': EMBER, 'seed': 5}, 20, 1.9, 0.3),
+  'ln_ring':   ('fire/fire-ring', {'palette': EMBER}, 20, 1.4, 0.25),
+  'ln_beam':   ('arcane/arcane-beam', {'palette': EMBER}, 20, 1.2),
+  'ln_charge': ('lightning/charge-up', {'palette': EMBER}, 20, 1.6, 0.1),
+  'ln_stand':  AU('tower', EMBER, 71),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
 cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)
