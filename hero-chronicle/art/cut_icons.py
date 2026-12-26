@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'media', 'icons'); os.makedirs(OUT, exist_ok=True)
 DBG = os.path.join(HERE, 'icons', '_debug'); os.makedirs(DBG, exist_ok=True)
 SHEETS = {
+    27: ['bf_mid', 'bf_alf', 'bf_sva', 'bf_jot', 'bf_van', 'bf_mus', 'bf_nif', 'bf_hel'],   # v0.76 #922 막 특산품
+    28: ['alpow', 'nm_loompiece'],   # v0.76 #923 연금 가루 · 실 베틀 조각 (2칸)
     1: ['hp_s', 'hp_m', 'mp_s', 'mp_m', 'ap_e', 'sp_e', 'recall', 'jobscroll'],
     2: ['jelly', 'pjelly', 'fang', 'spore', 'earring', 'gear', 'wing', 'moss'],
     3: ['pebble', 'flag', 'ribbon', 'crown', 'petal', 'wingdust', 'horn', 'thorn'],
@@ -33,9 +35,10 @@ SHEETS = {
     24: ['as_vanaheim', 'as_muspel', 'as_niflheim', 'as_helheim'],   # #648 고대 세트 문장 4 (한 줄 4칸, 2048×512)
     'rune': ['rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge'],                              # v0.32 룬 부여 (5칸, 2000×800)
 }
-GRID = {8: (2, 1), 'rune': (5, 1), 24: (4, 1)}
-SRC = {'rune': (2720, 1088), 24: (2720, 680)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
-GLOW = {'ag_feather', 'ag_bifrost', 'ag_runestone', 'ag_thread', 'ag_rune8', 'my_ring', 'my_earring', 'th_edge', 'th_haste', 'th_blink', 'th_leech', 'th_dew', 'th_rift', 'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+GRID = {28: (2, 1), 8: (2, 1), 'rune': (5, 1), 24: (4, 1)}
+SRC = {28: (2720, 1360), 'rune': (2720, 1088), 24: (2720, 680)}   # 원본 비율대로 키울 크기. 없으면 2720×1360   # (가로 칸, 세로 칸). 없으면 4×2
+GLOW = {'bf_alf', 'bf_mus', 'bf_nif', 'bf_hel', 'alpow', 'nm_loompiece', 'ag_feather', 'ag_bifrost', 'ag_runestone', 'ag_thread', 'ag_rune8', 'my_ring', 'my_earring', 'th_edge', 'th_haste', 'th_blink', 'th_leech', 'th_dew', 'th_rift', 'infrag', 'infthread', 'soulorb', 'halffeather', 'rune7', 'apsp_reset', 'opt_rand', 'opt_pick', 'enh5', 'magmacore', 'flamefang', 'spiritember', 'firefeather', 'orangerune', 'mistrune', 'iciclecrystal', 'honeydrop', 'greenrune', 'wispcrystal', 'frostrune', 'wyvernscale', 'rune_frost', 'rune_burn', 'rune_shock', 'rune_fixed', 'rune_forge', 'redrune', 'cursedcoin', 'wingdust', 'dust', 'shadowdust', 'spore', 'song', 'ap_e', 'sp_e', 'crown', 'rune', 'stone'}
+HAZE = {'bf_alf', 'bf_hel', 'alpow', 'bf_mus'}
 LUMA = {'wingdust'}
 SIZE = 128
 WM = {22: (1293, 585, 20), 24: (1935, 395, 28)}   # 칸 안쪽에 찍힌 ✦ 워터마크 (원본 좌표 x, y, 반지름) → 지우고 메움
@@ -70,6 +73,10 @@ for n, keys in SHEETS.items():
                 if st2[j, cv2.CC_STAT_AREA] > 300: a[(cv2.dilate((lab2 == j).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (mx < 35)] = 0
         if key in LUMA:   # rembg 가 가루를 덩어리로 잡는 것: 밝기만으로
             a = np.clip((mx - 10) * 2.0, 0, 255)
+        if key in HAZE:   # rembg 가 물건 둘레의 어두운 빛무리까지 잡는 것: 바깥과 이어진 어두운 곳은 밝기만큼만 (v0.76)
+            low = (cv2.GaussianBlur(mx, (5, 5), 0) < (95 if key in ('bf_alf', 'bf_mus') else 40)).astype(np.uint8); nh, lh, _, _ = cv2.connectedComponentsWithStats(low, 8)
+            edge = np.unique(np.concatenate([lh[0], lh[-1], lh[:, 0], lh[:, -1]])); out_ = np.isin(lh, edge[edge > 0])
+            a = np.where(out_, np.minimum(a, np.clip((mx - 14) * 1.6, 0, 255)), a)
         a[a < 18] = 0
         fg = (a > 60).astype(np.uint8)
         nn, lab, st, _ = cv2.connectedComponentsWithStats(fg, 8)

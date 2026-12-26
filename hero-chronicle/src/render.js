@@ -81,6 +81,8 @@ function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
   if (Math.abs(dx) > Math.abs(dy) * 1.1) return dx < 0 ? 'left' : 'right';
   return dy > 0 ? 'front' : 'back';
 }
+// 되풀이하는 프레임 띠의 몇 번째 장인지. pp: 처음 자세로 돌아오지 않는 원화는 앞으로 갔다가 거꾸로 돌아옴 (v0.76)
+function stripFrame(M, t) { t = Math.floor(t); if (!M.pp) return t % M.n; const c = t % (2 * M.n - 2); return c < M.n ? c : 2 * M.n - 2 - c; }
 function heroImg(name) { return artImg('media/hero/' + name + '.webp'); }
 for (const k in HERO_ART) heroImg(k);
 function drawHeroSprite(sx, sy, o) { // 그렸으면 true
@@ -117,7 +119,7 @@ function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   const k = 0.33 * (o.size || 1);
   if (meta.n > 1) {   // v0.38: 2차 직업 대기·공격도 움직이는 그림(프레임 띠)
     const prog = pose === 'atk' ? (o.swing > 0.25 ? (G.time * 2.5) % 1 : Math.max(0, Math.min(0.999, 1 - o.swing / 0.25))) : -1;
-    const fi = prog >= 0 ? Math.floor(prog * meta.n) : Math.floor(G.time * (meta.fps || 10)) % meta.n;
+    const fi = prog >= 0 ? Math.floor(prog * meta.n) : stripFrame(meta, G.time * (meta.fps || 10));
     shadow(sx, sy, 20 * (o.size || 1));
     ctx.drawImage(im, fi * meta.w, 0, meta.w, meta.h, sx - meta.ax * k, sy - meta.ay * k, meta.w * k, meta.h * k);
     if (o.hurt > 0) { ctx.globalAlpha = Math.min(0.5, o.hurt * 2); ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.ellipse(sx, sy - meta.ay * k * 0.5, meta.w * k * 0.45, meta.ay * k * 0.5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -235,7 +237,7 @@ function drawMobSprite(m, sx, sy, s, d) { // 그렸으면 true
   let fi = -1;
   if (M.n) { // v0.32: 움직이는 원화 — 대기는 되풀이, 공격 · 특수기는 준비 시간에 맞춰 한 번
     const pose = mobPose(m);
-    if (pose === 'idle' || pose === 'roar') { m._pose = null; fi = Math.floor(G.time * M.fps + (m.seed || 0) * 7) % M.n; }
+    if (pose === 'idle' || pose === 'roar') { m._pose = null; fi = stripFrame(M, G.time * M.fps + (m.seed || 0) * 7); }
     else { if (m._pose !== pose) { m._pose = pose; m._ps = G.time; m._pd = pose === 'wing' ? (m.gim.wingMax || 1.5) : (m.wind > 0 ? m.wind : 0) + 0.3; } fi = Math.min(M.n - 1, Math.floor((G.time - m._ps) / Math.max(0.2, m._pd) * M.n)); }
   }
   if (m._mvT > 0 && mobPose(m) === 'idle') { const nm = ak + '_run_' + heroDir(m.face), R = MOB_ART[nm]; if (R && R.n) { const ri = mobImg(nm); if (ri.complete && ri.naturalWidth) { M = R; im = ri; fi = Math.floor(G.time * R.fps) % R.n; } } }

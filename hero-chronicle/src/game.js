@@ -252,6 +252,13 @@ for (let a = 0; a < ACT_SET.length; a++) {
 const MYTH_BY_ID = {}; for (const sl in MYTHICS) MYTH_BY_ID[MYTHICS[sl].id] = Object.assign({ slot: sl }, MYTHICS[sl]);
 function isLoopAtLeast(id) { const L = P && curLoop(); const order = ['normal', 'hard', 'nightmare', 'hell']; return !!L && order.indexOf(L.id) >= order.indexOf(id); }
 // 예전 저장 방어: 신화(7) 인데 myth 가 없으면 고대(6)로, 표 밖 등급은 표 끝으로. (옛 5 '신화'는 그대로 5 = 유물)
+// v0.76: 가방에 들어가 버린 「없는 막의 파편」(ashard_8)을 헬헤임 파편으로 바꿔 줌 (매번)
+function fixUnknownStacks() {
+  for (const e of (P.bag || []).filter(q => q.kind === 'loot' && /^ashard_\d+$/.test(q.id) && !LOOT[q.id])) {
+    const id = 'ashard_' + (ACT_SET.length - 1), ex = P.bag.find(q => q.kind === 'loot' && q.id === id);
+    if (ex) { ex.n += e.n; P.bag.splice(P.bag.indexOf(e), 1); } else e.id = id;
+  }
+}
 function fixRarities() {
   if (!P) return; const all = [...SLOTS.map(sl => P.equip && P.equip[sl]), ...(P.bag || [])];
   for (const it of all) { if (!it || it.kind !== 'equip') continue; if (!(it.rarity >= 0)) it.rarity = 0; if (it.rarity > RAR_MYTHIC) it.rarity = RAR_MYTHIC; if (it.rarity >= RAR_MYTHIC && !it.myth) it.rarity = RAR_ANCIENT; }
@@ -273,9 +280,10 @@ function firstTopBonus(mob, ilv, act) {
   toast(`🏆 ${curLoop().name} 첫 처치 보상: ${rarName(it.rarity, esc(it.name))}`, 'good', 4200);
 }
 // 나이트메어 · 헬 스토리 전용: 네임드 파편 1~2 · 막 최종 보스 파편 3~5 (헬 2배) · 막 최종 보스는 제작법이 없으면 제작서
+// v0.76: 아스가르드(8막)는 자기 세트가 없음 → 고대 장비처럼 아무 막의 파편 (없는 아이템 ashard_8 이 떨어져 게임이 멈추던 문제)
 function ancientDrops(mob) {
   if (!P || !G.map || G.map.inf || mob.infBoss || !isLoopAtLeast('nightmare')) return;
-  const d = mob.d, act = d.act || 0, mul = isLoopAtLeast('hell') ? 2 : 1, top = !!ACT_EMBLEMS[mob.type];
+  const d = mob.d, act = d.act >= 0 && d.act < ACT_SET.length ? d.act : Math.floor(Math.random() * ACT_SET.length), mul = isLoopAtLeast('hell') ? 2 : 1, top = !!ACT_EMBLEMS[mob.type];
   if (!top && !d.named) return;
   const n = (top ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2)) * mul;
   dropAt(mob.x, mob.y, { kind: 'loot', id: 'ashard_' + act, n });
@@ -907,7 +915,9 @@ function killMob(mob) {
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
   if (mob.sp && !(G.map && G.map.id === 'as_hall')) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
 }
-function dropAt(x, y, o) { const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
+function knownDrop(o) { return o.kind === 'cons' ? !!CONSUMABLES[o.id] : o.kind === 'loot' ? !!LOOT[o.id] : o.kind === 'item' ? !!o.item : true; }
+function dropAt(x, y, o) { if (!knownDrop(o)) { console.error('없는 아이템 드랍', o.kind, o.id); return; }   // v0.76: 정의가 없는 아이템은 떨어뜨리지 않음 (그리다가 게임이 멈춤)
+  const a = Math.random() * 6.283, r = rand(0.2, 1.0); o.x = x + Math.cos(a) * r; o.y = y + Math.sin(a) * r; if (G.map.isBlocked(o.x, o.y)) { o.x = x; o.y = y; } o.t = 0; o.z = 0; G.drops.push(o);  if ((o.kind === 'item' && o.item.rarity >= 3) || ((o.kind === 'cons' || o.kind === 'loot') && itemGrade(o) >= 4)) sfx('rare'); }
 
 // v0.30.1: 경험치는 이 세 곳에서만 들어온다 — kill(몬스터 처치) · quest(퀘스트 보상) · boss(보스 · 네임드 클리어 보상). 다른 출처는 무시
 const XP_SOURCES = ['kill', 'quest', 'boss', 'bank'];
@@ -1929,6 +1939,7 @@ function runMigrations() {
   migrateJobTree();   // 직업 트리는 버전과 상관없이 매번 맞춘다 (예전과 같은 동작)
   for (const m of MIGRATIONS) if ((P.saveVer || 0) < m.v) m.fn();
   P.saveVer = SAVE_VER;
+  fixUnknownStacks();
   fixRarities();   // v0.58 등급 개편: 이상한 등급 값 방어 (매번)
 }
 function startGame(p) {

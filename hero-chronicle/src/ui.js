@@ -267,13 +267,13 @@ function renderBuffs() {
   const el = $('#buffs'); if (!el) return; const L = buffList();
   el.style.setProperty('--bfs', (SET.buffScale || 100) / 100);
   const sig = L.map(b => b.id + b.pri).join(',');
-  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${SKILLS[b.id] ? skillIco(b.id) : b.icon}</span><i></i><span class="bt"></span></div>`).join(''); }
+  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = L.map(b => `<div class="bf p${b.pri}" data-b="${b.id}"><span class="bi">${SKILLS[b.id] ? skillIco(b.id) : icoImg(b.id, b.icon)}</span><i></i><span class="bt"></span></div>`).join(''); }
   L.forEach((b, i) => { const c = el.children[i]; if (!c) return; const sec = b.t == null ? '' : b.t >= 60 ? Math.ceil(b.t / 60) + 'm' : Math.ceil(b.t) + ''; const bt = c.querySelector('.bt'); if (bt.textContent !== sec) bt.textContent = sec; c.querySelector('i').style.height = b.t == null ? '0' : Math.round(100 * (1 - b.t / b.max)) + '%'; c.title = buffTip(b); c.classList.toggle('blink', b.t != null && b.t < 3); });
 }
 function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff' || SKILLS[id].kind === 'aura'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
 function syncBuffSettings() {
   $('#sBuffScale').value = SET.buffScale || 100; $('#sBuffScaleV').textContent = (SET.buffScale || 100) + '%';
-  $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${d.icon} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
+  $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${SKILLS[id] ? d.icon : icoImg(id, d.icon)} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
 }
 function setBuffPri(id, v) { SET.buffPri = SET.buffPri || {}; SET.buffPri[id] = v; saveSettings(); sfx('click'); syncBuffSettings(); }
 const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
@@ -1180,10 +1180,19 @@ document.querySelectorAll('#genderSel button').forEach(b => b.onclick = () => ti
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#newBtn').click(); });
 
 let last = performance.now(), hudT = 0;
+// v0.76: 한 프레임에서 오류가 나도 게임이 영영 멈추지 않게 다음 프레임을 먼저 예약하고, 오류는 같은 내용이면 한 번만 알림
+const frameErrs = {};
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { frameBody(now); } catch (e) {
+    for (let i = 0; i < 24; i++) ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+    const k = String(e && e.message); if (!frameErrs[k]) { frameErrs[k] = true; setTimeout(() => { throw e; }, 0); }
+  }
+}
+function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (G.running) { if (typeof infAutoGuard === 'function') infAutoGuard(); if (!UI.modal || UI.modal === 'help') { if (typeof infAutoTick === 'function') infAutoTick(dt); update(dt); } else G.time += dt; render(); hudT += dt; if (hudT > 0.1) { hudT = 0; UI.hudTick(); UI.drawMinimap(); } }
-  requestAnimationFrame(frame);
 }
 showTitle(); requestAnimationFrame(frame);
 // 디버그 · 테스트용
