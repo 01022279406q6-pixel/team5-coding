@@ -966,7 +966,7 @@ function defTaken(raw, def, lv) { const K = Math.max(80, 14 * (lv || P.lv)); ret
 function hurtPlayer(raw, magic, src) {
   if (PS.god) return;   // v0.40: 제작자 모드 무적 (#)
   if (PS.dead || P.hp <= 0) return;
-  if (PS.j3inv > 0) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.77 선봉의 길 · 기적
+  if (PS.j3inv > 0) { j3Dodged(); addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.77 선봉의 길 · 기적
   if (infThreadVal('dashInv') && G.time - (PS.lastDashT ?? -9) < infThreadVal('dashInv')) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; }   // v0.57 실: 대쉬 뒤 무적
   { const di = pfx('dashIframe'); if (di && G.time - (PS.lastDashT ?? -9) < DASH_TIME + di) { addText(PS.x, PS.y, '무적', '#bff3ff'); return; } }   // v0.58 신화 스키드블라드니르: 대시(0.2초) + 뒤 무적 N초
   PS.combatT = COMBAT_HOLD;
@@ -977,13 +977,14 @@ function hurtPlayer(raw, magic, src) {
   }
   // v0.31: 대쉬(스페이스 회피)는 더 이상 무적이 아니다 — 피해는 그대로 받고, 경직 · 에어본 · 상태 이상만 막는다
   if (Math.random() < P.d.eva) { addText(PS.x, PS.y, '회피', '#b0e0ff'); return; }
+  if (j3fBlock()) return;   // v0.80 카게무샤 허깨비
   let dmg = defTaken(raw * rand(0.9, 1.1), (magic ? P.d.mdef : P.d.def) * nmcDefMul(), src && src.lv);   // v0.63 계약: 방어 +
   dmg = Math.max(1, Math.round(dmg));
   if (plv('mk_p_inner')) dmg = Math.max(1, Math.round(dmg * (1 - pv('mk_p_inner'))));   // v0.33 무승 패시브
   const cut = buffSum('dmgCut') + pv('hg_p_plate') + pfx('dmgCut') + pfx(magic ? 'magCut' : 'physCut'); if (cut) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));   // v0.38 강철의 오라 · 중장갑 · v0.58 세트 · 신화
   if (P.hp <= P.d.maxHp * 0.5) { const lc = pfx('lowHpCut'); if (lc) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.5, lc)))); }   // v0.58 신화 브리싱가멘: HP 50% 아래 받는 피해 감소
   { const tk = infThreadVal('taken'); if (tk) dmg = Math.max(1, Math.round(dmg * (1 + tk))); }   // v0.57 실: 받는 피해
-  dmg = j3Taken(dmg);
+  dmg = j3Taken(dmg, src);
   dmg = nmTaken(dmg, src);   // v0.60 나이트메어: 변이 각인 · 서리
   dmg = Math.round(nmcAbsorb(dmg)); if (dmg <= 0) return;   // v0.63 계약: 흰 방패
   const ms = buffSum('manaShield'); if (ms && P.mp > 0) { const ab = Math.min(P.mp, Math.round(dmg * ms)); P.mp -= ab; dmg -= ab; }
@@ -1035,7 +1036,7 @@ const CC_STAGGER = 1.0, CC_AIR = 0.9;
 // 시전하는 동안(초) 경직 면역인 스킬 — air: true 면 피격 이상(에어본)도 면역 (전사 한정)
 const CC_ARMOR_SKILLS = { w_charge: { t: 0.7, air: true }, w_whirl: { t: 0.6 }, a_blink: { t: 0.5 }, f_kick: { t: 0.5 }, m_nova: { t: 0.4 }, r_rain: { t: 0.4 } };
 // 지속 중 경직 면역인 버프 — air: true 면 에어본도 면역 (전사 함성)
-const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {}, ds_weight: { air: true } };
+const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {}, ds_weight: { air: true }, df_guts: { air: true } };
 function ccLocked() { return !!(PS.cc && PS.cc.t > 0); }
 function ccImmune(kind) {
   if (PS.dashT > 0) return true;   // 스페이스 회피 중: 경직 · 에어본 · 상태 이상 모두 면역
@@ -1220,6 +1221,7 @@ function basicAttack() {
   PS.face = ang;
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   mythCount('hit5');   // v0.58 신화 야른그레이프르: 공격 5번째마다
+  if (j3fBasic(ang)) return;   // v0.80 수라 야수화
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
     addPx(jobRoot() === 'fighter' ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 0.8, follow: true });

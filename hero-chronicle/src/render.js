@@ -769,6 +769,7 @@ function render() {
   for (const n of m.npcs) list.push({ s: n.x + n.y, f: () => drawNpc(n) });
   for (const mb of G.mobs) if (inView(mb.x, mb.y)) list.push({ s: mb.x + mb.y, f: () => drawMob(mb) });
   for (const al of G.allies) if (inView(al.x, al.y)) list.push({ s: al.x + al.y, f: () => drawAlly(al) });
+  j3fDrawList(list);   // v0.80 카게무샤 분신
   hardDrawList(list);   // v0.53 하드: 지킬 대상 · 얼음 등불
   if (typeof infMetaDrawList === 'function') infMetaDrawList(list);   // v0.57 무한: 쉼터 「틈의 비석」
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });

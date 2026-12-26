@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.79';
+const GAME_VERSION = 'v0.80';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -128,7 +128,8 @@ Object.assign(CLASSES, {
 //   tone: 성향(단단 · 보통 · 화력) — 기본 능력치 = 2차 값 + J3_TONE. star: 사냥 · 보스 · 생존 · 난도
 const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'],
   elemental: ['sorceress', 'battlemage'], summoner: ['necromancer', 'converge'],   // v0.78 J-2 마법사 계열
-  ranger: ['sharpeye', 'deadeye'], gunner: ['weaponmaster', 'spitfire'], heavygunner: ['mechanic', 'launcher'] };   // v0.78 J-2 마법사 계열
+  ranger: ['sharpeye', 'deadeye'], gunner: ['weaponmaster', 'spitfire'], heavygunner: ['mechanic', 'launcher'],   // v0.79 J-3 궁수 계열
+  brawler: ['asura', 'dualfist'], monk: ['infighter', 'vajra'], ninja: ['kagemusha', 'sealmaster'] };   // v0.80 J-4 투사 계열 (화면 이름 브롤러 · 몽크는 2차의 내부 이름과 겹쳐 dualfist · vajra 로 씀)
 const JOB3_LV = 100, J3_SKILL_LV = [100, 100, 115, 130, 150], J3_SWITCH_GOLD = 1000;   // 길 바꾸기 비용 = 레벨 × 이 값 (첫 번째는 무료)
 const J3_TONE = { solid: [30, 4, 1], mid: [20, 3, 1], fire: [10, 2, 1] };
 const J3_CLASSES = {
@@ -150,6 +151,13 @@ const J3_CLASSES = {
   spitfire:     { parent: 'gunner', tone: 'fire', name: '스핏파이어', color: '#c04ad8', star: [3, 5, 2, 3], look: '룬이 새겨진 저격소총 하나', skills: ['sf_shot', 'sf_twin', 'sf_burst', 'sf_scope', 'sf_dragon'], desc: '저격소총 하나로 네 속성의 마탄을 쏜다. 한 발 한 발이 무겁다.' },
   mechanic:     { parent: 'heavygunner', tone: 'mid', name: '메카닉', color: '#d08a2e', star: [4, 3, 4, 4], look: '공구 가방과 드베르그 터렛', skills: ['mc_gat', 'mc_span', 'mc_rocket', 'mc_wall', 'mc_titan'], desc: '터렛을 세워 진지를 만든다. 자리를 잡으면 무너지지 않는다.' },
   launcher:     { parent: 'heavygunner', tone: 'fire', name: '런처', color: '#e0481e', star: [5, 4, 3, 2], look: '어깨에 메는 초대형 포', skills: ['ln_gren', 'ln_barrage', 'ln_burn', 'ln_stand', 'ln_end'], desc: '더 큰 화력. 뜨거워질수록 강하지만, 넘치면 멈춘다.' },
+  // v0.80 J-4 투사 계열
+  asura:        { parent: 'brawler', tone: 'fire', name: '수라', color: '#e8662e', star: [5, 4, 2, 3], look: '맨발과 짐승 발톱, 갈기', skills: ['sr_claw', 'sr_pounce', 'sr_roar', 'sr_scent', 'sr_asura'], desc: '짐승이 되어 쉴 틈 없이 몰아친다. 때릴수록 야성이 깨어난다.' },
+  dualfist:     { parent: 'brawler', tone: 'mid', name: '브롤러', color: '#4aa0f0', star: [3, 5, 3, 4], look: '왼손의 불 너클, 오른손의 번개 너클', skills: ['df_fire', 'df_volt', 'df_nova', 'df_guts', 'df_dragon'], desc: '적의 뒤로 돌아가 불과 번개의 무거운 두 주먹을 번갈아 꽂는다.' },
+  infighter:    { parent: 'monk', tone: 'fire', name: '인파이터', color: '#e04848', star: [3, 5, 3, 4], look: '붕대를 감은 두 주먹', skills: ['if_jab', 'if_body', 'if_cross', 'if_bell', 'if_last'], desc: '파고들어 주먹만으로 끝낸다. 연타가 이어질수록 빨라진다.' },
+  vajra:        { parent: 'monk', tone: 'solid', name: '몽크', color: '#d8c040', star: [3, 3, 5, 2], look: '굵은 염주와 황금빛 기운', skills: ['vj_fist', 'vj_arhat', 'vj_repel', 'vj_calm', 'vj_hands'], desc: '흔들리지 않는다. 더 단단하고 안정적으로 오래 싸운다.' },
+  kagemusha:    { parent: 'ninja', tone: 'mid', name: '카게무샤', color: '#6a7cc8', star: [4, 4, 3, 4], look: '닌자도와 검은 갑주 조각', skills: ['kg_tri', 'kg_stand', 'kg_cross', 'kg_mirage', 'kg_night'], desc: '그림자 분신이 늘 곁에 있다. 누가 진짜인지 적은 모른다.' },
+  sealmaster:   { parent: 'ninja', tone: 'mid', name: '인법사', color: '#30b8c4', star: [5, 4, 2, 5], look: '두루마리와 빛나는 인장', skills: ['ip_fire', 'ip_water', 'ip_volt', 'ip_quick', 'ip_genesis'], desc: '인장을 새겨 술법을 만든다. 인의 조합을 아는 만큼 강하다.' },
 };
 for (const k in J3_CLASSES) { const c = J3_CLASSES[k], p = CLASSES[c.parent], t = J3_TONE[c.tone]; CLASSES[k] = Object.assign({ tier: 3, type: p.type, atk: p.atk, auto: p.auto, hp: p.hp + t[0], mp: p.mp, hpG: p.hpG + t[1], mpG: p.mpG + t[2] }, c); }
 // 고유 장치 (V 키): max 게이지 · need V 에 필요한 양 · cd V 재사용. 동작은 job3.js
@@ -170,6 +178,12 @@ const J3_ID = {
   spitfire:     { name: '탄창', v: '탄 바꾸기', icon: '🔶', max: 6, need: 0, cd: 0.25, gain: '3차 공격 스킬마다 1발 사용. 다 쓰면 1.2초 동안 저절로 장전', eff: '마지막 여섯째 탄은 피해 +50%', vd: '화염(화상) → 서리(둔화) → 번개(주변으로 튐) → 룬(방어 무시). 이미 걸린 다른 속성과 만나면 피해 +20%' },
   mechanic:     { name: '부품', v: '과부하', icon: '⚙️', max: 10, need: 0, cd: 25, gain: '3초마다 +1 · 적을 쓰러뜨리면 +1', eff: '터렛(2 · 3개)과 방벽(3개)을 세울 때 씀. 터렛은 한 번에 3기까지', vd: '모든 터렛이 6초 동안 두 배로 빨리 쏘고, 끝나면 터짐' },
   launcher:     { name: '열기', v: '열 방출', icon: '♨️', max: 100, need: 10, cd: 6, gain: '포 스킬마다 +12 ~ 25. 한동안 안 쏘면 초당 −8', eff: '열기 60부터 주는 피해 +25%. 100이 되면 과열: 2초 동안 포 스킬을 못 씀', vd: '열기를 모두 비우며 주변에 불길. 열기가 많을수록 강함' },
+  asura:        { name: '야성', v: '야수화', icon: '🐾', max: 100, need: 60, cd: 1, gain: '적중마다 +1.5 (야수화 중에는 +0.5). 2초 동안 못 때리면 초당 −10', eff: '야성이 높을수록 공격 속도가 오름 (100이면 +20%)', vd: '야성 60 이상에서 짐승이 됨. 초당 −6. 그동안 기본 공격이 넓은 할퀴기 · 주는 피해 +15% · 이동 속도 +20%. 0이 되면 풀림' },
+  dualfist:     { name: '교차', v: '뒤잡기', icon: '🥊', max: 3, need: 0, cd: 5, gain: '불 주먹과 번개 주먹을 번갈아 맞히면 +1. 8초 동안 못 때리면 0', eff: '1마다 주먹 피해 +12%. 적의 등 뒤에서 치면 +15% (등이 없는 거대한 적에게는 늘 적용)', vd: '커서에 가까운 적의 등 뒤로 바로 이동. 다음 강권은 반드시 뒤에서 친 것으로 침' },
+  infighter:    { name: '연타', v: '더킹', icon: '🥋', max: 30, need: 0, cd: 3, gain: '주먹이 맞을 때마다 +1. 2.5초 동안 못 맞히면 0', eff: '10마다 주먹 피해 +6% · 주먹 스킬 재사용 −3%', vd: '짧게(2칸) 피함. 날아오던 공격을 피해 내면 연타가 이어지고 다음 주먹 스킬 피해 +40%' },
+  vajra:        { name: '기 구슬', v: '기 터뜨리기', icon: '📿', max: 5, need: 1, cd: 10, gain: '4초마다 +1 · 맞으면 +1 (1초에 한 번)', eff: '1개마다 받는 피해 −2% · 초당 HP 회복 +0.1%', vd: '구슬을 모두 써서 하나마다 HP 4%를 회복하고 주변을 침' },
+  kagemusha:    { name: '분신', v: '자리 바꾸기', icon: '👥', max: 3, need: 0, cd: 4, gain: '「그림자 세우기」로 하나씩. 저절로 사라지지 않지만, 큰 공격(최대 HP 15% 이상)을 맞으면 하나가 사라지며 그 피해를 절반 받아 줌 (8초에 한 번)', eff: '분신이 내 스킬을 따라 함. 하나마다 스킬 피해 +7%', vd: '커서에 가까운 분신과 자리를 바꿈. 그 순간 0.3초 무적' },
+  sealmaster:   { name: '인', v: '인 풀기', icon: '🈴', max: 2, need: 2, cd: 4, gain: '화 · 수 · 뇌 스킬을 쓰면 그 인이 한 칸에 새겨짐 (가득 차면 먼저 새긴 인부터 밀려남)', eff: '새긴 두 인의 짝에 따라 V가 여섯 가지 술법으로 바뀜', vd: '화화 큰 불 · 수수 회복의 물 · 뇌뇌 한 점 벼락 · 화수 폭발하는 김 · 수뇌 감전 늪 · 화뇌 불벼락' },
 };
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
@@ -359,6 +373,38 @@ const SKILLS = {
   de_open: { name: '급소 개방', cls: 'deadeye', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🎯', desc: '반드시 치명타 · 피해 +25%' },
   wm_haste: { name: '무기 순환', cls: 'weaponmaster', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '🔀', desc: '쓰는 스킬의 재사용 −20%' },
   mc_over: { name: '과부하', cls: 'mechanic', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 6, buff: {}, mult: 0, per: 0, icon: '⚙️', desc: '터렛이 두 배로 빨리 쏨. 끝나면 터짐' },
+  // ---------- v0.80 J-4 3차 투사 계열 ----------
+  sr_claw: { name: '광란의 발톱', cls: 'asura', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.3, kind: 'cone', r: 2.4, arc: 120, hits: 7, gap: 0.08, mult: 1.75, per: 0.054, icon: '🐾', desc: '앞을 일곱 번 할퀸다. 야수화 중에는 아홉 번.' },
+  sr_pounce: { name: '먹잇감 덮치기', cls: 'asura', j3: true, max: 30, lv3: 100, mp: 26, cd: 6, kind: 'dash', dist: 7, hits: 3, gap: 0.13, armor: 0.5, mult: 5.6, per: 0.174, icon: '🐺', desc: '커서 쪽 적을 덮쳐 세 번 물어뜯는다. 이 스킬로 적을 쓰러뜨리면 바로 다시 쓸 수 있다.' },
+  sr_roar: { name: '포효', cls: 'asura', j3: true, max: 30, lv3: 115, mp: 26, cd: 14, kind: 'around', r: 4, stun: 1, mult: 4, per: 0.124, icon: '🦁', desc: '주변을 뒤흔드는 포효. 일반 몬스터를 1초 기절시키고 야성 +25.' },
+  sr_scent: { name: '피 냄새', cls: 'asura', j3: true, max: 30, lv3: 130, mp: 34, cd: 35, cdPer: -0.012, kind: 'buff', dur: 12, buff: { aspd: 0.15, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '12초 동안 공격 속도 +15%. HP가 절반 아래인 적에게 다가갈 때 이동 속도 +20%. 스킬 레벨마다 재사용이 짧아진다.' },
+  sr_asura: { name: '아수라 난무', cls: 'asura', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'rain', range: 6, r: 2.6, ticks: 20, gap: 0.15, armor: 3, ult: true, col: '#ff7a3c', mult: 5.6, per: 0.174, icon: '👹', desc: '여섯 팔의 그림자가 3초 동안 한 적과 그 주변을 스무 번 내리친다.' },
+  df_fire: { name: '화염 강권', cls: 'dualfist', j3: true, max: 30, lv3: 100, mp: 20, cd: 2.6, kind: 'cone', r: 2.2, arc: 70, heavy: true, mult: 18, per: 0.559, icon: '🔥', desc: '왼손의 불. 한 방이 무겁고 화상을 남긴다.' },
+  df_volt: { name: '뇌전 강권', cls: 'dualfist', j3: true, max: 30, lv3: 100, mp: 20, cd: 2.6, kind: 'cone', r: 2.2, arc: 70, heavy: true, mult: 18, per: 0.559, icon: '⚡', desc: '오른손의 번개. 맞은 적 주변 둘에게 40%로 번진다.' },
+  df_nova: { name: '교차 폭발', cls: 'dualfist', j3: true, max: 30, lv3: 115, mp: 30, cd: 8, kind: 'around', r: 3, heavy: true, mult: 26, per: 0.807, icon: '💥', desc: '두 주먹을 부딪쳐 터뜨린다. 교차를 모두 써서 하나마다 피해 +15%.' },
+  df_guts: { name: '버티고 서기', cls: 'dualfist', j3: true, max: 30, lv3: 130, mp: 30, cd: 18, cdPer: -0.012, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🧱', desc: '5초 동안 밀려나거나 경직에 걸리지 않고 받는 피해 −25%. 맞은 만큼 다음 강권이 강해진다(최대 +40%). 스킬 레벨마다 재사용이 짧아진다.' },
+  df_dragon: { name: '쌍룡 승천', cls: 'dualfist', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'rain', range: 5, r: 4, ticks: 2, gap: 0.45, heavy: true, armor: 1, ult: true, col: '#ffae35', mult: 56, per: 1.738, icon: '🐉', desc: '불의 용과 번개의 용이 차례로 솟아 한 자리를 꿰뚫는다.' },
+  if_jab: { name: '원투', cls: 'infighter', j3: true, max: 30, lv3: 100, mp: 16, cd: 1.1, kind: 'cone', r: 2, arc: 80, hits: 5, gap: 0.07, mult: 1.5, per: 0.047, icon: '🥊', desc: '빠른 다섯 주먹. 바디 블로 · 라이트 크로스를 쓰면 바로 다시 쓸 수 있다.' },
+  if_body: { name: '바디 블로', cls: 'infighter', j3: true, max: 30, lv3: 100, mp: 24, cd: 5, kind: 'cone', r: 2, arc: 80, heavy: true, mult: 17, per: 0.528, icon: '💢', desc: '몸통 깊숙이 꽂는다. 맞은 적이 주는 피해가 6초 동안 5% 줄어든다.' },
+  if_cross: { name: '라이트 크로스', cls: 'infighter', j3: true, max: 30, lv3: 115, mp: 26, cd: 8, kind: 'dash', dist: 3, r: 2.2, arc: 80, heavy: true, armor: 0.4, mult: 12, per: 0.372, icon: '👊', desc: '파고들며 큰 오른손. 연타 20 이상이면 피해 1.4배.' },
+  if_bell: { name: '투지의 종', cls: 'infighter', j3: true, max: 30, lv3: 130, mp: 34, cd: 40, kind: 'buff', dur: 15, buff: { atkP: 0.15, atkPer: 0.004 }, mult: 0, per: 0, icon: '🔔', desc: '15초 동안 공격력 +15%(레벨마다 +0.4%) · 연타가 끊기는 시간 +1.5초.' },
+  if_last: { name: '마지막 라운드', cls: 'infighter', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'cone', r: 2.6, arc: 100, hits: 24, gap: 0.125, armor: 3.2, ult: true, mult: 4.2, per: 0.13, icon: '🏆', desc: '3초 동안 스물네 번의 주먹. 연타가 높을수록 최대 +20%.' },
+  vj_fist: { name: '금강권', cls: 'vajra', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.2, kind: 'cone', r: 2.6, arc: 110, hits: 3, gap: 0.12, mult: 2.8, per: 0.087, icon: '👊', desc: '기운을 실은 세 번의 주먹.' },
+  vj_arhat: { name: '나한진', cls: 'vajra', j3: true, max: 30, lv3: 100, mp: 28, cd: 10, kind: 'around', r: 3.2, hits: 10, gap: 0.5, mult: 2.2, per: 0.068, icon: '🔆', desc: '5초 동안 황금 고리가 내 둘레를 돌며 때린다. 그동안 경직에 걸리지 않는다.' },
+  vj_repel: { name: '반탄', cls: 'vajra', j3: true, max: 30, lv3: 115, mp: 26, cd: 9, kind: 'cone', r: 3.4, arc: 110, stance: 2, mult: 10, per: 0.31, icon: '🪞', desc: '2초 동안 받는 피해를 절반으로 줄이고, 끝날 때 앞으로 되돌려 준다. 많이 맞을수록 강하다(최대 2배).' },
+  vj_calm: { name: '부동심', cls: 'vajra', j3: true, max: 30, lv3: 130, mp: 34, cd: 40, cdPer: -0.012, kind: 'buff', dur: 20, buff: { defP: 0.4, ccCut: 0.5 }, mult: 0, per: 0, icon: '🧘', desc: '20초 동안 방어력 +40% · 상태 이상 시간 −50% · 구슬이 두 배로 빨리 찬다. 스킬 레벨마다 재사용이 짧아진다.' },
+  vj_hands: { name: '천 개의 손', cls: 'vajra', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'cone', r: 6, arc: 110, hits: 10, gap: 0.25, armor: 2.8, ult: true, mult: 8.2, per: 0.254, icon: '🖐️', desc: '빛의 손이 커서 쪽을 연달아 내리누른다. 쓰는 동안 받는 피해 −50%.' },
+  kg_tri: { name: '그림자 삼연참', cls: 'kagemusha', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.4, kind: 'cone', r: 2.5, arc: 120, hits: 3, gap: 0.12, mult: 3.6, per: 0.112, icon: '🗡️', desc: '세 번 벤다. 분신도 제자리에서 다른 각도로 벤다.' },
+  kg_stand: { name: '그림자 세우기', cls: 'kagemusha', j3: true, max: 30, lv3: 100, mp: 22, cd: 6, kind: 'rain', range: 6, r: 2.2, ticks: 1, mult: 5, per: 0.155, icon: '👤', desc: '커서 자리에 분신 하나를 세운다. 이미 셋이면 가장 오래된 분신이 터지며 새로 선다.' },
+  kg_cross: { name: '십자 교차', cls: 'kagemusha', j3: true, max: 30, lv3: 115, mp: 30, cd: 8, kind: 'rain', range: 7, r: 2.6, ticks: 4, gap: 0.11, armor: 0.7, mult: 5.2, per: 0.161, icon: '✖️', desc: '나와 분신이 커서 자리로 달려들어 교차하며 벤다. 분신은 그 둘레에 다시 선다.' },
+  kg_mirage: { name: '허깨비', cls: 'kagemusha', j3: true, max: 30, lv3: 130, mp: 34, cd: 35, cdPer: -0.012, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '🎭', desc: '10초 동안 회피 +15%. 맞을 공격 한 번을 분신이 대신 받는다. 스킬 레벨마다 재사용이 짧아진다.' },
+  kg_night: { name: '백귀야행', cls: 'kagemusha', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'around', r: 6, hits: 20, gap: 0.25, ult: true, mult: 4.8, per: 0.149, icon: '👺', desc: '5초 동안 그림자 무사들이 줄지어 지나가며 주변을 벤다.' },
+  ip_fire: { name: '불의 인 · 홍염탄', cls: 'sealmaster', j3: true, max: 30, lv3: 100, mp: 24, cd: 2.4, kind: 'proj', speed: 14, boom: 2.4, size: 0.4, color: '#ff8a3c', mult: 9.5, per: 0.295, icon: '🔥', desc: '붉은 불덩이를 던져 닿는 자리에서 터뜨린다. 화상을 남기고 불의 인을 새긴다.' },
+  ip_water: { name: '물의 인 · 물결 베기', cls: 'sealmaster', j3: true, max: 30, lv3: 100, mp: 26, cd: 3.5, kind: 'cone', r: 4, arc: 100, mult: 9, per: 0.279, icon: '🌊', desc: '앞을 휩쓰는 물결. 일반 몬스터를 밀어내고 물의 인을 새긴다.' },
+  ip_volt: { name: '번개의 인 · 벼락 표창', cls: 'sealmaster', j3: true, max: 30, lv3: 115, mp: 26, cd: 2.8, kind: 'chain', r: 9, jumps: 4, mult: 9.5, per: 0.295, icon: '⚡', desc: '적 사이로 네 번 튀는 벼락 표창. 번개의 인을 새긴다.' },
+  ip_quick: { name: '빠른 손', cls: 'sealmaster', j3: true, max: 30, lv3: 130, mp: 34, cd: 40, cdPer: -0.012, kind: 'buff', dur: 15, buff: {}, mult: 0, per: 0, icon: '📜', desc: '15초 동안 인을 새기는 스킬의 재사용 −25% · 인 풀기를 써도 나중에 새긴 인 하나가 남는다. 스킬 레벨마다 재사용이 짧아진다.' },
+  ip_genesis: { name: '오의 · 천지개벽', cls: 'sealmaster', j3: true, max: 30, lv3: 150, mp: 80, cd: 60, kind: 'rain', range: 8, r: 5, ticks: 9, gap: 0.3, ult: true, col: '#ff8a3c', mult: 10.5, per: 0.326, icon: '🌋', desc: '땅에 거대한 인을 열어 불기둥 · 물기둥 · 벼락을 번갈아 아홉 번 일으킨다. 세 인이 모두 새겨져, 다음 인 풀기는 세 술법이 한꺼번에 나온다.' },
+  sr_form: { name: '야수화', cls: 'asura', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 9999, buff: {}, mult: 0, per: 0, icon: '🐾', desc: '기본 공격이 넓은 할퀴기 · 주는 피해 +15% · 이동 속도 +20%' },
   sc_flow: { name: '대순환', cls: 'sorceress', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🔮', desc: '재사용 시간이 2배 빨리 줄어듦' },
   bz_sadism: { name: '가학심', cls: 'berserk', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 8, buff: { aspd: 0.25, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '공격 속도 +25% · 준 피해로 HP 회복 · 받는 피해 +15%' },
   dk_demon:  { name: '마검 개방', cls: 'demonkn', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '😈', desc: '스킬 범위 +30% · 적중마다 HP 회복. 끝나면 침식 0 · 최대 HP 15%를 잃음' },
@@ -518,6 +564,12 @@ const PASSIVES = {
   sf_p_study:  { name: '마탄 연구', cls: 'spitfire', per: 1.2, icon: '📖', desc: '속성 반응이 일어난 공격의 피해 +{v}%' },
   mc_p_fix:    { name: '정비사', cls: 'mechanic', per: 1.5, icon: '🧰', desc: '터렛 피해 · HP +{v}%' },
   ln_p_sink:   { name: '방열판', cls: 'launcher', per: 1, icon: '🧊', desc: '과열까지 남은 여유 +{v}' },
+  sr_p_hunger: { name: '굶주림', cls: 'asura', per: 2, icon: '🍖', desc: '적중마다 얻는 야성 +{v}%' },
+  df_p_heavy:  { name: '묵직한 주먹', cls: 'dualfist', per: 1.2, icon: '⚓', desc: '한 방 배율이 1000% 이상인 스킬의 피해 +{v}%' },
+  if_p_heart:  { name: '링 위의 심장', cls: 'infighter', per: 1, icon: '❤️‍🔥', desc: '연타 20 이상일 때 주는 피해 +{v}%' },
+  vj_p_breath: { name: '깊은 호흡', cls: 'vajra', per: 0.03, icon: '🌬️', desc: '초당 최대 HP의 {v}% 회복' },
+  kg_p_self:   { name: '또 하나의 나', cls: 'kagemusha', per: 2, icon: '🪞', desc: '분신이 더해 주는 피해 +{v}%' },
+  ip_p_memory: { name: '인의 기억', cls: 'sealmaster', per: 2, icon: '🧠', desc: '인 풀기 술법의 피해 +{v}%' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }

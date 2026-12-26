@@ -33,6 +33,12 @@ CRIM = ["#1c0610", "#480e24", "#861a3c", "#c8365a", "#f0607a", "#ff9aa0", "#ffdc
 BRASS = ["#1c1208", "#40280e", "#6e4818", "#a87428", "#d9a441", "#f2cc70", "#fff0bc", "#ffffff"]     # 웨폰마스터 · 메카닉: 놋쇠
 EMBER = ["#1c0808", "#4a0e0c", "#8c1c12", "#d83a1a", "#ff6a24", "#ffa840", "#ffe08a", "#ffffff"]     # 런처: 달아오른 포신
 RUNE = ["#1c0828", "#401058", "#74208c", "#ac3cc4", "#e06ae8", "#f8a4f0", "#ffdcf8", "#ffffff"]      # 스핏파이어: 룬탄
+WILD = ["#1c0806", "#4a160c", "#8a2c10", "#d05418", "#f08a34", "#ffc060", "#ffe8b0", "#ffffff"]     # v0.80 수라: 들짐승의 갈기
+ASURA = ["#12061c", "#2e0e3a", "#641a4e", "#b02c4c", "#f0602e", "#ffa850", "#ffe6b0", "#ffffff"]    # 수라: 여섯 팔의 그림자
+RING = ["#20080a", "#561218", "#9c2024", "#e04038", "#ff7a5a", "#ffb896", "#ffeadc", "#ffffff"]     # 인파이터: 붉은 권투 장갑
+HALO = ["#1c1404", "#46340a", "#806210", "#c49a1c", "#f0cc3c", "#ffec88", "#fffbd8", "#ffffff"]     # 몽크: 후광
+KAGE = ["#060814", "#10142e", "#20264e", "#3c4684", "#6a7cc8", "#a6b8f0", "#e0e8ff", "#ffffff"]     # 카게무샤: 밤 그림자
+AQUA = ["#04141e", "#0a3248", "#126080", "#1e98b4", "#4cd0dc", "#9cf0ee", "#e0fffc", "#ffffff"]     # 인법사: 물
 LIGHT = 0.3
 AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
 # key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
@@ -299,6 +305,65 @@ FX = {
   'ln_beam':   ('arcane/arcane-beam', {'palette': EMBER}, 20, 1.2),
   'ln_charge': ('lightning/charge-up', {'palette': EMBER}, 20, 1.6, 0.1),
   'ln_stand':  AU('tower', EMBER, 71),
+  # ---------- v0.80 3차 투사: 수라 ----------
+  'sr_claw':   ('melee/claw-swipe', {'palette': WILD, 'seed': 6}, 30, 0.55),
+  'sr_bite':   ('melee/double-slash', {'palette': WILD}, 24, 0.6),
+  'sr_dash':   ('melee/thrust', {'palette': WILD}, 30, 0.6),
+  'sr_roar':   ('arcane/mana-burst', {'palette': WILD, 'seed': 7}, 24, 1.3, 0.35),
+  'sr_ring':   ('impacts/heavy-landing', {'palette': WILD}, 24, 0.9),
+  'sr_arm':    ('custom/arm-slam', {'palette': ASURA}, 24, 0.75),
+  'sr_flame':  ('shadow/shadow-flames', {'palette': WILD}, 20, 2.4),
+  'sr_scent':  AU('paw', WILD, 73),
+  'sr_form':   AU('beast', WILD, 75),
+  'h_wild':    ('impacts/hit-spark', {'palette': WILD}, 30, 0.45),
+  # ---------- 브롤러 ----------
+  'df_fire':   ('custom/fist-flurry', {'hits': 1, 'span': 0.1, 'reach': 62, 'size': 2.7, 'palette': FIRE, 'seed': 3}, 30, 0.45),
+  'df_volt':   ('custom/fist-flurry', {'hits': 1, 'span': 0.1, 'reach': 62, 'size': 2.7, 'palette': VOLT, 'seed': 4}, 30, 0.45),
+  'df_nova':   ('explosions/plasma-explosion', {'palette': VOLT}, 24, 1.2),
+  'df_ring':   ('fire/fire-ring', {'palette': FIRE, 'seed': 6}, 20, 1.3, 0.25),
+  'df_drag_f': ('custom/dragon-rise', {'palette': FIRE}, 24, 1.35),
+  'df_drag_z': ('custom/dragon-rise', {'palette': VOLT, 'turn': -1, 'seed': 6}, 24, 1.35),
+  'df_blink':  ('arcane/blink-out', {'palette': VOLT}, 24, 1.3, 0.42),
+  'df_guts':   AU('fist', FIRE, 77),
+  # ---------- 인파이터 ----------
+  'if_jab':    ('custom/fist-flurry', {'hits': 5, 'span': 0.32, 'reach': 58, 'size': 1.55, 'palette': RING, 'seed': 6}, 30, 0.6),
+  'if_hook':   ('custom/fist-flurry', {'hits': 1, 'span': 0.1, 'reach': 60, 'size': 2.5, 'palette': RING, 'seed': 8}, 30, 0.45),
+  'if_body':   ('melee/uppercut', {'palette': RING}, 24, 0.7),
+  'if_dash':   ('melee/thrust', {'palette': RING}, 30, 0.6),
+  'if_storm':  ('custom/fist-flurry', {'hits': 22, 'span': 0.85, 'reach': 76, 'size': 1.7, 'palette': RING, 'seed': 9}, 30, 1.1),
+  'if_ring':   ('impacts/heavy-landing', {'palette': RING}, 24, 0.9),
+  'if_bell':   AU('bell', GOLD, 79),
+  'h_ring':    ('impacts/blunt-hit', {'palette': RING}, 24, 0.5),
+  # ---------- 몽크 ----------
+  'vj_fist':   ('custom/fist-flurry', {'hits': 3, 'span': 0.26, 'reach': 66, 'size': 2, 'palette': HALO, 'seed': 5}, 30, 0.6),
+  'vj_wheel':  ('melee/spin-slash', {'palette': HALO, 'seed': 6}, 30, 0.6),
+  'vj_floor':  ('arcane/rune-circle', {'palette': HALO}, 8, 4.0),
+  'vj_shell':  ('holy/divine-shield', {'palette': HALO}, 20, 2.4),
+  'vj_shot':   ('custom/palm-shot', {'palette': HALO, 'size': 1.6}, 20, 0.6),
+  'vj_burst':  ('arcane/mana-burst', {'palette': HALO, 'seed': 8}, 24, 1.3, 0.35),
+  'vj_palm':   ('custom/arm-slam', {'palette': HALO, 'shape': 'palm', 'scale': 3.2}, 24, 0.75),
+  'vj_beads':  AU('beads', HALO, 81),
+  'h_halo':    ('impacts/parry', {'palette': HALO}, 24, 0.55),
+  # ---------- 카게무샤 ----------
+  'kg_cut':    ('melee/double-slash', {'palette': KAGE}, 24, 0.6),
+  'kg_slash':  ('melee/sword-slash', {'palette': KAGE}, 30, 0.5),
+  'kg_line':   ('melee/thrust', {'palette': KAGE}, 30, 0.6),
+  'kg_reap':   ('melee/scythe-reap', {'palette': KAGE}, 24, 1.0, 0.3),
+  'kg_smoke':  ('spawn/poof', {'palette': KAGE}, 20, 1.0),
+  'kg_burst':  ('shadow/dark-explosion', {'palette': KAGE}, 20, 2.2, 0.7),
+  'kg_mask':   AU('mask', KAGE, 83),
+  'h_kage':    ('impacts/hit-spark', {'palette': KAGE}, 30, 0.45),
+  # ---------- 인법사 ----------
+  'ip_shot':   ('fire/fireball', {'seed': 9}, 20, 1.2),
+  'ip_wave':   ('custom/blade-wave', {'palette': AQUA, 'half': 30, 'thick': 14, 'licks': 26, 'seed': 6}, 20, 0.6),
+  'ip_splash': ('water/splash', {}, 24, 1.5),
+  'ip_geyser': ('water/geyser', {}, 24, 3.2, 1.5),
+  'ip_swamp':  ('water/whirlpool', {}, 12, 3.0),
+  'ip_pillar': ('fire/flame-pillar', {'seed': 7}, 20, 1.8, 0.5),
+  'ip_floor':  ('arcane/rune-circle', {'palette': AQUA}, 8, 4.0),
+  'ip_shell':  ('arcane/mana-burst', {'palette': AQUA, 'seed': 9}, 24, 1.3, 0.35),
+  'ip_hand':   AU('scroll', AQUA, 85),
+  'h_aqua':    ('impacts/hit-spark', {'palette': AQUA}, 30, 0.45),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
 cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)

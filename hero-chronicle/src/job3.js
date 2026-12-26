@@ -22,10 +22,10 @@ function j3BuffMul(id) {   // 팔라딘: 오라 효과 배수
   if (!P || P.cls !== 'paladin' || !SKILLS[id] || SKILLS[id].kind !== 'aura') return 1;
   const S = PS.j3; return (1 + pv('pl_p_faith')) * (S && S.boost && S.boost.id === id ? 2 : 1);
 }
-function j3Recalc(d) { if (j3Is('vanguard') && PS.j3 && PS.j3.cls === 'vanguard') { const n = Math.floor(PS.j3.g); d.mspd += 0.03 * n; d.pen = Math.min(0.65, d.pen + 0.03 * n); } j3aRecalc(d); if (cvHas('wolf')) { d.mspd += 0.25; d.aspd += 0.25; } }
+function j3Recalc(d) { if (j3Is('vanguard') && PS.j3 && PS.j3.cls === 'vanguard') { const n = Math.floor(PS.j3.g); d.mspd += 0.03 * n; d.pen = Math.min(0.65, d.pen + 0.03 * n); } j3aRecalc(d); j3fRecalc(d); if (cvHas('wolf')) { d.mspd += 0.25; d.aspd += 0.25; } }
 const J3_COUNTER = { kn_counter: 1, lc_riposte: 1, lc_v: 1 };
 function j3DmgMul(mob, opts) {
-  let k = mob.j3vuln > 0 ? 1.08 : 1; if (!j3On() || opts.ally) return k; if (jobRoot() === 'mage') return k * j3mDmg(mob, opts); if (jobRoot() === 'archer') return k * j3aDmg(mob, opts);
+  let k = mob.j3vuln > 0 ? 1.08 : 1; if (!j3On() || opts.ally) return k; if (jobRoot() === 'mage') return k * j3mDmg(mob, opts); if (jobRoot() === 'archer') return k * j3aDmg(mob, opts); if (jobRoot() === 'fighter') return k * j3fDmg(mob, opts);
   const S = j3S(), c = P.cls;
   if (c === 'berserk') k *= 1 + 0.002 * S.g;
   else if (c === 'demonkn') { if (S.g >= 100) k *= 1.2; if (opts.sk && SKILLS[opts.sk] && SKILLS[opts.sk].hpc) k *= 1 + pv('dk_p_hunger'); }
@@ -34,7 +34,7 @@ function j3DmgMul(mob, opts) {
 }
 function j3Heal(v) { if (PS.dead || PS.noHeal || v <= 0) return; P.hp = Math.min(P.d.maxHp, P.hp + v); }
 function j3OnHit(mob, dmg, opts) {   // 때린 뒤: 게이지 · 흡혈. 한 번 쓴 공격(G.atkSeq)마다 한 번씩만 셈
-  if (j3On() && jobRoot() === 'mage') { j3mOnHit(mob, dmg, opts); return; } if (j3Ar()) { j3aOnHit(mob, dmg, opts); return; }
+  if (j3On() && jobRoot() === 'mage') { j3mOnHit(mob, dmg, opts); return; } if (j3Ar()) { j3aOnHit(mob, dmg, opts); return; } if (j3Fi()) { j3fOnHit(mob, dmg, opts); return; }
   if (!j3On() || opts.dot || opts.ally || opts.clone) return;
   const S = j3S(), c = P.cls, first = S.hitSeq !== G.atkSeq; S.hitSeq = G.atkSeq; S.idle = 0;
   if (c === 'berserk') {
@@ -47,10 +47,10 @@ function j3OnHit(mob, dmg, opts) {   // 때린 뒤: 게이지 · 흡혈. 한 번
   } else if (c === 'vanguard') { if (opts.sk === 'vg_charge' && first) j3Add(1); }
   else if (c === 'paladin') { if (first && opts.sk !== 'pl_judge') j3Add(1); }
 }
-function j3Kill(mob) { j3aKill(mob); if (j3Is('necromancer')) { ncDie(mob); return; } if (j3Is('berserk') && plv('bz_p_thirst')) j3Heal(P.d.maxHp * pv('bz_p_thirst')); }
-function j3Taken(dmg) { if (j3On() && jobRoot() === 'mage') return j3mTaken(dmg); if (j3Ar()) return j3aTaken(dmg); return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
+function j3Kill(mob) { j3aKill(mob); j3fKill(mob); if (j3Is('necromancer')) { ncDie(mob); return; } if (j3Is('berserk') && plv('bz_p_thirst')) j3Heal(P.d.maxHp * pv('bz_p_thirst')); }
+function j3Taken(dmg, src) { if (j3Fi()) return j3fTaken(dmg, src); if (j3On() && jobRoot() === 'mage') return j3mTaken(dmg); if (j3Ar()) return j3aTaken(dmg); return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
 function j3Hurt(dmg, src) {   // 맞은 뒤
-  if (!j3On() || PS.dead) return; const S = j3S();
+  if (!j3On() || PS.dead) return; const S = j3S(); if (j3Fi()) { j3fHurt(); return; }
   if (P.cls === 'berserk') { S.idle = 0; j3Add(dmg / P.d.maxHp * 200); }
   else if (P.cls === 'paladin' && !(S.refT > 0)) {
     const k = buffSum('reflect'); if (!k) return;
@@ -96,7 +96,7 @@ function j3Update(dt) {
     else if (z.k === 'sanct') for (const a of J3_AURAS) { const b = P.buffs[a]; if (b && b.aura) continue; if (inz) { if (!b) rc = true; P.buffs[a] = { t: z.t + 0.1, max: z.max, zone: true }; } else if (b && b.zone) { delete P.buffs[a]; rc = true; } }
   }
   S.zones = S.zones.filter(z => z.t > 0);
-  if (jobRoot() === 'mage') j3mUpdate(dt); else if (jobRoot() === 'archer') j3aUpdate(dt);
+  if (jobRoot() === 'mage') j3mUpdate(dt); else if (jobRoot() === 'archer') j3aUpdate(dt); else if (jobRoot() === 'fighter') j3fUpdate(dt);
   if (rc) recalc();
 }
 const J3_AURAS = ['kn_aura_war', 'kn_aura_iron', 'kn_aura_life', 'pl_judge', 'pl_immortal'];
@@ -130,7 +130,7 @@ function j3Cast(id, s, lv, ang, mult) {
     if (s.hpc) j3Add(j3PayHp(s.hpc) * 300);
     if (P.buffs.dk_demon && s.kind !== 'buff') { s = Object.assign({}, s); for (const k of ['r', 'len', 'dist', 'size', 'w']) if (s[k]) s[k] *= 1.3; if (s.speed) s.speed *= 1.2; }
   }
-  if (jobRoot() === 'mage') return j3mCast(id, s, lv, ang, mult); if (jobRoot() === 'archer') return j3aCast(id, s, lv, ang, mult);
+  if (jobRoot() === 'mage') return j3mCast(id, s, lv, ang, mult); if (jobRoot() === 'archer') return j3aCast(id, s, lv, ang, mult); if (jobRoot() === 'fighter') return j3fCast(id, s, lv, ang, mult);
   switch (id) {
     // ---- 광전사 ----
     case 'bz_rage': j3Add(30); return { s, mult };
@@ -177,11 +177,11 @@ function j3Identity() {
   if (!P || !G.running || PS.dead || ccLocked() || UI.blocking()) return;
   if (!j3On()) return; const S = j3S(), D = J3_ID[P.cls];
   if (P.cls === 'converge') { if (!(PS.j3cd > 0)) cvFuse(); return; }
-  if (j3Ar() && j3aTap()) return;
+  if (j3Ar() && j3aTap() || j3Fi() && j3fTap()) return;
   if (PS.j3cd > 0) { toast(`${D.icon} ${D.v} 재사용 대기 ${PS.j3cd.toFixed(1)}초`, 'warn', 900); return; }
   if (S.g < D.need || S.v) { if (!S.v) { toast(`${D.icon} ${D.v} — ${D.name} ${D.need} 필요 (지금 ${Math.floor(S.g)})`, 'warn', 1200); sfx('nope'); } return; }
   G.atkSeq = (G.atkSeq || 0) + 1; PS.j3cd = D.cd; const ang = aimAngle(), k = j3VMul(), x = PS.x, y = PS.y; PS.face = ang; PS.swing = 0.3;
-  if (jobRoot() === 'mage') { j3mIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'archer') { j3aIdentity(S, k, ang, x, y); return; }
+  if (jobRoot() === 'mage') { j3mIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'archer') { j3aIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'fighter') { j3fIdentity(S, k, ang, x, y); return; }
   switch (P.cls) {
     case 'berserk': P.buffs.bz_sadism = { t: 8, max: 8 }; S.heal = 0; S.v = true; recalc(); skPx('bz_burst', x, y, { sc: 1.1 }); skPx('bz_rage', x, y, { follow: true }); sfx('enrage'); G.shake = Math.max(G.shake, 5); break;
     case 'demonkn': P.buffs.dk_demon = { t: 10, max: 10 }; S.v = true; recalc(); skPx('dk_burst', x, y, { sc: 0.9, spd: 2 }); sfx('enrage'); G.shake = Math.max(G.shake, 6); break;
@@ -199,7 +199,7 @@ function j3AutoGuard(A) {   // 자동전투: 방패 3차 직업은 맞기 직전
 }
 function j3Auto(m, isBoss, d) {   // 무한 모드 자동전투: 써도 될 때 V 를 씀
   if (!j3On() || PS.j3cd > 0) return false; const S = j3S(), D = J3_ID[P.cls]; if (S.g < D.need || S.v) return false;
-  const ok = { berserk: isBoss, demonkn: isBoss && P.hp > P.d.maxHp * 0.5, destroyer: d < 4.5, vanguard: d < 8, lancer: S.g >= 3 && d < 7, paladin: d < 4, sorceress: true, battlemage: d < 2.8, necromancer: S.g >= (isBoss ? 8 : 11) && d < 7, converge: !S.fuse && S.g >= 60 && !P.buffs.cv_one && cvSpirits().length > 0 }[P.cls] || (j3Ar() && j3aAuto(m, isBoss, d)); if (!ok) return false;
+  const ok = { berserk: isBoss, demonkn: isBoss && P.hp > P.d.maxHp * 0.5, destroyer: d < 4.5, vanguard: d < 8, lancer: S.g >= 3 && d < 7, paladin: d < 4, sorceress: true, battlemage: d < 2.8, necromancer: S.g >= (isBoss ? 8 : 11) && d < 7, converge: !S.fuse && S.g >= 60 && !P.buffs.cv_one && cvSpirits().length > 0 }[P.cls] || (j3Ar() && j3aAuto(m, isBoss, d)) || (j3Fi() && j3fAuto(m, isBoss, d)); if (!ok) return false;
   iaAimAt(m.x, m.y, () => j3Identity()); return true;
 }
 
@@ -232,7 +232,7 @@ function j3Fx(id, s, ang, o) {
     case 'pl_strike': for (let i = 0; i < s.hits; i++) skLater(i * s.gap, () => skPx('pl_strike', PS.x, PS.y, { a: PS.face + (i ? 0.3 : -0.3), sc: 1.5, follow: true, h: 2 + i * 8 })); skLater(0.16, () => skPx('kn_pillar', PS.x + Math.cos(PS.face) * s.r * 0.6, PS.y + Math.sin(PS.face) * s.r * 0.6, { sc: 0.65 })); break;
     case 'pl_conse': skRing('pl_ring', o.x, o.y, s.r); skPx('kn_pillar', o.x, o.y, { sc: 0.9 }); break;
     case 'pl_miracle': skRing('pl_ring', x, y, s.r); skPx('pl_feather', x, y, { sc: 1.4, follow: true }); skPx('lc_pillar', x, y, { sc: 1.1 }); break;
-    default: if (s && (s.kind === 'buff' || s.kind === 'aura')) skPx(FX_ART[id] ? id : 'buff', x, y, { follow: true });
+    default: if (s && (s.kind === 'buff' || s.kind === 'aura')) skPx(j3fFx(id) || (FX_ART[id] ? id : 'buff'), x, y, { follow: true });
   }
 }
 function j3RainFx(id, s, tx, ty, i) {   // 천 갈래 창: 한 자루씩 흩어져 꽂힘
@@ -250,7 +250,7 @@ const J3_FX = {
 function j3HasArt() { return !!HERO_ART[P.cls + '_' + (P.gender === 'f' ? 'f' : 'm') + '_idle_front']; }
 function j3DrawFloor() {
   if (!j3On() || PS.dead) return; const S = j3S();
-  if (jobRoot() === 'mage') j3mFloor(); else if (jobRoot() === 'archer') j3aFloor(); else for (const z of S.zones) drawPx({ key: 'pl_floor', x: z.x, y: z.y, t: G.time, max: 1e9, loop: true, sc: fxScR('kn_floor_war', z.r), al: Math.min(1, z.t) * (z.k === 'sanct' ? 0.95 : 0.8) });
+  if (jobRoot() === 'mage') j3mFloor(); else if (jobRoot() === 'archer') j3aFloor(); else if (jobRoot() === 'fighter') j3fFloor(); else for (const z of S.zones) drawPx({ key: 'pl_floor', x: z.x, y: z.y, t: G.time, max: 1e9, loop: true, sc: fxScR('kn_floor_war', z.r), al: Math.min(1, z.t) * (z.k === 'sanct' ? 0.95 : 0.8) });
   if (P.buffs.pl_judge && P.buffs.pl_judge.aura || P.buffs.pl_immortal && P.buffs.pl_immortal.aura) drawPx({ key: 'pl_floor', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.45 });
   // 3차 원화가 오기 전: 2차 모습 뒤에 직업 색 빛
   const [sx, sy] = W2S(PS.x, PS.y), k = fxCs(), hot = j3Hot(S) || S.v || !!S.fuse, col = CLASSES[P.cls].color;
@@ -258,7 +258,7 @@ function j3DrawFloor() {
   ctx.save(); screenTransform(); const R = (hot ? 52 : 40) * k * (1 + 0.05 * Math.sin(G.time * 3)), g = ctx.createRadialGradient(sx, sy - 24 * k, 4, sx, sy - 24 * k, R); g.addColorStop(0, col + (S.v ? 'cc' : hot ? 'aa' : '77')); g.addColorStop(0.55, col + '40'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(sx - R, sy - 24 * k - R, R * 2, R * 2); ctx.restore();
 }
 function j3DrawBody() {
-  if (!j3On() || PS.dead) return; const S = j3S(); if (jobRoot() === 'mage') { j3mBody(); return; } if (jobRoot() === 'archer') { j3aBody(); return; }
+  if (!j3On() || PS.dead) return; const S = j3S(); if (jobRoot() === 'mage') { j3mBody(); return; } if (jobRoot() === 'archer') { j3aBody(); return; } if (jobRoot() === 'fighter') { j3fBody(); return; }
   if (P.buffs.dk_demon) drawPx({ key: 'dk_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 1.05, al: 0.6 });
   if (P.buffs.bz_sadism) drawPx({ key: 'bz_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.55 });
 }
