@@ -423,7 +423,7 @@ const UI = {
     if (P.cls === 'beginner') h += `<div class="sub">Lv 10에 1차 전직하면 직업 스킬 4종이 열립니다. 남은 SP는 그대로 이어지고, 초보자 스킬도 계속 쓸 수 있습니다.</div>`;
     // v0.31 패시브: 스킬북으로 익히고, 읽은 책 등급만큼 SP 투자 가능
     h += `<div class="sub sksec">🧠 패시브 스킬 <small>(스킬북을 읽으면 SP 투자 상한이 열림 · 고급 3 / 희귀 5 / 영웅 10 / 전설 15)</small></div>`;
-    for (const id of ownPassives()) { const p = PASSIVES[id]; const cap = (P.pcap || {})[id] || 0; if (p.cls === 'all' && !cap) continue;   // v0.35: 스킬북을 아직 읽지 않은 공용 패시브는 숨김
+    for (const id of ownPassives()) { const p = PASSIVES[id]; const cap = passiveCap(id); if (p.cls === 'all' && !cap) continue;   // v0.35: 스킬북을 아직 읽지 않은 공용 패시브는 숨김
       const lv = Math.min(P.skills[id] || 0, cap);
       h += `<div class="skrow ${cap ? '' : 'locked'}"><div class="skic">${icoImg('sk_' + id, p.icon, 'sk')}</div><div class="skinfo"><div><b>${p.name}</b> <span class="lv">Lv ${lv}/${cap || '—'}</span>${p.cls === 'all' ? ' <small>공용</small>' : ''}</div><div class="sd">${passiveDesc(id, lv)}${lv < cap ? ` <span style="color:#9be36b">→ 다음 Lv ${passiveVal(id, lv + 1)}</span>` : ''}</div><div class="sd">${cap ? `SP 투자 상한 ${cap}` : '📕 스킬북을 읽어야 배울 수 있음'}</div></div><button class="btn sm" onclick="learnPassive('${id}')" ${P.sp > 0 && lv < cap ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button></div>`; }
     return h;
@@ -534,7 +534,7 @@ const UI = {
     if (!P) return; const d = P.d;
     $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
-    const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i] && skHot(ids[i]); const cd = id ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? (100 * cd / SKILLS[id].cd) + '%' : '0'; }
+    const ids = hotbar(); for (let i = 0; i < 8; i++) { const el = $('#cd' + i); if (!el) continue; const id = ids[i] && skHot(ids[i]); const cd = id && !bmBack(id) ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? Math.min(100, 100 * cd / SKILLS[id].cd) + '%' : id === 'lc_charge' && lcStage() < 1 ? 100 - 10 * lcCount() + '%' : '0'; }
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     renderBuffs(); mythHudTick(); j3HudTick(); nmcHudTick();   // v0.63 계약 칸
     const bt = G.bossTarget; const bb = $('#bossbar');
@@ -790,7 +790,7 @@ function spToAp(n) {
   if (!addStack('cons', 'ap_e', k)) return;
   P.sp -= k * SP_TO_AP; toast(`🌟 SP ${k * SP_TO_AP} → 능력의 비약 ×${k}`, 'good', 2600); sfx('buff'); UI.refresh(); saveGame();
 }
-function learnPassive(id) { if (!ownPassives().includes(id)) return; const cap = (P.pcap || {})[id] || 0; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= cap) return; P.sp--; P.skills[id] = lv + 1; recalc(); sfx('buff'); UI.refresh(); }
+function learnPassive(id) { if (!ownPassives().includes(id)) return; const cap = passiveCap(id); const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= cap) return; P.sp--; P.skills[id] = lv + 1; recalc(); sfx('buff'); UI.refresh(); }
 function learnSkill(id) { if (!usableSkills().includes(id) || SKILLS[id].slot) return; const s = SKILLS[id]; const lv = P.skills[id] || 0; if (P.sp <= 0 || lv >= skillCap(id)) return; P.sp--; P.skills[id] = lv + 1; if (P.buffs[id]) recalc(); sfx('buff'); UI.refresh(); }
 function buy(id, n) { const c = CONSUMABLES[id]; const cost = c.price * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; } if (!addStack('cons', id, n)) return; P.gold -= cost; sfx('coin'); UI.refresh(); }
 function sellItem(i) { const e = P.bag[i]; if (!e) return; if (e.kind === 'loot' && LOOT[e.id].quest) { toast('퀘스트 아이템은 팔 수 없습니다', 'warn'); return; } if (e.locked) { toast('🔒 잠근 아이템은 팔 수 없습니다', 'warn'); sfx('nope'); return; } const p = sellPrice(e) * (e.n || 1); P.gold += p; P.bag.splice(i, 1); addBuyback(e, p, 'sell'); toast(`판매: +${p} G (상점 「재구매」 탭에서 되살 수 있음)`); sfx('coin'); UI.refresh(); }

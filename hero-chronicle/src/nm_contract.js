@@ -232,7 +232,7 @@ function nmcHudEl() {
 }
 function nmcHudTick() {
   const show = P && nmcAny() && nmcLoopOk() && G.map && !G.map.inf && (!G.map.asgard || nmcHell());   // v0.68: 헬 회차는 아스가르드에서도
-  const el = nmcHudEl(); if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; nmcShieldBar(0); return; }
+  const el = nmcHudEl(); if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; nmcShieldBar(j3Shield()); return; }
   el.style.display = 'flex'; const S = nmcState(), room = nmcRoom();
   let cells = ''; for (let i = 0; i < 3; i++) { const f = Math.max(0, Math.min(1, (S.g - i * NMC_CELL) / NMC_CELL)); cells += `<div class="nmcCell${f >= 1 ? ' full' : ''}"><div style="width:${(f * 100).toFixed(1)}%"></div></div>`; }
   let slots = ''; const resIdx = [];
@@ -252,7 +252,7 @@ function nmcHudTick() {
   const ring = S.ring > 0 && resIdx.length > 1 ? `<div class="nmcRing" style="left:${resIdx[0] * 50 + 22}px;right:auto;width:${(resIdx[resIdx.length - 1] - resIdx[0]) * 50}px"></div>` : '';
   const h = `<div class="nmcCells">${cells}</div><div class="nmcSlots">${slots}${ring}</div>`;
   if (el._h !== h) { el.innerHTML = h; el._h = h; }
-  nmcShieldBar(S.sh || 0);
+  nmcShieldBar((S.sh || 0) + j3Shield());
 }
 function nmcShieldBar(v) {
   const bar = document.querySelector('#vitals .bar.hp') || (document.getElementById('hpFill') || {}).parentNode; if (!bar || !bar.appendChild) return;

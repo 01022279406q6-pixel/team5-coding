@@ -20,7 +20,13 @@ function j3Drop(e, x, y, r, at, i) {   // 원소 하나가 떨어지는 그림. 
 }
 // ---- 배틀메이지 ----
 function j3Near(m) { return Math.hypot(m.x - PS.x, m.y - PS.y) <= 3 + mobHurt(m); }
+function bmBack(id, go) {   // v0.83 섬광 접근: 2초 안이면 원래 자리로. go 가 없으면 되는지만
+  if (id !== 'bm_flash' || !j3Is('battlemage')) return false; const S = j3S(), b = S.back; if (!b || G.time > b.t || b.map !== G.map.id) return false; if (!go) return true;
+  S.back = null; if (G.map.isBlocked(b.x, b.y)) return true; skPx('bm_blink', PS.x, PS.y); addFx({ k: 'trail', x1: PS.x, y1: PS.y, x2: b.x, y2: b.y, col: '#7fc4ff', max: 0.3 }); PS.x = b.x; PS.y = b.y; PS.target = null; skPx('bm_blink', b.x, b.y, { sc: 1.1 }); sfx('teleport'); addText(PS.x, PS.y - 1, '제자리로', '#9fd0ff', true);
+  PS.cds.bm_flash = Math.max(0, PS.cds.bm_flash || 0) + b.cd * 0.5; return true;
+}
 // ---- 네크로맨서: 시체 · 군대 ----
+function ncGate() { return j3Is('necromancer') && !!PS.j3 && PS.j3.zones.some(z => z.k === 'gate'); }
 const NC_MAX = 5, NC_LIFE = 40, NC_CORPSE = 12;
 function allyDef(a) { return a.D || ALLY_DEF[a.kind]; }
 function ncArmy() { return G.allies.filter(a => a.undead && !a.dead); }
@@ -111,7 +117,7 @@ function j3AllyMul(a) {   // 동료 한 대의 배율
   if (a.undead) return skillMult(SKILLS.nc_raise, P.skills.nc_raise || 1) / NC_MAX * a.D.cd * (1 + pv('nc_p_friend')) * (1 + buffSum('allyAtk'));
   return j3Is('converge') && !cvFused() ? 1.15 : 1;
 }
-function j3AllyAspd() { return j3Is('necromancer') && PS.j3 && PS.j3.zones.some(z => z.k === 'gate') ? 0.3 : 0; }
+function j3AllyAspd() { return ncGate() ? 0.3 : 0; }
 function j3mPre(id, s) {   // 쓸 수 없는 때: MP · 재사용을 쓰기 전에 멈춤
   const no = t => { if (!(typeof IA !== 'undefined' && IA.on)) { toast(t, 'warn', 1400); sfx('nope'); } return false; };
   if (s.kind === 'summon' && j3Is('converge') && (P.buffs.cv_one || (PS.j3 && PS.j3.fuse === s.ally))) return no('☯️ 지금 나와 합쳐져 있는 정령입니다');
@@ -125,6 +131,7 @@ function j3mPre(id, s) {   // 쓸 수 없는 때: MP · 재사용을 쓰기 전�
 function j3AutoOk(id, m, isBoss, d) {   // 자동전투: 지금 쓸 만한가
   const s = SKILLS[id]; if (!j3On()) return true; if (j3Ar()) return j3aAutoOk(id, m, isBoss, d); if (j3Fi()) return j3fAutoOk(id, m, isBoss, d); if (j3Sh()) return j3sAutoOk(id, m, isBoss, d);
   if (s.kind === 'summon' && id !== 'nc_raise') return !(j3Is('converge') && (P.buffs.cv_one || (PS.j3 && PS.j3.fuse === s.ally)));
+  if (id === 'lc_charge') return lcStage() >= 3;
   if (id === 'nc_raise') { const n = ncArmy().length; return n < NC_MAX && (!n || j3S().g >= 2); }
   if (id === 'nc_corpse') return !!ncTake(m.x, m.y, 3.4) || ncArmy().length >= 4;
   if (id === 'cv_heart') return P.hp < P.d.maxHp * 0.7 && j3mPre(id, s);
@@ -151,7 +158,7 @@ function j3mCast(id, s, lv, ang, mult) {
     // ---- 배틀메이지 ----
     case 'bm_flurry': PS.swing = s.hits * s.gap; for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { const a = j3Aim(); PS.face = a; if (i % 2 === 0) skPx(i % 4 ? 'a_blinkin' : 'bm_flurry', PS.x, PS.y, { a: a + (i % 4 ? 0.3 : -0.2), sc: 1.35, spd: 1.7, follow: true, h: 2 + (i % 3) * 7 }); for (const m of mobsInCone(s.r, s.arc, a)) hit(m, mult); sfx('swing'); }); return null;
     case 'bm_flash': { const [ax, ay] = j3Spot(s.dist); let t = null, bs = 2.4; for (const m of G.mobs) { if (m.dead || m.hp <= 0) continue; const q = Math.hypot(m.x - ax, m.y - ay) - mobHurt(m); if (q < bs && Math.hypot(m.x - PS.x, m.y - PS.y) < s.dist + 1.5 + mobHurt(m)) { bs = q; t = m; } }
-      const bx = PS.x, by = PS.y, base = t ? [t.x, t.y] : [ax, ay], a0 = Math.atan2(base[1] - by, base[0] - bx), D = Math.hypot(base[0] - bx, base[1] - by); let L = t ? Math.max(0, D - mobRadius(t) - 0.75) : D; while (L > 0 && G.map.isBlocked(bx + Math.cos(a0) * L, by + Math.sin(a0) * L)) L -= 0.2; if (L > 0) { PS.x = bx + Math.cos(a0) * L; PS.y = by + Math.sin(a0) * L; } PS.face = a0; PS.target = null;
+      const bx = PS.x, by = PS.y, base = t ? [t.x, t.y] : [ax, ay], a0 = Math.atan2(base[1] - by, base[0] - bx), D = Math.hypot(base[0] - bx, base[1] - by); let L = t ? Math.max(0, D - mobRadius(t) - 0.75) : D; while (L > 0 && G.map.isBlocked(bx + Math.cos(a0) * L, by + Math.sin(a0) * L)) L -= 0.2; if (L > 0) { PS.x = bx + Math.cos(a0) * L; PS.y = by + Math.sin(a0) * L; } PS.face = a0; PS.target = null; S.back = { x: bx, y: by, t: G.time + s.back, map: G.map.id, cd: PS.cds[id] };
       skPx('bm_blink', bx, by); skPx('bm_blink', PS.x, PS.y, { sc: 1.1 }); sfx('teleport'); for (let i = 0; i < s.hits; i++) j3Later(0.05 + i * s.gap, () => { skRing('bm_plasma', PS.x + Math.cos(a0) * 0.5, PS.y + Math.sin(a0) * 0.5, s.r * (0.7 + 0.15 * i), { h: 22, spd: 1.6 }); G.shake = Math.max(G.shake, 3); sfx('zap'); for (const m of mobsAround(PS.x, PS.y, s.r)) hit(m, mult); }); return null; }
     case 'bm_saw': { const T = s.hits * s.gap; ['bm_saw_f', 'bm_saw_i', 'bm_saw_z'].forEach((k, i) => skPx(k, PS.x, PS.y, { loop: true, max: T, sc: 0.95, h: 16, orb: { follow: true, r: s.r * 0.72, a: i / 3 * 6.283, w: -6 } })); sfx('shuriken');
       for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { if (!j3Is('battlemage')) return; const L = mobsAround(PS.x, PS.y, s.r); for (const m of L) hit(m, mult); if (L.length && i % 3 === 0) sfx('shuriken'); }); return null; }
@@ -193,7 +200,7 @@ function j3mIdentity(S, k, ang, x, y) {   // V
 // ---- 그림 ----
 Object.assign(J3_FX, {
   sorceress: ['sc_orb_f', 'sc_orb_i', 'sc_orb_z', 'sc_spikes', 'sc_cloud', 'sc_clap', 'sc_floor', 'boom', 'h_fire', 'h_ice', 'h_zap'],
-  battlemage: ['bm_flurry', 'bm_blink', 'bm_plasma', 'bm_saw_f', 'bm_saw_i', 'bm_saw_z', 'bm_armor', 'bm_shell', 'bm_hole', 'bm_implode', 'bm_elec', 'a_blinkin', 'sc_clap', 'h_dark', 'h_zap'],
+  battlemage: ['sc_floor', 'bm_flurry', 'bm_blink', 'bm_plasma', 'bm_saw_f', 'bm_saw_i', 'bm_saw_z', 'bm_armor', 'bm_shell', 'bm_hole', 'bm_implode', 'bm_elec', 'a_blinkin', 'sc_clap', 'h_dark', 'h_zap'],
   necromancer: ['nc_arrow', 'nc_rise', 'nc_burst', 'nc_bone', 'nc_gate', 'nc_hands', 'nc_skulls', 'nc_wisp', 'nc_floor', 'h_soul', 'su_claw'],
   converge: ['cv_orb', 'cv_thrust', 'cv_burst', 'cv_heart', 'cv_shell', 'cv_one', 'cv_floor', 'cv_flame_w', 'cv_flame_g', 'cv_flame_s', 'ds_slam', 'el_ring', 'su_claw', 'h_soul', 'h_fire'],
 });
@@ -209,7 +216,8 @@ function j3mFloor() {
     for (const z of S.zones) { const al = Math.min(1, z.t * 2);
       if (z.k === 'gate') { j3mPx('nc_floor', z.x, z.y, { sc: fxScR('nc_floor', z.r), al: al * 0.85 }); j3mPx('nc_gate', z.x, z.y, { sc: 1.7, al }); }
       else if (z.k === 'wall' && z.max - z.t > 0.75) for (let i = -3; i <= 3; i++) { const q = i / 3 * z.r, M = FX_ART.nc_bone, fr = Math.floor(M.n * 0.6) + 0.5; drawPx({ key: 'nc_bone', x: z.x - Math.sin(z.a) * q, y: z.y + Math.cos(z.a) * q, t: fr / M.fps, max: 1e9, sc: 0.5 + 0.08 * (i & 1), a: i % 2 ? Math.PI * 0.75 : null, al }); } }
-  } else if (c === 'converge' && S.fuse && !P.buffs.cv_one) j3mPx('cv_floor', PS.x, PS.y, { sc: 0.85, al: 0.45 });
+  } else if (c === 'battlemage' && bmBack('bm_flash')) j3mPx('sc_floor', S.back.x, S.back.y, { sc: 0.5, al: 0.35 + 0.35 * Math.min(1, S.back.t - G.time) });
+  else if (c === 'converge' && S.fuse && !P.buffs.cv_one) j3mPx('cv_floor', PS.x, PS.y, { sc: 0.85, al: 0.45 });
 }
 function j3mBody() {
   const S = j3S(), c = P.cls;

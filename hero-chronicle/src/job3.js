@@ -48,7 +48,7 @@ function j3OnHit(mob, dmg, opts) {   // 때린 뒤: 게이지 · 흡혈. 한 번
   else if (c === 'paladin') { if (first && opts.sk !== 'pl_judge') j3Add(1); }
 }
 function j3Kill(mob) { j3aKill(mob); j3fKill(mob); j3sKill(mob); if (j3Is('necromancer')) { ncDie(mob); return; } if (j3Is('berserk') && plv('bz_p_thirst')) j3Heal(P.d.maxHp * pv('bz_p_thirst')); }
-function j3Taken(dmg, src) { if (j3Fi()) return j3fTaken(dmg, src); if (j3Sh()) return j3sTaken(dmg, src); if (j3On() && jobRoot() === 'mage') return j3mTaken(dmg); if (j3Ar()) return j3aTaken(dmg); return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
+function j3Taken(dmg, src) { if (j3Fi()) return j3fTaken(dmg, src); if (j3Sh()) return j3sTaken(dmg, src); if (j3On() && jobRoot() === 'mage') return j3mTaken(dmg); if (j3Ar()) return j3aTaken(dmg); if (j3Is('paladin')) return plImmTake(dmg, src); return P.buffs.bz_sadism ? Math.max(1, Math.round(dmg * 1.15)) : dmg; }
 function j3Hurt(dmg, src) {   // 맞은 뒤
   if (!j3On() || PS.dead) return; const S = j3S(); if (j3Fi()) { j3fHurt(); return; }
   if (P.cls === 'berserk') { S.idle = 0; j3Add(dmg / P.d.maxHp * 200); }
@@ -59,12 +59,42 @@ function j3Hurt(dmg, src) {   // 맞은 뒤
     if (!m) return; S.refT = 0.5; skPx('kn_pillar', m.x, m.y, { sc: 0.7 }); damageMob(m, k, { type: 'phys', sk: 'pl_judge', noKnock: true });
   }
 }
-function j3GuardK() { const lv = P && P.cls === 'lancer' ? P.skills.lc_shield || 0 : 0; return lv ? 1 - (0.3 + 0.01 * lv) : 1; }   // 대형 방패
+function j3GuardK() { return P && P.cls === 'lancer' ? 1 - pv('lc_shield') : 1; }   // 대형 방패
 function j3Guarded() {   // 방패 막기 성공 (연달아 맞는 피해는 0.15초에 한 번)
   if (!j3On()) return; const S = j3S();
   if (P.cls === 'paladin') { if (!(G.time - (S.blk == null ? -9 : S.blk) < 1)) { S.blk = G.time; j3Add(8); } }
-  else if (P.cls === 'lancer' && PS.guardHold) { const perf = G.time - (PS.guardHold.up == null ? -9 : PS.guardHold.up) <= 0.2; j3Add(perf ? 2 : 1); if (perf) addText(PS.x, PS.y - 1.2, '완벽한 막기!', '#ffe27a', true); }
+  else if (P.cls === 'lancer') lcGain();
+  if (P.cls === 'lancer' && PS.guardHold) { const perf = G.time - (PS.guardHold.up == null ? -9 : PS.guardHold.up) <= 0.2; j3Add(perf ? 2 : 1); if (perf) addText(PS.x, PS.y - 1.2, '완벽한 막기!', '#ffe27a', true); }
 }
+// ---- 랜서 (v0.83): 랜스 마스터리 · 차징 랜스 ----
+const LC_NEED = [10, 20, 25], LC_PEN = [0, 0.2, 0.4, 0.55], LC_MUL = [0, 1, 2, 2.5], LC_COL = ['#9fd0ff', '#6fb4ff', '#c9a0ff', '#ffd84d'];
+function lcCount() { return j3Is('lancer') ? j3S().chg || 0 : 0; }
+function lcStage() { const n = lcCount(); return LC_NEED.filter(q => n >= q).length; }
+function lcGain() {   // 막기 · 기본 공격 · 응수 · 방패 밀치기 한 번마다 1
+  if (!j3Is('lancer') || !P.skills.lc_charge) return; const S = j3S(), o = lcStage(); S.chg = Math.min(LC_NEED[2], (S.chg || 0) + 1); const n = lcStage();
+  if (n > o) { addText(PS.x, PS.y - 1.2, `차징 ${n}단계`, LC_COL[n], true); skRing('f_ring', PS.x, PS.y, 1 + 0.4 * n); sfx('buff'); }
+}
+function lcBasic(ang) {   // 기본 공격
+  const lv = j3Is('lancer') ? P.skills.lc_master || 0 : 0; if (!lv) return false;
+  const S = j3S(), s = SKILLS.lc_master, n = S.bas = (S.bas || 0) % 3 + 1, L = mobsInCone(s.r, s.arc, ang), big = n === 3;
+  skPx(big ? 'lc_gold' : 'lc_thrust', PS.x, PS.y, { a: ang + [0, -0.22, 0.22, 0][n], rot: true, sc: fxScL('w_charge', ang, s.r + 0.3), h: 6 + n * 3, follow: true, spd: 1.4 }); addPx(big ? 'slash_gold' : 'slash', PS.x, PS.y, { a: ang, h: 2, sc: 1.25, follow: true }); sfx('swing');
+  for (const m of L) damageMob(m, skillMult(s, lv), { crit: big }); if (L.length) lcGain(); return true;
+}
+// ---- 팔라딘 (v0.83): 불멸의 오라 실드 ----
+const PL_LOCK = 5;   // 실드가 깨진 뒤 · 다시 채운 뒤 기다리는 시간
+function plImmMax() { return P.d.maxHp * (0.5 + 0.02 * ((P.skills.pl_immortal || 1) - 1)) * (1 + pv('pl_p_faith')); }
+function plImmTick(S, dt) {   // S.im = 실드(없으면 null: 처음이거나 깨짐)
+  const on = !!P.buffs.pl_immortal, mx = plImmMax();
+  if (on && S.im == null && !(G.time < S.imLock)) { S.im = mx; addText(PS.x, PS.y - 1, '불멸의 실드', '#fff2b0', true); }
+  else if (on && !S.imOn && S.im != null && !(G.time < S.imRef)) { S.im += P.d.maxHp * (0.25 + 0.02 * ((P.skills.pl_immortal || 1) - 1)) * (1 + pv('pl_p_faith')); S.imRef = G.time + PL_LOCK; addText(PS.x, PS.y - 1, '실드 보충', '#fff2b0', true); }
+  if (S.im != null) S.im = Math.min(mx, S.im + P.d.maxHp * 0.025 * j3BuffMul('pl_immortal') * dt); S.imOn = on;
+}
+function plImmTake(dmg, src) {   // 남은 피해. 0 = 다 막음
+  const S = j3S(), b = P.buffs.pl_immortal; if (!b || !(S.im > 0)) return dmg; const v = Math.min(S.im, dmg); S.im -= v; dmg = Math.round(dmg - v); addText(PS.x, PS.y - 0.4, '실드 -' + Math.round(v), '#fff2b0');
+  if (S.im < 1) { S.im = null; S.imLock = G.time + PL_LOCK; if (b.aura) { delete P.buffs.pl_immortal; S.imOn = false; const s = SKILLS.pl_immortal; PS.cds.pl_immortal = s.cd * 5; } recalc(); skPx('poof', PS.x, PS.y, { sc: 1 }); sfx('guard'); toast('♾️ 불멸의 실드가 깨졌다', 'warn', 1500); }
+  if (dmg <= 0) j3Hurt(0, src); return dmg;
+}
+function j3Shield() { if (!P || !PS.j3) return 0; return j3Is('paladin') && P.buffs.pl_immortal ? PS.j3.im || 0 : 0; }   // HP 바에 겹쳐 그릴 실드
 function j3Miracle() {   // 쓰러지는 순간: 「기적」이 켜져 있으면 한 번 버팀 (계약의 「죽음 유예」보다 먼저)
   if (!P.buffs.pl_miracle || !j3Is('paladin')) return false;
   delete P.buffs.pl_miracle; P.hp = Math.round(P.d.maxHp * 0.3); PS.j3inv = 2; PS.cc = null; PS.status = null; recalc();
@@ -95,15 +125,16 @@ function j3Update(dt) {
     if (z.k === 'conse') { if (inz) j3Heal(P.d.maxHp * 0.01 * dt); }
     else if (z.k === 'sanct') for (const a of J3_AURAS) { const b = P.buffs[a]; if (b && b.aura) continue; if (inz) { if (!b) rc = true; P.buffs[a] = { t: z.t + 0.1, max: z.max, zone: true }; } else if (b && b.zone) { delete P.buffs[a]; rc = true; } }
   }
+  if (c === 'paladin') plImmTick(S, dt);
   S.zones = S.zones.filter(z => z.t > 0);
   if (jobRoot() === 'mage') j3mUpdate(dt); else if (jobRoot() === 'archer') j3aUpdate(dt); else if (jobRoot() === 'fighter') j3fUpdate(dt); else if (jobRoot() === 'assassin') j3sUpdate(dt);
   if (rc) recalc();
 }
 const J3_AURAS = ['kn_aura_war', 'kn_aura_iron', 'kn_aura_life', 'pl_judge', 'pl_immortal'];
-function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id === 'pl_immortal') PS.status = null; if (S.g >= 10) { S.g -= 10; S.boost = { id, t: 3 }; addText(PS.x, PS.y - 1, '오라 2배!', '#ffe27a', true); recalc(); } }
+function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id === 'pl_immortal') plImmTick(S, 0); if (S.g >= 10) { S.g -= 10; S.boost = { id, t: 3 }; addText(PS.x, PS.y - 1, '오라 2배!', '#ffe27a', true); recalc(); } }
 
 // ---- 스킬 ----
-function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } return j3Sh() ? j3sPre(id, s) : j3Ar() ? j3aPre(id, s) : j3mPre(id, s); }
+function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } if (id === 'lc_charge' && lcStage() < 1) { if (!(typeof IA !== 'undefined' && IA.on)) { toast(`🔱 차징 랜스 — 기운 10회부터 쓸 수 있습니다 (지금 ${lcCount()})`, 'warn', 1300); sfx('nope'); } return false; } return j3Sh() ? j3sPre(id, s) : j3Ar() ? j3aPre(id, s) : j3mPre(id, s); }
 function j3PayHp(pct) { const v = Math.min(P.d.maxHp * pct, Math.max(0, P.hp - P.d.maxHp * 0.1)); if (v >= 1) { P.hp -= v; addText(PS.x, PS.y, '-' + Math.round(v), '#c23a7a'); } return v / P.d.maxHp; }
 function j3LineHits(x0, y0, ang, L, w) {
   const out = []; for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0, al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 || al > L + mobHurt(m) || Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) >= w / 2 + mobHurt(m)) continue; out.push({ m, al }); } return out;
@@ -160,11 +191,15 @@ function j3Cast(id, s, lv, ang, mult) {
     case 'vg_one': delete P.buffs.sb_awaken; return { s, mult };
     case 'sb_awaken': delete P.buffs.vg_one; return { s, mult };
     // ---- 랜서 ----
-    case 'lc_riposte': { j3Fx(id, s, ang); G.shake = Math.max(G.shake, 3); sfx('counter'); for (const { m } of j3LineHits(PS.x, PS.y, ang, s.r, s.w)) damageMob(m, mult, { type, sk: id }); return null; }   // 반격 시간(counterT)을 쓰지 않음 → 이어서 「반격」
-    case 'lc_push': { j3Fx(id, s, ang); sfx('guard'); for (const m of mobsInCone(s.r, s.arc, ang)) { damageMob(m, mult, { type, sk: id, stun: 0.8 }); if (m.dead) continue; if (m.d.boss || m.d.named) m.j3vuln = 3; else { const a = Math.atan2(m.y - PS.y, m.x - PS.x); for (let i = 0; i < 8; i++) tryMove(m, Math.cos(a) * 0.2, Math.sin(a) * 0.2, mobRadius(m) * 0.6); } } return null; }
+    case 'lc_charge': { const n = lcStage(), L = j3LineHits(PS.x, PS.y, ang, s.len, s.w); S.chg = 0; PS.armorT = Math.max(PS.armorT || 0, 0.4); j3Fx(id, s, ang, { n }); G.shake = Math.max(G.shake, 3 + n * 2); sfx('whoosh'); sfx(n > 1 ? 'boom' : 'counter'); addText(PS.x, PS.y - 1.2, `차징 랜스 ${n}단계`, LC_COL[n], true);
+      for (const { m } of L) damageMob(m, mult * LC_MUL[n], { type, sk: id, penMul: LC_PEN[n], crit: n === 3 }); return null; }
+    case 'lc_riposte': { const L = j3LineHits(PS.x, PS.y, ang, s.r, s.w); if (L.length) lcGain(); j3Fx(id, s, ang); G.shake = Math.max(G.shake, 3); sfx('counter'); for (const { m } of L) damageMob(m, mult, { type, sk: id }); return null; }   // 반격 시간(counterT)을 쓰지 않음 → 이어서 「반격」
+    case 'lc_push': { j3Fx(id, s, ang); sfx('guard'); const L = mobsInCone(s.r, s.arc, ang); if (L.length) lcGain(); for (const m of L) { damageMob(m, mult, { type, sk: id, stun: 0.8 }); if (m.dead) continue; if (m.d.boss || m.d.named) m.j3vuln = 3; else { const a = Math.atan2(m.y - PS.y, m.x - PS.x); for (let i = 0; i < 8; i++) tryMove(m, Math.cos(a) * 0.2, Math.sin(a) * 0.2, mobRadius(m) * 0.6); } } return null; }
     case 'lc_aegis': { const sx = PS.x, sy = PS.y, hit = new Set(); PS.j3full = 0.9; PS.airArmorT = 0.9; const ap = aimPoint(), run = Math.max(3, Math.min(s.dist, Math.hypot(ap.x - PS.x, ap.y - PS.y))); j3Step(ang, run, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, mult, { type, sk: id }); } }); j3Fx(id, s, ang, { sx, sy }); sfx('dash');
       j3Later(0.22, () => { G.shake = Math.max(G.shake, 8); sfx('boom'); for (const m of mobsAround(PS.x, PS.y, s.blast)) damageMob(m, mult, { type, sk: id, stun: 1 }); }); PS.j3aegis = 5.9; return null; }
     // ---- 팔라딘 ----
+    case 'pl_strike': { const full = PS.cds[id]; PS.swing = Math.max(PS.swing, s.hits * s.gap); j3Fx(id, s, ang);
+      for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { const a = j3Aim(); PS.face = a; PS.swing = Math.max(PS.swing, 0.2); let cr = false; for (const m of mobsInCone(s.r, s.arc, a)) { const o = { type, sk: id, noKnock: i < s.hits - 1 }; damageMob(m, mult, o); if (o.cr) cr = true; } sfx('swing'); if (cr) PS.cds[id] = Math.max(0, (PS.cds[id] || 0) - full * 0.08); }); return null; }   // v0.83 치명타가 난 타수마다 재사용 −8%
     case 'pl_conse': { const [x, y] = j3Spot(s.range), T = s.ticks * s.gap; S.zones.push({ k: 'conse', x, y, r: s.r, t: T, max: T, map: G.map.id }); j3Fx(id, s, ang, { x, y });
       for (let i = 0; i < s.ticks; i++) j3Later(0.15 + i * s.gap, () => { for (const m of mobsAround(x, y, s.r)) damageMob(m, mult, { type, sk: id, noKnock: true }); }); sfx('magic'); return null; }
     case 'pl_miracle': P.buffs[id] = { t: s.dur, max: s.dur }; G.shake = Math.max(G.shake, 5); toast('🕊️ 「기적」 — 12초', 'good'); sfx('heal'); return { s, mult };
@@ -226,10 +261,10 @@ function j3Fx(id, s, ang, o) {
       if (id === 'vg_v') { skPx('vg_star', x, y, { sc: 1.3 }); for (let i = 1; i < 4; i++) skLater(i * 0.04, () => skPx('vg_star', o.sx + dx * L * i / 4, o.sy + dy * L * i / 4, { sc: 0.8 })); }
       if (id[0] === 'l') skPx('kn_block', x, y, { a: ang, sc: 1.3, follow: true });
       if (id === 'lc_aegis') skLater(0.18, () => { skPx('lc_pillar', PS.x, PS.y, { sc: 1.35 }); skRing('pl_ring', PS.x, PS.y, s.blast); }); else skRing('f_ring', x, y, 1.8); break; }
-    case 'lc_thrust': L1('lc_thrust', x, y, ang, s.len + 0.3, { h: 8 }); break;
+    case 'lc_charge': { const k = o.n > 1 ? 'lc_gold' : 'lc_thrust', px = -dy * s.w * 0.27, py = dx * s.w * 0.27; for (const q of [0, 1, -1]) skLater(Math.abs(q) * 0.05, () => L1(k, x + px * q, y + py * q, ang, s.len + 0.3, { h: 8, al: q ? 0.75 : 1 })); if (o.n > 1) skLater(0.05, () => L1(k, x, y, ang, s.len, { h: 20, al: 0.7 })); if (o.n > 2) skLater(0.08, () => skPx('lc_pillar', x + dx * s.len * 0.6, y + dy * s.len * 0.6, { sc: 1.2 })); skRing('f_ring', x + dx, y + dy, 1.4 + 0.4 * o.n); break; }
     case 'lc_riposte': L1('lc_gold', x, y, ang, s.r + 0.3, { h: 8 }); skLater(0.05, () => L1('lc_gold', x, y, ang, s.r * 0.8, { h: 18, al: 0.7 })); skPx('kn_counter', x + dx * 0.9, y + dy * 0.9, { sc: 1.1 }); break;
     case 'lc_push': skPx('kn_block', x, y, { a: ang, sc: 1.7, follow: true }); skPx('lc_push', x + dx * 0.4, y + dy * 0.4, { a: ang, sc: 1.2 }); skRing('f_ring', x + dx, y + dy, 2.2); break;
-    case 'pl_strike': for (let i = 0; i < s.hits; i++) skLater(i * s.gap, () => skPx('pl_strike', PS.x, PS.y, { a: PS.face + (i ? 0.3 : -0.3), sc: 1.5, follow: true, h: 2 + i * 8 })); skLater(0.16, () => skPx('kn_pillar', PS.x + Math.cos(PS.face) * s.r * 0.6, PS.y + Math.sin(PS.face) * s.r * 0.6, { sc: 0.65 })); break;
+    case 'pl_strike': for (let i = 0; i < s.hits; i++) skLater(i * s.gap, () => skPx('pl_strike', PS.x, PS.y, { a: PS.face + (i % 2 ? 0.3 : -0.3) * (1 - 0.12 * i), sc: 1.4 + 0.05 * i, follow: true, spd: 1.3, h: 2 + (i % 3) * 8 })); skLater(s.hits * s.gap, () => skPx('kn_pillar', PS.x + Math.cos(PS.face) * s.r * 0.6, PS.y + Math.sin(PS.face) * s.r * 0.6, { sc: 0.65 })); break;
     case 'pl_conse': skRing('pl_ring', o.x, o.y, s.r); skPx('kn_pillar', o.x, o.y, { sc: 0.9 }); break;
     case 'pl_miracle': skRing('pl_ring', x, y, s.r); skPx('pl_feather', x, y, { sc: 1.4, follow: true }); skPx('lc_pillar', x, y, { sc: 1.1 }); break;
     default: if (s && (s.kind === 'buff' || s.kind === 'aura')) skPx(j3fFx(id) || j3sFx(id) || (FX_ART[id] ? id : 'buff'), x, y, { follow: true });
@@ -259,6 +294,10 @@ function j3DrawFloor() {
 }
 function j3DrawBody() {
   if (!j3On() || PS.dead) return; const S = j3S(); if (jobRoot() === 'mage') { j3mBody(); return; } if (jobRoot() === 'archer') { j3aBody(); return; } if (jobRoot() === 'fighter') { j3fBody(); return; } if (jobRoot() === 'assassin') { j3sBody(); return; }
+  if (P.cls === 'lancer' && P.skills.lc_charge) {   // 차징 랜스: 발밑 세 칸 게이지
+    const [sx, sy] = W2S(PS.x, PS.y), k = fxCs(), n = lcCount(), st = lcStage(), w = 46 * k, x0 = sx - w / 2, y0 = sy + 13 * k, h = 4 * k; ctx.save(); screenTransform(); ctx.fillStyle = 'rgba(8,12,24,.65)'; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2); ctx.fillStyle = LC_COL[st]; ctx.fillRect(x0, y0, w * n / LC_NEED[2], h); ctx.fillStyle = 'rgba(255,255,255,.8)'; for (const q of [0.4, 0.8]) ctx.fillRect(x0 + w * q - 0.5, y0, 1, h); ctx.restore();
+    if (st) drawPx({ key: 'kn_guard', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.75 + 0.08 * st, al: 0.14 * st });
+  }
   if (P.buffs.dk_demon) drawPx({ key: 'dk_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 1.05, al: 0.6 });
   if (P.buffs.bz_sadism) drawPx({ key: 'bz_flame', x: PS.x, y: PS.y, t: G.time, max: 1e9, loop: true, sc: 0.95, al: 0.55 });
 }
@@ -277,7 +316,7 @@ function j3RowInfo(id, lv) {   // 스킬창 한 줄의 수치
   if (s.slot) return j3aRowInfo(id, lv);
   if (!cap) return `🔒 캐릭터 Lv ${s.lv3}에 열림`;
   const cost = s.hpc ? `HP ${s.hpc * 100}%` : id === 'dk_pact' ? '현재 HP 20%' : `MP ${skillMp(s, Math.max(1, lv))}`, cd = s.cd * (1 + (s.cdPer || 0) * (Math.max(1, lv) - 1));
-  return s.line3 ? j3aRowInfo(id, lv) : s.kind === 'always' ? '늘 적용' : `${s.mult ? `배율 ${Math.round(m * 100).toLocaleString()}%${n > 1 ? ` × ${n}` : ''} · ` : ''}${cost} · 재사용 ${+cd.toFixed(1)}초`;
+  return s.line3 ? j3aRowInfo(id, lv) : s.basic ? `늘 적용 · 기본 공격 배율 ${Math.round(m * 100)}%` : id === 'lc_charge' ? `배율 1단계 ${Math.round(m * 100).toLocaleString()}% / 2단계 ${Math.round(m * 200).toLocaleString()}% / 3단계 ${Math.round(m * 250).toLocaleString()}% · ${cost} · 재사용 ${+cd.toFixed(1)}초` : s.kind === 'always' ? '늘 적용' : `${s.mult ? `배율 ${Math.round(m * 100).toLocaleString()}%${n > 1 ? ` × ${n}` : ''} · ` : ''}${cost} · 재사용 ${+cd.toFixed(1)}초`;
 }
 
 // ---- 전직 ----

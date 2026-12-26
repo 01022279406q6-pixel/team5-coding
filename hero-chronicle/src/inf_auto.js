@@ -592,7 +592,7 @@ function iaSkillRange(s) {
     default: return 0;
   }
 }
-function iaBasicRange() { const c = CLASSES[P.cls], jr = j3aBasicR(); if (jr) return jr; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
+function iaBasicRange() { const c = CLASSES[P.cls], jr = j3aBasicR(); if (jr) return jr; if (P.cls === 'lancer' && P.skills.lc_master) return SKILLS.lc_master.r; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
 function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 때 — 움직이지 않고 닿으면 때리기만
   const d = Math.hypot(m.x - PS.x, m.y - PS.y), rad = mobRadius(m), canHit = iaHittable(m);
   const near = G.mobs.filter(o => !o.dead && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 3).length;

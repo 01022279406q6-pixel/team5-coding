@@ -25,8 +25,9 @@ function j3Shot(p) {   // 내가 쏜 투사체마다
   if (!j3Ar()) return; if (P.buffs.se_tail && !p.boom) p.pierce += 2; if (P.buffs.de_breath) { p.vx *= 1.2; p.vy *= 1.2; } p.ttl *= j3Reach();
 }
 function projOpts(p) { const o = { type: p.type, ally: p.ally, sk: p.sk, proj: p, hitN: p.hitN || 0 }; p.hitN = o.hitN + 1; return p.o ? Object.assign(o, p.o) : o; }
-function j3Crit(mob, opts) { if (j3Sh()) return j3sCrit(mob, opts); if (!j3Ar() || opts.dot || opts.ally) return 0; if (P.buffs.de_open) return 1; const S = PS.j3; return S && S.hawk && S.hawk.m === mob ? 0.1 : 0; }
-function j3CritDmg(mob, opts) { return j3Sh() ? j3sCritDmg(mob, opts) : j3Is('deadeye') && !opts.dot && PS.j3 && PS.j3.mark === mob ? 0.06 * Math.floor(PS.j3.g) : 0; }
+function mcSure(mob, opts) { return j3Is('mechanic') && !!opts.ally && opts.ally.turret && opts.ally.kind !== 'titan' && !!mob.d.boss && G.allies.some(a => a.kind === 'titan' && !a.dead); }   // v0.83 거신이 있는 동안 터렛 → 보스 치명타
+function j3Crit(mob, opts) { if (opts.ally && !opts.dot) return ncGate() ? 0.1 : mcSure(mob, opts) ? 1 : 0; if (j3Sh()) return j3sCrit(mob, opts); if (!j3Ar() || opts.dot || opts.ally) return 0; if (P.buffs.de_open) return 1; const S = PS.j3; return S && S.hawk && S.hawk.m === mob ? 0.1 : 0; }
+function j3CritDmg(mob, opts) { if (opts.ally && !opts.dot && ncGate()) return 0.1; return j3Sh() ? j3sCritDmg(mob, opts) : j3Is('deadeye') && !opts.dot && PS.j3 && PS.j3.mark === mob ? 0.06 * Math.floor(PS.j3.g) : 0; }
 
 // ---- 피해 ----
 const SF_EL = ['f', 'i', 'z', 'r'], SF_NAME = { f: '화염', i: '서리', z: '번개', r: '룬' }, SF_ICON = { f: '🔥', i: '❄️', z: '⚡', r: '🔮' }, SF_COL = { f: '#ff8a3c', i: '#9fe8ff', z: '#ffe066', r: '#f8a4f0' };
@@ -47,6 +48,7 @@ function j3aOnHit(mob, dmg, opts) {
   if (opts.dot || opts.ally || opts.clone) return; const S = j3S(), c = P.cls;
   if (c === 'sharpeye') { if (opts.sk === 'se_hawk') return; S.idle = 0; if (PS.moving && !(G.time - S.hitT < 0.1)) { S.hitT = G.time; j3Add(1); } }
   else if (c === 'deadeye') {
+    const q = SKILLS[opts.sk]; if (opts.cr && q && q.critCd && opts.proj && !opts.proj.cc) { opts.proj.cc = true; const f = (S.fcd || {})[opts.sk] || q.cd, r = Math.min(1, q.critCd + q.critCdPer * ((P.skills[opts.sk] || 1) - 1)); PS.cds[opts.sk] = Math.max(0, (PS.cds[opts.sk] || 0) - f * r); }   // v0.83 급소 화살 · 뒤로 뛰며 한 발
     if (S.mark === mob) { S.markT = G.time; if (!(G.time - S.wT < 0.2)) { S.wT = G.time; if (!P.buffs.de_open || S.g < 5) j3Add(1); } }
     else if (!arOk(S.mark) || G.time - S.markT > 0.6) { S.mark = mob; S.markT = S.wT = G.time; S.g = 0; j3Add(1); }
   } else if (c === 'spitfire' && opts.sfe === 'z' && !opts.splash) {
@@ -217,8 +219,8 @@ function j3aCast(id, s, lv, ang, mult) {
       for (let i = 0; i < s.ticks; i++) { const at = 0.35 + i * s.gap; if (i % 2 === 0) skLater(at - 0.2, () => { const a = i * 2.4, q = i ? s.r * 0.42 : 0; skRing('se_rain', x + Math.cos(a) * q, y + Math.sin(a) * q, s.r * 0.72, { a: i % 4 ? Math.PI * 0.75 : null }); }); j3Later(at, () => { for (const m of mobsAround(x, y, s.r)) hit(m, mult); if (i % 2 === 0) sfx('bow'); }); } return null; }
     // ---- 데드아이 ----
     case 'de_rapid': { let T = arT(13); PS.swing = 0.35; for (let i = 0; i < s.count; i++) j3Later(i * s.gap, () => { if (!arOk(T)) T = arT(13); const a = arAng(T); PS.face = a; arShoot(id, a + (i % 2 ? 0.02 : -0.02), s, mult, arOnly(T)); sfx('bow'); }); return null; }
-    case 'de_vital': { const T = arT(13), a = arAng(T); PS.face = a; if (S.g >= 5) PS.cds[id] *= 0.5; skPx('de_open', PS.x + Math.cos(a) * 0.7, PS.y + Math.sin(a) * 0.7, { a, h: 20, sc: 0.6 }); arShoot(id, a, s, mult, arOnly(T)); sfx('bow'); return null; }
-    case 'de_back': { const T = arT(13), a = arAng(T); arRoll(a + Math.PI, s.back); PS.face = a; j3Later(0.12, () => { const b = arAng(arOk(T) ? T : arT(15)); PS.face = b; PS.swing = 0.2; arShoot(id, b, s, mult, arOnly(T)); sfx('bow'); }); return null; }
+    case 'de_vital': { const T = arT(13), a = arAng(T); PS.face = a; if (S.g >= 5) PS.cds[id] *= 0.5; (S.fcd = S.fcd || {})[id] = PS.cds[id]; skPx('de_open', PS.x + Math.cos(a) * 0.7, PS.y + Math.sin(a) * 0.7, { a, h: 20, sc: 0.6 }); arShoot(id, a, s, mult, arOnly(T)); sfx('bow'); return null; }
+    case 'de_back': { const T = arT(13), a = arAng(T); (S.fcd = S.fcd || {})[id] = PS.cds[id]; arRoll(a + Math.PI, s.back); PS.face = a; j3Later(0.12, () => { const b = arAng(arOk(T) ? T : arT(15)); PS.face = b; PS.swing = 0.2; arShoot(id, b, s, mult, arOnly(T)); sfx('bow'); }); return null; }
     case 'de_last': aimed(s.aim, '#ff5a78', (a, T) => { arShoot(id, a, s, mult * (1 + 0.04 * Math.floor(S.g)), arOnly(T)); skPx('de_open', PS.x + Math.cos(a), PS.y + Math.sin(a), { a, h: 20 }); sfx('gun'); sfx('crit'); }); return null;
     // ---- 웨폰마스터 ----
     case 'wm_r1': { const a = j3Aim(); arMuzzle(a, 1.3); arShoot(id, a, s, mult, { o: { noDef: true } }); sfx('gun'); return null; }
@@ -255,7 +257,7 @@ function j3aCast(id, s, lv, ang, mult) {
     case 'ln_stand': P.buffs.ln_stand = { t: 9999, max: 9999 }; PS.target = null; skPx('ln_stand', PS.x, PS.y, { follow: true }); toast('🏗️ 받침대를 폈다 (다시 쓰거나 대쉬하면 접음)', 'good', 1600); sfx('guard'); return null;
     case 'ln_end': { const L = s.len * j3Reach(), T = s.hits * s.gap; PS.swing = T + 0.8; PS.armorT = Math.max(PS.armorT || 0, T + 0.7); skPx('ln_charge', PS.x, PS.y, { follow: true, h: 10, max: 0.6, spd: 2 }); sfx('enrage');
       j3Later(0.55, () => { const a = arAng(arT(L)); PS.face = a; const x = PS.x, y = PS.y; skPx('ln_beam', x, y, { a, rot: 'p', h: 38, dy: 25, loop: true, max: T + 0.25, sc: fxScL('ln_beam', a, L) }); arMuzzle(a, 2.2);
-        for (let i = 0; i < s.hits; i++) j3Later(0.03 + i * s.gap, () => { G.shake = Math.max(G.shake, 9); sfx('boom'); for (const q of [0.3, 0.6, 0.9]) skRing('boom', x + Math.cos(a) * L * q * (0.85 + 0.1 * (i % 2)), y + Math.sin(a) * L * q * (0.85 + 0.1 * (i % 2)), 1.5); for (const { m } of j3LineHits(x, y, a, L, s.w)) hit(m, mult); }); j3Later(T + 0.05, () => { S.g = 0; S.idle = 0; }); }); return null; }
+        for (let i = 0; i < s.hits; i++) j3Later(0.03 + i * s.gap, () => { G.shake = Math.max(G.shake, 9); sfx('boom'); for (const q of [0.3, 0.6, 0.9]) skRing('boom', x + Math.cos(a) * L * q * (0.85 + 0.1 * (i % 2)), y + Math.sin(a) * L * q * (0.85 + 0.1 * (i % 2)), 1.5); let big = false; for (const { m } of j3LineHits(x, y, a, L, s.w)) { if (m.d.boss && arOk(m)) big = true; hit(m, mult); } if (big) { PS.cds[id] = Math.max(0, (PS.cds[id] || 0) - 3); j3Heal((P.d.maxHp - P.hp) * 0.01); } }); j3Later(T + 0.05, () => { S.g = 0; S.idle = 0; }); }); return null; }
   }
   return { s, mult };
 }

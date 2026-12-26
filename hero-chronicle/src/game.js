@@ -788,6 +788,7 @@ function damageMob(mob, mult, opts) {
   let def = (type === 'mag' ? mob.mdef : mob.def) * (1 - P.d.pen);
   const mga = type !== 'mag' && !opts.dot && !opts.ally ? buffSum('magAdd') : 0;   // v0.38 마검 해방: 물리 공격에 마법 피해 추가
   if (mob.vnRot > 0) def *= 1 - mob.vnRotK;   // v0.81 베놈 「부식」
+  if (opts.penMul) def *= 1 - opts.penMul;   // v0.83 차징 랜스: 원래 방어 무시와 곱연산
   if (opts.noDef) def = 0;   // v0.79 철갑탄 · 룬 탄
   if (opts.bossMul && (mob.d.boss || mob.d.named)) dmg *= opts.bossMul;
   if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
@@ -1037,11 +1038,10 @@ const CC_STAGGER = 1.0, CC_AIR = 0.9;
 // 시전하는 동안(초) 경직 면역인 스킬 — air: true 면 피격 이상(에어본)도 면역 (전사 한정)
 const CC_ARMOR_SKILLS = { w_charge: { t: 0.7, air: true }, w_whirl: { t: 0.6 }, a_blink: { t: 0.5 }, f_kick: { t: 0.5 }, m_nova: { t: 0.4 }, r_rain: { t: 0.4 } };
 // 지속 중 경직 면역인 버프 — air: true 면 에어본도 면역 (전사 함성)
-const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {}, ds_weight: { air: true }, df_guts: { air: true } };
+const CC_ARMOR_BUFFS = { w_cry: { air: true }, f_qi: {}, m_shield: {}, ds_weight: { air: true }, df_guts: { air: true }, pl_immortal: { air: true } };
 function ccLocked() { return !!(PS.cc && PS.cc.t > 0); }
 function ccImmune(kind) {
   if (PS.dashT > 0) return true;   // 스페이스 회피 중: 경직 · 에어본 · 상태 이상 모두 면역
-  if (kind === 'status' && P.buffs.pl_immortal) return true;   // v0.77 불멸의 오라
   if (kind === 'stagger' && plv('hg_p_plate')) return true;   // v0.38 해비거너 중장갑
   if (kind === 'stagger') return PS.armorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b]);
   if (kind === 'air') return PS.airArmorT > 0 || Object.keys(CC_ARMOR_BUFFS).some(b => P.buffs[b] && CC_ARMOR_BUFFS[b].air);
@@ -1222,6 +1222,7 @@ function basicAttack() {
   PS.face = ang;
   const interval = 0.55 / (1 + P.d.aspd); PS.atkT = interval; PS.swing = 0.22;
   mythCount('hit5');   // v0.58 신화 야른그레이프르: 공격 5번째마다
+  if (lcBasic(ang)) return;   // v0.83 랜스 마스터리
   if (j3fBasic(ang)) return;   // v0.80 수라 야수화
   if (c.atk === 'melee') {
     const hits = mobsInCone(1.7, 110, ang); for (const m of hits) damageMob(m, 1);
@@ -1245,6 +1246,8 @@ function migrateJobTree() {
   if (!P) return;
   if (P.cls === 'berserker') { P.cls = 'greatsword'; setTimeout(() => toast('🗡 광전사가 3차 직업으로 옮겨져, 대검전사로 바뀌었습니다. 쓴 스킬 포인트는 돌려 드렸습니다', 'good', 5000), 1200); }
   let back = 0;
+  if (P.skills.lc_thrust) { P.skills.lc_master = Math.max(P.skills.lc_master || 0, P.skills.lc_thrust); delete P.skills.lc_thrust; if (P.hot) { const i = P.hot.indexOf('lc_thrust'); if (i >= 0) P.hot[i] = 'lc_charge'; } }   // v0.83 랜스 찌르기 → 랜스 마스터리
+  if (P.skills.lc_shield > PASSIVES.lc_shield.max) { back += P.skills.lc_shield - PASSIVES.lc_shield.max; P.skills.lc_shield = PASSIVES.lc_shield.max; }   // 대형 방패: 패시브(상한 15)로 옮기고 남는 SP 는 돌려줌
   for (const id in P.skills) if (!SKILLS[id] && !PASSIVES[id]) { back += P.skills[id]; delete P.skills[id]; }
   if (back) P.sp = (P.sp || 0) + back;
   if (P.pcap) for (const id in P.pcap) if (!PASSIVES[id]) delete P.pcap[id];
@@ -1334,7 +1337,7 @@ const COMMON_PASSIVES = Object.keys(PASSIVES).filter(id => PASSIVES[id].cls === 
 function ownPassives(cls) { const out = COMMON_PASSIVES.slice(); for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].passives || [])) out.push(id); return out; }
 function buffSum(k) { let v = 0; for (const id in P.buffs) { const b = SKILLS[id] && SKILLS[id].buff; if (b && b[k]) v += (b[k] + (b[k + 'Per'] || 0) * ((P.skills[id] || 1) - 1)) * j3BuffMul(id); } return v; }   // v0.33: 버프 효과(독 · 마나 실드 · 재생)를 스킬 이름 대신 효과로 합산
 function jobRoot(cls) { const L = classLine(cls || P.cls); return L.length >= 2 ? L[L.length - 2] : L[0]; }   // 1차 직업(초보자는 그대로)
-function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, (P.pcap || {})[id] || 0) : 0; }
+function plv(id) { return ownPassives().includes(id) ? Math.min(P.skills[id] || 0, passiveCap(id)) : 0; }
 function pv(id) { return passiveVal(id, plv(id)) / 100; }   // 효과 비율 (0.02 = 2%)
 function pfx(k) { if (!P) return 0; const l = PFX[k]; let v = (P.gearFx && P.gearFx[k] || 0) + itemBuffSum(k); if (l) for (const id of l) if (P.skills[id]) v += pv(id); return v; }   // v0.42 효과 키 합계 · v0.58: + 장비 효과(고대 세트 · 신화, P.gearFx — 같은 비율 단위)
 function passiveDmgMul(mob) {
@@ -1397,6 +1400,7 @@ function castSkill(slot, key) {
   let s = SKILLS[id]; const lv = skLv(id);
   if (!usableSkills().includes(id0)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
+  if (bmBack(id, true)) return;   // v0.83 섬광 접근: 2초 안에 다시 쓰면 제자리로
   if ((PS.cds[id] || 0) > 0 || !j3Pre(id, s)) return;
   if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
   if (s.kind === 'counter' && !(PS.counterT > 0)) { toast('⚔️ 반격은 방패 막기에 성공한 뒤 3초 안에만 쓸 수 있습니다', 'warn', 1800); sfx('nope'); return; }
