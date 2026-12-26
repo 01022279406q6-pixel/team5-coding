@@ -67,14 +67,15 @@ def loop(fr):
             if best is None or v < best[0]: best = (v, a, e)
     print('    loop', best[1:], '이음매', round(best[0], 1), '한 걸음', round(step, 1), flush=True)
     PP[0] = best[0] > step * 1.5
-    return (0, PPN.get(NAME[0], 16)) if PP[0] else (best[1], best[2])   # 처음으로 안 돌아오는 그림: 앞 16장을 왕복 재생(메타 pp: 1)
+    if NAME[0] in PPN: PP[0] = True; return PPN[NAME[0]]
+    return (0, 16) if PP[0] else (best[1], best[2])   # 처음으로 안 돌아오는 그림: 앞 16장을 왕복 재생(메타 pp: 1)
 
 GLOWIDLE = {'mob_lightbat_idle', 'mob_shade_idle', 'mob_vine_idle', 'mob_fslime_idle', 'mob_elfguard_idle', 'npc_fio_idle', 'npc_elara_idle', 'boss_elfCaptain_idle', 'boss_mothQueen_idle', 'mob_deer_idle', 'hero_mage_m_idle', 'hero_mage_f_idle', 'hero_warrior_m_idle', 'hero_warrior_f_idle'}   # rembg 가 둘레의 검은 배경까지 잡던 대기
 REF = {}
 def glow(f, d):
     c, ax, ay, hm, h0 = GL.strip([np.ascontiguousarray(x) for x in f], any(k in NAME[0] for k in ('Slime', 'slime', 'mothQueen', 'batChief')), NAME[0] + '_' + d); REF[id(c)] = h0; return c, ax, ay, hm
 
-PP = [False]; NAME = ['']; PPN = {'hero_archer_m_idle': 11}   # 궁수 남: 12장째부터 활을 바꿔 쥐며 뒤틀림
+PP = [False]; NAME = ['']; PPN = {'hero_archer_m_idle': (0, 11), 'mob_elfguard_idle': (8, 26)}   # 왕복 재생할 구간. 요정 기사: 처음에 날개가 서서히 나타나는 부분을 뺌 · 궁수 남: 12장째부터 활을 바꿔 쥐며 뒤틀림
 def cut(d, b, pose):
     NAME[0] = b
     fb, sd = gif2(os.path.join(d, b + '_fb.gif'), b + '_fb'), gif2(os.path.join(d, b + '_side.gif'), b + '_side')

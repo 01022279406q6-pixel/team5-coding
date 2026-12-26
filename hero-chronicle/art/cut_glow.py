@@ -46,12 +46,24 @@ def masks(fr, box, name):
         if z['b'].shape[0] == len(fr): return z['b'] / 255., z['d'] / 255.
     b, d = np.array(iso4(fr, box, False)), np.array(iso4(fr, box, True)); os.makedirs(CACHE, exist_ok=True)
     np.savez_compressed(f, b=(b * 255).astype(np.uint8), d=(d * 255).astype(np.uint8)); return b, d
+BRIGHT = {'fslime': 46, 'lightbat': 60, 'mothQueen': 36, 'deer': 46, 'shade': 34, 'elfguard': 22, 'vine': 20, 'elfCaptain': 26, 'npc_': 24}   # 밝은 몸: 이보다 어두우면서 바깥과 이어진 곳은 배경
 SOLID = ('batChief', 'thornGolem', 'assassin')   # 어두운 몸
 K = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
 def bodies(fr, full=False, name='x'):
     """한 방향의 장면들 → 몸 마스크들. b = 빛을 누른 그림, d = 밝힌 그림(어두운 몸도 잡지만 칼빛까지 잡음 → 굵은 곳과 그 둘레만)"""
     bot = max(int(np.percentile(np.where(g.max(axis=2) > 40)[0], 99.8)) for g in (fr[0], fr[1], fr[-1])); box = (0, 0, 800) if full else (60, 100, 600) if bot <= 645 else (min(200, bot + 25 - 600), 100, 600); size = lambda B: int((B > .6).sum())
-    M = [g.max(axis=2) for g in fr]; b, d = masks(fr, box, name); Bs = []
+    M = [g.max(axis=2) for g in fr]
+    T = next((v for k, v in BRIGHT.items() if k in name), 17)
+    if 'lime' in name:   # 슬라임: 모델이 왕관만 몸으로 봄. 밝은 몸이라 검은 배경에서 그대로 떠냄
+        out = []
+        for m in M:
+            g = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1); on = np.pad((g > T + 3).astype(np.uint8), 1); n, lab = cv2.connectedComponents(1 - on, connectivity=4)
+            out.append(np.where((lab != lab[0, 0])[1:-1, 1:-1], np.clip((g - T + 5) / 16, 0, 1), 0).astype(np.float32)); inner = cv2.erode((lab != lab[0, 0])[1:-1, 1:-1].astype(np.uint8), K(5)) > 0; out[-1][inner] = 1
+            n, lab, st, _ = cv2.connectedComponentsWithStats((out[-1] > .3).astype(np.uint8), 8); big = st[1:, 4].max() if n > 1 else 0
+            for i in range(1, n):   # 튀는 방울 · 꽃잎 중 어두운 것은 흐리게
+                if st[i, 4] < big * .3 and np.median(m[lab == i]) < 110: out[-1][lab == i] = 0
+        return out
+    b, d = masks(fr, box, name); Bs = []
     for i in range(len(fr)):
         dd = sharp(d[i].astype(np.float32)); bb = sharp(b[i].astype(np.float32)); core = cv2.morphologyEx((np.maximum(dd, bb) > .5).astype(np.uint8), cv2.MORPH_OPEN, K(19))
         # 아주 밝은 빛 바로 옆의 어두운 곳은 몸이 아니라 빛무리 (밝힌 그림이 잡은 것만)
@@ -60,20 +72,25 @@ def bodies(fr, full=False, name='x'):
         else: bb = np.where(halo & (M[i] < 48) & (lm > 215), 0, bb)
         dd = np.where(halo, 0, dd)
         Bs.append(np.maximum(bb, dd * cv2.GaussianBlur(cv2.dilate(core, K(25)).astype(np.float32), (0, 0), 2)))
-        if any(k in name for k in SOLID) and int((M[i] > 225).sum()) < int((M[0] > 225).sum()) * 1.4 + 150:   # 빛이 없는 장면: 검은 배경에서 그대로 떠냄
-            Bs[-1] = np.maximum(Bs[-1], cv2.morphologyEx((cv2.GaussianBlur(M[i], (0, 0), 1) > 17).astype(np.uint8), cv2.MORPH_CLOSE, K(5)).astype(np.float32))
+        if any(k in name for k in SOLID + ('vine', 'deer', 'elfguard')) and ('_idle' in name or int((M[i] > 225).sum()) < int((M[0] > 225).sum()) * 1.4 + 150):   # 빛이 없는 장면: 검은 배경에서 그대로 떠냄
+            Bs[-1] = np.maximum(Bs[-1], cv2.morphologyEx((cv2.GaussianBlur(M[i], (0, 0), 1) > (T if T < 40 else 60)).astype(np.uint8), cv2.MORPH_CLOSE, K(5)).astype(np.float32))
     rest = np.median([size(Bs[0]), size(Bs[1]), size(Bs[-1])]); out = []; good = None; n = len(Bs)
     for i in range(1, n - 1):   # 앞뒤 장에서 모두 몸인 곳은 몸
         if size(Bs[i]) < rest * .97: Bs[i] = np.maximum(Bs[i], np.minimum(Bs[i - 1], Bs[i + 1]) * np.clip((M[i] - 12) / 10., 0, 1))
     for i, B in enumerate(Bs):
         if size(B) < rest * .55 and good is not None: B = np.maximum(B, cv2.erode(good, K(9)) * np.clip((M[i] - 20) / 10., 0, 1)); print('      섬광: 앞 장의 몸 자리를 씀', name, i, flush=True)
+        if 'batChief' not in name:   # 앞뒤 장 어디에도 없던 어두운 덩어리 = 번쩍한 빛의 그림자
+            near = np.zeros(B.shape, np.uint8)
+            for j in (i - 1, i + 1):
+                if 0 <= j < n: near |= (Bs[j] > .5).astype(np.uint8)
+            B = np.where((cv2.dilate(near, K(37)) == 0) & (M[i] < 60), 0, B)
         if not any(k in name for k in SOLID):   # 몸통에서 먼 어두운 띠가 센 빛 곁에 있으면 칼빛의 그림자
             trunk = cv2.dilate(cv2.morphologyEx((B > .5).astype(np.uint8), cv2.MORPH_OPEN, K(41)), K(31)) > 0
             B = np.where(~trunk & (M[i] < 52) & (cv2.dilate(M[i], K(61)) > 190), 0, B)
         B = tidy(B.astype(np.float32), M[i])
         # 바깥과 이어진 완전히 검은 곳은 배경
-        dark = cv2.GaussianBlur(M[i].astype(np.float32), (0, 0), 1.3); low = np.pad(((B < .3) | (dark < 17)).astype(np.uint8), 1, constant_values=1); _, lab = cv2.connectedComponents(low, connectivity=4)
-        B = np.where((lab == lab[0, 0])[1:-1, 1:-1], np.minimum(B, np.clip((dark - 7) / 12, 0, 1)), B).astype(np.float32)
+        dark = cv2.GaussianBlur(M[i].astype(np.float32), (0, 0), 1.3); low = np.pad(((B < .3) | (dark < T)).astype(np.uint8), 1, constant_values=1); _, lab = cv2.connectedComponents(low, connectivity=4)
+        B = np.where((lab == lab[0, 0])[1:-1, 1:-1], np.minimum(B, np.clip((dark - T + 10) / 12, 0, 1)), B).astype(np.float32)
         if size(B) > rest * .7: good = B
         out.append(B)
     return out
