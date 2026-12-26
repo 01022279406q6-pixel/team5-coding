@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.83';
+const GAME_VERSION = 'v0.84';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -303,7 +303,7 @@ const SKILLS = {
   lc_charge: { name: '차징 랜스', cls: 'lancer', j3: true, max: 30, lv3: 115, mp: 20, cd: 3, kind: 'line', len: 8, w: 2.8, mult: 18, per: 0.558, icon: '🔱', desc: '방패 막기 성공 · 기본 공격 · 응수 · 방패 밀치기가 맞을 때마다 기운을 모아, 앞쪽 직사각형(길이 8)을 강하게 찌른다. 10회 1단계: 방어력 20% 무시 / 20회 2단계: 피해 2배 · 방어력 40% 무시 / 25회 3단계: 피해 2.5배 · 방어력 55% 무시 · 반드시 치명타. 방어력 무시는 원래 있던 방어 무시와 곱으로 계산.' },
   lc_push: { name: '방패 밀치기', cls: 'lancer', j3: true, max: 30, lv3: 130, mp: 20, cd: 9, kind: 'cone', r: 3, arc: 100, mult: 31, per: 0.961, icon: '🚧', desc: '방패로 밀어낸다. 보스에게는 3초 동안 받는 피해 +8%.' },
   lc_aegis: { name: '아이기스의 창', cls: 'lancer', j3: true, max: 30, lv3: 150, mp: 60, cd: 60, kind: 'dash', dist: 10, blast: 4, armor: 0.9, ult: true, mult: 103.5, per: 3.211, icon: '☄️', desc: '커서 자리까지(최대 10칸) 무엇에도 막히지 않고 달려가 터진다. 끝난 뒤 5초 동안 막기가 약해지지 않는다.' },
-  pl_strike: { name: '신성한 일격', cls: 'paladin', j3: true, max: 30, lv3: 100, mp: 14, cd: 1.2, kind: 'cone', r: 2.9, arc: 110, hits: 6, gap: 0.08, mult: 10.2, per: 0.316, icon: '✨', desc: '빛을 두른 검으로 여섯 번 벤다. 치명타가 난 타수마다 이 스킬의 재사용 시간이 8% 줄어든다.' },
+  pl_strike: { name: '신성한 일격', cls: 'paladin', j3: true, max: 30, lv3: 100, mp: 14, cd: 1.2, kind: 'cone', r: 2.9, arc: 110, hits: 6, gap: 0.08, mult: 3.4, per: 0.105, icon: '✨', desc: '빛을 두른 검으로 여섯 번 벤다. 치명타가 난 타수마다 이 스킬의 재사용 시간이 8% 줄어든다.' },
   pl_judge: { name: '심판의 오라', cls: 'paladin', j3: true, max: 30, lv3: 100, mp: 10, cd: 1, kind: 'aura', buff: { reflect: 2, reflectPer: 0.1 }, mult: 0, per: 0, icon: '⚖️', desc: '켜 두는 동안 나를 때린 적에게 피해를 돌려준다(0.5초에 한 번 · 오라는 하나만, 초당 MP 소모). 다시 쓰면 끔.' },
   pl_immortal: { name: '불멸의 오라', cls: 'paladin', j3: true, max: 30, lv3: 115, mp: 10, cd: 1, kind: 'aura', mpx: 2, mult: 0, per: 0, icon: '♾️', desc: '켜 두는 동안 피격 이상(경직 · 에어본) 면역 · 최대 HP 50%(레벨마다 +2%)의 실드. 실드는 초당 최대 HP 2.5%씩 회복. 실드가 다 깨지면 오라가 꺼지고 재사용 시간이 5배. 깨지기 전에 껐다가 다시 켜면 실드 25%(레벨마다 +2%)가 채워진다(5초에 한 번). MP를 다른 오라의 2배로 쓴다.' },
   pl_conse: { name: '축성', cls: 'paladin', j3: true, max: 30, lv3: 130, mp: 24, cd: 10, kind: 'rain', range: 6, r: 3, ticks: 12, gap: 0.5, mult: 6.6, per: 0.205, icon: '🌟', desc: '커서 자리에 6초 동안 빛의 땅을 깐다. 적은 타고, 나는 초당 최대 HP 1%를 회복한다.' },
@@ -600,7 +600,7 @@ const PASSIVES = {
   sr_p_hunger: { name: '굶주림', cls: 'asura', per: 2, icon: '🍖', desc: '적중마다 얻는 야성 +{v}%' },
   df_p_heavy:  { name: '묵직한 주먹', cls: 'dualfist', per: 1.2, icon: '⚓', desc: '한 방 배율이 1000% 이상인 스킬의 피해 +{v}%' },
   if_p_heart:  { name: '링 위의 심장', cls: 'infighter', per: 1, icon: '❤️‍🔥', desc: '연타 20 이상일 때 주는 피해 +{v}%' },
-  vj_p_breath: { name: '깊은 호흡', cls: 'vajra', per: 0.03, icon: '🌬️', desc: '초당 최대 HP의 {v}% 회복' },
+  vj_p_breath: { name: '깊은 호흡', cls: 'vajra', base: 0.018, per: 0.0322, dec: 2, icon: '🌬️', desc: '초당 최대 HP의 {v}% 회복' },
   kg_p_self:   { name: '또 하나의 나', cls: 'kagemusha', per: 2, icon: '🪞', desc: '분신이 더해 주는 피해 +{v}%' },
   ip_p_memory: { name: '인의 기억', cls: 'sealmaster', per: 2, icon: '🧠', desc: '인 풀기 술법의 피해 +{v}%' },
   ph_p_hand:  { name: '훔치는 손', cls: 'phantom', per: 2, icon: '🧤', desc: '훔친 힘이 이어지는 시간 +{v}%' },
@@ -611,7 +611,7 @@ const PASSIVES = {
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }
 const PFX = {}; for (const id in PASSIVES) { const f = PASSIVES[id].fx; if (f) (PFX[f] = PFX[f] || []).push(id); }   // v0.42 효과 키 → 패시브 목록
-function passiveVal(id, lv) { const p = PASSIVES[id]; return lv > 0 ? Math.round(((p.base || 0) + p.per * lv) * 10) / 10 : 0; }
+function passiveVal(id, lv) { const p = PASSIVES[id], k = 10 ** (p.dec || 1); return lv > 0 ? Math.round(((p.base || 0) + p.per * lv) * k) / k : 0; }   // dec: 소수 자리 (기본 1)
 function passiveCap(id) { return PASSIVES[id].free ? PASSIVES[id].max : (P.pcap || {})[id] || 0; }   // SP 투자 상한 (free: 스킬북 없이 배움)
 function passiveDesc(id, lv) { return PASSIVES[id].desc.replace('{v}', passiveVal(id, Math.max(1, lv))); }
 
