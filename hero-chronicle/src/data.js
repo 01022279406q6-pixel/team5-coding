@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.80';
+const GAME_VERSION = 'v0.80.1';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -122,7 +122,7 @@ Object.assign(CLASSES, {
   heavygunner:{ parent: 'archer', tier: 2, name: '해비거너', hp: 130, mp: 50, hpG: 18, mpG: 6, type: 'phys', atk: 'arrow', color: '#555b63', auto: [3, 1, 0, 0, 1, 0], skills: ['hg_gatling', 'hg_rocket', 'hg_flame'], desc: '개틀링 · 로켓 · 화염 방사기. 무겁고 단단한 중화기 사수.' },
   brawler:    { parent: 'fighter', tier: 2, name: '격투가', hp: 155, mp: 40, hpG: 21, mpG: 5, type: 'phys', atk: 'melee', color: '#e0902a', auto: [3, 1, 0, 1, 0, 0], skills: ['br_rush', 'br_barrage', 'br_spirit'], desc: '쉴 틈 없는 주먹 러시. 기절한 적을 끝까지 몰아친다.' },
   monk:       { parent: 'fighter', tier: 2, name: '무승', hp: 150, mp: 55, hpG: 21, mpG: 7, type: 'phys', atk: 'melee', color: '#d6b25e', auto: [2, 1, 0, 1, 1, 0], skills: ['mk_palm', 'mk_bell', 'mk_zen'], desc: '내공으로 몸을 지키고 장풍을 날린다. 오래 버티는 수행자.' },
-  ninja:      { parent: 'fighter', tier: 2, name: '인술사', hp: 135, mp: 55, hpG: 18, mpG: 7, type: 'phys', atk: 'melee', color: '#2c3e66', auto: [2, 2, 0, 1, 0, 0], skills: ['nj_shuriken', 'nj_clone', 'nj_fire'], desc: '닌자도와 거대한 수리검, 그림자 분신과 화둔 인술.' },
+  ninja:      { parent: 'fighter', tier: 2, name: '인술사', hp: 135, mp: 55, hpG: 18, mpG: 7, type: 'phys', atk: 'melee', color: '#2c3e66', auto: [2, 2, 0, 1, 0, 0], skills: ['nj_shuriken', 'nj_clone', 'nj_fire'], desc: '닌자도와 거대한 수리검, 그림자 분신과 업화의 술법.' },
 });
 // v0.77 J-1 3차 전직 (docs/3차전직_기획안.md) — Lv 100 · 하드가 열린 뒤. 2차마다 두 갈래. 표에 없는 2차 직업은 아직 만들지 않은 길
 //   tone: 성향(단단 · 보통 · 화력) — 기본 능력치 = 2차 값 + J3_TONE. star: 사냥 · 보스 · 생존 · 난도
@@ -265,7 +265,7 @@ const SKILLS = {
   hg_flame:   { name: '화염 방사기', cls: 'heavygunner', max: 10, mp: 20, cd: 2.6, kind: 'cone', r: 4.3, arc: 81, mult: 1.35, per: 0.135, hits: 6, gap: 0.17, burn: true, icon: '🔥', desc: '가까운 부채꼴에 불길을 6번 뿜고 화상을 입힌다.' },
   nj_shuriken:{ name: '풍마 수리검', cls: 'ninja', max: 10, mp: 14, cd: 1.5, kind: 'proj', speed: 12, mult: 5.63, per: 0.56, pierce: 99, size: 0.6, color: '#bfe6ff', star: true, boomerang: true, icon: '✴️', desc: '커다란 수리검이 일직선으로 날아갔다가 돌아오며 두 번 벤다.' },
   nj_clone:   { name: '그림자 분신술', cls: 'ninja', max: 10, mp: 28, cd: 40, kind: 'buff', dur: 20, buff: { clone: 0.2, clonePer: 0.01 }, icon: '👥', desc: '20초간 분신 2체가 함께 공격한다(공격할 때마다 분신이 따라 벰).' },
-  nj_fire:    { name: '화둔 업화구', cls: 'ninja', max: 10, mp: 24, cd: 4.3, kind: 'rain', r: 3.6, range: 8, ticks: 1, mult: 7.46, per: 0.75, col: '#ff7a2e', fall: 'fire', icon: '☄️', desc: '커서 위치에 거대한 불덩이를 터뜨린다.' },
+  nj_fire:    { name: '업화 낙하', cls: 'ninja', max: 10, mp: 24, cd: 4.3, kind: 'rain', r: 3.6, range: 8, ticks: 1, mult: 7.46, per: 0.75, col: '#ff7a2e', fall: 'fire', icon: '☄️', desc: '커서 위치에 거대한 불덩이를 터뜨린다.' },
   mk_zen:     { name: '선정', cls: 'monk', max: 10, mp: 30, cd: 40, kind: 'buff', dur: 20, buff: { regen: 0.03, defP: 0.4 }, icon: '🪷', desc: '20초간 초당 HP 3% 재생, 방어력 40% 증가.' },
   // ---------- v0.77 3차 직업 전사 계열 (job3.js). mult 는 Lv 1 한 타 배율, Lv 30 에서 1.9배 ----------
   bz_flurry: { name: '피의 난도질', cls: 'berserk', j3: true, max: 30, lv3: 100, mp: 16, cd: 1.4, kind: 'cone', r: 2.6, arc: 120, hits: 5, gap: 0.09, mult: 2.5, per: 0.078, icon: '🩸', desc: '앞을 다섯 번 마구 베어 가른다.' },
@@ -545,7 +545,7 @@ const PASSIVES = {
   nj_p_blade: { name: '칼날 회전', cls: 'ninja', per: 1, icon: '🌀', fx: 'atkP', desc: '물리 공격력 +{v}%' },
   nj_p_mist: { name: '안개', cls: 'ninja', per: 0.4, icon: '🌫️', fx: 'eva', desc: '회피 +{v}%' },
   nj_p_step: { name: '축지', cls: 'ninja', per: 1, icon: '👣', fx: 'mspd', desc: '이동 속도 +{v}%' },
-  nj_p_fire: { name: '화둔', cls: 'ninja', per: 0.4, icon: '🔥', fx: 'crit', desc: '치명타 확률 +{v}%' },
+  nj_p_fire: { name: '타오르는 급소', cls: 'ninja', per: 0.4, icon: '🔥', fx: 'crit', desc: '치명타 확률 +{v}%' },
   nj_p_kill: { name: '일격 필살', cls: 'ninja', per: 2, icon: '⚰️', fx: 'exec', desc: 'HP가 30% 이하인 적에게 주는 피해 +{v}%' },
   // v0.77 3차 직업 패시브 (스킬북은 하드 이상에서만 떨어짐)
   bz_p_thirst: { name: '피의 갈증', cls: 'berserk', per: 0.2, icon: '🩸', desc: '적을 쓰러뜨릴 때 최대 HP의 {v}% 회복. 보스 · 네임드에게는 강한 스킬(도약 강타 · 피의 대가)이 맞을 때마다 같은 양' },

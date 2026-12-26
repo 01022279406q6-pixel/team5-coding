@@ -81,7 +81,7 @@ function skillFx(id, s, ang, o) {
     default: if (s.kind === 'buff' || s.kind === 'aura') skPx(FX_ART[id] ? id : 'buff', x, y, { follow: true });
   }
 }
-// 떨어지는 스킬 (화살비 · 메테오 · 빙창 · 업화구). t 번째 판정에 맞춰 그림을 미리 시작
+// 떨어지는 스킬 (화살비 · 메테오 · 빙창 · 업화 낙하). t 번째 판정에 맞춰 그림을 미리 시작
 function skillRainFx(id, s, tx, ty, i, at) {
   if (s.j3) { skLater(at - 0.2, () => j3RainFx(id, s, tx, ty, i)); return; }
   const M = { r_rain: 0.2, rg_storm: 0.2, el_icelance: 0.2, el_meteor: 0.42, nj_fire: 0.1 }[id]; if (M == null) return;   // 그림 안에서 땅에 닿는 시각

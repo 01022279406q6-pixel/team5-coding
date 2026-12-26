@@ -1463,7 +1463,7 @@ function castSkill(slot, key) {
       const tx = PS.x + dx, ty = PS.y + dy;
       const gap = s.gap || 0.3;
       addFx({ k: 'mark', x: tx, y: ty, r: s.r, col: s.col || '#ffe066', max: s.ticks * gap + 0.35 });
-      if (s.fall === 'fire') { skillRainFx(id, s, tx, ty, 0, 0.35); G.delayed.push({ t: 0.35, fn: () => { G.shake = Math.max(G.shake, 6); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, sk: id, burn: true }); snd('boom'); } }); break; }   // v0.38 화둔 업화구
+      if (s.fall === 'fire') { skillRainFx(id, s, tx, ty, 0, 0.35); G.delayed.push({ t: 0.35, fn: () => { G.shake = Math.max(G.shake, 6); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, sk: id, burn: true }); snd('boom'); } }); break; }   // v0.38 업화 낙하
       for (let i = 0; i < s.ticks; i++) skillRainFx(id, s, tx, ty, i, 0.15 + i * gap);
       for (let i = 0; i < s.ticks; i++) G.delayed.push({ t: 0.15 + i * gap, fn: () => { if (id === 'el_meteor') G.shake = Math.max(G.shake, 5); for (const m of mobsAround(tx, ty, s.r)) damageMob(m, mult, { type, sk: id, noKnock: true }); snd(s.fall === 'ice' ? 'ice' : 'bow'); } });
       break;
