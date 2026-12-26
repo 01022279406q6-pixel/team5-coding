@@ -25,8 +25,8 @@ function j3Shot(p) {   // 내가 쏜 투사체마다
   if (!j3Ar()) return; if (P.buffs.se_tail && !p.boom) p.pierce += 2; if (P.buffs.de_breath) { p.vx *= 1.2; p.vy *= 1.2; } p.ttl *= j3Reach();
 }
 function projOpts(p) { const o = { type: p.type, ally: p.ally, sk: p.sk, proj: p, hitN: p.hitN || 0 }; p.hitN = o.hitN + 1; return p.o ? Object.assign(o, p.o) : o; }
-function j3Crit(mob, opts) { if (!j3Ar() || opts.dot || opts.ally) return 0; if (P.buffs.de_open) return 1; const S = PS.j3; return S && S.hawk && S.hawk.m === mob ? 0.1 : 0; }
-function j3CritDmg(mob, opts) { return j3Is('deadeye') && !opts.dot && PS.j3 && PS.j3.mark === mob ? 0.06 * Math.floor(PS.j3.g) : 0; }
+function j3Crit(mob, opts) { if (j3Sh()) return j3sCrit(mob, opts); if (!j3Ar() || opts.dot || opts.ally) return 0; if (P.buffs.de_open) return 1; const S = PS.j3; return S && S.hawk && S.hawk.m === mob ? 0.1 : 0; }
+function j3CritDmg(mob, opts) { return j3Sh() ? j3sCritDmg(mob, opts) : j3Is('deadeye') && !opts.dot && PS.j3 && PS.j3.mark === mob ? 0.06 * Math.floor(PS.j3.g) : 0; }
 
 // ---- 피해 ----
 const SF_EL = ['f', 'i', 'z', 'r'], SF_NAME = { f: '화염', i: '서리', z: '번개', r: '룬' }, SF_ICON = { f: '🔥', i: '❄️', z: '⚡', r: '🔮' }, SF_COL = { f: '#ff8a3c', i: '#9fe8ff', z: '#ffe066', r: '#f8a4f0' };
@@ -277,9 +277,9 @@ function j3aTap() {   // 게이지 · 재사용 규칙이 따로인 V. true = �
     PS.j3cd = J3_ID.mechanic.cd; P.buffs.mc_over = { t: 6, max: 6 }; S.ov = true; for (const a of L) { a.life = Math.max(a.life, 6.5); skPx('mc_over', a.x, a.y, { sc: 0.7 }); } sfx('enrage'); return true;
   } return false;
 }
-function j3Init(S) { const c = S.cls; j3fInit(S); if (c === 'spitfire') { S.g = 6; S.el = 'f'; } else if (c === 'mechanic') S.g = 4; else if (c === 'weaponmaster') { S.w = 0; S.seen = [0]; S.sw = -9; S.g = 1; } else if (c === 'deadeye') S.markT = S.wT = -9; return S; }
-function j3Hot(S) { const D = J3_ID[P.cls], c = P.cls; if (j3Fi()) return j3fHot(S); if (c === 'weaponmaster' || c === 'spitfire') return false; if (c === 'mechanic') return !(PS.j3cd > 0) && mcTur().length > 0; if (c === 'launcher') return S.g >= 60; return S.g >= D.need; }
-function j3HudTxt(S) { return j3Fi() ? j3fHudTxt(S) : P.cls === 'weaponmaster' ? WM[S.w].icon : P.cls === 'spitfire' ? (S.rel > 0 ? '…' : SF_ICON[S.el] + S.g) : '' + Math.floor(S.g); }
+function j3Init(S) { const c = S.cls; j3fInit(S); j3sInit(S); if (c === 'spitfire') { S.g = 6; S.el = 'f'; } else if (c === 'mechanic') S.g = 4; else if (c === 'weaponmaster') { S.w = 0; S.seen = [0]; S.sw = -9; S.g = 1; } else if (c === 'deadeye') S.markT = S.wT = -9; return S; }
+function j3Hot(S) { const D = J3_ID[P.cls], c = P.cls; if (j3Fi()) return j3fHot(S); if (j3Sh()) return j3sHot(S); if (c === 'weaponmaster' || c === 'spitfire') return false; if (c === 'mechanic') return !(PS.j3cd > 0) && mcTur().length > 0; if (c === 'launcher') return S.g >= 60; return S.g >= D.need; }
+function j3HudTxt(S) { return j3Fi() ? j3fHudTxt(S) : j3Sh() ? j3sHudTxt(S) : P.cls === 'weaponmaster' ? WM[S.w].icon : P.cls === 'spitfire' ? (S.rel > 0 ? '…' : SF_ICON[S.el] + S.g) : '' + Math.floor(S.g); }
 function j3aRowInfo(id, lv) {   // 스킬창: 무기 숙련 한 줄에 세 기술의 배율
   const s = SKILLS[id]; if (s.slot) return WM.map(w => { const q = SKILLS['wm_' + w.k + s.slot]; return `${w.icon} ${q.name}`; }).join(' · ');
   if (!s.line3) return null; const k = WM.find(w => w.line === id).k; return [1, 2, 3].map(i => { const q = SKILLS['wm_' + k + i], n = q.shots || q.count || (q.jumps ? q.jumps + 1 : 1); return `${q.name} ${Math.round(skillMult(q, Math.max(1, lv)) * 100)}%${n > 1 ? `×${n}` : ''}`; }).join(' · ') + ` · 재사용 ${s.cd}초`;

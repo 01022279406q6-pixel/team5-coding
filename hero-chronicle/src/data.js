@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.80.1';
+const GAME_VERSION = 'v0.81';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -129,7 +129,8 @@ Object.assign(CLASSES, {
 const JOB3 = { greatsword: ['berserk', 'destroyer'], spellblade: ['demonkn', 'vanguard'], knight: ['lancer', 'paladin'],
   elemental: ['sorceress', 'battlemage'], summoner: ['necromancer', 'converge'],   // v0.78 J-2 마법사 계열
   ranger: ['sharpeye', 'deadeye'], gunner: ['weaponmaster', 'spitfire'], heavygunner: ['mechanic', 'launcher'],   // v0.79 J-3 궁수 계열
-  brawler: ['asura', 'dualfist'], monk: ['infighter', 'vajra'], ninja: ['kagemusha', 'sealmaster'] };   // v0.80 J-4 투사 계열 (화면 이름 브롤러 · 몽크는 2차의 내부 이름과 겹쳐 dualfist · vajra 로 씀)
+  brawler: ['asura', 'dualfist'], monk: ['infighter', 'vajra'], ninja: ['kagemusha', 'sealmaster'],   // v0.80 J-4 투사 계열 (화면 이름 브롤러 · 몽크는 2차의 내부 이름과 겹쳐 dualfist · vajra 로 씀)
+  thief: ['phantom', 'gambler'], shade: ['reaper', 'venom'] };   // v0.81 J-5 암살자 계열
 const JOB3_LV = 100, J3_SKILL_LV = [100, 100, 115, 130, 150], J3_SWITCH_GOLD = 1000;   // 길 바꾸기 비용 = 레벨 × 이 값 (첫 번째는 무료)
 const J3_TONE = { solid: [30, 4, 1], mid: [20, 3, 1], fire: [10, 2, 1] };
 const J3_CLASSES = {
@@ -158,6 +159,11 @@ const J3_CLASSES = {
   vajra:        { parent: 'monk', tone: 'solid', name: '몽크', color: '#d8c040', star: [3, 3, 5, 2], look: '굵은 염주와 황금빛 기운', skills: ['vj_fist', 'vj_arhat', 'vj_repel', 'vj_calm', 'vj_hands'], desc: '흔들리지 않는다. 더 단단하고 안정적으로 오래 싸운다.' },
   kagemusha:    { parent: 'ninja', tone: 'mid', name: '카게무샤', color: '#6a7cc8', star: [4, 4, 3, 4], look: '닌자도와 검은 갑주 조각', skills: ['kg_tri', 'kg_stand', 'kg_cross', 'kg_mirage', 'kg_night'], desc: '그림자 분신이 늘 곁에 있다. 누가 진짜인지 적은 모른다.' },
   sealmaster:   { parent: 'ninja', tone: 'mid', name: '인법사', color: '#30b8c4', star: [5, 4, 2, 5], look: '두루마리와 빛나는 인장', skills: ['ip_fire', 'ip_water', 'ip_volt', 'ip_quick', 'ip_genesis'], desc: '인장을 새겨 술법을 만든다. 인의 조합을 아는 만큼 강하다.' },
+  // v0.81 J-5 암살자 계열
+  phantom:      { parent: 'thief', tone: 'mid', name: '팬텀', color: '#a898e0', star: [4, 4, 3, 4], look: '쌍단검 · 짧은 망토 · 가면', skills: ['ph_dance', 'ph_steal', 'ph_bait', 'ph_vanish', 'ph_night'], desc: '적의 힘까지 훔치는 괴도. 훔친 것으로 싸움의 흐름을 바꾼다.' },
+  gambler:      { parent: 'thief', tone: 'fire', name: '갬블러', color: '#ffb428', star: [4, 4, 2, 3], look: '단검과 금화 · 주사위', skills: ['gb_coin', 'gb_double', 'gb_swap', 'gb_luck', 'gb_allin'], desc: '금화를 뿌리고 운에 건다. 기댓값은 같고 폭이 크다.' },
+  reaper:       { parent: 'shade', tone: 'fire', name: '리퍼', color: '#c23a50', star: [3, 5, 2, 3], look: '손잡이가 짧은 낫 한 쌍', skills: ['rp_reap', 'rp_exec', 'rp_hook', 'rp_omen', 'rp_bell'], desc: '목숨이 옅어진 적을 거둔다. 싸움의 끝에서 가장 강하다.' },
+  venom:        { parent: 'shade', tone: 'mid', name: '베놈', color: '#8ccc28', star: [4, 5, 3, 3], look: '독이 흐르는 단검과 독병', skills: ['vn_fang', 'vn_mist', 'vn_rot', 'vn_blood', 'vn_breath'], desc: '독을 겹겹이 쌓아 두고, 때가 되면 한 번에 터뜨린다.' },
 };
 for (const k in J3_CLASSES) { const c = J3_CLASSES[k], p = CLASSES[c.parent], t = J3_TONE[c.tone]; CLASSES[k] = Object.assign({ tier: 3, type: p.type, atk: p.atk, auto: p.auto, hp: p.hp + t[0], mp: p.mp, hpG: p.hpG + t[1], mpG: p.mpG + t[2] }, c); }
 // 고유 장치 (V 키): max 게이지 · need V 에 필요한 양 · cd V 재사용. 동작은 job3.js
@@ -184,6 +190,10 @@ const J3_ID = {
   vajra:        { name: '기 구슬', v: '기 터뜨리기', icon: '📿', max: 5, need: 1, cd: 10, gain: '4초마다 +1 · 맞으면 +1 (1초에 한 번)', eff: '1개마다 받는 피해 −2% · 초당 HP 회복 +0.1%', vd: '구슬을 모두 써서 하나마다 HP 4%를 회복하고 주변을 침' },
   kagemusha:    { name: '분신', v: '자리 바꾸기', icon: '👥', max: 3, need: 0, cd: 4, gain: '「그림자 세우기」로 하나씩. 저절로 사라지지 않지만, 큰 공격(최대 HP 15% 이상)을 맞으면 하나가 사라지며 그 피해를 절반 받아 줌 (8초에 한 번)', eff: '분신이 내 스킬을 따라 함. 하나마다 스킬 피해 +7%', vd: '커서에 가까운 분신과 자리를 바꿈. 그 순간 0.3초 무적' },
   sealmaster:   { name: '인', v: '인 풀기', icon: '🈴', max: 2, need: 2, cd: 4, gain: '화 · 수 · 뇌 스킬을 쓰면 그 인이 한 칸에 새겨짐 (가득 차면 먼저 새긴 인부터 밀려남)', eff: '새긴 두 인의 짝에 따라 V가 여섯 가지 술법으로 바뀜', vd: '화화 큰 불 · 수수 회복의 물 · 뇌뇌 한 점 벼락 · 화수 폭발하는 김 · 수뇌 감전 늪 · 화뇌 불벼락' },
+  phantom:      { name: '훔친 힘', v: '되팔기', icon: '🎭', max: 2, need: 1, cd: 8, gain: '「손버릇」으로 적에게서 하나씩 훔침 (이미 가진 힘이면 다른 힘을 훔침)', eff: '30초 동안 — 근접형: 공격력 +12% · 원거리형: 스킬 재사용 −12% · 단단한 적: 받는 피해 −12% · 보스와 네임드: 보스 피해 +15%', vd: '훔친 힘을 모두 버리고 하나마다 주변에 큰 피해 + HP · MP 8% 회복' },
+  gambler:      { name: '판돈', v: '주사위 굴리기', icon: '🎲', max: 7, need: 0, cd: 15, gain: '치명타가 나면 +1 (스킬 한 번에 둘까지)', eff: '1마다 치명타 피해 +3%. 7이 모이면 다음 공격 스킬이 「잭팟」 — 피해 2배 (판돈을 씀)', vd: '1: 재사용의 절반을 돌려받음 · 2 ~ 5: 10초 동안 주는 피해 +6 · 12 · 18 · 24% · 6: 판돈이 가득 참' },
+  reaper:       { name: '수확', v: '사신의 걸음', icon: '⚰️', max: 10, need: 5, cd: 6, gain: '적을 쓰러뜨리면 +1 (HP 30% 이하에서 거두면 +2) · 보스 HP를 5% 깎을 때마다 +1 · HP 50% 이하인 보스를 때리면 1초마다 +1', eff: '1칸마다 HP 50% 이하인 적에게 주는 피해 +2%', vd: '5칸을 써서 커서에 가까운 적의 뒤로 이동하며 벰. HP 30% 이하면 1.5배' },
+  venom:        { name: '독 중첩', v: '독 폭발', icon: '☣️', max: 20, need: 1, cd: 8, gain: '3차 스킬이 맞을 때마다 그 적에게 +1 (적마다 따로, 6초 동안 이어짐)', eff: '1중첩마다 계속 피해. 20중첩까지 쌓임', vd: '둘레(반경 8) 적의 중첩을 모두 터뜨림. 중첩이 많을수록 강함' },
 };
 const STAT_KEYS = ['str', 'dex', 'int', 'luk', 'hp', 'mp'];
 const STAT_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP' };
@@ -404,6 +414,28 @@ const SKILLS = {
   ip_volt: { name: '번개의 인 · 벼락 표창', cls: 'sealmaster', j3: true, max: 30, lv3: 115, mp: 26, cd: 2.8, kind: 'chain', r: 9, jumps: 4, mult: 9.5, per: 0.295, icon: '⚡', desc: '적 사이로 네 번 튀는 벼락 표창. 번개의 인을 새긴다.' },
   ip_quick: { name: '빠른 손', cls: 'sealmaster', j3: true, max: 30, lv3: 130, mp: 34, cd: 40, cdPer: -0.012, kind: 'buff', dur: 15, buff: {}, mult: 0, per: 0, icon: '📜', desc: '15초 동안 인을 새기는 스킬의 재사용 −25% · 인 풀기를 써도 나중에 새긴 인 하나가 남는다. 스킬 레벨마다 재사용이 짧아진다.' },
   ip_genesis: { name: '오의 · 천지개벽', cls: 'sealmaster', j3: true, max: 30, lv3: 150, mp: 80, cd: 60, kind: 'rain', range: 8, r: 5, ticks: 9, gap: 0.3, ult: true, col: '#ff8a3c', mult: 10.5, per: 0.326, icon: '🌋', desc: '땅에 거대한 인을 열어 불기둥 · 물기둥 · 벼락을 번갈아 아홉 번 일으킨다. 세 인이 모두 새겨져, 다음 인 풀기는 세 술법이 한꺼번에 나온다.' },
+  // ---------- v0.81 J-5 3차 암살자 계열 ----------
+  ph_dance: { name: '그림자 칼춤', cls: 'phantom', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.4, kind: 'cone', r: 2.6, arc: 140, hits: 6, gap: 0.08, mult: 1.9, per: 0.059, icon: '💃', desc: '적 사이를 누비며 여섯 번 벤다.' },
+  ph_steal: { name: '손버릇', cls: 'phantom', j3: true, max: 30, lv3: 100, mp: 22, cd: 6, kind: 'dash', dist: 5, mult: 8, per: 0.248, icon: '🤏', desc: '적을 스쳐 지나가며 힘 하나를 훔친다. 적마다 한 번씩 금화도 조금 나온다.' },
+  ph_bait: { name: '가짜 보물', cls: 'phantom', j3: true, max: 30, lv3: 115, mp: 30, cd: 8, kind: 'rain', range: 7, r: 3, ticks: 1, fuse: 3, mult: 22, per: 0.683, icon: '🧰', desc: '보물 상자를 놓는다. 일반 몬스터는 보물에 몰려들고, 3초 뒤 터진다.' },
+  ph_vanish: { name: '사라지는 묘기', cls: 'phantom', j3: true, max: 30, lv3: 130, mp: 30, cd: 18, cdPer: -0.012, kind: 'buff', dur: 2.5, buff: {}, mult: 0, per: 0, icon: '🌫️', desc: '2.5초 동안 일반 몬스터가 나를 놓친다. 다음 스킬은 반드시 치명타. 보스는 놓치지 않지만 그동안 받는 피해 −40%. 스킬 레벨마다 재사용이 짧아진다.' },
+  ph_night: { name: '한밤의 대도둑', cls: 'phantom', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'around', r: 7, hits: 8, gap: 0.3, armor: 2.6, ult: true, mult: 12, per: 0.372, icon: '🌃', desc: '어둠 속에서 주변의 모든 적을 번갈아 벤다. 끝나면 훔친 힘 두 칸이 가득 찬다.' },
+  gb_coin: { name: '금화 세례', cls: 'gambler', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.4, kind: 'proj', speed: 15, count: 7, spread: 44, size: 0.26, color: '#ffc83c', mult: 1.8, per: 0.056, icon: '🪙', desc: '금화 일곱 닢을 뿌린다. 가까울수록 여러 닢이 맞는다. 실제 골드는 쓰지 않는다.' },
+  gb_double: { name: '두 배 아니면 반', cls: 'gambler', j3: true, max: 30, lv3: 100, mp: 26, cd: 7, kind: 'proj', speed: 20, size: 0.4, color: '#ffe88a', mult: 22, per: 0.683, icon: '🌓', desc: '절반은 1.5배, 절반은 0.5배 피해. 두 번 이어서 0.5배가 나오면 다음은 반드시 1.5배.' },
+  gb_swap: { name: '카드 바꿔치기', cls: 'gambler', j3: true, max: 30, lv3: 115, mp: 24, cd: 6, kind: 'blink', dist: 6, r: 2.4, mult: 5, per: 0.155, icon: '🃏', desc: '카드를 남기고 자리를 옮긴다. 남은 카드가 곧 터진다.' },
+  gb_luck: { name: '행운의 여신', cls: 'gambler', j3: true, max: 30, lv3: 130, mp: 34, cd: 40, cdPer: -0.012, kind: 'buff', dur: 20, buff: { critAdd: 0.15 }, mult: 0, per: 0, icon: '🍀', desc: '20초 동안 치명타 확률 +15% · 주사위에서 1이 나오지 않는다. 스킬 레벨마다 재사용이 짧아진다.' },
+  gb_allin: { name: '올인', cls: 'gambler', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'rain', range: 8, r: 4, ticks: 10, gap: 0.25, ult: true, col: '#ffc83c', mult: 11, per: 0.341, icon: '💰', desc: '하늘에서 금화가 쏟아진다. 판돈을 모두 걸어 하나마다 피해 +5% (7이면 잭팟 2배).' },
+  rp_reap: { name: '낫 그림자', cls: 'reaper', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.3, kind: 'cone', r: 2.8, arc: 150, hits: 2, gap: 0.2, mult: 5.7, per: 0.177, icon: '🌙', desc: '쌍낫으로 크게 두 번 거둔다.' },
+  rp_exec: { name: '처형식', cls: 'reaper', j3: true, max: 30, lv3: 100, mp: 26, cd: 7, kind: 'line', len: 5, w: 1.6, mult: 18, per: 0.559, icon: '🪓', desc: '일직선을 가른다. 남은 HP가 적을수록 강해져 최대 1.8배. 이걸로 쓰러뜨리면 바로 다시 쓸 수 있다.' },
+  rp_hook: { name: '영혼 낚기', cls: 'reaper', j3: true, max: 30, lv3: 115, mp: 24, cd: 9, kind: 'proj', speed: 18, size: 0.4, color: '#e05060', mult: 7, per: 0.217, icon: '🪝', desc: '사슬을 던진다. 일반 몬스터는 끌려오고, 보스에게는 내가 끌려간다.' },
+  rp_omen: { name: '죽음의 예고', cls: 'reaper', j3: true, max: 30, lv3: 130, mp: 34, cd: 30, cdPer: -0.012, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '🕯️', desc: '커서에 가까운 적에게 10초짜리 표식. 그동안 준 피해의 12%가 끝날 때 한 번 더 터진다. 스킬 레벨마다 재사용이 짧아진다.' },
+  rp_bell: { name: '마지막 종소리', cls: 'reaper', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'rain', range: 7, r: 3, ticks: 1, armor: 1.2, ult: true, col: '#e05060', mult: 110, per: 3.414, icon: '🔔', desc: '종이 울리고 거대한 낫이 떨어진다. HP 30% 이하인 적에게는 1.3배.' },
+  vn_fang: { name: '독니', cls: 'venom', j3: true, max: 30, lv3: 100, mp: 18, cd: 1.3, kind: 'cone', r: 2.3, arc: 100, hits: 4, gap: 0.09, mult: 2, per: 0.062, icon: '🐍', desc: '짧고 빠르게 네 번 찌른다. 중첩이 빨리 쌓인다.' },
+  vn_mist: { name: '독 안개', cls: 'venom', j3: true, max: 30, lv3: 100, mp: 28, cd: 9, kind: 'rain', range: 7, r: 3.4, ticks: 12, gap: 0.5, mult: 1.8, per: 0.056, icon: '🟢', desc: '6초 동안 독 안개를 깐다. 안의 적에게 0.5초마다 피해와 중첩.' },
+  vn_rot: { name: '부식', cls: 'venom', j3: true, max: 30, lv3: 115, mp: 24, cd: 8, kind: 'proj', speed: 16, size: 0.4, color: '#8ccc28', mult: 8, per: 0.248, icon: '🧫', desc: '8초 동안 적의 방어력 −15%. 중첩이 10 이상이면 −25%.' },
+  vn_blood: { name: '해독의 피', cls: 'venom', j3: true, max: 30, lv3: 130, mp: 34, cd: 35, cdPer: -0.012, kind: 'buff', dur: 12, buff: {}, mult: 0, per: 0, icon: '🧪', desc: '상태 이상을 풀고, 12초 동안 독 피해의 5%만큼 HP 회복 (초당 최대 HP 2%까지). 스킬 레벨마다 재사용이 짧아진다.' },
+  vn_breath: { name: '니드호그의 숨결', cls: 'venom', j3: true, max: 30, lv3: 150, mp: 70, cd: 60, kind: 'cone', r: 7, arc: 100, hits: 10, gap: 0.25, armor: 2.6, ult: true, mult: 9, per: 0.279, icon: '🐲', desc: '독룡의 숨을 내뿜는다. 맞은 적은 바로 20중첩.' },
+  gb_dice: { name: '주사위', cls: 'gambler', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 10, buff: {}, mult: 0, per: 0, icon: '🎲', desc: '주는 피해 증가' },
   sr_form: { name: '야수화', cls: 'asura', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 9999, buff: {}, mult: 0, per: 0, icon: '🐾', desc: '기본 공격이 넓은 할퀴기 · 주는 피해 +15% · 이동 속도 +20%' },
   sc_flow: { name: '대순환', cls: 'sorceress', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 5, buff: {}, mult: 0, per: 0, icon: '🔮', desc: '재사용 시간이 2배 빨리 줄어듦' },
   bz_sadism: { name: '가학심', cls: 'berserk', j3: true, hidden: true, max: 1, mp: 0, cd: 0, kind: 'buff', dur: 8, buff: { aspd: 0.25, aspdPer: 0 }, mult: 0, per: 0, icon: '🩸', desc: '공격 속도 +25% · 준 피해로 HP 회복 · 받는 피해 +15%' },
@@ -570,6 +602,10 @@ const PASSIVES = {
   vj_p_breath: { name: '깊은 호흡', cls: 'vajra', per: 0.03, icon: '🌬️', desc: '초당 최대 HP의 {v}% 회복' },
   kg_p_self:   { name: '또 하나의 나', cls: 'kagemusha', per: 2, icon: '🪞', desc: '분신이 더해 주는 피해 +{v}%' },
   ip_p_memory: { name: '인의 기억', cls: 'sealmaster', per: 2, icon: '🧠', desc: '인 풀기 술법의 피해 +{v}%' },
+  ph_p_hand:  { name: '훔치는 손', cls: 'phantom', per: 2, icon: '🧤', desc: '훔친 힘이 이어지는 시간 +{v}%' },
+  gb_p_eye:   { name: '노름꾼의 눈', cls: 'gambler', per: 1.5, icon: '👀', desc: '치명타 피해 +{v}%' },
+  rp_p_hand:  { name: '거두는 손', cls: 'reaper', per: 1.5, icon: '🌾', desc: 'HP가 50% 이하인 적에게 주는 피해 +{v}%' },
+  vn_p_master:{ name: '독의 대가', cls: 'venom', per: 2, icon: '⚗️', desc: '독 피해(중첩 · 독 폭발) +{v}%' },
 };
 const PBOOK_CAP = { 1: 3, 2: 5, 3: 10, 4: 15 };   // 스킬북 등급(희귀도 번호) → SP 투자 상한
 for (const id in PASSIVES) { const p = PASSIVES[id]; p.id = id; p.passive = true; if (!p.grades) p.grades = id === 'calm' ? [1] : [2, 3, 4]; if (!p.max) p.max = PBOOK_CAP[Math.max(...p.grades)]; if (p.cls !== 'all' && CLASSES[p.cls]) (CLASSES[p.cls].passives = CLASSES[p.cls].passives || []).push(id); }

@@ -4,7 +4,7 @@ const J3_ELEM = { m_fire: 'f', el_meteor: 'f', el_flame: 'f', sc_army: 'f', m_no
 const J3_EL = { f: 'fire', i: 'frost', z: 'bolt' }, J3_ELS = ['f', 'i', 'z'];
 function j3Orb(S, e) { if (S.o[e]) return; S.o[e] = G.time + 0.001; S.g = J3_ELS.filter(k => S.o[k]).length; if (S.g === 3) sfx('buff'); }
 function j3Any(id, s, mult) {   // 모든 스킬이 거치는 곳 (1 · 2차 스킬 포함): 구슬 · 범위
-  if (j3Fi()) return j3fAny(id, s, mult); if (!j3Is('sorceress') || !J3_ELEM[id]) return { s, mult };
+  if (j3Fi()) return j3fAny(id, s, mult); if (j3Sh()) return j3sAny(id, s, mult); if (!j3Is('sorceress') || !J3_ELEM[id]) return { s, mult };
   const S = j3S(); S.o = S.o || {}; let w = 1 + pv('sc_p_sky');
   if (S.g >= 3) { w *= 1.3; mult *= 1.3; S.o = {}; S.g = 0; addText(PS.x, PS.y - 1, '원소 순환!', '#d9b8ff', true); skRing('sc_floor', PS.x, PS.y, 2.2, { max: 0.8, loop: true }); }
   if (w > 1) { s = Object.assign({}, s); for (const k of ['r', 'boom', 'w']) if (s[k]) s[k] *= w; }
@@ -123,7 +123,7 @@ function j3mPre(id, s) {   // 쓸 수 없는 때: MP · 재사용을 쓰기 전�
   return true;
 }
 function j3AutoOk(id, m, isBoss, d) {   // 자동전투: 지금 쓸 만한가
-  const s = SKILLS[id]; if (!j3On()) return true; if (j3Ar()) return j3aAutoOk(id, m, isBoss, d); if (j3Fi()) return j3fAutoOk(id, m, isBoss, d);
+  const s = SKILLS[id]; if (!j3On()) return true; if (j3Ar()) return j3aAutoOk(id, m, isBoss, d); if (j3Fi()) return j3fAutoOk(id, m, isBoss, d); if (j3Sh()) return j3sAutoOk(id, m, isBoss, d);
   if (s.kind === 'summon' && id !== 'nc_raise') return !(j3Is('converge') && (P.buffs.cv_one || (PS.j3 && PS.j3.fuse === s.ally)));
   if (id === 'nc_raise') { const n = ncArmy().length; return n < NC_MAX && (!n || j3S().g >= 2); }
   if (id === 'nc_corpse') return !!ncTake(m.x, m.y, 3.4) || ncArmy().length >= 4;

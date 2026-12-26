@@ -39,6 +39,10 @@ RING = ["#20080a", "#561218", "#9c2024", "#e04038", "#ff7a5a", "#ffb896", "#ffea
 HALO = ["#1c1404", "#46340a", "#806210", "#c49a1c", "#f0cc3c", "#ffec88", "#fffbd8", "#ffffff"]     # 몽크: 후광
 KAGE = ["#060814", "#10142e", "#20264e", "#3c4684", "#6a7cc8", "#a6b8f0", "#e0e8ff", "#ffffff"]     # 카게무샤: 밤 그림자
 AQUA = ["#04141e", "#0a3248", "#126080", "#1e98b4", "#4cd0dc", "#9cf0ee", "#e0fffc", "#ffffff"]     # 인법사: 물
+PHAN = ["#0c0a1a", "#221a44", "#44347c", "#7460b4", "#a898e0", "#d4ccf8", "#f4f0ff", "#ffffff"]     # v0.81 팬텀: 달빛 은보라
+COIN = ["#2a1804", "#5e380a", "#a86a14", "#e0a024", "#ffc83c", "#ffe88a", "#fffbe0", "#ffffff"]     # 갬블러: 금화
+REAP = ["#08060c", "#2a1828", "#5a2036", "#a02c40", "#e05060", "#ff9a98", "#ffe4e0", "#ffffff"]     # 리퍼: 검은 몸에 핏빛 날
+TOXIN = ["#0a140a", "#16300e", "#2c5812", "#549018", "#8ccc28", "#c4f050", "#f0ffb0", "#ffffff"]    # 베놈: 독
 LIGHT = 0.3
 AU = lambda glyph, pal, seed=3: ('custom/aura-rise', {'glyph': glyph, 'palette': pal, 'seed': seed}, 20, 1.4)
 # key: (pixelfx id, opts, fps, cut 초[, from 초])  — from: 게임에서는 누르는 순간 판정이 나므로 앞의 준비 동작을 잘라냄
@@ -364,6 +368,47 @@ FX = {
   'ip_shell':  ('arcane/mana-burst', {'palette': AQUA, 'seed': 9}, 24, 1.3, 0.35),
   'ip_hand':   AU('scroll', AQUA, 85),
   'h_aqua':    ('impacts/hit-spark', {'palette': AQUA}, 30, 0.45),
+  # ---------- v0.81 3차 암살자: 팬텀 ----------
+  'ph_cut':    ('melee/double-slash', {'palette': PHAN}, 24, 0.6),
+  'ph_slash':  ('melee/sword-slash', {'palette': PHAN}, 30, 0.5),
+  'ph_dash':   ('melee/thrust', {'palette': PHAN}, 30, 0.6),
+  'ph_smoke':  ('spawn/poof', {'palette': PHAN}, 20, 1.0),
+  'ph_chest':  ('pickups/chest-open', {}, 12, 1.0),
+  'ph_boom':   ('shadow/dark-explosion', {'palette': PHAN, 'seed': 5}, 20, 2.2, 0.7),
+  'ph_wheel':  ('melee/spin-slash', {'palette': PHAN, 'seed': 5}, 30, 0.6),
+  'ph_mask':   AU('domino', PHAN, 87),
+  'ph_loot':   AU('loot', PHAN, 89),
+  'h_phan':    ('impacts/hit-spark', {'palette': PHAN}, 30, 0.45),
+  # ---------- 갬블러 ----------
+  'gb_coin':   ('custom/coin-shot', {'palette': COIN[1:7]}, 24, 0.5),
+  'gb_fall':   ('custom/coin-fall', {'palette': COIN[1:7]}, 24, 1.05),
+  'gb_card':   ('custom/card-burst', {'palette': COIN[1:7]}, 24, 0.95),
+  'gb_dart':   ('melee/thrust', {'palette': COIN}, 30, 0.6),
+  'gb_ring':   ('impacts/heavy-landing', {'palette': COIN}, 24, 0.9),
+  'gb_luck':   AU('clover', COIN, 91),
+  'h_coin':    ('impacts/hit-spark', {'palette': COIN}, 30, 0.45),
+  # ---------- 리퍼 ----------
+  'rp_reap':   ('melee/scythe-reap', {'palette': REAP}, 24, 1.0, 0.3),
+  'rp_cut':    ('melee/sword-slash', {'palette': REAP}, 30, 0.5),
+  'rp_line':   ('melee/thrust', {'palette': REAP}, 30, 0.6),
+  'rp_hook':   ('projectiles/plasma-shot', {'palette': REAP, 'seed': 6}, 20, 0.8),
+  'rp_curse':  ('shadow/curse', {'palette': REAP}, 20, 2.6, 0.2),
+  'rp_bell':   ('custom/golden-bell', {'palette': REAP}, 20, 1.3),
+  'rp_fall':   ('custom/scythe-fall', {'palette': REAP}, 24, 1.4),
+  'rp_ring':   ('impacts/heavy-landing', {'palette': REAP}, 24, 0.9),
+  'rp_blink':  ('arcane/blink-out', {'palette': REAP}, 24, 1.3, 0.42),
+  'rp_aura':   AU('reap', REAP, 93),
+  'h_reap':    ('impacts/hit-spark', {'palette': REAP}, 30, 0.45),
+  # ---------- 베놈 ----------
+  'vn_fang':   ('melee/dagger-flurry', {'palette': TOXIN}, 24, 0.8),
+  'vn_shot':   ('custom/venom-shot', {'palette': TOXIN[:7]}, 20, 0.6),
+  'vn_cloud':  ('nature/poison-cloud', {'palette': TOXIN}, 10, 4.0),
+  'vn_pool':   ('nature/toxic-puddle', {}, 10, 4.0),
+  'vn_splash': ('nature/acid-splash', {}, 24, 1.3),
+  'vn_breath': ('fire/fire-breath', {'palette': TOXIN}, 16, 1.5),
+  'vn_burst':  ('arcane/mana-burst', {'palette': TOXIN, 'seed': 6}, 24, 1.3, 0.35),
+  'vn_blood':  AU('vial', TOXIN, 95),
+  'h_toxin':   ('impacts/hit-spark', {'palette': TOXIN}, 30, 0.45),
 }
 os.makedirs(os.path.join(ROOT, 'media/fx'), exist_ok=True)
 cdst = os.path.join(PX, 'src/fx/custom'); os.makedirs(cdst, exist_ok=True)

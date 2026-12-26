@@ -787,6 +787,7 @@ function damageMob(mob, mult, opts) {
   const isBoss = !!mob.d.boss;
   let def = (type === 'mag' ? mob.mdef : mob.def) * (1 - P.d.pen);
   const mga = type !== 'mag' && !opts.dot && !opts.ally ? buffSum('magAdd') : 0;   // v0.38 마검 해방: 물리 공격에 마법 피해 추가
+  if (mob.vnRot > 0) def *= 1 - mob.vnRotK;   // v0.81 베놈 「부식」
   if (opts.noDef) def = 0;   // v0.79 철갑탄 · 룬 탄
   if (opts.bossMul && (mob.d.boss || mob.d.named)) dmg *= opts.bossMul;
   if (!opts.dot) { if (isBoss) { dmg *= 1 + P.d.bossDmg; def *= 1 - P.d.bossDef; } else dmg *= 1 + P.d.normDmg; dmg *= passiveDmgMul(mob); }   // v0.31 부위 전용 옵션 · 패시브
@@ -798,9 +799,9 @@ function damageMob(mob, mult, opts) {
   if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit + j3Crit(mob, opts) || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
-  if (opts.dot) crit = false;
+  if (opts.dot || opts.flat) crit = false; opts.cr = crit;   // v0.81 갬블러 판돈
   if (crit) dmg *= P.d.critDmg + j3CritDmg(mob, opts);
-  dmg = Math.max(1, Math.round(dmg));
+  dmg = Math.max(1, Math.round(opts.flat || dmg));   // v0.81 flat: 모아 둔 피해를 그대로 (리퍼 「죽음의 예고」)
   if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
   if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
@@ -1322,7 +1323,7 @@ function updateAllies(dt) {
 }
 // 일반 몬스터가 노릴 대상: 대지 정령이 가까우면 도발, 정령이 나보다 훨씬 가까우면 정령
 function mobTarget(m) {
-  const HW = hardWardFor(m); if (HW) return HW;   // v0.53 하드: 지킬 대상
+  const HW = hardWardFor(m) || j3Bait(m); if (HW) return HW;   // v0.53 하드: 지킬 대상
   if (!G.allies.length || m.d.ai) return PS;
   let best = PS, bd = Math.hypot(PS.x - m.x, PS.y - m.y) - 1.0;
   for (const a of G.allies) { if (a.dead) continue; const d = Math.hypot(a.x - m.x, a.y - m.y); const D = allyDef(a); if (D.taunt && d < D.taunt) return a; if (d < bd) { bd = d; best = a; } }
@@ -1534,10 +1535,11 @@ function updateMob(m, dt) {
   if (m.stun > 0) { m.stun -= dt; if (m.roarStun && m.stun <= 0) { m.roarStun = false; toast(faceTag(m.d.face) + '흐룽니르가 정신을 차렸다!', 'boss', 2000); } return; }
   if (m.slow > 0) m.slow -= dt;
   const spd = m.spd * (m.slow > 0 ? 0.55 : 1) * (m.enraged ? 1.3 : 1);
+  const hide = j3Hide(m); if (hide && m.aggro) { m.aggro = false; m.wander = null; m.t = 0.6; }   // v0.81 팬텀 「사라지는 묘기」
   const T = m.aggro ? mobTarget(m) : PS;   // v0.38: 소환수를 노릴 수 있음
   const dx = T.x - m.x, dy = T.y - m.y, d = Math.hypot(dx, dy); const ang = Math.atan2(dy, dx);
   if (PS.dead || (G.map.safe && !m.hx)) { m.aggro = false; }   // v0.53: 마을 · 헬그린드의 「오늘은 다르게」 습격 몬스터는 예외
-  if (!m.aggro && !PS.dead && d < (m.d.boss ? 9 : m.d.named ? 7 : 6)) m.aggro = true;
+  if (!m.aggro && !hide && !PS.dead && d < (m.d.boss ? 9 : m.d.named ? 7 : 6)) m.aggro = true;
   if (m.aggro && m.sp && Math.hypot(m.x - m.sp.x, m.y - m.sp.y) > m.sp.r + 13) { m.aggro = false; m.hp = m.maxHp; m.returning = true; }
   if (m.wind > 0) { m.wind -= dt; if (m.wind <= 0) { m.onWind && m.onWind(); m.atkT = 0.3; m.curPat = null; } return; }
   m.atkCd -= dt;
@@ -1551,7 +1553,7 @@ function updateMob(m, dt) {
     } else {
       const reach = 0.8 + mobRadius(m);
       if (d > reach) tryMove(m, Math.cos(ang) * spd * dt, Math.sin(ang) * spd * dt, mobRadius(m));
-      else if (m.atkCd <= 0) { m.atkCd = 1.4; m.wind = 0.4; m.onWind = () => { if (T !== PS) { if (!T.dead && Math.hypot(T.x - m.x, T.y - m.y) <= reach + 0.5) allyHurt(T, m.atk, m.d.magic); addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) }); } else mobAttackMelee(m); }; }
+      else if (m.atkCd <= 0) { m.atkCd = 1.4; m.wind = 0.4; m.onWind = () => { if (T !== PS) { if (!T.dead && !T.bait && Math.hypot(T.x - m.x, T.y - m.y) <= reach + 0.5) allyHurt(T, m.atk, m.d.magic); addPx('slash_mob', m.x, m.y, { a: m.face, h: 6, sc: Math.min(1.5, 0.6 + m.size * 0.4) }); } else mobAttackMelee(m); }; }
     }
   } else {
     // 배회 / 귀환

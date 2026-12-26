@@ -1,0 +1,18 @@
+import { Particles, Lights, P, Rng, fit, clamp, band, ease, TAU, WHITE, sparkle } from "../../core/index.js";
+export const meta = { name: "Scythe fall", desc: "A towering scythe hangs in the air, then swings down in one stroke: a wide crescent burns behind the blade and the floor splits with light.", tags: ["scythe", "sky", "impact", "one-shot"], size: [240, 230], origin: [120, 190], duration: 1.45, loop: false, fps: 24, bg: "ground", options: { palette: ["#08060c", "#2a1828", "#5a2036", "#a02c40", "#e05060", "#ff9a98", "#ffe4e0", "#ffffff"], seed: 4 } };
+export function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), ps = new Particles({ rng: R, ground: () => 34, sparks: [C[7], C[6], C[5], C[4]] }), Ls = new Lights(), HIT = 0.52, PV = [0, -78], LEN = 82; let t = 0, hit = false;
+  // 낫: 손잡이는 회전축에서 뻗고 끝에 초승달 날
+  const scythe = (p, ang, al) => { const c = Math.cos(ang), s = Math.sin(ang), X0 = PV[0], Y0 = PV[1]; p.shade(-118, -186, 118, 34, (x, y, out) => { const dx = x - X0, dy = y - Y0, u = dx * c + dy * s, v = -dx * s + dy * c;   // u: 손잡이 방향, v: 날 쪽
+      if (u > -34 && u < LEN + 3 && Math.abs(v + Math.sin(u * 0.045) * 2.5) < 3.1) { out.a = al; out.c = Math.abs(u - 20) < 3 || Math.abs(u - 60) < 2.5 ? C[4] : v < -0.8 ? C[4] : C[1]; return; }
+      const bx = u - (LEN - 40), by = v - 2, r1 = Math.hypot(bx, by - 8), r2 = Math.hypot(bx + 9, by - 2);   // 바깥 원 - 안쪽 원
+      if (r1 < 43 && r2 > 40 && v > -5 && u > LEN - 62) { out.a = al; const e = r1 > 40.8, q = r2 - 40; out.c = e ? C[7] : q < 1.4 ? C[1] : r1 > 37 ? C[6] : r1 > 32 ? C[5] : C[3]; } }); };
+  const A0 = -2.5, A1 = 1.42;
+  return {
+    update(dt) { t += dt; if (t < HIT - 0.12) for (let i = 0; i < 2; i++) ps.spawn(P.STAR, R.range(-60, 60), R.range(-160, -40), 0, -30, 0.25, C[4], R.range(1, 2.4), 0); if (!hit && t >= HIT) { hit = true; Ls.add(0, -8, 100, C[4], 1, 0.4); for (let i = 0; i < 40; i++) { const b = R.range(-3, -0.14), v = R.range(90, 330); ps.spawn(P.SPARK, R.range(-20, 20), -2, Math.cos(b) * v, Math.sin(b) * v, R.range(0.2, 0.5)); } for (let i = 0; i < 12; i++) ps.spawn(P.DUST, R.range(-40, 40), -2, R.range(-80, 80), R.range(-34, -8), R.range(0.4, 0.7), 0xff403848, 1); } ps.update(dt); Ls.update(dt); },
+    draw(p) { const h = t - HIT, sw = clamp((t - (HIT - 0.14)) / 0.14), ang = t < HIT - 0.14 ? A0 - 0.22 * ease.outCubic(clamp(t / 0.36)) : A0 - 0.22 + (A1 - A0 + 0.22) * ease.inQuad(sw), al = h > 0.35 ? clamp(1 - (h - 0.35) / 0.35) : clamp(t / 0.12);
+      if (sw > 0 && h < 0.45) { const fade = h > 0 ? 1 - h / 0.45 : 1; p.shade(-118, -186, 118, 34, (x, y, out) => { const dx = x - PV[0], dy = y - PV[1], r = Math.hypot(dx, dy); if (r < 48 || r > 104) return; let q = Math.atan2(dy, dx) - ang; q = ((q % TAU) + TAU) % TAU; if (q > Math.PI) q -= TAU; q = -q; if (q < 0 || q > 2.5 * sw) return; const k = 1 - q / 2.5, w = Math.abs(r - 90) / (34 * k + 2); if (w > 1 || k * fade < 0.12) return; const v = (1 - w) * k * fade; out.a = Math.min(1, v * 2.4); out.c = v > 0.6 ? C[7] : v > 0.4 ? C[6] : v > 0.24 ? C[5] : C[4]; }); }
+      if (h > 0 && h < 0.5) { const q = h / 0.5; band(p, 0, 0, 16 + 88 * ease.outCubic(q), 0.45, 10 * (1 - q) + 1, 1.2 - q, [C[2], C[3], C[5], C[7]]); }
+      if (h > 0) { const k = clamp(h / 0.75); for (let x = -78; x <= 78; x++) { const w = 4.5 * (1 - Math.abs(x) / 78) * (1 - k); if (w < 0.4) continue; for (let y = -Math.ceil(w); y <= w; y++) p.px(x, y * 0.7 + Math.sin(x * 0.4) * 1.2, Math.abs(y) < w * 0.45 ? C[7] : C[5]); } }
+      if (al > 0) scythe(p, ang, al); if (h > 0 && h < 0.1) sparkle(p, 0, -4, 60 * (1 - h / 0.1), WHITE, C[5], 0.8); ps.draw(p); Ls.draw(p); } };
+}
