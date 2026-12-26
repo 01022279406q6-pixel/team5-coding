@@ -13,8 +13,8 @@ function j3VMul() { return 1 + 0.9 * Math.max(0, Math.min(1, (P.lv - 100) / 100)
 // 3차 전직한 캐릭터에게만 하드 이상 몬스터 HP 를 올림 (기획안 7-2). 무한 모드는 단계로 조절되므로 뺌
 function j3MobHp(d) {
   if (!j3On() || d.pastme || (G.map && G.map.inf) || !loopIdx()) return 1;
-  if (d.as || loopIdx() >= 3) return 1.95; if (loopIdx() === 2) return 1.9;
-  return 1.15 + 0.65 * Math.min(7, d.act || 0) / 7;
+  if (d.as || loopIdx() >= 2) return 1.7;   // v0.82: 1.9 · 1.95 → 1.7 (3차 26개 가운데 가장 덜 크는 직업의 성장폭 — 전직 뒤 2차 때보다 느려지지 않게)
+  return 1.15 + 0.4 * Math.min(7, d.act || 0) / 7;
 }
 
 // ---- 능력치 · 피해에 끼어드는 곳 ----

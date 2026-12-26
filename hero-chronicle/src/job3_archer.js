@@ -116,7 +116,7 @@ function j3aAllies(dt) {   // 설치물의 한 박자 (updateAllies 가 먼저 �
     }
     if (a.cd > 0) continue; const m = arNear(a.x, a.y, 9); if (!m) { a.cd = 0; continue; }
     const an = Math.atan2(m.y - a.y, m.x - a.x), gun = a.kind === 'gun'; a.face = an; a.atkT = 0.1; a.cd += gun ? 0.25 : 2; if (a.cd < 0) a.cd = 0;
-    const v = gun ? 18 : 11, q = { x: a.x + Math.cos(an) * 0.4, y: a.y + Math.sin(an) * 0.4, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: an, mult: mcMult(a) * (gun ? 0.125 : 2), from: 'a', ally: a, ttl: 0.9, hit: new Set(), pierce: 0, size: gun ? 0.24 : 0.3, color: '#ffe066', type: 'phys', sk: a.sk, px: gun ? ['p_bullet', 0.7] : ['hg_rocket', 0.6] }; if (!gun) q.boom = 1.8;
+    const v = gun ? 18 : 11, q = { x: a.x + Math.cos(an) * 0.4, y: a.y + Math.sin(an) * 0.4, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: an, mult: mcMult(a) * (gun ? 0.125 : 2), from: 'a', ally: a, ttl: 0.9, hit: new Set(), pierce: gun ? 2 : 0, size: gun ? 0.24 : 0.3, color: '#ffe066', type: 'phys', sk: a.sk, px: gun ? ['p_bullet', 0.7] : ['hg_rocket', 0.6] }; if (!gun) q.boom = 1.8;
     G.projs.push(q); a.nf = (a.nf || 0) + 1; if (!gun) sfx('rocket'); else if (a.nf % 6 === 1) sfx('gatling');
   }
   if (G.allies.some(a => a.dead)) G.allies = G.allies.filter(a => !a.dead);

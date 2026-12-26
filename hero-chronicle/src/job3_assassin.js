@@ -1,7 +1,7 @@
 // ---------- v0.81 J-5 3차 전직 암살자 계열: 팬텀 · 갬블러 · 리퍼 · 베놈 (공통 틀은 job3.js) ----------
 function j3Sh() { return j3On() && jobRoot() === 'assassin'; }
 const PH_LOOT = { m: ['근접의 힘', '⚔️', '#ff9a7a'], r: ['원거리의 힘', '🏹', '#8fd6ff'], d: ['단단한 힘', '🛡️', '#d8c8a0'], b: ['강자의 힘', '👑', '#ffd84d'] };
-const PH_TIME = 30, GB_FULL = 7, VN_MAX = 20, VN_TIME = 6, VN_DOT = 0.2, VN_POP = 1, VN_R = 8;
+const PH_TIME = 30, GB_FULL = 7, VN_MAX = 20, VN_TIME = 6, VN_DOT = 0.2, VN_POP = 0.7, VN_R = 8;
 function shSet(n) { const S = j3S(); S.g = Math.max(0, Math.min(J3_ID[P.cls].max, n)); return S.g; }
 function shHuge(m) { return !!(m.d.boss || m.d.named || m.d.still); }   // 끌려오지도, 속지도 않는 적
 function shLow(m) { return m.maxHp ? m.hp / m.maxHp : 1; }

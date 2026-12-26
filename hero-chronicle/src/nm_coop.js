@@ -79,7 +79,7 @@ function nmRoomSetup(m) {
 }
 function nmPairSetup(m, pr) {
   const a = G.mobs.find(o => o.type === pr.boss && o.unique && !o.dead); if (!a) return;
-  const bd = loopMon(pr.boss), hp = Math.round(bd.hp * NM_PAIR_HP);
+  const bd = loopMon(pr.boss), hp = Math.round(bd.hp * NM_PAIR_HP * j3MobHp(bd));   // v0.82: 3차 HP 배율이 협공 보스에 빠져 있던 것 고침
   const c = nmRoomCenter(m), st = [m.start.x, m.start.y];
   let tx = a.x + (st[0] - a.x) * 0.38, ty = a.y + (st[1] - a.y) * 0.38;
   if (Math.hypot(tx - a.x, ty - a.y) < 4) { tx = c[0] + (st[0] - c[0]) * 0.3; ty = c[1] + (st[1] - c[1]) * 0.3; }
