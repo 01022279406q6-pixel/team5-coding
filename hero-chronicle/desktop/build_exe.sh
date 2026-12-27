@@ -7,6 +7,7 @@ python3 ../build.py
 VER=$(grep -o "GAME_VERSION = '[^']*'" ../src/data.js | cut -d"'" -f2)
 mkdir -p web dist
 rm -rf web/media; cp ../index.html web/index.html; cp -r ../media web/media
+python3 pack_media.py   # 전달 한도(400MB) 때문에 exe 에 넣는 그림만 다시 압축
 WINRES=${WINRES:-$(command -v go-winres || echo "$(go env GOPATH)/bin/go-winres")}
 N=${VER#v}; [[ $N =~ ^[0-9]+\.[0-9]+$ ]] && N=$N.0
 sed -i -E "s/\"(file_version|product_version)\": \"[0-9.]+\"/\"\1\": \"$N.0\"/; s/\"version\": \"[0-9.]+\"/\"version\": \"$N.0\"/; s/\"(ProductVersion|FileVersion)\": \"[^\"]*\"/\"\1\": \"${VER#v}\"/" winres/winres.json
