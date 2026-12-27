@@ -16,6 +16,12 @@ SHEETS = {
     'battlemage':  ['sk_bm_flurry', 'sk_bm_flash', 'sk_bm_saw', 'sk_bm_armor', 'sk_bm_sing', 'id_battlemage', 'sk_bm_p_near'],
     'necromancer': ['sk_nc_arrow', 'sk_nc_raise', 'sk_nc_corpse', 'sk_nc_wall', 'sk_nc_gate', 'id_necromancer', 'sk_nc_p_friend'],
     'converge':    ['sk_cv_fist', 'sk_cv_rush', 'sk_cv_heart', 'sk_cv_trio', 'sk_cv_one', 'id_converge', 'sk_cv_p_bond'],
+    'sharpeye':     ['sk_se_wind', 'sk_se_gale', 'sk_se_path', 'sk_se_hawk', 'sk_se_far', 'id_sharpeye', 'sk_se_p_run'],   # J3-3
+    'deadeye':      ['sk_de_rapid', 'sk_de_vital', 'sk_de_back', 'sk_de_breath', 'sk_de_last', 'id_deadeye', 'sk_de_p_eye'],
+    'weaponmaster': ['sk_wm_rifle', 'sk_wm_pistol', 'sk_wm_shotgun', 'sk_wm_melee', 'sk_wm_open', 'id_weaponmaster', 'sk_wm_p_master'],
+    'spitfire':     ['sk_sf_shot', 'sk_sf_twin', 'sk_sf_burst', 'sk_sf_scope', 'sk_sf_dragon', 'id_spitfire', 'sk_sf_p_study'],
+    'mechanic':     ['sk_mc_gat', 'sk_mc_span', 'sk_mc_rocket', 'sk_mc_wall', 'sk_mc_titan', 'id_mechanic', 'sk_mc_p_fix'],
+    'launcher':     ['sk_ln_gren', 'sk_ln_barrage', 'sk_ln_burn', 'sk_ln_stand', 'sk_ln_end', 'id_launcher', 'sk_ln_p_sink'],
 }
 def rrect(w, h, r):
     m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4

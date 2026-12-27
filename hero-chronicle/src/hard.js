@@ -251,7 +251,7 @@ function hardPattern(m, p, ang) {
     go(); m.wind = 2.7; m.onWind = () => {}; return true;
   }
   if (p === 'command') {   // 「오딘의 명령」: 단축키 스킬 하나를 5초 봉인
-    const ids = (P.hot || []).filter(Boolean); m.wind = 0.8; m.onWind = () => {};
+    const ids = hotSealIds(); m.wind = 0.8; m.onWind = () => {};
     sfx('odin_command'); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.6, col: '#ffe27a', max: 0.6 });
     if (!ids.length) return true;
     const id = ids[Math.floor(Math.random() * ids.length)]; PS.cds[id] = Math.max(PS.cds[id] || 0, CMD_SEAL);

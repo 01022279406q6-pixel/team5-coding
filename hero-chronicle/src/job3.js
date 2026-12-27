@@ -134,9 +134,10 @@ const J3_AURAS = ['kn_aura_war', 'kn_aura_iron', 'kn_aura_life', 'pl_judge', 'pl
 function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id === 'pl_immortal') plImmTick(S, 0); if (S.g >= 10) { S.g -= 10; S.boost = { id, t: 3 }; addText(PS.x, PS.y - 1, '오라 2배!', '#ffe27a', true); recalc(); } }
 
 // ---- 스킬 ----
-// v0.86 전사 계열 · v0.88 마법사 계열 궁극기 · V 소리 (사운드 요청서 J3-1 · J3-2). 아직 못 불러왔으면 예전 소리
+// v0.86 전사 계열 · v0.88 마법사 계열 · v0.90 궁수 계열 궁극기 · V 소리 (사운드 요청서 J3-1 ~ J3-3). 아직 못 불러왔으면 예전 소리
 const J3_SFX = ['bz_ult', 'bz_v', 'ds_ult', 'ds_v', 'dk_ult', 'dk_v', 'vg_ult', 'vg_v', 'lc_ult', 'lc_v', 'pl_ult', 'pl_v',
-  'sc_ult', 'sc_v', 'bm_ult', 'bm_v', 'nc_ult', 'nc_v', 'nc_raise', 'cv_ult', 'cv_v'].map(n => 'j3_' + n);
+  'sc_ult', 'sc_v', 'bm_ult', 'bm_v', 'nc_ult', 'nc_v', 'nc_raise', 'cv_ult', 'cv_v',
+  'se_ult', 'se_v', 'se_hawk', 'de_ult', 'de_v', 'wm_ult', 'wm_swap', 'sf_ult', 'sf_reload', 'mc_ult', 'mc_v', 'mc_build', 'ln_ult', 'ln_v', 'ln_over'].map(n => 'j3_' + n);
 for (const n of J3_SFX) if (!SFX_FILES.includes(n)) SFX_FILES.push(n);
 function j3Sfx(n, ...fb) { if (SFXBUF['sfx_j3_' + n]) sfx('j3_' + n); else fb.forEach(f => sfx(f)); }
 function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } if (id === 'lc_charge' && lcStage() < 1) { if (!(typeof IA !== 'undefined' && IA.on)) { toast(`🔱 차징 랜스 — 기운 10회부터 쓸 수 있습니다 (지금 ${lcCount()})`, 'warn', 1300); sfx('nope'); } return false; } return j3Sh() ? j3sPre(id, s) : j3Ar() ? j3aPre(id, s) : j3mPre(id, s); }
@@ -235,9 +236,9 @@ function j3Identity() {
 }
 function j3AutoGuard(A) {   // 자동전투: 방패 3차 직업은 맞기 직전에 방패를 듦 (게이지 모으기)
   if (!j3On() || CLASSES[P.cls].parent !== 'knight' || PS.guardT > 0 || PS.guardHold) return false;
-  const hot = hotbar(), i = hot.findIndex((id, k) => k < 8 && id && A.sk[k] && SKILLS[id].kind === 'guard' && !((PS.cds[id] || 0) > 0)); if (i < 0) return false;
+  const hot = hotAll(), i = hot.findIndex((id, k) => id && A.sk[k] && SKILLS[id].kind === 'guard' && !((PS.cds[id] || 0) > 0)); if (i < 0) return false;
   if (!G.mobs.some(m => !m.dead && m.wind > 0.03 && m.wind < 0.2 && Math.hypot(m.x - PS.x, m.y - PS.y) < 3 + mobRadius(m))) return false;
-  castSkill(i); return true;
+  castSkill(hotSlot(i)); return true;
 }
 function j3Auto(m, isBoss, d) {   // 무한 모드 자동전투: 써도 될 때 V 를 씀
   if (!j3On() || PS.j3cd > 0) return false; const S = j3S(), D = J3_ID[P.cls]; if (S.g < D.need || S.v) return false;
@@ -356,10 +357,10 @@ function chooseJob3(j) {
     P.sp += back;
   }
   P.cls = j; j3Reset(); P.buffs = {}; G.allies = G.allies.filter(a => a.ward); if (!P.skills[c.skills[0]]) P.skills[c.skills[0]] = 1;
-  ensureHot(); for (const id of (c.slots || []).concat(c.skills)) { if (SKILLS[id].kind === 'always' || P.hot.includes(id)) continue; const i = P.hot.indexOf(null); if (i < 0) break; P.hot[i] = id; }   // 빈 칸부터만 — 놓아둔 스킬은 밀어내지 않음
+  ensureHot(); for (const id of (c.slots || []).concat(c.skills)) { if (SKILLS[id].kind === 'always' || P.hot.includes(id) || P.hot2.includes(id)) continue; const a = P.hot.includes(null) ? P.hot : P.hot2, i = a.indexOf(null); if (i < 0) break; a[i] = id; }   // 빈 칸부터만 — 놓아둔 스킬은 밀어내지 않음
   if (!P.flags.j3gift) { P.flags.j3gift = true; const r = Math.min(RAR_RELIC, 3 + loopIdx()), w = makeEquip('weapon', Math.min(P.lv, lvCap()), Math.max(3, r), CLASS_WEAPON[j]); w.name = '기억의 ' + w.name; if (!addEquip(w)) dropAt(PS.x + 0.8, PS.y + 0.8, { kind: 'item', item: w }); }
   recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; SKFX_CLS = null; UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
-  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 V 키 · 새 스킬은 K 스킬창`, 'good', 5200); if (!P.hot.some(id => id && SKILLS[id].cls === j)) setTimeout(() => toast('⌨️ 스킬 칸이 가득 차 있습니다 — K 스킬창에서 새 스킬 옆의 글자 버튼을 눌러 바꿔 넣으세요', 'warn', 5200), 900); UI.refresh(); saveGame();
+  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 V 키 · 새 스킬은 K 스킬창`, 'good', 5200); { const has = a => a.some(id => id && SKILLS[id].cls === j); if (!has(P.hot)) setTimeout(() => toast(has(P.hot2) ? '⌨️ 새 스킬은 단축키 묶음 2 에 들어갔습니다 — Tab 을 눌러 묶음을 바꾸세요' : '⌨️ 스킬 칸이 가득 차 있습니다 — K 스킬창에서 새 스킬 옆의 글자 버튼을 눌러 바꿔 넣으세요', 'warn', 5200), 900); } UI.refresh(); saveGame();
   if (!sw) setTimeout(() => { if (UI.modal || PS.dead) return; UI.face = 'trainer'; UI.dialog(NPCS.trainer.name, '저도 이 앞은 가르쳐 본 적이 없어요. 다음에 오면, 당신이 저에게 가르쳐 줄래요?', [{ label: '확인', fn: () => UI.closeModal() }]); }, 1600);
 }
 UI.openJob3 = function (root) {
@@ -379,8 +380,9 @@ MAP_BUILDERS.trial3 = function () {
 };
 BGM_MAP.trial3 = 'trial_past';
 function j3Expect() {   // 내 장비 · 스킬로 1초에 대략 얼마나 주는지 (길의 시험 HP 를 정하는 데만 씀)
-  const d = P.d; let k = 1 / 0.55 * (1 + d.aspd) * 0.35;
-  for (const id0 of hotbar()) { const id = id0 && skHot(id0), s = id && SKILLS[id], lv = id ? skLv(id) : 0; if (!s || !lv || !s.mult || s.kind === 'heal') continue; k += skillMult(s, lv) * (s.hits || s.count || s.ticks || s.shots || 1) * (s.count > 1 ? 0.5 : 1) / Math.max(1.6, s.cd + 0.4); }
+  const d = P.d, sum = L => { let k = 1 / 0.55 * (1 + d.aspd) * 0.35;
+  for (const id0 of L) { const id = id0 && skHot(id0), s = id && SKILLS[id], lv = id ? skLv(id) : 0; if (!s || !lv || !s.mult || s.kind === 'heal') continue; k += skillMult(s, lv) * (s.hits || s.count || s.ticks || s.shots || 1) * (s.count > 1 ? 0.5 : 1) / Math.max(1.6, s.cd + 0.4); }
+  return k; }, k = Math.max(sum(P.hot || ensureHot()), sum(P.hot2 || []));   // v0.90 두 묶음 중 센 쪽
   const def = 40 * (1 - d.pen) * (1 - d.bossDef);
   return d.power * Math.min(16, k) * (1 + Math.min(1, d.crit) * (d.critDmg - 1)) * (1 + d.bossDmg + pv('c_slayer') + pv('gs_p_giant')) * 60 / (60 + def);
 }

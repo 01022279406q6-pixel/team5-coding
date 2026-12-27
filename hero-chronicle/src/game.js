@@ -1388,10 +1388,17 @@ function classLine(cls) { const out = []; for (let c = cls, k = 0; c && CLASSES[
 function usableSkills(cls) { const out = []; for (const c of classLine(cls || P.cls)) for (const id of (CLASSES[c].slots || []).concat(CLASSES[c].skills)) out.push(id); return out; }
 function ensureHot() {
   const own = usableSkills();
-  if (!Array.isArray(P.hot) || P.hot.length !== 8) { P.hot = [null, null, null, null, null, null, null, null]; own.filter(id => SKILLS[id].kind !== 'always').slice(0, 8).forEach((id, i) => { P.hot[i] = id; }); }
-  for (let i = 0; i < 8; i++) if (P.hot[i] && !own.includes(P.hot[i])) P.hot[i] = null;
+  const act = own.filter(id => SKILLS[id].kind !== 'always'), fill = L => Array.from({ length: 8 }, (_, i) => L[i] || null), ok = a => Array.isArray(a) && a.length === 8;
+  if (!ok(P.hot)) { P.hot = fill(act); P.hot2 = fill(act.slice(8)); P.hotPage = 0; }   // 전직 등으로 새로 채울 때는 두 묶음 모두
+  if (!ok(P.hot2)) { P.hot2 = fill(act.filter(id => P.skills[id] && !P.hot.includes(id))); P.hotPage = 0; }   // v0.90 예전 저장: 배웠는데 칸에 없던 스킬을 묶음 2 에
+  for (const a of [P.hot, P.hot2]) for (let i = 0; i < 8; i++) if (a[i] && !own.includes(a[i])) a[i] = null;
   return P.hot;
 }
+// v0.90 단축키 묶음 둘 (Tab): P.hot = 지금 쓰는 묶음, P.hot2 = 반대쪽 묶음, P.hotPage = 지금 묶음 번호(0 · 1). 같은 스킬을 두 묶음에 다 놓아도 됨
+function hotSwap(p) { if (!P || p != null && p === (P.hotPage || 0)) return; ensureHot(); [P.hot, P.hot2] = [P.hot2, P.hot]; P.hotPage = P.hotPage ? 0 : 1; sfx('click'); UI.hud(); UI.hudTick(); if (UI.open) UI.refresh(); }
+function hotAll() { ensureHot(); return P.hotPage ? P.hot2.concat(P.hot) : P.hot.concat(P.hot2); }   // 묶음 1 여덟 칸 + 묶음 2 여덟 칸 (지금 어느 쪽을 쓰든 같은 순서)
+function hotSlot(i) { return P.hotPage ? i ^ 8 : i; }   // hotAll 의 번호 → castSkill 칸 번호 (8~15 = 반대쪽 묶음)
+function hotSealIds() { ensureHot(); const a = P.hot.filter(Boolean); return a.length >= 3 ? a : [...new Set(a.concat(P.hot2.filter(Boolean)))]; }   // 보스의 봉인: 거의 빈 묶음으로 바꿔 피하지 못하게
 function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id) || SKILLS[id].kind === 'always') return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
 // v0.89 버프 자동 유지: 스킬 창에서 「자동」을 켠 버프 · 오라는 싸우는 동안 꺼지면 알아서 다시 씀 (단축키 칸 없이도). MP · 재사용은 그대로
@@ -1401,7 +1408,7 @@ function autoOk(id) { const s = SKILLS[id]; return !!s && !s.hidden && !AUTO_NO[
 function autoSet(id) {
   if (!autoOk(id) || !P.skills[id]) return; const A = P.auto = P.auto || {}, s = SKILLS[id];
   if (A[id]) delete A[id]; else { if (s.kind === 'aura') for (const k in A) if (SKILLS[k] && SKILLS[k].kind === 'aura') delete A[k]; A[id] = 1; }
-  toast(A[id] ? `🔁 ${s.name} 자동 유지 켬${hotbar().includes(id) ? ' — 단축키 칸은 비워도 됩니다' : ''}` : `🔁 ${s.name} 자동 유지 끔`, A[id] ? 'good' : '', 1800); sfx('click'); UI.refresh(); if (UI.hud) UI.hud();
+  toast(A[id] ? `🔁 ${s.name} 자동 유지 켬${hotAll().includes(id) ? ' — 단축키 칸은 비워도 됩니다' : ''}` : `🔁 ${s.name} 자동 유지 끔`, A[id] ? 'good' : '', 1800); sfx('click'); UI.refresh(); if (UI.hud) UI.hud();
 }
 let autoT = 0;
 function autoBuffTick(dt) {
@@ -1420,7 +1427,7 @@ function autoBuffTick(dt) {
 function castMp(s, lv) { return Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost')))); }
 function castSkill(slot, key) {   // slot: 단축키 칸 번호, 자동 유지면 스킬 id (key 'auto')
   const auto = key === 'auto'; if (PS.dead || ccLocked()) return; if (!auto) G.castKey = key || null;
-  const id0 = auto ? slot : hotbar()[slot]; if (!id0) return; const id = skHot(id0); if (!auto) PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
+  const id0 = auto ? slot : slot > 7 ? (P.hot2 || [])[slot - 8] : hotbar()[slot]; if (!id0) return; const id = skHot(id0); if (!auto) PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
   let s = SKILLS[id]; const lv = skLv(id);
   if (!usableSkills().includes(id0)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }

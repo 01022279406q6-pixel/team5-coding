@@ -515,3 +515,17 @@ body.incombat .panel:hover{opacity:.95}
 .j3jobs .job:hover{border-color:var(--jc)}.j3jobs .job.me{opacity:.6;cursor:default}
 .j3star{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#ffd84d}.j3star i{opacity:.22;font-style:normal}
 .j3id{text-align:left}
+
+/* v0.90 스킬 단축키 묶음 둘 (Tab) */
+#skills .hotpg{width:30px;height:48px;flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;color:#f3dfae;text-shadow:0 1px 2px #000;user-select:none}
+#skills .hotpg b{font-size:20px;line-height:20px}
+#skills .hotpg small{font-size:10px;font-weight:800;line-height:12px;padding:0 4px;border:1px solid rgba(243,223,174,.55);border-radius:4px;background:rgba(12,14,20,.6)}
+#skills .hotpg.p1 b{color:#8fd4ff}
+#skills .hotpg:hover small{background:rgba(243,223,174,.3)}
+.slot .alt{position:absolute;left:2px;bottom:2px;width:17px;height:17px;border-radius:4px;overflow:hidden;opacity:.9;box-shadow:0 0 0 1px rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;font-size:11px;background:#1a2230;pointer-events:none;z-index:2}
+.slot .alt .ico,.slot .alt .ico.sk{width:17px!important;height:17px!important;border-radius:4px}
+.slot .alt.cool{opacity:.4;filter:grayscale(1)}
+.skic u{position:absolute;left:2px;bottom:1px;font-size:11px;font-weight:800;color:#8fd4ff;text-decoration:none;text-shadow:0 1px 2px #000,0 0 2px #000}
+.hotpgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.hotpgs small{opacity:.8}
+.hotpgs .btn.on{outline:2px solid #ffd36b}

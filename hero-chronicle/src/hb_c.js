@@ -6,7 +6,7 @@
 // ---------- 공용 도우미 ----------
 // v0.54 하드: 단축키 스킬 n 개를 t 초 봉인 (헤르모드 「오딘의 명령」과 같은 방식 — PS.cds)
 function hbcSeal(n, t) {
-  const ids = (P.hot || []).filter(Boolean).sort(() => Math.random() - 0.5).slice(0, n); const names = [];
+  const ids = hotSealIds().sort(() => Math.random() - 0.5).slice(0, n); const names = [];
   for (const id of ids) { PS.cds[id] = Math.max(PS.cds[id] || 0, t); const s = SKILLS[id]; if (s) names.push(s.icon + ' ' + s.name); }
   return names;
 }

@@ -73,7 +73,7 @@ function wmSwap(to) {
   if (to == null) to = L[(L.indexOf(S.w || 0) + 1) % L.length]; if (to === S.w) return false;
   if (!L.includes(to)) { toast(`🔒 ${WM[to].name} 숙련을 아직 배우지 않았습니다`, 'warn', 1400); sfx('nope'); return false; }
   S.w = to; S.sw = G.time; S.first = true; PS.j3cd = J3_ID.weaponmaster.cd; if (!S.seen.includes(to)) S.seen.push(to);
-  addText(PS.x, PS.y - 1, WM[to].name, '#fff0bc', true); sfx('click');
+  addText(PS.x, PS.y - 1, WM[to].name, '#fff0bc', true); j3Sfx('wm_swap', 'click');
   if (S.seen.length >= 4) { S.seen = [to]; P.buffs.wm_haste = { t: 6, max: 6 }; skPx('wm_swap', PS.x, PS.y, { follow: true }); sfx('buff'); } else skPx('gn_muzzle', PS.x, PS.y, { a: PS.face, rot: true, sc: 0.7 });
   S.g = S.seen.length; if (UI.hud) UI.hud(); return true;
 }
@@ -90,7 +90,7 @@ function j3VKey(down) {   // V 를 눌렀다 뗌
 }
 
 // ---- 스핏파이어: 탄창 ----
-function sfUse(S) { const k = S.g <= 1 ? 1.5 : 1; S.g--; if (S.g <= 0) { S.g = 0; S.rel = 1.2; addText(PS.x, PS.y - 1, '장전…', '#c9b8d8'); } if (k > 1) addText(PS.x, PS.y - 1.4, '여섯째 탄!', '#f8a4f0', true); return k; }
+function sfUse(S) { const k = S.g <= 1 ? 1.5 : 1; S.g--; if (S.g <= 0) { S.g = 0; S.rel = 1.2; addText(PS.x, PS.y - 1, '장전…', '#c9b8d8'); j3Sfx('sf_reload'); } if (k > 1) addText(PS.x, PS.y - 1.4, '여섯째 탄!', '#f8a4f0', true); return k; }
 function sfNext(e) { return SF_EL[(SF_EL.indexOf(e) + 1) % 4]; }
 
 // ---- 메카닉: 설치물 ----
@@ -100,7 +100,7 @@ function mcAdd(kind, sk, x, y, life) {
   if (!big) { const L = mcTur(); if (L.length >= 3) { L[0].dead = true; skPx('poof', L[0].x, L[0].y, { sc: 0.7 }); G.allies = G.allies.filter(a => !a.dead); } }
   const name = { gun: '개틀링 터렛', rkt: '로켓 터렛', titan: '드베르그 거신' }[kind];
   const a = { kind, turret: true, sk, D: { name, taunt: big ? 4 : 0, spd: 3.4 }, d: { art: big ? 'automaton' : '', size: big ? 2.1 : 1, shape: 'ally', name, glow: '#f2cc70', tint: 'rgba(230,170,50,.28)' }, type: kind, x, y, face: PS.face, anim: 0, seed: Math.random(), size: big ? 2.1 : 1, atkT: 0, wind: 0, cd: 0.4, life, max: life, hp, maxHp: hp };
-  G.allies.push(a); if (big) { skRing('mc_slam', x, y, 3); G.shake = Math.max(G.shake, 8); sfx('boom'); } else skPx('poof', x, y, { sc: 0.8 }); sfx('summon'); return a;
+  G.allies.push(a); if (big) { skRing('mc_slam', x, y, 3); G.shake = Math.max(G.shake, 8); j3Sfx('mc_ult', 'boom', 'summon'); } else { skPx('poof', x, y, { sc: 0.8 }); j3Sfx('mc_build', 'summon'); } return a;
 }
 function mcMult(a) { const s = SKILLS[a.sk]; return skillMult(s, P.skills[a.sk] || 1) * (1 + pv('mc_p_fix')) * (1 + buffSum('allyAtk')); }
 function mcExplode(a) { a.dead = true; skRing('hg_boom', a.x, a.y, 2.5); G.shake = Math.max(G.shake, 6); sfx('boom'); for (const m of mobsAround(a.x, a.y, 2.5)) damageMob(m, 6 * j3VMul() * (1 + pv('mc_p_fix')), { type: 'phys', sk: 'mc_rocket', ally: a, noKnock: true }); }
@@ -135,7 +135,7 @@ function drawTurret(a) {   // render.js drawAlly 가 부름
 function lnCap() { return 100 + (j3Is('launcher') ? plv('ln_p_sink') : 0); }
 function lnHeat(n) {
   const S = j3S(), o = S.g; if (P.buffs.ln_stand) n *= 0.6; S.g = Math.min(lnCap(), S.g + n); S.idle = 0; if (o < 60 && S.g >= 60) { addText(PS.x, PS.y - 1, '달아올랐다!', '#ffa840', true); sfx('buff'); }
-  if (S.g >= lnCap()) { S.over = 2; addText(PS.x, PS.y - 1.2, '과열!', '#ff5a3c', true); skPx('poof_dark', PS.x, PS.y, { follow: true }); sfx('nope'); }
+  if (S.g >= lnCap()) { S.over = 2; addText(PS.x, PS.y - 1.2, '과열!', '#ff5a3c', true); skPx('poof_dark', PS.x, PS.y, { follow: true }); j3Sfx('ln_over', 'nope'); }
 }
 
 // ---- 흐르는 시간 ----
@@ -149,7 +149,7 @@ function j3aUpdate(dt) {
   } else if (c === 'deadeye') {
     if (P.buffs.de_breath && P.buffs.de_breath.max - P.buffs.de_breath.t > 0.25 && PS.moving) { delete P.buffs.de_breath; toast('🤫 숨이 흐트러졌다', '', 900); }
     if (S.mark && !arOk(S.mark)) { S.mark = null; S.g = 0; }
-  } else if (c === 'spitfire') { if (S.rel > 0 && (S.rel -= dt) <= 0) { S.g = 6; sfx('click'); addText(PS.x, PS.y - 1, '장전 완료', '#f8a4f0'); } }
+  } else if (c === 'spitfire') { if (S.rel > 0 && (S.rel -= dt) <= 0) { S.g = 6; if (!SFXBUF.sfx_j3_sf_reload) sfx('click'); addText(PS.x, PS.y - 1, '장전 완료', '#f8a4f0'); } }
   else if (c === 'mechanic') {
     j3Add(dt / 3); if (S.ov && !P.buffs.mc_over) { S.ov = false; for (const a of mcTur()) mcExplode(a); G.allies = G.allies.filter(a => !a.dead); }
     for (const z of S.zones) if (z.k === 'dome') for (const p of G.projs) if (p.from === 'm' && !p.weak && p.dmg && Math.hypot(p.x - z.x, p.y - z.y) < z.r) { p.weak = true; p.dmg *= 0.7; }
@@ -214,14 +214,14 @@ function j3aCast(id, s, lv, ang, mult) {
     case 'se_wind': PS.j3run = 0.7; for (let i = 0; i < s.count; i++) j3Later(i * s.gap, () => { const a = j3Aim(); PS.face = a; PS.swing = 0.2; arShoot(id, a, s, mult); if (!i) skPx('h_wind', PS.x + Math.cos(a) * 0.6, PS.y + Math.sin(a) * 0.6, { a, h: 20, sc: 0.9 }); sfx('bow'); }); return null;
     case 'se_gale': PS.j3run = s.shots * s.gap + 0.3; skRing('f_ring', PS.x, PS.y, 1.6); for (let i = 0; i < s.shots; i++) j3Later(i * s.gap, () => { const T = arNear(PS.x, PS.y, 11), a = T ? arAng(T) + rand(-0.03, 0.03) : j3Aim(); PS.face = a; PS.swing = 0.2; arShoot(id, a, s, mult); if (i % 2 === 0) sfx('bow'); }); return null;
     case 'se_path': S.zones = S.zones.filter(z => z.k !== 'path'); S.zones.push({ k: 'path', x: PS.x, y: PS.y, a: ang, len: 6, w: 2, r: 3, t: s.dur, max: s.dur, map: G.map.id }); for (let i = 0; i < 4; i++) skLater(i * 0.06, () => skPx('se_leaf', PS.x + Math.cos(ang) * (0.8 + i * 1.5), PS.y + Math.sin(ang) * (0.8 + i * 1.5), { sc: 0.9, max: 1.2 })); sfx('whoosh'); return null;
-    case 'se_hawk': S.hawk = { t: s.dur + 0.6, n: s.hits, cd: 0.8, mult, x: PS.x, y: PS.y, h: 120, m: arT(12) || arNear(PS.x, PS.y, 12) }; sfx('summon'); addText(PS.x, PS.y - 1, '매 부르기', '#ecd08c', true); return null;
-    case 'se_far': { const [x, y] = j3Spot(s.range); PS.j3run = 1; addFx({ k: 'mark', x, y, r: s.r, col: s.col, max: s.ticks * s.gap + 0.4 }); for (let i = 0; i < 6; i++) skLater(i * 0.05, () => skPx('se_arrow', PS.x, PS.y, { a: -Math.PI * 0.75 + (i - 2.5) * 0.12, rot: 'p', h: 40 + i * 26, max: 0.25 })); sfx('bow'); for (let i = 0; i < 5; i++) skPx('se_leaf', x, y, { loop: true, max: s.ticks * s.gap + 0.3, al: 0.75, t0: i * 0.5, orb: { x, y, r: s.r * 0.65, a: i * 1.257, w: 1.4 } });
-      for (let i = 0; i < s.ticks; i++) { const at = 0.35 + i * s.gap; if (i % 2 === 0) skLater(at - 0.2, () => { const a = i * 2.4, q = i ? s.r * 0.42 : 0; skRing('se_rain', x + Math.cos(a) * q, y + Math.sin(a) * q, s.r * 0.72, { a: i % 4 ? Math.PI * 0.75 : null }); }); j3Later(at, () => { for (const m of mobsAround(x, y, s.r)) hit(m, mult); if (i % 2 === 0) sfx('bow'); }); } return null; }
+    case 'se_hawk': S.hawk = { t: s.dur + 0.6, n: s.hits, cd: 0.8, mult, x: PS.x, y: PS.y, h: 120, m: arT(12) || arNear(PS.x, PS.y, 12) }; j3Sfx('se_hawk', 'summon'); addText(PS.x, PS.y - 1, '매 부르기', '#ecd08c', true); return null;
+    case 'se_far': { const [x, y] = j3Spot(s.range); PS.j3run = 1; addFx({ k: 'mark', x, y, r: s.r, col: s.col, max: s.ticks * s.gap + 0.4 }); for (let i = 0; i < 6; i++) skLater(i * 0.05, () => skPx('se_arrow', PS.x, PS.y, { a: -Math.PI * 0.75 + (i - 2.5) * 0.12, rot: 'p', h: 40 + i * 26, max: 0.25 })); j3Sfx('se_ult', 'bow'); for (let i = 0; i < 5; i++) skPx('se_leaf', x, y, { loop: true, max: s.ticks * s.gap + 0.3, al: 0.75, t0: i * 0.5, orb: { x, y, r: s.r * 0.65, a: i * 1.257, w: 1.4 } });
+      for (let i = 0; i < s.ticks; i++) { const at = 0.35 + i * s.gap; if (i % 2 === 0) skLater(at - 0.2, () => { const a = i * 2.4, q = i ? s.r * 0.42 : 0; skRing('se_rain', x + Math.cos(a) * q, y + Math.sin(a) * q, s.r * 0.72, { a: i % 4 ? Math.PI * 0.75 : null }); }); j3Later(at, () => { for (const m of mobsAround(x, y, s.r)) hit(m, mult); if (i % 2 === 0 && !SFXBUF.sfx_j3_se_ult) sfx('bow'); }); } return null; }
     // ---- 데드아이 ----
     case 'de_rapid': { let T = arT(13); PS.swing = 0.35; for (let i = 0; i < s.count; i++) j3Later(i * s.gap, () => { if (!arOk(T)) T = arT(13); const a = arAng(T); PS.face = a; arShoot(id, a + (i % 2 ? 0.02 : -0.02), s, mult, arOnly(T)); sfx('bow'); }); return null; }
     case 'de_vital': { const T = arT(13), a = arAng(T); PS.face = a; if (S.g >= 5) PS.cds[id] *= 0.5; (S.fcd = S.fcd || {})[id] = PS.cds[id]; skPx('de_open', PS.x + Math.cos(a) * 0.7, PS.y + Math.sin(a) * 0.7, { a, h: 20, sc: 0.6 }); arShoot(id, a, s, mult, arOnly(T)); sfx('bow'); return null; }
     case 'de_back': { const T = arT(13), a = arAng(T); (S.fcd = S.fcd || {})[id] = PS.cds[id]; arRoll(a + Math.PI, s.back); PS.face = a; j3Later(0.12, () => { const b = arAng(arOk(T) ? T : arT(15)); PS.face = b; PS.swing = 0.2; arShoot(id, b, s, mult, arOnly(T)); sfx('bow'); }); return null; }
-    case 'de_last': aimed(s.aim, '#ff5a78', (a, T) => { arShoot(id, a, s, mult * (1 + 0.04 * Math.floor(S.g)), arOnly(T)); skPx('de_open', PS.x + Math.cos(a), PS.y + Math.sin(a), { a, h: 20 }); sfx('gun'); sfx('crit'); }); return null;
+    case 'de_last': aimed(s.aim, '#ff5a78', (a, T) => { arShoot(id, a, s, mult * (1 + 0.04 * Math.floor(S.g)), arOnly(T)); skPx('de_open', PS.x + Math.cos(a), PS.y + Math.sin(a), { a, h: 20 }); j3Sfx('de_ult', 'gun', 'crit'); }); return null;
     // ---- 웨폰마스터 ----
     case 'wm_r1': { const a = j3Aim(); arMuzzle(a, 1.3); arShoot(id, a, s, mult, { o: { noDef: true } }); sfx('gun'); return null; }
     case 'wm_r2': arMuzzle(ang, 1.5); arLine(PS.x, PS.y, ang, s.len, 1); G.shake = Math.max(G.shake, 4); line(s.len, s.w, mult); sfx('gun'); return null;
@@ -234,7 +234,7 @@ function j3aCast(id, s, lv, ang, mult) {
     case 'wm_m1': { const x = PS.x, y = PS.y, T = arT(s.dist + 1), D = T ? Math.min(s.dist, Math.max(0.3, Math.hypot(T.x - x, T.y - y) - mobRadius(T) - 0.6)) : s.dist, set = new Set(); j3Step(ang, D, () => { for (const m of mobsAround(PS.x, PS.y, 1)) set.add(m); }); for (const { m } of j3LineHits(PS.x, PS.y, ang, 1.8, 1.4)) set.add(m); skPx('wm_line', x, y, { a: ang, rot: 'p', dy: 21, sc: fxScL('wm_line', ang, D + 1.8), h: 22 }); for (const m of set) hit(m, mult); sfx('dash'); return null; }
     case 'wm_m2': skPx('w_smash', PS.x, PS.y, { a: ang, sc: fxScL('w_smash', ang, s.r + 0.3) }); skRing('wm_ring', PS.x + Math.cos(ang) * 1.1, PS.y + Math.sin(ang) * 1.1, 1.8); G.shake = Math.max(G.shake, 4); for (const m of mobsInCone(s.r, s.arc, ang)) hit(m, mult, { stun: s.stun }); sfx('boom'); return null;
     case 'wm_m3': { const a = arAng(arT(11)); PS.face = a; arShoot(id, a, s, mult); sfx('shuriken'); return null; }
-    case 'wm_open': { skPx('wm_swap', PS.x, PS.y, { follow: true, sc: 1.2 }); sfx('enrage'); const at = i => 0.35 + i * s.gap, say = i => addText(PS.x, PS.y - 1.2, WM[i].name, '#fff0bc', true);
+    case 'wm_open': { skPx('wm_swap', PS.x, PS.y, { follow: true, sc: 1.2 }); j3Sfx('wm_ult', 'enrage'); const at = i => 0.35 + i * s.gap, say = i => addText(PS.x, PS.y - 1.2, WM[i].name, '#fff0bc', true);
       j3Later(at(0), () => { say(0); const a = arAng(arT(13)); PS.face = a; PS.swing = 0.4; for (let i = 0; i < 3; i++) skLater(i * 0.05, () => arLine(PS.x, PS.y, a + (i - 1) * 0.05, 15, 1.35)); arMuzzle(a, 2); G.shake = 6; sfx('gun'); for (const { m } of j3LineHits(PS.x, PS.y, a, 15, 2.4)) hit(m, mult); });
       j3Later(at(1), () => { say(1); PS.swing = 0.6; for (let i = 0; i < 16; i++) skLater(i * 0.03, () => { const a = i / 16 * 6.283 * 2; arMuzzle(a, 1.1); if (i % 3 === 0) sfx('gun'); skPx('p_bullet', PS.x + Math.cos(a) * 2.4, PS.y + Math.sin(a) * 2.4, { a, rot: 'p', h: 22, max: 0.12 }); }); for (let i = 0; i < 4; i++) j3Later(i * 0.12, () => { for (const m of mobsAround(PS.x, PS.y, s.r)) { if (i % 2) skPx('wm_ric', m.x, m.y, { h: 18, sc: 0.8 }); hit(m, mult / 4); } }); });
       j3Later(at(2), () => { say(2); const a = arAng(arT(s.r)); PS.face = a; PS.swing = 0.4; for (const q of [-0.5, 0, 0.5]) { skPx('gn_shotgun', PS.x, PS.y, { a: a + q, rot: true, sc: fxScL('gn_shotgun', a + q, s.r) }); skPx('wm_breath', PS.x, PS.y, { a: a + q, rot: 'p', loop: true, t0: q + 0.6, max: 0.5, h: 36, dy: 12, sc: fxScL('hg_flame', a + q, s.r * 0.9) }); } G.shake = 8; sfx('gun'); sfx('boom'); for (const m of mobsInCone(s.r, 150, a)) hit(m, mult, { burn: true }); });
@@ -242,7 +242,7 @@ function j3aCast(id, s, lv, ang, mult) {
     // ---- 스핏파이어 ----
     case 'sf_shot': case 'sf_twin': { mult *= sfUse(S); const a0 = j3Aim(), L = id === 'sf_twin' ? [S.el, sfNext(S.el)] : [S.el]; PS.face = a0; arMuzzle(a0, 1.4); L.forEach((e, i) => j3Later(i * 0.09, () => { const a = j3Aim(); arShoot(id, a, s, mult, { px: ['sf_' + e, L.length > 1 ? 1.05 : 1.2], o: Object.assign({ sfm: mult }, sfOpts(e)) }); sfx('gun'); sfx(e === 'f' ? 'fire' : e === 'i' ? 'ice' : e === 'z' ? 'zap' : 'magic'); })); return null; }
     case 'sf_burst': mult *= S.g === 1 ? 1.5 : 1; S.g = 6; S.rel = 0; skRing('sf_shell', PS.x, PS.y, s.r); skRing('sf_floor', PS.x, PS.y, s.r, { loop: true, max: 0.6 }); G.shake = Math.max(G.shake, 5); sfx('boom'); for (const m of mobsAround(PS.x, PS.y, s.r)) hit(m, mult, Object.assign({ sfm: mult }, sfOpts(S.el))); addText(PS.x, PS.y - 1, '장전 완료', '#f8a4f0'); return null;
-    case 'sf_dragon': { mult *= sfUse(S); const x = PS.x, y = PS.y, L = s.len * j3Reach(); PS.swing = 1; arMuzzle(ang, 2); skPx('sf_beam', x, y, { a: ang, rot: 'p', h: 38, dy: 25, loop: true, max: s.hits * s.gap + 0.35, sc: fxScL('sf_beam', ang, L) }); let e = S.el; sfx('enrage');
+    case 'sf_dragon': { mult *= sfUse(S); const x = PS.x, y = PS.y, L = s.len * j3Reach(); PS.swing = 1; arMuzzle(ang, 2); skPx('sf_beam', x, y, { a: ang, rot: 'p', h: 38, dy: 25, loop: true, max: s.hits * s.gap + 0.35, sc: fxScL('sf_beam', ang, L) }); let e = S.el; j3Sfx('sf_ult', 'enrage');
       for (let i = 0; i < s.hits; i++) { const q = e; e = sfNext(e); j3Later(0.08 + i * s.gap, () => { G.shake = Math.max(G.shake, 7); sfx(q === 'f' ? 'fire' : q === 'i' ? 'ice' : q === 'z' ? 'zap' : 'boom'); for (let j = 1; j < 6; j++) skLater(j * 0.02, () => skPx({ f: 'h_fire', i: 'h_ice', z: 'h_zap', r: 'h_rune' }[q], x + Math.cos(ang) * L * j / 6, y + Math.sin(ang) * L * j / 6, { h: 20, sc: 1.3, a: ang })); for (const { m } of j3LineHits(x, y, ang, L, s.w)) hit(m, mult, Object.assign({ sfm: mult * 0.4 }, sfOpts(q))); }); } return null; }
     // ---- 메카닉 ----
     case 'mc_gat': case 'mc_rocket': { const [x, y] = j3Spot(5); mcAdd(id === 'mc_gat' ? 'gun' : 'rkt', id, x, y, s.dur); return null; }
@@ -255,7 +255,7 @@ function j3aCast(id, s, lv, ang, mult) {
       for (let i = 0; i < s.ticks; i++) { const a = i * 2.51 + ang, q = i ? s.r * 0.48 : 0, px = x + Math.cos(a) * q, py = y + Math.sin(a) * q, at = 0.45 + i * s.gap; skLater(at - 0.42, () => skRing('ln_drop', px, py, s.r * 0.62, { a: i % 2 ? Math.PI * 0.75 : null })); j3Later(at, () => { skRing('hg_boom', px, py, s.r * 0.6); G.shake = Math.max(G.shake, 6); sfx('boom'); for (const m of mobsAround(x, y, s.r)) hit(m, mult); }); } return null; }
     case 'ln_burn': { const [x, y] = j3Spot(s.range * j3Reach()); arMuzzle(ang, 1.2); sfx('rocket'); S.zones.push({ k: 'burn', x, y, r: s.r, t: s.dur + 0.3, max: s.dur + 0.3, n: 0.3, left: s.ticks, mult, map: G.map.id }); skRing('ln_ring', x, y, s.r); sfx('fire'); return null; }
     case 'ln_stand': P.buffs.ln_stand = { t: 9999, max: 9999 }; PS.target = null; skPx('ln_stand', PS.x, PS.y, { follow: true }); toast('🏗️ 받침대를 폈다 (다시 쓰거나 대쉬하면 접음)', 'good', 1600); sfx('guard'); return null;
-    case 'ln_end': { const L = s.len * j3Reach(), T = s.hits * s.gap; PS.swing = T + 0.8; PS.armorT = Math.max(PS.armorT || 0, T + 0.7); skPx('ln_charge', PS.x, PS.y, { follow: true, h: 10, max: 0.6, spd: 2 }); sfx('enrage');
+    case 'ln_end': { const L = s.len * j3Reach(), T = s.hits * s.gap; PS.swing = T + 0.8; PS.armorT = Math.max(PS.armorT || 0, T + 0.7); skPx('ln_charge', PS.x, PS.y, { follow: true, h: 10, max: 0.6, spd: 2 }); j3Sfx('ln_ult', 'enrage');
       j3Later(0.55, () => { const a = arAng(arT(L)); PS.face = a; const x = PS.x, y = PS.y; skPx('ln_beam', x, y, { a, rot: 'p', h: 38, dy: 25, loop: true, max: T + 0.25, sc: fxScL('ln_beam', a, L) }); arMuzzle(a, 2.2);
         for (let i = 0; i < s.hits; i++) j3Later(0.03 + i * s.gap, () => { G.shake = Math.max(G.shake, 9); sfx('boom'); for (const q of [0.3, 0.6, 0.9]) skRing('boom', x + Math.cos(a) * L * q * (0.85 + 0.1 * (i % 2)), y + Math.sin(a) * L * q * (0.85 + 0.1 * (i % 2)), 1.5); let big = false; for (const { m } of j3LineHits(x, y, a, L, s.w)) { if (m.d.boss && arOk(m)) big = true; hit(m, mult); } if (big) { PS.cds[id] = Math.max(0, (PS.cds[id] || 0) - 3); j3Heal((P.d.maxHp - P.hp) * 0.01); } }); j3Later(T + 0.05, () => { S.g = 0; S.idle = 0; }); }); return null; }
   }
@@ -265,9 +265,9 @@ function j3aCast(id, s, lv, ang, mult) {
 // ---- V ----
 function j3aIdentity(S, k, ang, x, y) {
   switch (P.cls) {
-    case 'sharpeye': S.g -= 10; P.buffs.se_tail = { t: 6, max: 6 }; skPx('se_tail', x, y, { follow: true }); skPx('se_leaf', x, y, { follow: true, max: 1 }); sfx('buff'); break;
-    case 'deadeye': S.g = 0; P.buffs.de_open = { t: 5, max: 5 }; skPx('de_breath', x, y, { follow: true }); skPx('de_open', x, y, { h: 30, sc: 0.8 }); if (S.mark) skPx('de_open', S.mark.x, S.mark.y, { h: 24 }); sfx('crit'); sfx('enrage'); break;
-    case 'launcher': { const h = S.g; S.g = 0; S.over = 0; S.idle = 0; skRing('ln_ring', x, y, 3.4); skRing('boom', x, y, 2.4); G.shake = Math.max(G.shake, 4 + h / 20); sfx('flamethrower'); sfx('boom'); for (const m of mobsAround(x, y, 3.4)) damageMob(m, 1.2 * h / 10 * k, { type: 'phys', sk: 'ln_v', burn: true, el: 'fire' }); break; }
+    case 'sharpeye': S.g -= 10; P.buffs.se_tail = { t: 6, max: 6 }; skPx('se_tail', x, y, { follow: true }); skPx('se_leaf', x, y, { follow: true, max: 1 }); j3Sfx('se_v', 'buff'); break;
+    case 'deadeye': S.g = 0; P.buffs.de_open = { t: 5, max: 5 }; skPx('de_breath', x, y, { follow: true }); skPx('de_open', x, y, { h: 30, sc: 0.8 }); if (S.mark) skPx('de_open', S.mark.x, S.mark.y, { h: 24 }); j3Sfx('de_v', 'crit', 'enrage'); break;
+    case 'launcher': { const h = S.g; S.g = 0; S.over = 0; S.idle = 0; skRing('ln_ring', x, y, 3.4); skRing('boom', x, y, 2.4); G.shake = Math.max(G.shake, 4 + h / 20); j3Sfx('ln_v', 'flamethrower', 'boom'); for (const m of mobsAround(x, y, 3.4)) damageMob(m, 1.2 * h / 10 * k, { type: 'phys', sk: 'ln_v', burn: true, el: 'fire' }); break; }
   }
 }
 function j3aTap() {   // 게이지 · 재사용 규칙이 따로인 V. true = 여기서 다 함
@@ -276,7 +276,7 @@ function j3aTap() {   // 게이지 · 재사용 규칙이 따로인 V. true = �
   if (P.cls === 'spitfire') { if (PS.j3cd > 0) return true; S.el = sfNext(S.el); PS.j3cd = J3_ID.spitfire.cd; addText(PS.x, PS.y - 1, SF_NAME[S.el] + ' 탄', SF_COL[S.el], true); sfx('click'); return true; }
   if (P.cls === 'mechanic') {
     if (PS.j3cd > 0) return false; const L = mcTur(); if (!L.length) { toast('⚙️ 과부하할 터렛이 없습니다', 'warn', 1200); sfx('nope'); return true; }
-    PS.j3cd = J3_ID.mechanic.cd; P.buffs.mc_over = { t: 6, max: 6 }; S.ov = true; for (const a of L) { a.life = Math.max(a.life, 6.5); skPx('mc_over', a.x, a.y, { sc: 0.7 }); } sfx('enrage'); return true;
+    PS.j3cd = J3_ID.mechanic.cd; P.buffs.mc_over = { t: 6, max: 6 }; S.ov = true; for (const a of L) { a.life = Math.max(a.life, 6.5); skPx('mc_over', a.x, a.y, { sc: 0.7 }); } j3Sfx('mc_v', 'enrage'); return true;
   } return false;
 }
 function j3Init(S) { const c = S.cls; j3fInit(S); j3sInit(S); if (c === 'spitfire') { S.g = 6; S.el = 'f'; } else if (c === 'mechanic') S.g = 4; else if (c === 'weaponmaster') { S.w = 0; S.seen = [0]; S.sw = -9; S.g = 1; } else if (c === 'deadeye') S.markT = S.wT = -9; return S; }

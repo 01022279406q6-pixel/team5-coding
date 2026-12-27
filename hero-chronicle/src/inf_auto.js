@@ -6,7 +6,7 @@
 // 저장: P.auto = { sk[8], hp, mp, danger, pick, full, isl[3], rest, thr, thrT, potOn, potOrd, potElix, fate } — 켜짐 상태는 저장하지 않음(런이 저장되지 않으므로).
 // v0.57 무한 2차: ②-4 기믹 해설서(AUTO_GIMMICK · iaHazard) · 🧪 자동 물약(런 중이면 자동전투를 꺼도 — hp · mp · potOn · potOrd · potElix 를 같이 씀) · 운명의 실 자동 고르기(fate)
 // v0.63 N-4 무한 나이트메어: 「오딘의 실」 매듭 끊기(iaKnot) · 새 패턴 7 해설(iaHazard 의 nm 줄 · iaGreed · 요르문간드 · 레바테인) — 아래 「나이트메어 해설서」
-const INF_AUTO_DEF = { sk: [true, true, true, true, true, true, true, true], hp: 45, mp: 25, danger: 'retreat', pick: 2, full: 'dis', isl: ['boss', 'gold', 'spring'], rest: 'stop', thr: 180, thrT: 0, potOn: true, potOrd: 'small', potElix: true, fate: 'rand' };
+const INF_AUTO_DEF = { sk: Array(16).fill(true), hp: 45, mp: 25, danger: 'retreat', pick: 2, full: 'dis', isl: ['boss', 'gold', 'spring'], rest: 'stop', thr: 180, thrT: 0, potOn: true, potOrd: 'small', potElix: true, fate: 'rand' };
 const INF_AUTO_THR_MAX = 180;          // 실타래 최대 (분)
 const INF_AUTO_THR_REGEN = 120000;     // 실제 시간 2분(ms)마다 +1
 const INF_AUTO_MANUAL = 3;             // 손을 댄 뒤 수동 시간(초)
@@ -23,7 +23,7 @@ const IA = { on: false, manualT: 0, goal: null, goalT: 0, teleSeen: new Map(), d
 function infAutoCfg() {
   if (!P) return Object.assign({}, INF_AUTO_DEF);
   const A = P.auto = Object.assign({}, INF_AUTO_DEF, P.auto || {});
-  A.sk = (Array.isArray(A.sk) && A.sk.length === 8 ? A.sk : INF_AUTO_DEF.sk).slice();   // 기본값 배열을 같이 쓰지 않게 늘 복사
+  A.sk = (Array.isArray(A.sk) && A.sk.length === 16 ? A.sk : Array.isArray(A.sk) && A.sk.length === 8 ? A.sk.concat(INF_AUTO_DEF.sk.slice(8)) : INF_AUTO_DEF.sk).slice();   // 기본값 배열을 같이 쓰지 않게 늘 복사
   A.isl = (Array.isArray(A.isl) && A.isl.length === 3 ? A.isl : INF_AUTO_DEF.isl).slice();
   if (!A.thrT) A.thrT = Date.now();
   return A;
@@ -386,7 +386,7 @@ function iaWitch(A) {
   return iaHit(t, A);
 }
 function iaMyElem() {   // 단축키 공격 스킬 중 가장 많은 속성 (불 · 서리만 — 번개 · 무속성은 약점이 없음)
-  const n = { fire: 0, frost: 0 }; for (const id of hotbar()) { if (!id || !P.skills[id]) continue; const e = hbSkillElem(id); if (n[e] != null) n[e]++; }
+  const n = { fire: 0, frost: 0 }; for (const id of new Set(hotAll())) { if (!id || !P.skills[id]) continue; const e = hbSkillElem(id); if (n[e] != null) n[e]++; }
   return n.fire > n.frost ? 'fire' : n.frost > n.fire ? 'frost' : null;
 }
 // 브륀힐드 「발키리의 심판」: 빛나지 않는 조각(안전 칸)으로 · 하드 「두 번째 심판」: 바뀐 조각을 다시 읽음 (미리 가지 않음)
@@ -598,10 +598,10 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
   const near = G.mobs.filter(o => !o.dead && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 3).length;
   const isBoss = !!(m.infBoss || m.d.boss || m.d.named);
   // 스킬 고르기
-  let pick = null, pickSc = -1;
+  let pick = null, pickId = null, pickSc = -1;
   if (canHit) {
-    const hot = hotbar();
-    for (let i = 0; i < 8; i++) {
+    const hot = hotAll();   // v0.90 두 묶음 모두
+    for (let i = 0; i < 16; i++) {
       const id = hot[i] && skHot(hot[i]); if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = skLv(id); if (!s || !lv) continue;
       if ((PS.cds[id] || 0) > 0 || !j3AutoOk(id, m, isBoss, d)) continue;
       const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
@@ -619,11 +619,11 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
         sc = 20 + s.mult * 10 + (s.hits || 1) * 2;
         if (IA_AOE[s.kind] || (s.kind === 'cone' && s.arc >= 120) || s.boom || (s.count || 1) > 2) sc += near >= 3 ? 40 : -10;   // 광역기는 3마리 이상일 때 먼저
       }
-      if (sc > pickSc) { pickSc = sc; pick = i; }
+      if (sc > pickSc) { pickSc = sc; pick = hotSlot(i); pickId = id; }
     }
   }
   const brange = iaBasicRange();
-  const want = pick != null ? Math.max(1.0, Math.min(iaSkillRange(SKILLS[skHot(hotbar()[pick])]) || brange, brange) - 0.3) : brange - 0.3;
+  const want = pick != null ? Math.max(1.0, Math.min(iaSkillRange(SKILLS[pickId]) || brange, brange) - 0.3) : brange - 0.3;
   // 다가가기 (근접은 붙고, 원거리는 사거리 안에서 멈춤)
   if (noMove) { /* 자리는 해설서가 */ }
   else if (d > want + rad || !clearLine(PS.x, PS.y, m.x, m.y, 0.1)) { if (iaHazard(m.x, m.y) && !iaHazard(PS.x, PS.y)) iaStop(); else iaGo(m.x, m.y); }   // 위험한 곳에 선 적은 쫓아 들어가지 않음
@@ -631,7 +631,7 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
   if (j3AutoGuard(A)) return;   // v0.77
   if (!canHit) return;
   if (j3Auto(m, isBoss, d)) return;   // v0.77 3차 고유 장치
-  if (pick != null) { const s = SKILLS[skHot(hotbar()[pick])], R = iaSkillRange(s); if (!R || d <= R + rad) { iaAimAt(m.x, m.y, () => castSkill(pick)); return; } }
+  if (pick != null) { const s = SKILLS[pickId], R = iaSkillRange(s); if (!R || d <= R + rad) { iaAimAt(m.x, m.y, () => castSkill(pick)); return; } }
   if (PS.atkT <= 0 && d <= brange + rad) iaAimAt(m.x, m.y, () => basicAttack());
 }
 
@@ -788,10 +788,10 @@ function infAutoSlotHtml() {   // ui.js 스킬 바에 붙는 「🤖 자동」 �
 // ---------- 설정 창 「🤖 자동전투」 탭 (ui.js setTab 이 부름) ----------
 function infAutoSettingsHtml() {
   if (!P) return '<div class="snote big">게임을 시작한 뒤(캐릭터를 불러온 뒤)에 설정할 수 있습니다.</div>';
-  const A = infAutoCfg(), hot = hotbar();
+  const A = infAutoCfg(), hot = hotAll();
   const sel = (id, cur, opts) => `<select id="${id}" onchange="infAutoSetFromUi()">${opts.map(([v, n]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const isl = Object.keys(INF_AUTO_ISL).map(k => [k, INF_AUTO_ISL[k]]);
-  let sk = ''; for (let i = 0; i < 8; i++) { const id = hot[i], s = id && SKILLS[id]; sk += `<label class="chk" style="display:inline-flex;min-width:46%;margin:2px 0"><input type="checkbox" id="iaSk${i}" ${A.sk[i] ? 'checked' : ''} onchange="infAutoSetFromUi()"> <b style="width:18px">${HOT_KEYS[i]}</b> ${s ? `${s.icon || ''} ${s.name}${s.kind === 'buff' ? ' <small>(보스에게만)</small>' : s.kind === 'guard' ? ' <small>(자동 안 씀)</small>' : ''}` : '<span style="opacity:.5">(비어 있음)</span>'}</label>`; }
+  let sk = ''; for (let i = 0; i < 16; i++) { if (i % 8 === 0) sk += `<div class="snote" style="margin:4px 0 0">단축키 묶음 ${i / 8 + 1}</div>`; const id = hot[i], s = id && SKILLS[id]; sk += `<label class="chk" style="display:inline-flex;min-width:46%;margin:2px 0"><input type="checkbox" id="iaSk${i}" ${A.sk[i] ? 'checked' : ''} onchange="infAutoSetFromUi()"> <b style="width:18px">${HOT_KEYS[i % 8]}</b> ${s ? `${s.icon || ''} ${s.name}${s.kind === 'buff' ? ' <small>(보스에게만)</small>' : s.kind === 'guard' ? ' <small>(자동 안 씀)</small>' : ''}` : '<span style="opacity:.5">(비어 있음)</span>'}</label>`; }
   const thr = Math.floor(infAutoThr());
   return `<div class="snote big">무한 모드(긴눙가가프) 안에서 <b>🤖 자동</b> 버튼이나 <b>Z</b> 로 켭니다. 켜 두면 보상이 <b>×0.6</b> (실타래가 0이면 ×0.3). 이동 · 스킬 키나 클릭을 하면 3초 동안 수동으로 바뀝니다.</div>
 <div class="snote">🧶 실타래 <b>${thr}/${INF_AUTO_THR_MAX}</b> — 자동전투 1분마다 1칸 줄고, 실제 시간 2분마다 1칸 (게임을 꺼 둔 동안도) · 수동으로 균열 보스를 잡으면 5칸 찹니다.</div>
@@ -814,7 +814,7 @@ function infAutoSettingsHtml() {
 }
 function infAutoSetFromUi() {
   if (!P) return; const A = infAutoCfg(), v = id => document.getElementById(id);
-  for (let i = 0; i < 8; i++) if (v('iaSk' + i)) A.sk[i] = v('iaSk' + i).checked;
+  for (let i = 0; i < 16; i++) if (v('iaSk' + i)) A.sk[i] = v('iaSk' + i).checked;
   if (v('iaHp')) { A.hp = +v('iaHp').value; v('iaHpV').textContent = A.hp + '% 이하'; }
   if (v('iaMp')) { A.mp = +v('iaMp').value; v('iaMpV').textContent = A.mp + '% 이하'; }
   if (v('iaDanger')) A.danger = v('iaDanger').value; if (v('iaPick')) A.pick = +v('iaPick').value; if (v('iaFull')) A.full = v('iaFull').value;

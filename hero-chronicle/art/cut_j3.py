@@ -20,15 +20,26 @@ HT = {'berserk_m': [(267, 525), (271, 527), (200, 520), (200, 520)], 'berserk_f'
       'sorceress_m': [(162, 519), (180, 519), (160, 519), (160, 519)], 'sorceress_f': [(202, 519), (160, 519), (160, 519), (160, 519)],
       'battlemage_m': [(184, 519), (160, 521), (163, 519), (163, 519)], 'battlemage_f': [(171, 519), (161, 520), (159, 519), (159, 519)],
       'necromancer_m': [(164, 518), (193, 522), (162, 519), (162, 519)], 'necromancer_f': [(183, 519), (162, 519), (161, 519), (161, 519)],
-      'converge_m': [(170, 518), (162, 521), (161, 519), (161, 519)], 'converge_f': [(180, 518), (162, 519), (161, 519), (161, 519)]}
+      'converge_m': [(170, 518), (162, 521), (161, 519), (161, 519)], 'converge_f': [(180, 518), (162, 519), (161, 519), (161, 519)],
+      # J3-3 궁수 계열 (깃털 · 활 · 총 · 렌치 · 포는 뺌). mechanic_f 후면 대기는 발이 잘린 원본 대신 달리기 첫 장면에 숨쉬기를 준 것
+      'sharpeye_m': [(176, 518), (177, 516), (170, 519), (170, 519)], 'sharpeye_f': [(178, 516), (167, 517), (175, 517), (175, 517)],
+      'deadeye_m': [(171, 521), (160, 526), (161, 518), (161, 518)], 'deadeye_f': [(164, 519), (157, 526), (159, 522), (159, 522)],
+      'weaponmaster_m': [(162, 516), (160, 519), (158, 516), (158, 516)], 'weaponmaster_f': [(162, 517), (159, 518), (157, 516), (157, 516)],
+      'spitfire_m': [(203, 520), (175, 517), (163, 518), (163, 518)], 'spitfire_f': [(161, 519), (168, 517), (175, 516), (175, 516)],
+      'mechanic_m': [(162, 517), (181, 516), (175, 517), (175, 517)], 'mechanic_f': [(163, 518), (166, 488), (160, 516), (160, 516)],
+      'launcher_m': [(190, 517), (236, 515), (182, 517), (182, 517)], 'launcher_f': [(190, 516), (199, 524), (180, 517), (180, 517)]}
 GOAL = {'berserk_m': (212, 212, 240, 240), 'berserk_f': (236, 226, 240, 240), 'sorceress_m': (262,) * 4, 'sorceress_f': (258,) * 4}   # 게임 속 키(px). 광전사는 구부정한 자세라 앞 · 뒤가 작음. 소서리스는 뾰족한 모자만큼 큼
 # 달리기 장면의 몸 크기 / 대기 첫 장 (앞 · 뒤 · 측면)
 RUNZ = {'berserk_m': (1.28, 1.28, 1.05), 'berserk_f': (1.1, 1.15, 1.2), 'destroyer_m': (1, 1, 1.08), 'destroyer_f': (1, 1, .92), 'demonkn_m': (1, 1, 1.17), 'demonkn_f': (1, 1.05, 1.13),
         'vanguard_m': (.99, .99, 1.16), 'vanguard_f': (.99, .95, 1.1), 'lancer_m': (1, 1, 1.06), 'lancer_f': (1, 1, 1.02), 'paladin_m': (1, 1, 1.02), 'paladin_f': (1, 1, 1.07),
-        'sorceress_m': (.94, .96, .98), 'sorceress_f': (.84, .91, .95), 'battlemage_m': (.93, .91, 1), 'battlemage_f': (.95, .8, .95), 'necromancer_m': (.94, .94, .97), 'necromancer_f': (.93, .9, .95), 'converge_m': (.87, .91, .98), 'converge_f': (.91, .95, .95)}
+        'sorceress_m': (.94, .96, .98), 'sorceress_f': (.84, .91, .95), 'battlemage_m': (.93, .91, 1), 'battlemage_f': (.95, .8, .95), 'necromancer_m': (.94, .94, .97), 'necromancer_f': (.93, .9, .95), 'converge_m': (.87, .91, .98), 'converge_f': (.91, .95, .95),
+        'sharpeye_m': (.93, .92, .96), 'sharpeye_f': (.93, .9, .98), 'deadeye_m': (.95, .92, .98), 'deadeye_f': (.94, .92, .94), 'weaponmaster_m': (.94, .91, .93), 'weaponmaster_f': (.92, .9, .92),
+        'spitfire_m': (1.05, .95, .97), 'spitfire_f': (.94, .92, 1), 'mechanic_m': (.94, .95, 1.01), 'mechanic_f': (.92, .98, 1), 'launcher_m': (.96, 1.21, .95), 'launcher_f': (.93, .97, .96)}
 SMOKE = ('berserk_m_atk_side',)
-RIM = {'berserk': .52, 'destroyer': .52, 'vanguard': .62, 'demonkn': .66, 'paladin': .5, 'battlemage': .76, 'necromancer': .74, 'sorceress': .72, 'converge': .7}   # 색이 이만큼 짙으면 빛무리
+RIM = {'berserk': .52, 'destroyer': .52, 'vanguard': .62, 'demonkn': .66, 'paladin': .5, 'battlemage': .76, 'necromancer': .74, 'sorceress': .72, 'converge': .7,
+       'sharpeye': .53, 'deadeye': .88, 'weaponmaster': .8, 'spitfire': .76, 'mechanic': .86, 'launcher': .88}   # 색이 이만큼 짙으면 빛무리
 MAGE = ('sorceress', 'battlemage', 'necromancer', 'converge')
+ARCH = ('sharpeye', 'deadeye', 'weaponmaster', 'spitfire', 'mechanic', 'launcher')   # 빛무리 정리는 쏘는 장면에만 (옷 색이 짙어서)
 DIRS = ('front', 'back', 'left', 'right'); BODY = 360; CW, CH, FX, FY = 1200, 1000, 600, 750
 
 def load(src, name):
@@ -91,27 +102,76 @@ def one(src, who, pose, di):
             f = cv2.GaussianBlur(c, (0, 0), 1).astype(np.float32); mx = f.max(axis=2); g = (mx > 30) & (mx - f.min(axis=2) < mx * .36); g[FY - 150:FY + 20] |= ((mx > 13) & (mx - f.min(axis=2) < mx * .62))[FY - 150:FY + 20]; g &= cv2.dilate(mx, GL.K(21)) < 225
             job = who.split('_')[0]; warm = (mx > (26 if job == 'necromancer' else 45)) & (mx < 235) & (f[..., 0] > f[..., 2] * 1.04) & (mx - f.min(axis=2) < mx * .55) if job in MAGE[1:] else None   # 빛 곁의 뼈 · 나무 · 살(따뜻한 색): 이 직업들의 빛은 푸른색뿐이라 갈림
             if warm is not None: g |= warm
+            if job == 'deadeye': g |= (mx > 16) & (mx - f.min(axis=2) < mx * .5) & (cv2.dilate(mx, GL.K(21)) < 225)   # 거의 검은 활대
             on = ((B > .5) | g).astype(np.uint8)
             nn, lab, st, _ = cv2.connectedComponentsWithStats(on, connectivity=4); keep = np.zeros(nn, bool); keep[np.unique(lab[B > .5])] = True; keep[0] = False; add = keep[lab] & g
             if job == 'necromancer':   # 지팡이의 뼈 머리는 떨어져 있어도 몸. 머리와 손 사이의 어두운 자루도
                 bone = cv2.morphologyEx(cv2.morphologyEx((warm & (mx > 45)).astype(np.uint8), cv2.MORPH_OPEN, GL.K(5)), cv2.MORPH_CLOSE, GL.K(21)) > 0
                 add |= bone | (cv2.dilate(bone.astype(np.uint8), GL.K(61)) > 0) & (mx > 14) & (mx - f.min(axis=2) < mx * .7) & (cv2.dilate(mx, GL.K(21)) < 225); staff.append(add & (cv2.dilate(bone.astype(np.uint8), GL.K(61)) > 0))
             add = cv2.morphologyEx(add.astype(np.uint8), cv2.MORPH_CLOSE, GL.K(7)); B[:] = np.maximum(B, cv2.GaussianBlur(add.astype(np.float32), (0, 0), .7))
-    if who.split('_')[0] in RIM:   # 빛나는 갑옷 · 무기 둘레의 어두운 빛무리를 몸으로 본 것: 바깥과 이어진 「어둡고 색이 짙은」 곳은 흐린 빛으로
+    if who.split('_')[0] in RIM and (pose == 'atk' or who.split('_')[0] not in ARCH):   # 빛나는 갑옷 · 무기 둘레의 어두운 빛무리를 몸으로 본 것: 바깥과 이어진 「어둡고 색이 짙은」 곳은 흐린 빛으로
         core = lambda B, k, d: cv2.dilate(cv2.morphologyEx((B > .5).astype(np.uint8), cv2.MORPH_OPEN, GL.K(k)), GL.K(d)) > 0
-        lit = [int((c.max(axis=2) > 225).sum()) for c in C]; rest = max(lit[0], lit[1], lit[-1]); flash = [n > rest * 1.4 + 300 for n in lit]; flash = [any(flash[max(0, k - 3):k + 2]) for k in range(len(C))]   # 섬광이 스러지는 장면까지
+        lit = [int((c.max(axis=2) > 225).sum()) for c in C]
+        if who.split('_')[0] in ARCH: lit = [n + int(((c.max(axis=2) > 125) & (c.max(axis=2).astype(int) - c.min(axis=2) > c.max(axis=2) * .64)).sum()) for n, c in zip(lit, C)]   # 색이 짙은 빛도
+        rest = max(lit[0], lit[1], lit[-1]); flash = [n > rest * 1.4 + 300 for n in lit]; real = flash; first = real.index(True) if True in real else 99; flash = [any(flash[max(0, k - 3):k + 2]) for k in range(len(C))]   # 섬광이 스러지는 장면까지
         calm = [k for k in range(len(C)) if not flash[k]] or [0]
         still = core(np.max([Bs[0], Bs[1], Bs[-1]], axis=0), 75, 23); body = {k: core(Bs[k], 67, 19) for k in calm}   # 가만히 선 장면의 몸통 · 섬광이 없는 장면들의 몸통
+        if who.split('_')[0] in ARCH and first < 99:   # 쏘기 앞 장면에는 빛이 없음: 몸에 이어진 것(총구 · 활 끝)은 모두 몸
+            for B, c in zip(Bs[:first], C):
+                g = cv2.GaussianBlur(c, (0, 0), 1).max(axis=2) > 24; on = (g | (B > .5)).astype(np.uint8); nn, lab = cv2.connectedComponents(on); keep = np.zeros(nn, bool); keep[np.unique(lab[B > .5])] = True; keep[0] = False
+                B[:] = np.maximum(B, cv2.GaussianBlur((keep[lab] & g).astype(np.float32), (0, 0), .7))
+        Bs0 = [b.copy() for b in Bs] if who.split('_')[0] in ARCH else None
         for i, (B, c) in enumerate(zip(Bs, C)):
             if not flash[i] and (who.startswith('converge') or who.startswith('necromancer') and pose == 'run'): continue   # 어두운 옷에 구멍이 나지 않게 섬광 장면만
             f = cv2.GaussianBlur(c, (0, 0), 1.6).astype(np.float32); mx = f.max(axis=2); sat = mx - f.min(axis=2); t = RIM[who.split('_')[0]]
-            job = who.split('_')[0]; mage = job in MAGE; glow = cv2.dilate(((mx > 150) & (sat > mx * (.42 if job == 'paladin' else .6)) | mage & (mx > 235)).astype(np.uint8), GL.K(121 if mage and flash[i] else 61 if mage else 45)) > 0
+            job = who.split('_')[0]; mage = job in MAGE + ARCH; glow = cv2.dilate(((mx > 150) & (sat > mx * (.42 if job == 'paladin' else .6)) | mage & (mx > 235) | (job == 'sharpeye') & (mx > 95) & (sat > mx * .56) & (f[..., 1] > f[..., 0] * 1.05)).astype(np.uint8), GL.K(121 if mage and flash[i] else 61 if mage else 45)) > 0
             dim = (mx < (115 if mage else 75)) & ((sat > mx * t) | (mx < ((62 if flash[i] else 50) if job == 'sorceress' else 30 if mage else 36))) & glow
+            if job == 'sharpeye': dim &= (f[..., 1] >= f[..., 0]) | (mx < 24)   # 붉은 머리 · 갈색 가죽은 빛이 아님
+            iron = (mx > 14) & (sat < mx * .5) if job == 'deadeye' else np.zeros(mx.shape, bool); dim &= ~iron   # 데드아이의 빛은 붉은색뿐: 회색 활대 · 장갑은 몸
             if mage: dim[FY - 80:] = False   # 발 둘레는 그대로
             trunk = still | (body[max([k for k in calm if k <= i] or [calm[0]])] | body[min([k for k in calm if k >= i] or [calm[-1]])]) if mage else cv2.dilate(cv2.morphologyEx((B > .5).astype(np.uint8), cv2.MORPH_OPEN, GL.K(67)), GL.K(23)) > 0   # 몸통 · 망토는 지킴
+            if job in ARCH:   # 쏘기 바로 앞 장면의 몸(활 · 총 · 포 · 망토)을 지키고, 쏘는 쪽에 새로 생긴 어두운 덩어리(연기 · 빛 고리)만 흐린 빛으로
+                bow = job in ('sharpeye', 'deadeye')
+                if (not flash[i] or i < first) and not bow: continue
+                safe = cv2.dilate((Bs0[max(0, min(i, first) - 1)] > .5).astype(np.uint8), GL.K(9 if bow else 15)) > 0; trunk = trunk | safe
+                side = np.zeros(mx.shape, bool)
+                if di == 2: side[:FY - 20, :FX - 30] = True
+                elif di == 3: side[:FY - 20, FX + 30:] = True
+                else: side[:FY - 130] = True
+                if di > 1: dim &= side
+                if real[i] or flash[i] and i > first and not bow:
+                    blob = cv2.morphologyEx(((B >= .3) & (mx < 70) & ~trunk & ~iron & side).astype(np.uint8), cv2.MORPH_OPEN, GL.K(9)); blob = (cv2.dilate(blob, GL.K(13)) > 0) & (mx < 85) & ~trunk & ~iron & side
+                    B *= 1 - np.minimum(1, cv2.GaussianBlur(blob.astype(np.float32), (0, 0), 1) * 1.5)
             if staff: trunk = trunk | (cv2.dilate(staff[i].astype(np.uint8), GL.K(5)) > 0)
             low = (B < .3) | (dim & ~trunk); _, lab = cv2.connectedComponents(low.astype(np.uint8), connectivity=4)
             q = cv2.morphologyEx(((lab == lab[0, 0]) & (B >= .3)).astype(np.uint8), cv2.MORPH_OPEN, GL.K(3)); B *= 1 - np.minimum(1, cv2.GaussianBlur(q.astype(np.float32), (0, 0), 1) * 1.5)
+        if who.split('_')[0] in ARCH:   # 빛이 터진 장면: 앞뒤의 어두운 장면에 모두 있는 몸은 몸
+            for i in [k for k in range(len(Bs)) if real[k] or flash[k] and k > first]:
+                no = real if real[i] else flash; a = [k for k in range(i) if not no[k]]; b = [k for k in range(i + 1, len(Bs)) if not no[k]]
+                if a and b: Bs[i][:] = np.maximum(Bs[i], cv2.GaussianBlur(cv2.erode(np.minimum(Bs0[a[-1]], Bs0[b[0]]), GL.K(5)), (0, 0), 1))
+    if who.split('_')[0] in ARCH:   # 마무리: 배경은 거의 고른 검정(4)이라 그보다 밝으면서 몸에 이어진 것은 몸, 바깥과 이어진 두꺼운 배경색은 몸이 아님
+        job = who.split('_')[0]; M = [cv2.GaussianBlur(c, (0, 0), 1).astype(np.float32) for c in C]
+        if pose != 'atk':
+            for B, f in zip(Bs, M):
+                mx = f.max(axis=2); g = mx > 24
+                if job == 'deadeye': g[FY - 135:] |= mx[FY - 135:] > 9
+                nn, lab = cv2.connectedComponents((g | (B > .5)).astype(np.uint8)); keep = np.zeros(nn, bool); keep[np.unique(lab[B > .5])] = True; keep[0] = False
+                add = (keep[lab] & g).astype(np.uint8)
+                if job == 'deadeye': add[FY - 135:] = cv2.morphologyEx(add, cv2.MORPH_CLOSE, GL.K(7))[FY - 135:]
+                B[:] = np.maximum(B, cv2.GaussianBlur(add.astype(np.float32), (0, 0), .7))
+                if job == 'deadeye': B[FY - 105:] = np.maximum(B, cv2.morphologyEx((B > .5).astype(np.uint8), cv2.MORPH_CLOSE, GL.K(17)).astype(np.float32))[FY - 105:]   # 새까만 부츠의 구멍
+        if pose == 'idle':   # 가만히 선 장면: 늘 있는 몸 밖에 잠깐 생기는 어두운 빛 테 · 연기는 흐린 빛으로
+            rest = cv2.dilate((np.mean([B > .5 for B in Bs], axis=0) > .72).astype(np.uint8), GL.K(5)) > 0
+            for B, f in zip(Bs, M):
+                mx = f.max(axis=2); sat = mx - f.min(axis=2); hot = cv2.dilate(((mx > 140) & (sat > mx * .55)).astype(np.uint8), GL.K(61)) > 0
+                bad = (job != 'mechanic') & (B > .2) & ~rest & hot & (mx < 110) & ((sat > mx * (.34 if job == 'spitfire' else .55)) | (mx < 26))
+                if job in ('launcher', 'mechanic'): puff = (B > .2) & ~rest & (mx < 62) & (sat < mx * .4); puff[FY - 105:] = False; bad |= cv2.morphologyEx(puff.astype(np.uint8), cv2.MORPH_OPEN, GL.K(9)) > 0
+                bad = cv2.dilate(cv2.morphologyEx(bad.astype(np.uint8), cv2.MORPH_OPEN, GL.K(5)), GL.K(7)) * (~rest & (mx < 120)); B *= 1 - np.minimum(1, cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1) * 1.4)
+        for B, f in zip(Bs, M):
+            mx = f.max(axis=2); low = ((B < .3) | (mx < (7 if job == 'deadeye' else 11))).astype(np.uint8); _, lab = cv2.connectedComponents(low, connectivity=4)
+            q = cv2.dilate(cv2.morphologyEx(((lab == lab[0, 0]) & (B >= .3)).astype(np.uint8), cv2.MORPH_OPEN, GL.K(7)), GL.K(3)) * (mx < 14)
+            if job == 'deadeye': q[FY - 135:] = 0
+            B *= 1 - np.minimum(1, cv2.GaussianBlur(q.astype(np.float32), (0, 0), .8) * 1.4)
     if who.split('_')[0] in ('converge', 'necromancer'):   # 거의 검은 옷 그늘에 난 구멍 메우기: 그늘에는 희미한 점이 남아 있고 진짜 배경은 정확히 0
         for i, (B, c) in enumerate(zip(Bs, C)):
             if flash[i]: continue
