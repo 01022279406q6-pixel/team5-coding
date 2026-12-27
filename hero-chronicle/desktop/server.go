@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// web/ = index.html + media/ (타이틀 그림·배경음악)
+// web/ = index.html + data_version.txt + media/ (데이터 파일을 만든 뒤에 새로 생기거나 바뀐 그림 · 소리만)
 //
 //go:embed all:web
 var webFS embed.FS
@@ -32,7 +32,7 @@ func ours(port int) bool {
 }
 
 // 비어 있는 첫 포트에서 게임을 띄움. 이미 영웅 연대기가 떠 있으면 running=true
-func serve() (url string, running bool, err error) {
+func serve(data *dataPack) (url string, running bool, err error) {
 	var ln net.Listener
 	port := 0
 	for _, p := range ports {
@@ -54,14 +54,23 @@ func serve() (url string, running bool, err error) {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-HeroChronicle", "1")
 		p := r.URL.Path
+		m, known := mimes[path.Ext(p)]
 		if p == "/" || p == "/index.html" {
 			w.Header().Set("Cache-Control", "no-store")
 			r.URL.Path = "/"
 		} else if _, err := fs.Stat(sub, p[1:]); err != nil {
-			w.WriteHeader(http.StatusNoContent)
+			f := data.open(p[1:])
+			if f == nil {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			if known {
+				w.Header().Set("Content-Type", m)
+			}
+			http.ServeContent(w, r, p, time.Time{}, f)
 			return
 		}
-		if m, ok := mimes[path.Ext(r.URL.Path)]; ok {
+		if known && r.URL.Path != "/" {
 			w.Header().Set("Content-Type", m)
 		} else if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", mimes[".html"])

@@ -1,4 +1,4 @@
-"""v0.86 아트 요청서 J3-1 아이콘 시트(4×2칸, 검은 배경 위 둥근 사각 타일) → media/icons/<키>.webp (128×128) + src/data.js 의 ICON_ART
+"""v0.86~ 아트 요청서 J3 아이콘 시트(4×2칸, 검은 배경 위 둥근 사각 타일) → media/icons/<키>.webp (128×128) + src/data.js 의 ICON_ART
 원본: art/icons/src/icons_j3_<직업>.webp. 실행: python3 art/cut_j3_icons.py [직업 …]"""
 import json, os, re, sys
 import numpy as np, cv2
@@ -12,6 +12,10 @@ SHEETS = {
     'lancer':    ['sk_lc_master', 'sk_lc_riposte', 'sk_lc_shield', 'sk_lc_push', 'sk_lc_aegis', 'id_lancer', 'sk_lc_p_repay'],
     'lc_charge': ['sk_lc_charge'],   # 따로 받은 한 장 (J3-1b #1003)
     'paladin':   ['sk_pl_strike', 'sk_pl_judge', 'sk_pl_immortal', 'sk_pl_conse', 'sk_pl_miracle', 'id_paladin', 'sk_pl_p_faith'],
+    'sorceress':   ['sk_sc_rain', 'sk_sc_army', 'sk_sc_iceage', 'sk_sc_net', 'sk_sc_end', 'id_sorceress', 'sk_sc_p_sky'],   # J3-2
+    'battlemage':  ['sk_bm_flurry', 'sk_bm_flash', 'sk_bm_saw', 'sk_bm_armor', 'sk_bm_sing', 'id_battlemage', 'sk_bm_p_near'],
+    'necromancer': ['sk_nc_arrow', 'sk_nc_raise', 'sk_nc_corpse', 'sk_nc_wall', 'sk_nc_gate', 'id_necromancer', 'sk_nc_p_friend'],
+    'converge':    ['sk_cv_fist', 'sk_cv_rush', 'sk_cv_heart', 'sk_cv_trio', 'sk_cv_one', 'id_converge', 'sk_cv_p_bond'],
 }
 def rrect(w, h, r):
     m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4

@@ -1,8 +1,16 @@
-영웅 연대기 {VER} — 서막~1막 (Windows 버전)
+영웅 연대기 {VER} (Windows 버전)
+
+파일이 두 개입니다
+  - HeroChronicle-vX.XX-windows.zip : 게임(HeroChronicle.exe). 업데이트할 때마다 이것만 새로 받습니다.
+  - HeroChronicle-데이터-{DATA}.zip : 그림 · 소리(HeroChronicle.dat). 한 번만 받아 두면 됩니다.
+    새 데이터가 필요한 업데이트에서는 따로 알려 드리며, 맞지 않으면 게임이 켜질 때 안내 창이 뜹니다.
 
 실행 방법
-  1. 이 zip 파일의 압축을 풉니다. (zip 안에서 바로 실행하지 말고 폴더에 풀어 주세요)
-  2. HeroChronicle.exe 를 두 번 누릅니다.
+  1. 두 zip 의 압축을 풉니다. (zip 안에서 바로 실행하지 말고 폴더에 풀어 주세요)
+  2. HeroChronicle.exe 와 HeroChronicle.dat 를 같은 폴더에 둡니다.
+     (두 zip 을 나란히 풀어 폴더가 따로 생겨도 옆 폴더에서 찾아냅니다. 한 번 찾은 위치는 기억하므로,
+      다음 업데이트의 exe 를 다른 폴더에 풀어도 데이터 파일을 옮기지만 않았다면 그대로 실행됩니다)
+  3. HeroChronicle.exe 를 두 번 누릅니다.
 
 조작
   마우스 오른쪽 이동 (Shift 누르면 달리기) · 마우스 왼쪽 공격
@@ -20,4 +28,3 @@
     [추가 정보] → [실행]을 누르면 됩니다. (코드 서명 인증서가 없는 개인 제작 게임이라 그렇습니다)
   - 게임은 내 PC 안의 주소(127.0.0.1:47821)로만 열리며 외부로 접속하지 않습니다.
 
-웹 버전: https://hero-chronicle.vercel.app

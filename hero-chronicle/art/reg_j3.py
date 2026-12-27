@@ -1,11 +1,11 @@
-"""3차 직업 그림의 배율 재기: python3 art/reg_j3.py <동시에 돌릴 수> <원본 폴더> art/hero/j3_reg.json  (직업은 J 에 적음)"""
-import cv2,json,sys,numpy as np
+"""3차 직업 그림의 배율 재기: python3 art/reg_j3.py <동시에 돌릴 수> <원본 폴더> art/hero/j3_reg.json  [직업 …] (있던 값에 더함)"""
+import cv2,json,os,sys,numpy as np
 from PIL import Image
 from multiprocessing import Pool
-cv2.setNumThreads(1);J='berserk destroyer demonkn vanguard lancer paladin'.split()
+cv2.setNumThreads(1);J=sys.argv[4:] or 'berserk destroyer demonkn vanguard lancer paladin sorceress battlemage necromancer converge'.split()
 S=cv2.SIFT_create(900,contrastThreshold=.02);BF=cv2.BFMatcher();Q=1.4
 def cells(n):
-    im=Image.open(f'{sys.argv[2]}/{n}.gif');o=[[],[]]
+    p=f'{sys.argv[2]}/{n}';im=Image.open(p+('.gif' if os.path.exists(p+'.gif') else '.webp'));o=[[],[]]
     for i in range(im.n_frames):
         im.seek(i);f=np.array(im.convert('RGB'));o[0].append(f[:,:640]);o[1].append(f[:,640:])
     return o
@@ -30,8 +30,9 @@ def one(jg):
                 r[f'{jg}_{p}_{k}_{s}']=[reg(idle[k,s],f) for f in F]
     return r
 if __name__=='__main__':
-    R={}
+    R=json.load(open(sys.argv[3])) if os.path.exists(sys.argv[3]) else {}
     with Pool(int(sys.argv[1])) as P:
         for r in P.imap(one,[f'{j}_{g}' for j in J for g in 'mf']):R.update(r)
     json.dump(R,open(sys.argv[3],'w'))
-    for k,v in R.items():print(k,' '.join(f'{i}:{np.hypot(q[0],q[3]):.2f}/{q[6]}' for i,q in enumerate(v) if q and q[6]>=14 and i%3==0 or i==len(v)-1 and q))
+    for k,v in R.items():
+        if k.split('_')[0] in J:print(k,' '.join(f'{i}:{np.hypot(q[0],q[3]):.2f}/{q[6]}' for i,q in enumerate(v) if q and q[6]>=14 and i%3==0 or i==len(v)-1 and q))

@@ -1,6 +1,6 @@
 //go:build windows
 
-// 영웅 연대기 윈도우 실행 파일 — 한 파일짜리 게임(web/index.html)을 exe 안에 넣고,
+// 영웅 연대기 윈도우 실행 파일 — 한 파일짜리 게임(web/index.html)을 exe 안에 넣고 그림 · 소리는 옆의 HeroChronicle.dat 에서 읽어(data.go),
 // 내 컴퓨터 안에서만 열리는 주소(127.0.0.1)로 띄워 WebView2 창에 보여 준다.
 // 저장(localStorage)은 %LOCALAPPDATA%\HeroChronicle 에 남아 다음 실행 때도 이어진다.
 // WebView2 런타임이 없으면 기본 브라우저로 연다.
@@ -24,7 +24,19 @@ func msgBox(title, text string) {
 }
 
 func main() {
-	url, running, err := serve()
+	save := filepath.Join(os.Getenv("LOCALAPPDATA"), "HeroChronicle")
+	exe, _ := os.Executable()
+	pack, found := findData(filepath.Dir(exe), save, wantData())
+	if pack == nil {
+		how := "「HeroChronicle-데이터-" + wantData() + ".zip」의 압축을 풀어, 안에 든 " + dataName + " 를 이 게임(HeroChronicle.exe)과 같은 폴더에 넣은 뒤 다시 실행해 주세요."
+		if found != "" {
+			msgBox("영웅 연대기", "그림 · 소리 데이터의 버전이 이 게임과 다릅니다.\n(있는 것: "+found+" · 필요한 것: "+wantData()+")\n\n"+how)
+		} else {
+			msgBox("영웅 연대기", "그림 · 소리 데이터 파일을 찾지 못했습니다.\n\n"+how+"\n\n(zip 안에서 바로 실행했다면, 먼저 폴더에 압축을 풀어 주세요.)")
+		}
+		return
+	}
+	url, running, err := serve(pack)
 	if running {
 		msgBox("영웅 연대기", "영웅 연대기가 이미 실행 중입니다.\n작업 표시줄에서 열린 창을 찾아 주세요.")
 		return
@@ -33,13 +45,12 @@ func main() {
 		msgBox("영웅 연대기", "게임을 띄울 포트(47821~47825)를 열 수 없습니다.")
 		return
 	}
-	data := filepath.Join(os.Getenv("LOCALAPPDATA"), "HeroChronicle")
-	os.MkdirAll(data, 0o755)
+	os.MkdirAll(save, 0o755)
 	// 타이틀 배경음악이 클릭 없이 바로 나오도록 (WebView2 자동재생 허용)
 	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus:     true,
-		DataPath:      data,
+		DataPath:      save,
 		WindowOptions: webview2.WindowOptions{Title: "영웅 연대기", Width: 1440, Height: 900, IconId: 1, Center: true},
 	})
 	if w == nil {
