@@ -1,0 +1,31 @@
+"""v0.86 아트 요청서 J3-1 아이콘 시트(4×2칸, 검은 배경 위 둥근 사각 타일) → media/icons/<키>.webp (128×128) + src/data.js 의 ICON_ART
+원본: art/icons/src/icons_j3_<직업>.webp. 실행: python3 art/cut_j3_icons.py [직업 …]"""
+import json, os, re, sys
+import numpy as np, cv2
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'media', 'icons'); SIZE = 128
+SHEETS = {
+    'berserk':   ['sk_bz_flurry', 'sk_bz_leap', 'sk_bz_rage', 'sk_bz_price', 'sk_bz_massacre', 'id_berserk', 'sk_bz_p_thirst'],
+    'destroyer': ['sk_ds_hammer', 'sk_ds_fissure', 'sk_ds_whirl', 'sk_ds_weight', 'sk_ds_mjolnir', 'id_destroyer', 'sk_ds_p_ground'],
+    'demonkn':   ['sk_dk_wave', 'sk_dk_heart', 'sk_dk_pact', 'sk_dk_burst', 'sk_dk_shadow', 'id_demonkn', 'sk_dk_p_hunger'],
+    'vanguard':  ['sk_vg_combo', 'sk_vg_charge', 'sk_vg_throw', 'sk_vg_one', 'sk_vg_rain', 'id_vanguard', 'sk_vg_p_long'],
+    'lancer':    ['sk_lc_master', 'sk_lc_riposte', 'sk_lc_shield', 'sk_lc_push', 'sk_lc_aegis', 'id_lancer', 'sk_lc_p_repay'],
+    'lc_charge': ['sk_lc_charge'],   # 따로 받은 한 장 (J3-1b #1003)
+    'paladin':   ['sk_pl_strike', 'sk_pl_judge', 'sk_pl_immortal', 'sk_pl_conse', 'sk_pl_miracle', 'id_paladin', 'sk_pl_p_faith'],
+}
+def rrect(w, h, r):
+    m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4
+    cv2.rectangle(m, (R, 0), (w * 4 - R, h * 4), 255, -1); cv2.rectangle(m, (0, R), (w * 4, h * 4 - R), 255, -1)
+    for cx, cy in ((R, R), (w * 4 - R, R), (R, h * 4 - R), (w * 4 - R, h * 4 - R)): cv2.circle(m, (cx, cy), R, 255, -1)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
+done = []
+for job, keys in SHEETS.items():
+    if sys.argv[1:] and job not in sys.argv[1:]: continue
+    im = np.array(Image.open(os.path.join(HERE, 'icons', 'src', 'icon_lc_charge.webp' if job == 'lc_charge' else f'icons_j3_{job}.webp')).convert('RGB')); ch, cw = im.shape[:2] if job == 'lc_charge' else (im.shape[0] // 2, im.shape[1] // 4)
+    for i, key in enumerate(keys):
+        r, c = divmod(i, 4); cell = np.ascontiguousarray(im[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw]); m = (cell.max(axis=2) > 40).astype(np.uint8)
+        xs = np.where(m.sum(axis=0) > ch * .25)[0]; ys = np.where(m.sum(axis=1) > cw * .25)[0]; x0, x1, y0, y1 = xs[0] + 3, xs[-1] - 2, ys[0] + 3, ys[-1] - 2
+        t = cell[y0:y1, x0:x1]; h, w = t.shape[:2]; print(key, w, h)
+        Image.fromarray(np.dstack([t, rrect(w, h, round(w * .085))]), 'RGBA').resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, key + '.webp'), quality=90, method=6); done.append(key)
+p = os.path.join(ROOT, 'src', 'data.js'); s = open(p, encoding='utf-8').read(); m = re.search(r'const ICON_ART = new Set\((\[.*?\])\);', s)
+L = json.loads(m[1]); L += [k for k in done if k not in L]; open(p, 'w', encoding='utf-8').write(s[:m.start(1)] + json.dumps(L, ensure_ascii=False) + s[m.end(1):])

@@ -134,6 +134,10 @@ const J3_AURAS = ['kn_aura_war', 'kn_aura_iron', 'kn_aura_life', 'pl_judge', 'pl
 function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id === 'pl_immortal') plImmTick(S, 0); if (S.g >= 10) { S.g -= 10; S.boost = { id, t: 3 }; addText(PS.x, PS.y - 1, '오라 2배!', '#ffe27a', true); recalc(); } }
 
 // ---- 스킬 ----
+// v0.86 전사 계열 궁극기 · V 소리 (사운드 요청서 J3-1). 아직 못 불러왔으면 예전 소리
+const J3_SFX = ['bz_ult', 'bz_v', 'ds_ult', 'ds_v', 'dk_ult', 'dk_v', 'vg_ult', 'vg_v', 'lc_ult', 'lc_v', 'pl_ult', 'pl_v'].map(n => 'j3_' + n);
+for (const n of J3_SFX) if (!SFX_FILES.includes(n)) SFX_FILES.push(n);
+function j3Sfx(n, ...fb) { if (SFXBUF['sfx_j3_' + n]) sfx('j3_' + n); else fb.forEach(f => sfx(f)); }
 function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } if (id === 'lc_charge' && lcStage() < 1) { if (!(typeof IA !== 'undefined' && IA.on)) { toast(`🔱 차징 랜스 — 기운 10회부터 쓸 수 있습니다 (지금 ${lcCount()})`, 'warn', 1300); sfx('nope'); } return false; } return j3Sh() ? j3sPre(id, s) : j3Ar() ? j3aPre(id, s) : j3mPre(id, s); }
 function j3PayHp(pct) { const v = Math.min(P.d.maxHp * pct, Math.max(0, P.hp - P.d.maxHp * 0.1)); if (v >= 1) { P.hp -= v; addText(PS.x, PS.y, '-' + Math.round(v), '#c23a7a'); } return v / P.d.maxHp; }
 function j3LineHits(x0, y0, ang, L, w) {
@@ -167,7 +171,7 @@ function j3Cast(id, s, lv, ang, mult) {
     case 'bz_rage': j3Add(30); return { s, mult };
     case 'bz_price': { const miss = 1 - P.hp / P.d.maxHp; j3Add(j3PayHp(0.08) * 200); return { s, mult: mul(1 + Math.min(1, miss / 0.8)) }; }
     case 'bz_massacre':
-      S.mass = 4.2; PS.swing = Math.max(PS.swing, 0.4);
+      S.mass = 4.2; PS.swing = Math.max(PS.swing, 0.4); j3Sfx('bz_ult');
       for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { const a = j3Aim(); PS.face = a; PS.swing = 0.3; j3Fx(id, s, a, { i }); for (const m of mobsInCone(s.r, s.arc, a)) damageMob(m, mult, { type, sk: id, noKnock: true }); sfx('swing'); }); return null;
     // ---- 디스트로이어 ----
     case 'ds_hammer': { const k = P.buffs.ds_weight ? 1.2 : 1, [x, y] = j3Spot(s.range), r = s.r * k; PS.swing = 0.4; PS.atkT = Math.max(PS.atkT, 0.45); addFx({ k: 'mark', x, y, r, col: '#ffb35c', max: 0.28 });
@@ -179,15 +183,17 @@ function j3Cast(id, s, lv, ang, mult) {
       for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { j3Fx(id, s, ang, { r, i }); sfx('whoosh'); for (const m of mobsAround(PS.x, PS.y, r)) { damageMob(m, mult, { type, sk: id, noKnock: true }); if (!m.dead && !m.d.boss && !m.d.named) { const a = Math.atan2(PS.y - m.y, PS.x - m.x), q = Math.min(0.9, Math.max(0, Math.hypot(PS.x - m.x, PS.y - m.y) - 1)); tryMove(m, Math.cos(a) * q, Math.sin(a) * q, mobRadius(m) * 0.6); } } });
       j3Crack(null, null, r, mult * s.hits, s.hits * s.gap + 0.1); return null; }
     case 'ds_mjolnir': { const k = P.buffs.ds_weight ? 1.2 : 1, [x, y] = j3Spot(s.range); addFx({ k: 'mark', x, y, r: s.r * 0.8 * k, col: '#ffe066', max: 0.4 });
-      for (let i = 0; i < s.ticks; i++) { const r = s.r * [0.8, 0.88, 1.15][i] * k; j3Later(Math.max(0, 0.35 + i * s.gap - 0.12), () => j3Fx(id, s, ang, { x, y, r, i })); j3Later(0.35 + i * s.gap, () => { G.shake = Math.max(G.shake, 6 + i * 3); sfx('boom'); sfx('zap'); for (const m of mobsAround(x, y, r)) damageMob(m, mult, { type, sk: id, stun: i === 2 ? 1 : 0, noKnock: true }); }); }
+      for (let i = 0; i < s.ticks; i++) { const r = s.r * [0.8, 0.88, 1.15][i] * k; j3Later(Math.max(0, 0.35 + i * s.gap - 0.12), () => j3Fx(id, s, ang, { x, y, r, i })); j3Later(0.35 + i * s.gap, () => { G.shake = Math.max(G.shake, 6 + i * 3); j3Sfx('ds_ult', 'boom', 'zap'); for (const m of mobsAround(x, y, r)) damageMob(m, mult, { type, sk: id, stun: i === 2 ? 1 : 0, noKnock: true }); }); }
       j3Crack(x, y, s.r * k, mult * s.ticks, 0.5 + s.ticks * s.gap); return null; }
     // ---- 데몬나이트 ----
     case 'dk_wave': return S.g >= 50 ? { s: Object.assign({}, s, { count: 4, spread: 34 }), mult } : { s, mult };
     case 'dk_pact': { const v = P.hp * 0.2; P.hp -= v; j3Add(v / P.d.maxHp * 100); addText(PS.x, PS.y, '-' + Math.round(v), '#c23a7a'); return { s, mult }; }
+    case 'dk_shadow': j3Sfx('dk_ult'); return { s, mult };
     case 'dk_burst': { const k = 1 + 0.5 * S.g / 100; S.g *= 0.5; return { s, mult: mul(k) }; }
     // ---- 뱅가드 ----
     case 'vg_combo': { const L = s.len * (P.buffs.vg_one ? 1.25 : 1); let tip = false;
       for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { const a = PS.face; j3Fx(id, s, a, { L, i }); sfx('whoosh'); for (const { m, al } of j3LineHits(PS.x, PS.y, a, L, s.w)) { const t = al >= L - 1; if (t && !tip) { tip = true; j3Add(1); } damageMob(m, mul(t ? 1 + s.tip + pv('vg_p_long') : 1), { type, sk: id, noKnock: i < s.hits - 1 }); } }); return null; }
+    case 'vg_rain': j3Sfx('vg_ult'); return { s, mult };
     case 'vg_one': delete P.buffs.sb_awaken; return { s, mult };
     case 'sb_awaken': delete P.buffs.vg_one; return { s, mult };
     // ---- 랜서 ----
@@ -195,14 +201,14 @@ function j3Cast(id, s, lv, ang, mult) {
       for (const { m } of L) damageMob(m, mult * LC_MUL[n], { type, sk: id, penMul: LC_PEN[n], crit: n === 3 }); return null; }
     case 'lc_riposte': { const L = j3LineHits(PS.x, PS.y, ang, s.r, s.w); if (L.length) lcGain(); j3Fx(id, s, ang); G.shake = Math.max(G.shake, 3); sfx('counter'); for (const { m } of L) damageMob(m, mult, { type, sk: id }); return null; }   // 반격 시간(counterT)을 쓰지 않음 → 이어서 「반격」
     case 'lc_push': { j3Fx(id, s, ang); sfx('guard'); const L = mobsInCone(s.r, s.arc, ang); if (L.length) lcGain(); for (const m of L) { damageMob(m, mult, { type, sk: id, stun: 0.8 }); if (m.dead) continue; if (m.d.boss || m.d.named) m.j3vuln = 3; else { const a = Math.atan2(m.y - PS.y, m.x - PS.x); for (let i = 0; i < 8; i++) tryMove(m, Math.cos(a) * 0.2, Math.sin(a) * 0.2, mobRadius(m) * 0.6); } } return null; }
-    case 'lc_aegis': { const sx = PS.x, sy = PS.y, hit = new Set(); PS.j3full = 0.9; PS.airArmorT = 0.9; const ap = aimPoint(), run = Math.max(3, Math.min(s.dist, Math.hypot(ap.x - PS.x, ap.y - PS.y))); j3Step(ang, run, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, mult, { type, sk: id }); } }); j3Fx(id, s, ang, { sx, sy }); sfx('dash');
+    case 'lc_aegis': { const sx = PS.x, sy = PS.y, hit = new Set(); PS.j3full = 0.9; PS.airArmorT = 0.9; const ap = aimPoint(), run = Math.max(3, Math.min(s.dist, Math.hypot(ap.x - PS.x, ap.y - PS.y))); j3Step(ang, run, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, mult, { type, sk: id }); } }); j3Fx(id, s, ang, { sx, sy }); j3Sfx('lc_ult', 'dash');
       j3Later(0.22, () => { G.shake = Math.max(G.shake, 8); sfx('boom'); for (const m of mobsAround(PS.x, PS.y, s.blast)) damageMob(m, mult, { type, sk: id, stun: 1 }); }); PS.j3aegis = 5.9; return null; }
     // ---- 팔라딘 ----
     case 'pl_strike': { const full = PS.cds[id]; PS.swing = Math.max(PS.swing, s.hits * s.gap); j3Fx(id, s, ang);
       for (let i = 0; i < s.hits; i++) j3Later(i * s.gap, () => { const a = j3Aim(); PS.face = a; PS.swing = Math.max(PS.swing, 0.2); let cr = false; for (const m of mobsInCone(s.r, s.arc, a)) { const o = { type, sk: id, noKnock: i < s.hits - 1 }; damageMob(m, mult, o); if (o.cr) cr = true; } sfx('swing'); if (cr) PS.cds[id] = Math.max(0, (PS.cds[id] || 0) - full * 0.08); }); return null; }   // v0.83 치명타가 난 타수마다 재사용 −8%
     case 'pl_conse': { const [x, y] = j3Spot(s.range), T = s.ticks * s.gap; S.zones.push({ k: 'conse', x, y, r: s.r, t: T, max: T, map: G.map.id }); j3Fx(id, s, ang, { x, y });
       for (let i = 0; i < s.ticks; i++) j3Later(0.15 + i * s.gap, () => { for (const m of mobsAround(x, y, s.r)) damageMob(m, mult, { type, sk: id, noKnock: true }); }); sfx('magic'); return null; }
-    case 'pl_miracle': P.buffs[id] = { t: s.dur, max: s.dur }; G.shake = Math.max(G.shake, 5); toast('🕊️ 「기적」 — 12초', 'good'); sfx('heal'); return { s, mult };
+    case 'pl_miracle': P.buffs[id] = { t: s.dur, max: s.dur }; G.shake = Math.max(G.shake, 5); toast('🕊️ 「기적」 — 12초', 'good'); j3Sfx('pl_ult', 'heal'); return { s, mult };
   }
   return { s, mult };
 }
@@ -218,12 +224,12 @@ function j3Identity() {
   G.atkSeq = (G.atkSeq || 0) + 1; PS.j3cd = D.cd; const ang = aimAngle(), k = j3VMul(), x = PS.x, y = PS.y; PS.face = ang; PS.swing = 0.3;
   if (jobRoot() === 'mage') { j3mIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'archer') { j3aIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'fighter') { j3fIdentity(S, k, ang, x, y); return; } if (jobRoot() === 'assassin') { j3sIdentity(S, k, ang, x, y); return; }
   switch (P.cls) {
-    case 'berserk': P.buffs.bz_sadism = { t: 8, max: 8 }; S.heal = 0; S.v = true; recalc(); skPx('bz_burst', x, y, { sc: 1.1 }); skPx('bz_rage', x, y, { follow: true }); sfx('enrage'); G.shake = Math.max(G.shake, 5); break;
-    case 'demonkn': P.buffs.dk_demon = { t: 10, max: 10 }; S.v = true; recalc(); skPx('dk_burst', x, y, { sc: 0.9, spd: 2 }); sfx('enrage'); G.shake = Math.max(G.shake, 6); break;
-    case 'destroyer': S.g = 0; j3Fx('ds_v', null, ang, { r: 5 }); G.shake = 8; sfx('eruption'); for (const m of mobsAround(x, y, 5)) damageMob(m, 10 * k * (1 + pv('ds_p_ground')), { type: 'phys', sk: 'ds_v', stun: 1.2 }); break;
-    case 'vanguard': { S.g = 0; PS.j3inv = 0.5; const hit = new Set(); j3Step(ang, 10, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, 12 * k, { type: 'phys', sk: 'vg_v' }); } }); recalc(); j3Fx('vg_v', null, ang, { sx: x, sy: y }); sfx('dash'); G.shake = Math.max(G.shake, 5); break; }
-    case 'lancer': { const n = Math.floor(S.g); S.g = 0; PS.j3full = 0.7; PS.armorT = Math.max(PS.armorT || 0, 0.7); PS.guardT = Math.max(PS.guardT || 0, 0.7); const hit = new Set(); j3Step(ang, 8, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, 4 * n * k, { type: 'phys', sk: 'lc_v', j3n: n }); } }); j3Fx('lc_v', null, ang, { sx: x, sy: y }); sfx('dash'); sfx('guard'); G.shake = Math.max(G.shake, 5); break; }
-    case 'paladin': S.g = 0; S.zones.push({ k: 'sanct', x, y, r: 4, t: 8, max: 8, map: G.map.id }); skRing('pl_ring', x, y, 4); skPx('kn_pillar', x, y, { sc: 1.1 }); sfx('revive'); toast('☀️ 성역 — 다섯 오라가 모두 켜졌다', 'good', 2000); break;
+    case 'berserk': P.buffs.bz_sadism = { t: 8, max: 8 }; S.heal = 0; S.v = true; recalc(); skPx('bz_burst', x, y, { sc: 1.1 }); skPx('bz_rage', x, y, { follow: true }); j3Sfx('bz_v', 'enrage'); G.shake = Math.max(G.shake, 5); break;
+    case 'demonkn': P.buffs.dk_demon = { t: 10, max: 10 }; S.v = true; recalc(); skPx('dk_burst', x, y, { sc: 0.9, spd: 2 }); j3Sfx('dk_v', 'enrage'); G.shake = Math.max(G.shake, 6); break;
+    case 'destroyer': S.g = 0; j3Fx('ds_v', null, ang, { r: 5 }); G.shake = 8; j3Sfx('ds_v', 'eruption'); for (const m of mobsAround(x, y, 5)) damageMob(m, 10 * k * (1 + pv('ds_p_ground')), { type: 'phys', sk: 'ds_v', stun: 1.2 }); break;
+    case 'vanguard': { S.g = 0; PS.j3inv = 0.5; const hit = new Set(); j3Step(ang, 10, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, 12 * k, { type: 'phys', sk: 'vg_v' }); } }); recalc(); j3Fx('vg_v', null, ang, { sx: x, sy: y }); j3Sfx('vg_v', 'dash'); G.shake = Math.max(G.shake, 5); break; }
+    case 'lancer': { const n = Math.floor(S.g); S.g = 0; PS.j3full = 0.7; PS.armorT = Math.max(PS.armorT || 0, 0.7); PS.guardT = Math.max(PS.guardT || 0, 0.7); const hit = new Set(); j3Step(ang, 8, () => { for (const m of mobsAround(PS.x, PS.y, 1.2)) if (!hit.has(m)) { hit.add(m); damageMob(m, 4 * n * k, { type: 'phys', sk: 'lc_v', j3n: n }); } }); j3Fx('lc_v', null, ang, { sx: x, sy: y }); j3Sfx('lc_v', 'dash', 'guard'); G.shake = Math.max(G.shake, 5); break; }
+    case 'paladin': S.g = 0; S.zones.push({ k: 'sanct', x, y, r: 4, t: 8, max: 8, map: G.map.id }); skRing('pl_ring', x, y, 4); skPx('kn_pillar', x, y, { sc: 1.1 }); j3Sfx('pl_v', 'revive'); toast('☀️ 성역 — 다섯 오라가 모두 켜졌다', 'good', 2000); break;
   }
 }
 function j3AutoGuard(A) {   // 자동전투: 방패 3차 직업은 맞기 직전에 방패를 듦 (게이지 모으기)
@@ -360,18 +366,17 @@ UI.openJob3 = function (root) {
   el.innerHTML = `<div class="jbox j3box"><h2>🌠 세 번째 길 — ${CLASSES[root].name}의 두 갈래</h2><p>1 · 2차 스킬과 SP · AP · 장비는 그대로 이어지고, 직업마다 하나뿐인 고유 장치(V 키)와 3차 스킬이 열립니다.</p><div class="jobs j3jobs">${JOB3[root].map(j => { const c = CLASSES[j], D = J3_ID[j], me = P.cls === j;
     return `<div class="job${me ? ' me' : ''}" ${me ? '' : `onclick="chooseJob3('${j}')"`} style="--jc:${c.color}"><div class="jc" style="background:radial-gradient(circle,${c.color},${c.color}44 70%,transparent)">${icoImg('id_' + j, D.icon, 'sk')}</div><b>${c.name}${me ? ' <small>(지금 길)</small>' : ''}</b><small>${c.desc}<br>모습: ${c.look}</small>
     <div class="j3star"><span>사냥 ${star(c.star[0])}</span><span>보스 ${star(c.star[1])}</span><span>생존 ${star(c.star[2])}</span><span>난도 ${star(c.star[3])}</span></div>
-    <div class="jsk"><b>${D.icon} 「${D.name}」</b> ${D.eff}<br><b>V 「${D.v}」</b> ${D.vd}</div><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} <b>${SKILLS[s].name}</b> <small>Lv ${SKILLS[s].lv3}${SKILLS[s].ult ? ' · 궁극기' : ''}</small></div>`).join('')}${(c.passives || []).map(p => `<div>🧠 ${PASSIVES[p].name} <small>패시브 스킬북</small></div>`).join('')}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+    <div class="jsk"><b>${D.icon} 「${D.name}」</b> ${D.eff}<br><b>V 「${D.v}」</b> ${D.vd}</div><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} <b>${SKILLS[s].name}</b> <small>Lv ${SKILLS[s].lv3}${SKILLS[s].ult ? ' · 궁극기' : ''}</small></div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브 스킬북</small></div>`).join('')}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
 };
 
 // ---------- 길의 시험 — 「지난 루프의 나」 ----------
 const J3_LINE = { in: '…늦었군. 나는 여기까지밖에 못 왔다.', half: '그 버릇, 아직도 안 고쳤구나. …나도 그랬지.', last: '이 다음은 나도 몰라. 가 본 적이 없으니까.', end: '그래. 거기부터는 네 길이야.' };
-if (typeof MAP_ART !== 'undefined' && MAP_ART.inf_rest) MAP_ART.trial3 = Object.assign({}, MAP_ART.inf_rest, { pts: { start: MAP_ART.inf_rest.pts.start, center: MAP_ART.inf_rest.pts.center }, spawns: [], uniques: [] });   // 새 맵 그림(아트요청서_J3-1)이 오기 전까지 틈의 쉼터 그림을 빌림
 MAP_BUILDERS.trial3 = function () {
   const m = artMap('trial3', '끊어진 시간의 뜰', { ambient: '#cfd0ff', bg: '#14101e', home: 'town', trial3: true }), [x, y] = AP('trial3', 'start'), [cx, cy] = AP('trial3', 'center');
   m.portals.push({ x, y, to: 'town', tx: TOWN_ART.eastIn[0], ty: TOWN_ART.eastIn[1], label: '새싹 마을 (시험장 나가기)' });
   m.start = { x: x + (cx - x) * 0.45, y: y + (cy - y) * 0.45 }; m.uniques = [{ type: 'pastme', x: cx - 2, y: cy - 2 }]; return m;
 };
-BGM_MAP.trial3 = 'heltrial';
+BGM_MAP.trial3 = 'trial_past';
 function j3Expect() {   // 내 장비 · 스킬로 1초에 대략 얼마나 주는지 (길의 시험 HP 를 정하는 데만 씀)
   const d = P.d; let k = 1 / 0.55 * (1 + d.aspd) * 0.35;
   for (const id0 of hotbar()) { const id = id0 && skHot(id0), s = id && SKILLS[id], lv = id ? skLv(id) : 0; if (!s || !lv || !s.mult || s.kind === 'heal') continue; k += skillMult(s, lv) * (s.hits || s.count || s.ticks || s.shots || 1) * (s.count > 1 ? 0.5 : 1) / Math.max(1.6, s.cd + 0.4); }
