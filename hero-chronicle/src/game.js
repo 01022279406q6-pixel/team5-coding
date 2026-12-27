@@ -1833,7 +1833,7 @@ function update(dt) {
     if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); p.gz = null; }   // v0.38 풍마 수리검: 돌아오며 한 번 더
     if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
     if (p.from === 'p' || p.from === 'a') {
-      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, projOpts(p)); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
+      for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (Math.hypot(m.x - p.x, m.y - p.y) < mobRadius(m) + p.size + (p.wide || 0)) { p.hit.add(m); if (p.boom) { boom(p); p.ttl = 0; break; } damageMob(m, p.mult, projOpts(p)); if (p.pierce-- <= 0) { p.ttl = 0; break; } } }
     } else {
       if (!PS.dead && Math.hypot(PS.x - p.x, PS.y - p.y) < 0.35 + p.size) { hurtPlayer(p.dmg, p.magic, p); p.ttl = 0; continue; }
       for (const al of hitAllies()) if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 0.4 + p.size) { allyHurt(al, p.dmg, p.magic); p.ttl = 0; break; }

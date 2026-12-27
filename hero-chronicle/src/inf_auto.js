@@ -593,6 +593,18 @@ function iaSkillRange(s) {
   }
 }
 function iaBasicRange() { const c = CLASSES[P.cls], jr = j3aBasicR(); if (jr) return jr; if (P.cls === 'lancer' && P.skills.lc_master) return SKILLS.lc_master.r; if (c.near || cvHas('wolf') || cvHas('golem')) return 2.2; return c.atk === 'melee' ? 1.7 : c.atk === 'bolt' ? 9.5 : 12; }
+// v0.92 MP 아끼기: 최대치의 40% 아래면 MP 1당 피해가 큰 공격 스킬만 씀 — 모자랄수록 더 엄격하게 (버프 · 소환 · 회복은 그대로)
+const IA_SAVE = 0.4, IA_SAVE_K = 0.85;
+function iaEff(id, near) {   // MP 1당 기대 배율
+  const s = SKILLS[id], lv = skLv(id), n = s.hits || s.ticks || s.count || s.shots || (s.kind === 'chain' ? 2 : 1), wide = IA_AOE[s.kind] || s.kind === 'cone' || s.kind === 'line' || s.boom || (s.pierce || 0) > 2;
+  return skillMult(s, lv) * n * (wide ? Math.max(1, Math.min(4, near)) : 1) / Math.max(1, castMp(s, lv));
+}
+function iaAtk(s) { return !!s && s.mult > 0 && !['buff', 'aura', 'heal', 'summon', 'guard', 'counter', 'slot'].includes(s.kind); }
+function iaSaveMin(hot, A, near) {   // 지금 아껴야 하면 쓸 수 있는 가장 낮은 효율
+  if (P.mp >= P.d.maxMp * IA_SAVE) return 0; let b = 0;
+  for (let i = 0; i < 16; i++) { const id = hot[i] && skHot(hot[i]); if (id && A.sk[i] && !SKILLS[hot[i]].slot && iaAtk(SKILLS[id]) && skLv(id)) b = Math.max(b, iaEff(id, near)); }
+  return b * IA_SAVE_K * (1 - P.mp / (P.d.maxMp * IA_SAVE));
+}
 function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 때 — 움직이지 않고 닿으면 때리기만
   const d = Math.hypot(m.x - PS.x, m.y - PS.y), rad = mobRadius(m), canHit = iaHittable(m);
   const near = G.mobs.filter(o => !o.dead && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 3).length;
@@ -600,12 +612,12 @@ function iaFight(m, A, noMove) {   // noMove: 해설서가 자리를 정했을 �
   // 스킬 고르기
   let pick = null, pickId = null, pickSc = -1;
   if (canHit) {
-    const hot = hotAll();   // v0.90 두 묶음 모두
+    const hot = hotAll(), save = iaSaveMin(hot, A, near);   // v0.90 두 묶음 모두
     for (let i = 0; i < 16; i++) {
       const id = hot[i] && skHot(hot[i]); if (!id || !A.sk[i]) continue; const s = SKILLS[id], lv = skLv(id); if (!s || !lv) continue;
       if ((PS.cds[id] || 0) > 0 || !j3AutoOk(id, m, isBoss, d)) continue;
       const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
-      if (P.mp < mp) continue;
+      if (P.mp < mp || (save && iaAtk(s) && iaEff(id, near) < save)) continue;
       let sc = 0;
       if (s.kind === 'buff') { if (!isBoss || P.buffs[id]) continue; sc = 50; }
       else if (s.kind === 'aura') { if (P.buffs[id] || Object.keys(P.buffs).some(k => SKILLS[k] && SKILLS[k].kind === 'aura')) continue; sc = 60; }

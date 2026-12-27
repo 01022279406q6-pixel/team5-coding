@@ -9,7 +9,7 @@ function arT(range) {   // 겨눌 적: 커서에 가장 가까운 적 (자동전
 }
 function arNear(x, y, range, skip) { let b = null, bs = range; for (const m of G.mobs) { if (!arOk(m) || m === skip || (typeof hbAimSkip === 'function' && hbAimSkip(m))) continue; const q = Math.hypot(m.x - x, m.y - y) - mobRadius(m); if (q < bs) { bs = q; b = m; } } return b; }
 function arAng(T) { return T ? Math.atan2(T.y - PS.y, T.x - PS.x) : j3Aim(); }
-function arShoot(id, a, s, mult, o) { shoot(a, s.speed, mult, Object.assign({ type: 'phys', sk: id, color: s.color, size: s.size, pierce: s.pierce || 0, boom: s.boom, px: SKFX_PROJ[id] }, o || {})); }
+function arShoot(id, a, s, mult, o) { shoot(a, s.speed, mult, Object.assign({ type: 'phys', sk: id, color: s.color, size: s.size, pierce: s.pierce || 0, wide: s.wide || 0, boom: s.boom, px: SKFX_PROJ[id] }, o || {}, s.shard ? { o: Object.assign({ shm: mult }, o && o.o) } : {})); }
 function arOnly(T) { return T ? { hit: new Set(G.mobs.filter(m => m !== T)) } : {}; }   // 한 적만 맞는 화살
 function arMuzzle(a, sc) { skPx('gn_muzzle', PS.x, PS.y, { a, rot: true, sc: sc || 1 }); }
 function arLine(x, y, a, L, sc) { const n = Math.ceil(L / 3); for (let i = 0; i < n; i++) skLater(i * 0.018, () => skPx('wm_line', x + Math.cos(a) * L * i / n, y + Math.sin(a) * L * i / n, { a, rot: 'p', dy: 21, h: 34, sc: Math.max(sc, fxScL('wm_line', a, L / n * 1.25)), spd: 1.2 })); }   // 긴 일직선: 도막을 이어 그림
@@ -44,14 +44,20 @@ function j3aDmg(mob, opts) {
   return k;
 }
 const LN_CANNON = { ln_gren: 1, ln_barrage: 1, ln_end: 1, hg_rocket: 1, gn_grenade: 1 };
+function arShard(mob, opts) {   // v0.92 파편: 맞은 적 둘레의 다른 적에게 일부 피해 (게이지 · 재사용 감소는 건드리지 않음)
+  opts.proj.shd = true; const s = SKILLS[opts.sk], L = mobsAround(mob.x, mob.y, AR_SHARD_R).filter(o => o !== mob && arOk(o)); if (!L.length) return;
+  for (const o of L) { addFx({ k: 'trail', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, col: s.color, max: 0.16 }); damageMob(o, opts.shm * s.shard, { type: 'phys', sk: opts.sk, splash: true, noKnock: true }); }
+}
+const AR_SHARD_R = 2.2;
 function j3aOnHit(mob, dmg, opts) {
-  if (opts.dot || opts.ally || opts.clone) return; const S = j3S(), c = P.cls;
+  if (opts.dot || opts.ally || opts.clone || opts.splash) return; const S = j3S(), c = P.cls;
+  if (opts.shm && opts.proj && !opts.proj.shd) arShard(mob, opts);
   if (c === 'sharpeye') { if (opts.sk === 'se_hawk') return; S.idle = 0; if (PS.moving && !(G.time - S.hitT < 0.1)) { S.hitT = G.time; j3Add(1); } }
   else if (c === 'deadeye') {
     const q = SKILLS[opts.sk]; if (opts.cr && q && q.critCd && opts.proj && !opts.proj.cc) { opts.proj.cc = true; const f = (S.fcd || {})[opts.sk] || q.cd, r = Math.min(1, q.critCd + q.critCdPer * ((P.skills[opts.sk] || 1) - 1)); PS.cds[opts.sk] = Math.max(0, (PS.cds[opts.sk] || 0) - f * r); }   // v0.83 급소 화살 · 뒤로 뛰며 한 발
     if (S.mark === mob) { S.markT = G.time; if (!(G.time - S.wT < 0.2)) { S.wT = G.time; if (!P.buffs.de_open || S.g < 5) j3Add(1); } }
     else if (!arOk(S.mark) || G.time - S.markT > 0.6) { S.mark = mob; S.markT = S.wT = G.time; S.g = 0; j3Add(1); }
-  } else if (c === 'spitfire' && opts.sfe === 'z' && !opts.splash) {
+  } else if (c === 'spitfire' && opts.sfe === 'z') {
     for (const o of mobsAround(mob.x, mob.y, 1.8)) if (o !== mob && o.hp > 0) { addFx({ k: 'bolt', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, max: 0.2, c0: '#c48412', c1: '#ffe066' }); damageMob(o, (opts.sfm || 1) * 0.3, { type: 'phys', sk: 'sf_shot', splash: true, noKnock: true, zap: true }); }
   }
 }
@@ -118,7 +124,7 @@ function j3aAllies(dt) {   // 설치물의 한 박자 (updateAllies 가 먼저 �
     }
     if (a.cd > 0) continue; const m = arNear(a.x, a.y, 9); if (!m) { a.cd = 0; continue; }
     const an = Math.atan2(m.y - a.y, m.x - a.x), gun = a.kind === 'gun'; a.face = an; a.atkT = 0.1; a.cd += gun ? 0.25 : 2; if (a.cd < 0) a.cd = 0;
-    const v = gun ? 18 : 11, of = Math.min(0.4, Math.hypot(m.x - a.x, m.y - a.y) * 0.5), q = { x: a.x + Math.cos(an) * of, y: a.y + Math.sin(an) * of, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: an, mult: mcMult(a) * (gun ? 0.125 : 2), from: 'a', ally: a, ttl: 0.9, hit: new Set(), pierce: gun ? 2 : 0, size: gun ? 0.24 : 0.3, color: '#ffe066', type: 'phys', sk: a.sk, px: gun ? ['p_bullet', 0.7] : ['hg_rocket', 0.6] }; if (!gun) q.boom = 1.8;
+    const v = gun ? 18 : 11, of = Math.min(0.4, Math.hypot(m.x - a.x, m.y - a.y) * 0.5), q = { x: a.x + Math.cos(an) * of, y: a.y + Math.sin(an) * of, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: an, mult: mcMult(a) * (gun ? 0.125 : 2), from: 'a', ally: a, ttl: 0.9, hit: new Set(), pierce: gun ? 4 : 0, wide: gun ? 0.5 : 0, size: gun ? 0.24 : 0.3, color: '#ffe066', type: 'phys', sk: a.sk, px: gun ? ['p_bullet', 0.7] : ['hg_rocket', 0.6] }; if (!gun) q.boom = 2.6;
     G.projs.push(q); a.nf = (a.nf || 0) + 1; if (!gun) sfx('rocket'); else if (a.nf % 6 === 1) sfx('gatling');
   }
   if (G.allies.some(a => a.dead)) G.allies = G.allies.filter(a => !a.dead);
@@ -163,7 +169,7 @@ function arIn(z, x, y, pad) { const rx = x - z.x, ry = y - z.y, al = rx * Math.c
 function hawkTick(S, dt) {
   const H = S.hawk; H.t -= dt; H.cd -= dt; if (!arOk(H.m) || Math.hypot(H.m.x - PS.x, H.m.y - PS.y) > 13) H.m = arT(12) || arNear(PS.x, PS.y, 12);
   const tx = H.m && H.cd < 0.35 ? H.m.x : PS.x + Math.cos(G.time * 1.6) * 1.5, ty = H.m && H.cd < 0.35 ? H.m.y : PS.y + Math.sin(G.time * 1.6) * 1.5, q = Math.min(1, dt * (H.m && H.cd < 0.35 ? 11 : 5)); const ox = H.x, oy = H.y; H.x += (tx - H.x) * q; H.y += (ty - H.y) * q; if (Math.hypot(H.x - ox, H.y - oy) > 0.01) H.left = (H.x - ox) - (H.y - oy) < 0; H.h += ((H.m && H.cd < 0.2 ? 24 : 78) - H.h) * Math.min(1, dt * 9);
-  if (H.cd <= 0) { H.cd = 1; if (H.m && H.n > 0) { H.n--; const m = H.m; skPx('se_claw', m.x, m.y, { a: Math.atan2(m.y - PS.y, m.x - PS.x), sc: 1.3, h: 8 }); sfx('swing'); damageMob(m, H.mult, { type: 'phys', sk: 'se_hawk', noKnock: true }); } }
+  if (H.cd <= 0) { H.cd = 1; if (H.m && H.n > 0) { H.n--; const m = H.m; skPx('se_claw', m.x, m.y, { a: Math.atan2(m.y - PS.y, m.x - PS.x), sc: 1.3, h: 8 }); sfx('swing'); for (const o of new Set([m, ...mobsAround(m.x, m.y, 1.8)])) damageMob(o, H.mult, { type: 'phys', sk: 'se_hawk', noKnock: true }); } }
   if (H.t <= 0) { S.hawk = null; skPx('poof', H.x, H.y, { sc: 0.5, h: H.h }); }
 }
 
