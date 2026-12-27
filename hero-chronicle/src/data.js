@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.84';
+const GAME_VERSION = 'v0.85';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -472,7 +472,7 @@ const PASSIVES = {
   // v0.33 모든 직업 공용 패시브 (몬스터 드랍). grades = 나오는 스킬북 등급(2 희귀 · 3 영웅 · 4 전설), 최대 레벨은 가장 높은 등급의 상한
   c_vigor:    { name: '강인함', cls: 'all', grades: [2, 3, 4], per: 1, icon: '❤️', desc: '최대 HP +{v}%' },
   c_wisdom:   { name: '지혜', cls: 'all', grades: [2, 3, 4], per: 1.5, icon: '🔷', desc: '최대 MP +{v}%' },
-  c_regen:    { name: '재생', cls: 'all', grades: [2, 3, 4], per: 0.04, icon: '🌱', desc: '초당 최대 HP의 {v}% 회복(전투 중에도)' },
+  c_regen:    { name: '재생', cls: 'all', grades: [2, 3, 4], per: 0.04, dec: 2, icon: '🌱', desc: '초당 최대 HP의 {v}% 회복(전투 중에도)' },
   c_hunter:   { name: '사냥꾼의 감', cls: 'all', grades: [2, 3, 4], per: 1, icon: '🐾', desc: '일반 몬스터에게 주는 피해 +{v}%' },
   c_swift:    { name: '날렵함', cls: 'all', grades: [2, 3], per: 0.6, icon: '👟', desc: '이동 속도 +{v}%' },
   c_slayer:   { name: '거인 사냥', cls: 'all', grades: [3, 4], per: 1, icon: '🗻', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
@@ -485,7 +485,7 @@ const PASSIVES = {
   c_focus: { name: '집중', cls: 'all', grades: [2,3,4], per: 1, icon: '🎯', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
   c_haste: { name: '민첩', cls: 'all', grades: [3,4], per: 0.4, icon: '⚡', fx: 'aspd', desc: '공격 속도 +{v}%' },
   c_vamp: { name: '피의 맛', cls: 'all', grades: [3,4], per: 0.1, icon: '🩸', fx: 'killHp', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
-  c_mind: { name: '명상', cls: 'all', grades: [2,3,4], per: 0.02, icon: '🧘', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  c_mind: { name: '명상', cls: 'all', grades: [2,3,4], per: 0.02, dec: 2, icon: '🧘', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
   c_herb: { name: '약초학', cls: 'all', grades: [2,3], per: 2, icon: '🌿', fx: 'potion', desc: '물약 · 엘릭서 회복량 +{v}%' },
   c_tough: { name: '버팀', cls: 'all', grades: [3,4], per: 0.3, icon: '🪨', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
   c_fortune: { name: '행운', cls: 'all', grades: [2,3], per: 2, icon: '🍀', fx: 'goldP', desc: '주운 골드 +{v}%' },
@@ -495,7 +495,7 @@ const PASSIVES = {
   w_p_heavy: { name: '묵직한 일격', cls: 'warrior', per: 2, icon: '🔨', fx: 'stun', desc: '기절한 적에게 주는 피해 +{v}%' },
   w_p_veteran: { name: '노련함', cls: 'warrior', per: 0.6, icon: '🎖️', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
   m_p_arcane: { name: '비전 지식', cls: 'mage', per: 0.8, icon: '📘', fx: 'matkP', desc: '마법 공격력 +{v}%' },
-  m_p_mind: { name: '맑은 정신', cls: 'mage', per: 0.03, icon: '💭', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  m_p_mind: { name: '맑은 정신', cls: 'mage', per: 0.0334, dec: 2, icon: '💭', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
   m_p_thrift: { name: '마력 절약', cls: 'mage', per: 1.2, icon: '💧', fx: 'mpCost', desc: '스킬 MP 소모 -{v}%' },
   m_p_ward: { name: '마력 보호막', cls: 'mage', per: 0.4, icon: '🔰', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
   m_p_crit: { name: '원소 폭주', cls: 'mage', per: 1.5, icon: '💥', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
@@ -510,7 +510,7 @@ const PASSIVES = {
   r_p_keen: { name: '정밀 사격', cls: 'archer', per: 1.5, icon: '🎯', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
   r_p_light: { name: '가벼운 발', cls: 'archer', per: 0.6, icon: '🪶', fx: 'mspd', desc: '이동 속도 +{v}%' },
   f_p_iron: { name: '강철 주먹뼈', cls: 'fighter', per: 0.8, icon: '🥊', fx: 'atkP', desc: '물리 공격력 +{v}%' },
-  f_p_breath: { name: '호흡법', cls: 'fighter', per: 0.03, icon: '🌬️', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  f_p_breath: { name: '호흡법', cls: 'fighter', per: 0.0334, dec: 2, icon: '🌬️', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
   f_p_close: { name: '근접 압박', cls: 'fighter', per: 1.5, icon: '👊', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
   f_p_guard: { name: '맷집', cls: 'fighter', per: 0.4, icon: '🛡️', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
   f_p_spirit: { name: '투지 회복', cls: 'fighter', per: 0.3, icon: '🔥', fx: 'killMp', desc: '적을 쓰러뜨릴 때마다 최대 MP의 {v}% 회복' },
@@ -527,7 +527,7 @@ const PASSIVES = {
   kn_p_shield: { name: '방패 숙련', cls: 'knight', per: 1.5, icon: '🛡️', fx: 'defP', desc: '방어력 +{v}%' },
   kn_p_honor: { name: '명예', cls: 'knight', per: 1.5, icon: '🎖️', fx: 'hpP', desc: '최대 HP +{v}%' },
   kn_p_bulwark: { name: '보루', cls: 'knight', per: 0.5, icon: '🏰', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
-  kn_p_rally: { name: '재정비', cls: 'knight', per: 0.04, icon: '➕', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  kn_p_rally: { name: '재정비', cls: 'knight', per: 0.04, dec: 2, icon: '➕', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
   kn_p_lance: { name: '기사의 창', cls: 'knight', per: 1.5, icon: '🔱', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
   el_p_fire: { name: '화염 친화', cls: 'elemental', per: 1.2, icon: '🔥', fx: 'matkP', desc: '마법 공격력 +{v}%' },
   el_p_ice: { name: '서리 결정', cls: 'elemental', per: 2, icon: '❄️', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
@@ -538,7 +538,7 @@ const PASSIVES = {
   su_p_soul: { name: '영혼 공명', cls: 'summoner', per: 2, icon: '🔷', fx: 'mpP', desc: '최대 MP +{v}%' },
   su_p_guard: { name: '수호 정령', cls: 'summoner', per: 0.5, icon: '👼', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
   su_p_call: { name: '빠른 소환', cls: 'summoner', per: 0.8, icon: '⏳', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
-  su_p_harmony: { name: '조화', cls: 'summoner', per: 0.04, icon: '☯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  su_p_harmony: { name: '조화', cls: 'summoner', per: 0.04, dec: 2, icon: '☯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
   th_p_quick: { name: '손놀림', cls: 'thief', per: 0.8, icon: '🤲', fx: 'aspd', desc: '공격 속도 +{v}%' },
   th_p_lucky: { name: '행운의 동전', cls: 'thief', per: 0.4, icon: '🪙', fx: 'crit', desc: '치명타 확률 +{v}%' },
   th_p_pick: { name: '소매치기', cls: 'thief', per: 3, icon: '💰', fx: 'goldP', desc: '주운 골드 +{v}%' },
@@ -550,7 +550,7 @@ const PASSIVES = {
   as_p_bleed: { name: '깊은 상처', cls: 'shade', per: 2, icon: '🩸', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
   as_p_hunt: { name: '표적 사냥', cls: 'shade', per: 1.5, icon: '🎯', fx: 'bossDmg', desc: '보스 · 네임드에게 주는 피해 +{v}%' },
   rg_p_far: { name: '먼 시야', cls: 'ranger', per: 2, icon: '🔭', fx: 'far', desc: '4칸 이상 떨어진 적에게 주는 피해 +{v}%' },
-  rg_p_nature: { name: '숲의 숨결', cls: 'ranger', per: 0.04, icon: '🌳', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
+  rg_p_nature: { name: '숲의 숨결', cls: 'ranger', per: 0.04, dec: 2, icon: '🌳', fx: 'regen', desc: '초당 최대 HP의 {v}% 회복' },
   rg_p_volley: { name: '연발', cls: 'ranger', per: 0.8, icon: '🏹', fx: 'aspd', desc: '공격 속도 +{v}%' },
   rg_p_track: { name: '추적자', cls: 'ranger', per: 2, icon: '🐾', fx: 'normDmg', desc: '일반 몬스터에게 주는 피해 +{v}%' },
   rg_p_eagle: { name: '매의 눈', cls: 'ranger', per: 0.4, icon: '🦅', fx: 'crit', desc: '치명타 확률 +{v}%' },
@@ -569,7 +569,7 @@ const PASSIVES = {
   br_p_spirit: { name: '투혼', cls: 'brawler', per: 2, icon: '🔥', fx: 'lowHp', desc: 'HP가 50% 이하일 때 주는 피해 +{v}%' },
   br_p_chin: { name: '턱 강타', cls: 'brawler', per: 2, icon: '💫', fx: 'critDmg', desc: '치명타 피해 +{v}%' },
   br_p_heal: { name: '맷집 회복', cls: 'brawler', per: 0.15, icon: '🩹', fx: 'killHp', desc: '적을 쓰러뜨릴 때마다 최대 HP의 {v}% 회복' },
-  mk_p_calm: { name: '고요함', cls: 'monk', per: 0.04, icon: '🕯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
+  mk_p_calm: { name: '고요함', cls: 'monk', per: 0.04, dec: 2, icon: '🕯️', fx: 'mpRegen', desc: '초당 최대 MP의 {v}% 회복' },
   mk_p_palm: { name: '장력', cls: 'monk', per: 2, icon: '🖐️', fx: 'close', desc: '2칸 안의 적에게 주는 피해 +{v}%' },
   mk_p_body: { name: '금강불괴', cls: 'monk', per: 0.5, icon: '🪨', fx: 'dmgCut', desc: '받는 피해 -{v}%' },
   mk_p_qi: { name: '기 순환', cls: 'monk', per: 0.8, icon: '🌀', fx: 'cdr', desc: '스킬 재사용 대기 시간 -{v}%' },
