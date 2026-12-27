@@ -162,25 +162,30 @@ function hardBossMsg(m) {
 function hardAccept(id) { P.quests[id] = { state: 'active', prog: 0 }; questReadyNotified[id] = true; toast(`📜 퀘스트 수락: ${QUESTS[id].name}`, 'good'); sfx('quest'); UI.questTracker(); saveGame(); }
 function hardOnSwitch(first) {
   if (!isHard() || P.quests.h_m0) return;
-  setTimeout(() => {
+  const take = () => { if (isHard() && !P.quests.h_m0) hardAccept('h_m0'); };   // v0.91: Esc 로 닫아도 첫 퀘스트는 받음
+  const go = () => {
+    if (!isHard() || P.quests.h_m0) return; if (UI.modal) { setTimeout(go, 700); return; }
     UI.face = null;
     UI.dialog('📖 같은 아침', `눈을 뜨니 새싹 마을의 그 아침이다. 같은 햇살, 같은 분수 소리, 같은 말랑이 울음.<br>그런데 이번에는 하늘 가장자리가 저녁처럼 물들어 있다. 그리고 <b>${esc(P.name)}</b>의 손끝에는 <b>금빛 실</b> 한 가닥이 감겨 있다 — 지난 루프에서 풀려 나온 기억의 실이다.<br><br>🌗 <b>하드 회차</b> — 몇몇 사람이 이 아침을 기억하기 시작했다.`, [{ label: '▶', fn: () => {
-      UI.face = 'mina'; UI.dialog(NPCS.mina.name, hName(HARD_QUEST_TEXT.h_m0.offer) + `<div class="qbox"><b>목표</b> ${esc(QUESTS.h_m0.desc)}</div>`, [{ label: '석판을 보러 간다', fn: () => { UI.closeModal(); hardAccept('h_m0'); } }]); } }]);
-  }, first ? 5200 : 600);
+      UI.face = 'mina'; UI.dialog(NPCS.mina.name, hName(HARD_QUEST_TEXT.h_m0.offer) + `<div class="qbox"><b>목표</b> ${esc(QUESTS.h_m0.desc)}</div>`, [{ label: '석판을 보러 간다', fn: () => { UI.closeModal(); take(); } }], take); } }], take);
+  };
+  setTimeout(go, first ? 5200 : 600);
 }
 function hardMapEnter(m) {
   G.trial = null; G.horn = null; G.hx = null; G.ward = null; G.hb = {}; if (G.storyBgm === 'heltrial') G.storyBgm = null;
+  if (isHard() && !m.inf && P.quests.h_g7 && P.quests.h_g7.state === 'done' && !P.flags.hardClear && !G.hardEnd) setTimeout(hardEnding, 1500);   // v0.91: 엔딩이 끊긴 저장 잇기
   if (!isHard() || m.id !== 'eljudnir') return;
   if (!P.quests.h_g6 && P.quests.g6) setTimeout(() => trialIntro(), 700);
   else if (P.quests.h_g6 && P.quests.h_g6.state === 'done' && !P.quests.h_g7) hardAccept('h_g7');
 }
 function trialIntro() {
   if (UI.modal) { setTimeout(trialIntro, 800); return; }
+  const go = () => { if (!P.quests.h_g6) { hardAccept('h_g6'); G.storyBgm = 'heltrial'; } };
   UI.face = null;
   UI.dialog('📖 헬의 옥좌', '옥좌 홀은 노말 때와 같다. 금빛과 검은 반쪽 바닥, 꺼진 화로 넷.<br>그런데 헬은 옥좌에서 일어나지 않는다. 무기도 들지 않았다.', [{ label: '▶', fn: () => {
     const eight = memCount() >= 8;
     UI.face = 'hel_1'; UI.dialog('마왕 헬', '왔구나. 이번엔 기억을 들고 왔군. 네 손의 실이 지난번보다 굵어. …싸우지 않겠다. 대신 시험하겠다. 「삶」과 「죽음」, 내 저울 위에서 세 번 연속 살아남아라. 한 번이라도 다치면 처음부터다. 그걸 해내면, 이 루프의 진실 한 조각을 주지.' + (eight ? '<br><br>…조각을 다 모았구나. 그렇다면 두 번이면 충분하다. 너는 이미 충분히 증명했어.' : '') + `<div class="qbox"><b>헬의 시험</b> 「삶!」이면 <b>금빛 쪽</b>, 「죽음!」이면 <b>검은 쪽</b>으로. 망자의 손(빨강 장판)도 피해야 한다.<br><b>${eight ? 2 : 3}번 연속</b> 피해 없이 버티면 통과 · 한 번이라도 다치면 처음부터.</div>`,
-      [{ label: '시험을 받는다', fn: () => { UI.closeModal(); hardAccept('h_g6'); G.storyBgm = 'heltrial'; } }]); } }]);
+      [{ label: '시험을 받는다', fn: () => { UI.closeModal(); go(); } }], go); } }], go);
 }
 
 // ---------- 헬의 시험 (h_g6) ----------
@@ -223,7 +228,7 @@ function trialDone(H) {
     ['헤르모드', 'hermod_wrath', '믿든 말든 상관없다. 나는 전할 뿐이다. 오딘의 명령을 — 이 루프를 처음으로 되돌려라.'],
   ];
   const show = i => { const [n, f, t] = pages[i]; UI.face = f; if (i === 1) { sfx('hermod_horn'); G.shake = 12; }
-    UI.dialog(n, hName(t), [{ label: i < pages.length - 1 ? '▶' : '⚔️ 싸운다', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); hermodAppear(hx, hy); } } }]); };
+    UI.dialog(n, hName(t), [{ label: i < pages.length - 1 ? '▶' : '⚔️ 싸운다', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); hermodAppear(hx, hy); } } }], () => hermodAppear(hx, hy)); };
   setTimeout(() => show(0), 900);
 }
 function hermodAppear(x, y) {
@@ -301,8 +306,9 @@ function giveMemShard(qid) {
 // ---------- 하드 엔딩 (스크립트 10) ----------
 function hardEnding() {
   if (G.hardEnd) return;
+  if (!isHard()) return;
   if (!G.running || PS.dead || UI.modal) { setTimeout(hardEnding, 1500); return; }
-  G.hardEnd = true; G.storyBgm = 'ending';
+  G.hardEnd = true; hardSettle(); G.storyBgm = 'ending';
   const good = memCount() >= 8;
   const pages = [
     ['헤르모드', 'hermod_wrath', '…훌륭하다. 그래도 소용없다. 오딘께서는 이미 다음 실을 짜고 계신다.'],
@@ -314,13 +320,12 @@ function hardEnding() {
         : `되감기는 순간, 손에 감긴 실이 몇 가닥 끊어져 나간다. 지키지 못한 기억들이 아침 햇살 속으로 흩어진다. <span class="sd">(기억 조각 ${memCount()}/8)</span>`)],
   ];
   const show = i => { const [n, f, t] = pages[i]; UI.face = f; if (i === 2) sfx('thread_unravel');
-    UI.dialog(n, hName(t), [{ label: i < pages.length - 1 ? '▶' : '🌅 계속', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); hardFinish(); } } }]); };
+    UI.dialog(n, hName(t), [{ label: i < pages.length - 1 ? '▶' : '🌅 계속', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); hardFinish(); } } }], hardFinish); };
   show(0);
 }
+function hardSettle() { if (questActive('h_g7')) completeQuest('h_g7'); if (questActive('g6')) completeQuest('g6'); else loopClear(); }   // v0.91: 회차 클리어는 이야기 앞에서
 function hardFinish() {
-  if (questActive('h_g7')) completeQuest('h_g7');
-  if (questActive('g6')) completeQuest('g6'); else loopClear();
-  delete MAP_CACHE.hlhub; delete MAP_CACHE.town;   // 헤르모드가 헬그린드에서 사라지고, 새싹 마을 대사가 바뀜
+  delete MAP_CACHE.hlhub; delete MAP_CACHE.town; delete MAP_CACHE.eljudnir;   // 헤르모드가 헬그린드에서 사라지고, 새싹 마을 대사가 바뀜
   G.storyBgm = 'ending'; saveGame(); setTimeout(() => { UI.showFinalClear(); G.hardEnd = false; }, 600);
 }
 

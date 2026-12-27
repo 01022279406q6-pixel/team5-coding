@@ -17,9 +17,9 @@ function nmbFace(f) { UI.face = f && NPC_FACES.includes(f) ? f : null; }
 // 이야기 상자 여러 장 [이름, 초상화, 글] → 끝나면 done()
 function nmbPages(pages, done) {
   const show = i => {
-    if (UI.modal && i === 0) { setTimeout(() => show(0), 700); return; }
+    if (UI.modal && i === 0) { setTimeout(() => show(0), 700); return; }   // v0.91: Esc = 끝까지 건너뛰기 (done 은 꼭 부름)
     const [n, f, t] = pages[i]; nmbFace(f);
-    UI.dialog(n, nmbName(t), [{ label: i < pages.length - 1 ? '▶' : '확인', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); if (done) done(); } } }]);
+    UI.dialog(n, nmbName(t), [{ label: i < pages.length - 1 ? '▶' : '확인', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); if (done) done(); } } }], done);
   };
   show(0);
 }
@@ -800,6 +800,7 @@ function nmbThread(qid) {
 function nmbOnSwitch(first) {
   if (!isNightmare() || P.quests.n_m0) return;
   setTimeout(() => {
+    if (!isNightmare() || P.quests.n_m0) return;
     nmbPages([['📖 피의 달', null, '베틀이 한 바퀴 거꾸로 돌고, 금빛 실이 모든 것을 감아 들였다.<br>그리고 눈을 뜨니, 새싹 마을의 그 아침이다. 같은 햇살, 같은 분수 소리.<br>그런데 하늘 한가운데에 낮인데도 붉은 달이 떠 있다. 달빛을 받은 공기 속에 가는 실 같은 붉은 먼지가 흩날린다.<br>{이름}은 손을 들어 본다. 손끝의 금빛 실은 그대로다. 그리고 이번에는 — 그 실이 어디로 이어지는지 보인다. 마을 밖, 들판 너머, 북쪽 진지 쪽으로. 무언가를 묶으러 가는 실이.<br><br>🌑 <b>나이트메어 회차</b> — 세 번째 루프. 적이었던 자들의 몸에 실이 보이기 시작한다.'],
       [NPCS.mina.name, 'mina', QUEST_TEXT.n_m0.offer + `<div class="qbox"><b>목표</b> ${esc(QUESTS.n_m0.desc)}</div>`]], () => hardAccept('n_m0'));
   }, first ? 5200 : 600);
@@ -808,7 +809,7 @@ function nmbOnSwitch(first) {
 function nmbQuestDone(id) {
   if (P && isHell() && (id === 'f5' || id === 'l_f5')) delete MAP_CACHE.nidroot;   // v0.68 헬: 족쇄를 깬 뒤 뿌리 맵을 다시 만듦 (니드호그 NPC)
   if (!P || !isNightmare()) return;
-  const auto = { c5: 'n_c6', d5: 'n_d6', e5: 'n_e6', f5: 'n_f6' }[id];
+  const auto = NMB_AUTO[id];
   if (auto && !P.quests[auto]) setTimeout(() => { if (!P.quests[auto]) hardAccept(auto); }, 1400);
   if (id === 'f5') delete MAP_CACHE.nidroot;
   if (id === 'n_g7') setTimeout(nmbEnding, 900);
@@ -856,10 +857,17 @@ function nmbPlaceEnd(m, x, y) {
   const [hx, hy] = nmbHelSpot(); if (!has('hel_rest')) m.npcs.push({ id: 'hel_rest', x: hx, y: hy });
   if (!has('tyr_rest')) { const c = nmRoomCenter(m), [tx, ty] = x != null ? [x, y] : hbaSpot(c[0], c[1], -100 * NMB_D2R, 5, 0.6); m.npcs.push({ id: 'tyr_rest', x: tx, y: ty }); }
 }
+// v0.91: 끊긴 진행 잇기 — 막 보스 뒤 자동 퀘스트가 빠진 저장 · 엔딩이 끊겨 회차 클리어가 빠진 저장
+const NMB_AUTO = { c5: 'n_c6', d5: 'n_d6', e5: 'n_e6', f5: 'n_f6' };
+function nmbCatchUp() {
+  for (const q in NMB_AUTO) if (nmbDone(q) && !P.quests[NMB_AUTO[q]]) hardAccept(NMB_AUTO[q]);
+  if (nmbDone('n_g7') && !P.flags.nightmareClear && !G.nmEnd) setTimeout(nmbEnding, 1500);
+}
 // 맵에 들어갈 때 (loadMap → nmMapEnter 다음)
 function nmbMapEnter(m) {
   G.nx = null; G.nmbFlash = 0;
   if (!nmbOn()) return;
+  if (isNightmare() && !m.inf) nmbCatchUp();
   const add = (id, x, y) => { if (!m.npcs.some(n => n.id === id)) m.npcs.push({ id, x, y }); };
   if (m.id === 'hrungnir' && nmbDone('c5')) { const c = nmRoomCenter(m); add('hrungnir_rest', c[0], c[1]); }
   if (m.id === 'eljudnir' && P.quests.n_g7) { G.mobs.filter(o => o.type === 'tyr').forEach(o => { o.dead = true; }); G.mobs = G.mobs.filter(o => !o.dead); nmbPlaceEnd(m); }
@@ -903,8 +911,9 @@ function nmbQText(id, k) {
 // ========== 나이트메어 엔딩 (스크립트 9 n_g7 티르 이야기 · 10) ==========
 function nmbEnding() {
   if (G.nmEnd) return;
+  if (!isNightmare()) return;
   if (!G.running || PS.dead || UI.modal) { setTimeout(nmbEnding, 1500); return; }
-  G.nmEnd = true; G.storyBgm = 'ending';
+  G.nmEnd = true; nmbSettle(); G.storyBgm = 'ending';
   const good = nmbThreads() >= 8;
   const pages = [
     ['📖 사슬을 푸는 손', null, '티르는 떨어진 검을 줍지 않는다. 대신 남은 한 손을 펴서 바라본다.'],
@@ -928,8 +937,8 @@ function nmbEnding() {
   nmbPages(pages, nmbFinish);
   setTimeout(() => nmSfx('thread_unravel', 'magic'), 400);
 }
+function nmbSettle() { if (questActive('g6')) completeQuest('g6'); else loopClear(); }   // v0.91: 회차 클리어는 이야기 앞에서 — 이야기 도중에 꺼도 헬이 열림
 function nmbFinish() {
-  if (questActive('g6')) completeQuest('g6'); else loopClear();
   delete MAP_CACHE.town; delete MAP_CACHE.eljudnir;
   G.storyBgm = 'ending'; saveGame(); setTimeout(() => { UI.showFinalClear(); G.nmEnd = false; }, 600);
 }

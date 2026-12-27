@@ -250,7 +250,7 @@ function asDrawTop() { ctx.save(); screenTransform(); hlTimerTop(); ctx.restore(
 function asGoto(id, pt) { const q = AP(id, pt || 'start'); loadMap(id, q[0], q[1]); }
 function asEnding() {
   const S = asg(); S.clear = (S.clear || 0) + 1; S.done.as_loom = S.done.as_root = true;
-  if (!S.out) P.flags.emb_as_newworld = true;
+  const out = S.out; if (!S.out) P.flags.emb_as_newworld = true;
   P.flags.asClear = true; S.cp = 'as_nest'; S.out = false; saveGame();
   setTimeout(() => {
     G.storyBgm = 'ending_newworld';
@@ -259,7 +259,8 @@ function asEnding() {
       ['로키', 'loki', '들려? 바람 소리가 달라. 어제와 다른 바람이야.'],
       ['로키', 'loki', '내일이 와. 처음으로.'],
     ];
-    const show = i => { const [n, f, t] = pages[i]; UI.face = f; UI.dialog(n, t, [{ label: i < pages.length - 1 ? '▶' : '🌅 새 세계로', fn: () => { if (i < pages.length - 1) show(i + 1); else { UI.closeModal(); UI.face = null; toast(S.out ? '🌅 새 세계 — 오딘을 쓰러뜨렸다' : '🌅 새 세계의 첫 장 — 한 번도 물러서지 않고 오딘을 쓰러뜨렸다', 'boss', 6000); loadMap('town'); } } }]); };
+    const show = i => { const [n, f, t] = pages[i]; UI.face = f; UI.dialog(n, t, [{ label: i < pages.length - 1 ? '▶' : '🌅 새 세계로', fn: () => { if (i < pages.length - 1) show(i + 1); else end(); } }], end); };
+    const end = () => { UI.closeModal(); UI.face = null; toast(out ? '🌅 새 세계 — 오딘을 쓰러뜨렸다' : '🌅 새 세계의 첫 장 — 한 번도 물러서지 않고 오딘을 쓰러뜨렸다', 'boss', 6000); loadMap('town'); };
     show(0);
   }, 2600);
 }

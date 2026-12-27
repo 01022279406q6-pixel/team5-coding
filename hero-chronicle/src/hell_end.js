@@ -139,7 +139,7 @@ function hlShowHellClear() {
   const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
   const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
   G.storyBgm = 'ending_newworld'; jingle(d.jingle || 'hellclear');
-  UI.openClear().innerHTML = UI.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();hlNewWorld()');
+  UI.openClear(hlNewWorld).innerHTML = UI.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();hlNewWorld()');
 }
 function hlNewWorld() {   // 되감기지 않음 — 회차는 헬 그대로, 새싹 마을에서
   G.ending = null; G.storyBgm = null; UI.face = null;

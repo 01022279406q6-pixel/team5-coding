@@ -48,7 +48,7 @@ NMB_NPC_ART.eirin_rest = { art: 'elfCaptain', size: 1.7, face: 'elfCaptain_2' };
 NMB_NPC_ART.brokk_rest = { art: 'brokk', size: 1.8, face: 'brokk_2' };
 for (const f of ['loki', 'skuld', 'elfCaptain_2', 'brokk_2', 'hrungnir_2', 'elfCaptain_1', 'brokk_1', 'brynhild_1', 'brynhild_2']) if (!NPC_FACES.includes(f)) NPC_FACES.push(f);
 const HS_FACE = { eirin_rest: 'elfCaptain_2', brokk_rest: 'brokk_2', hrungnir_rest: 'hrungnir_2' };
-{ const orig = UI.dialog; UI.dialog = function (name, text, opts) { if (hsOn() && this.face && HS_FACE[this.face]) this.face = HS_FACE[this.face]; return orig.call(this, name, text, opts); }; }
+{ const orig = UI.dialog; UI.dialog = function (name, text, opts, after) { if (hsOn() && this.face && HS_FACE[this.face]) this.face = HS_FACE[this.face]; return orig.call(this, name, text, opts, after); }; }
 // 브로크의 망령은 반투명
 { const orig = nmbDrawNpcArt; nmbDrawNpcArt = function (n, sx, sy) { if (n.id !== 'brokk_rest') return orig(n, sx, sy); ctx.save(); ctx.globalAlpha = 0.55; const r = orig(n, sx, sy); ctx.restore(); return r; }; }
 
@@ -425,7 +425,9 @@ const HS_AUTO = { a4: 'l_a5', b5: 'l_b6', c5: 'l_c6', d5: 'l_d6', e5: 'l_e6', l_
 // 헬 첫 진입: 「잿빛 아침」 → 미나의 l_m0 (헬_기획안 7장 — 자동 수락)
 function hsOfferM0() {
   if (!hsOn() || P.quests.l_m0) return;
-  nmbFace('mina'); UI.dialog(NPCS.mina.name, nmbName(QUEST_TEXT.l_m0.offer) + `<div class="qbox"><b>목표</b> ${esc(QUESTS.l_m0.desc)}</div>`, [{ label: '석판으로 가 본다', fn: () => { UI.closeModal(); if (!P.quests.l_m0) hardAccept('l_m0'); } }]);
+  if (UI.modal) { setTimeout(hsOfferM0, 700); return; }
+  const take = () => { if (!P.quests.l_m0) hardAccept('l_m0'); };
+  nmbFace('mina'); UI.dialog(NPCS.mina.name, nmbName(QUEST_TEXT.l_m0.offer) + `<div class="qbox"><b>목표</b> ${esc(QUESTS.l_m0.desc)}</div>`, [{ label: '석판으로 가 본다', fn: () => { UI.closeModal(); take(); } }], take);
 }
 hlOnSwitch = function (first) {
   if (!isHell() || P.flags.hl_morning) return;

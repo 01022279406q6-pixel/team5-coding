@@ -404,6 +404,7 @@ function addStack(kind, id, n) {
   const tab = bagTabOf({ kind, id }); if (bagFree(tab) <= 0) { bagFullMsg(tab); return false; }
   P.bag.push({ kind, id, n }); return true;
 }
+function bagShort(list) { const need = {}; for (const [kind, id] of list) if (!P.bag.some(e => e.kind === kind && e.id === id)) { const t = bagTabOf({ kind, id }); need[t] = (need[t] || 0) + 1; } for (const t in need) if (need[t] > bagFree(t)) return t; return null; }   // v0.91: 새 칸이 모자란 탭 (없으면 null)
 function removeStack(id, n) { for (let i = P.bag.length - 1; i >= 0 && n > 0; i--) { const e = P.bag[i]; if (e.id !== id) continue; const k = Math.min(n, e.n); e.n -= k; n -= k; if (e.n <= 0) P.bag.splice(i, 1); } }
 function addEquip(it) { if (bagFree('equip') <= 0) { bagFullMsg('equip'); return false; } P.bag.push(it); return true; }
 // 특전 이벤트 장비: 영웅 등급 · 요구 Lv 1 · 강화 불가
@@ -451,9 +452,9 @@ function canEquip(it) { if (it.kind === 'equip') syncGrow(it); if (!it.grow && i
 function equipItem(idx) {
   const it = P.bag[idx]; const why = canEquip(it); if (why) { toast(why, 'warn'); return; }
   P.bag.splice(idx, 1); const old = P.equip[it.slot]; P.equip[it.slot] = it; if (old) P.bag.splice(idx, 0, old);
-  recalc(); sfx('equip'); UI.refresh();
+  recalc(); sfx('equip'); UI.refresh(); saveSoon();
 }
-function unequip(slot) { const it = P.equip[slot]; if (!it) return; if (bagFree('equip') <= 0) { bagFullMsg('equip'); return; } delete P.equip[slot]; P.bag.push(it); recalc(); UI.refresh(); }
+function unequip(slot) { const it = P.equip[slot]; if (!it) return; if (bagFree('equip') <= 0) { bagFullMsg('equip'); return; } delete P.equip[slot]; P.bag.push(it); recalc(); UI.refresh(); saveSoon(); }
 function useItem(idx) {
   const e = P.bag[idx]; if (!e) return;
   if (e.kind === 'equip') return equipItem(idx);
@@ -479,7 +480,7 @@ function useItem(idx) {
   if (u.optRand) { UI.openOptChange('rand'); return; }
   if (u.optPick) { UI.openOptChange('pick'); return; }
   if (u.enh5) { UI.openOptChange('enh5'); return; }
-  if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } removeStack(e.id, 1); UI.openJob(true); return; }
+  if (u.job) { if (P.lv < 10) { toast('Lv 10 이상에서 사용할 수 있습니다', 'warn'); return; } UI.openJob(true); return; }   // v0.91: 스크롤은 직업을 고를 때 소모 (chooseJob)
   sfx('potion'); removeStack(e.id, 1); UI.refresh();
 }
 // v0.42 무기 변환권: 영웅 등급 이상 무기 → 지금 직업 무기. 레벨 · 등급 · 강화는 그대로, 옵션 중 2종은 무조건 주스탯 · 부스탯 옵션(중급 등급)으로
@@ -522,7 +523,7 @@ function resetApSp() {
   const base = apspBaseline(); let sp = P.sp; for (const k in P.skills) sp += P.skills[k] - (base[k] || 0);
   for (const k in base) if (!(k in P.skills)) sp -= base[k];   // 기본 1레벨을 안 가진 경우(예전 저장)는 공짜로 주지 않음
   P.stats = { str: 4, dex: 4, int: 4, luk: 4, hp: 0, mp: 0 }; P.ap = tot; P.skills = Object.assign({}, base); P.sp = Math.max(0, sp);
-  for (const id in P.buffs) if (SKILLS[id] && SKILLS[id].kind === 'aura') delete P.buffs[id];
+  P.buffs = {}; j3Reset();   // v0.91: 스킬 버프 · 3차 게이지도 비움
   P.hot = null; ensureHot(); G.allies = []; recalc(); P.hp = Math.min(P.hp, P.d.maxHp); P.mp = Math.min(P.mp, P.d.maxMp);
   sfx('buff'); toast(`♻️ AP · SP 초기화 완료 — AP ${P.ap} · SP ${P.sp} (C · K 창에서 다시 찍으세요)`, 'good', 4000); UI.refresh(); saveGame(); return true;
 }
@@ -563,6 +564,7 @@ function redeemCoupon(code) {
   if (!key) return '쿠폰 번호를 입력하세요.';
   if (!c) { sfx('nope'); return '없는 쿠폰 번호입니다.'; }
   P.coupons = P.coupons || {}; if (P.coupons[key]) { sfx('nope'); return '이미 사용한 쿠폰입니다.'; }
+  { const t = bagShort((c.items || []).map(q => ['cons', q[0]])); if (t) { sfx('nope'); return `가방 「${BAG_TAB_NAME[t]}」 칸이 모자랍니다. 자리를 비우고 다시 입력해 주세요 (쿠폰은 아직 쓰이지 않았습니다).`; } }
   P.coupons[key] = true; if (c.gold) P.gold += c.gold;
   for (const [id, n] of c.items || []) addStack('cons', id, n);
   const got = [c.gold ? `골드 ${c.gold.toLocaleString()}` : null].concat((c.items || []).map(([id, n]) => `${CONSUMABLES[id].name} ${n}개`)).filter(Boolean).join(' · ');
@@ -777,9 +779,16 @@ function projGraze(p, end) {
   return null;
 }
 
+function mobInvul(m) { return !!(m.d.noHit || m.gim || m.judg || m.hidden || (m.ember && m.ember.ph !== 'down')); }   // v0.91: 기믹 무적 — 때리기 · 번개 룬 · 독 · 화상이 같이 씀
+function setBurn(m, dps) { const b = m.burn; if (b && b.t > 0 && b.dps > dps * 1.001) return; m.burn = { dps, t: 3, acc: b && b.t > 0 ? b.acc : 0 }; }   // v0.91: 약한 화상이 센 화상을 덮지 않음
+function dotTick(m, d, col) {   // 독 · 화상 한 박자
+  if (mobInvul(m)) return; d = hbDmgIn(m, d, { dot: true }); if (!(d > 0)) return;
+  if (m.roar && m.roar.ph === 'gauge') { m.roar.gauge = Math.max(0, m.roar.gauge - d); addText(m.x, m.y, '' + d, '#ffd84d'); return; }
+  m.hp -= d; addText(m.x, m.y, '' + d, col); hbHit(m, d, { dot: true }); if (m.hp <= 0 && !m.dead) killMob(m);
+}
 function damageMob(mob, mult, opts) {
   if (mob.d.noHit) return;   // v0.52 헬의 시험: 헬은 싸우지 않음
-  if (mob.hp <= 0 || mob.gim || mob.judg || mob.hidden || (mob.ember && mob.ember.ph !== 'down')) return;   // v0.41 스바르트오름 잠수 · 레바테인 솟구침 중 무적   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
+  if (mob.hp <= 0 || mobInvul(mob)) return;   // v0.41 스바르트오름 잠수 · 레바테인 솟구침 중 무적   // v0.32: 파프니르 기믹 중에는 무적 · v0.40 브륀힐드 심판 중에도
   opts = opts || {};
   if (mob.mistOn && !mob.d.mistclone) mistReveal(mob);   // v0.43 무르크: 분신 사이에서 진짜를 때림 → 3초 경직
   const type = opts.type || CLASSES[P.cls].type;
@@ -816,11 +825,11 @@ function damageMob(mob, mult, opts) {
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
   const pz = buffSum('poison'); if (pz && !opts.dot) mob.poison = { dps: P.d.atk * pz, t: 3 };
-  if (opts.burn) mob.burn = { dps: P.d.atk * 0.12, t: 3, acc: 0 };
+  if (opts.burn) setBurn(mob, P.d.atk * 0.12);
   const cl = !opts.dot && !opts.clone && !opts.ally ? buffSum('clone') : 0;   // v0.38 그림자 분신술: 분신 2체가 따라 벰
   if (cl) for (let i = 1; i <= 2; i++) G.delayed.push({ t: 0.1 * i, fn: () => { if (!mob.dead && mob.hp > 0) { addFx({ k: 'trail', x1: PS.x + (i === 1 ? -0.6 : 0.6), y1: PS.y + 0.4, x2: mob.x, y2: mob.y, col: '#3a4a7a', max: 0.18 }); damageMob(mob, mult * cl, { type, clone: true, noKnock: true }); } } });
   if (!opts.dot) { const ha = Math.atan2(mob.y - PS.y, mob.x - PS.x), done = opts.sk ? skHitPx(opts.sk, mob, ha) : false; if (crit || !done) addPx(crit ? 'crit' : (opts.zap ? 'zap' : 'hit'), mob.x, mob.y, { h: 16 * mob.size, a: ha, hitFx: true }); }   // v0.74 스킬별 타격 그림
-  addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, crit ? '#ffcf3f' : (opts.dot ? '#9be36b' : '#fff'), crit);
+  addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, crit ? '#ffcf3f' : (opts.col || (opts.dot ? '#9be36b' : '#fff')), crit);
   if (mob.d.boss || mob.d.named) G.bossTarget = mob;
   if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); if (!opts.noKnock && !mob.d.boss && !mob.d.named) { const src = opts.ally || PS; const a = Math.atan2(mob.y - src.y, mob.x - src.x); tryMove(mob, Math.cos(a) * 0.12, Math.sin(a) * 0.12, mobRadius(mob)); } }
   if (mob.hp <= 0) killMob(mob);
@@ -830,10 +839,10 @@ function equippedRunes() { const r = {}; let any = false; for (const sl of RUNE_
 function runeProcs(mob, dmg, rn) {
   const big = mob.d.boss || mob.d.named;
   if (rn.frost && Math.random() < 1 - Math.pow(0.85, rn.frost)) { if (big) mob.slow = Math.max(mob.slow, 2); else { mob.stun = Math.max(mob.stun, 1.5); mob.frozen = 1.5; } addText(mob.x, mob.y - 0.7, big ? '둔화' : '빙결!', '#9fe4ff'); }
-  if (rn.burn && Math.random() < 1 - Math.pow(0.8, rn.burn)) { mob.burn = { dps: P.d.atk * 0.15 * rn.burn, t: 3, acc: 0 }; addText(mob.x, mob.y - 0.7, '화상', '#ff9a3c'); }
+  if (rn.burn && Math.random() < 1 - Math.pow(0.8, rn.burn)) { setBurn(mob, (CLASSES[P.cls].type === 'mag' ? P.d.matk : P.d.atk) * 0.15 * rn.burn); addText(mob.x, mob.y - 0.7, '화상', '#ff9a3c'); }
   if (rn.shock && Math.random() < 1 - Math.pow(0.85, rn.shock)) {
-    const near = G.mobs.filter(o => o !== mob && !o.dead && !o.gim && !o.hidden && Math.hypot(o.x - mob.x, o.y - mob.y) < 4).sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y)).slice(0, 3);
-    for (const o of near) { const d = Math.max(1, Math.round(dmg * 0.4)); o.hp -= d; o.aggro = true; addFx({ k: 'bolt', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, max: 0.3 }); addText(o.x, o.y, '' + d, '#ffe066'); if (o.hp <= 0) killMob(o); }
+    const near = G.mobs.filter(o => o !== mob && !o.dead && !mobInvul(o) && Math.hypot(o.x - mob.x, o.y - mob.y) < 4).sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y)).slice(0, 3);
+    for (const o of near) { const d = Math.max(1, Math.round(dmg * 0.4)); addFx({ k: 'bolt', x1: mob.x, y1: mob.y, x2: o.x, y2: o.y, max: 0.3 }); damageMob(o, 0, { flat: d, dot: true, noKnock: true, col: '#ffe066' }); }
   }
 }
 function runeTargets() { const out = []; for (const sl of RUNE_SLOTS) if (P.equip[sl]) out.push({ it: P.equip[sl], eq: true }); for (const e of P.bag) if (e.kind === 'equip' && RUNE_SLOTS.includes(e.slot)) out.push({ it: e, eq: false }); return out; }
@@ -847,6 +856,7 @@ function applyRune(it, kind) {
   it.rune = kind; recalc(); sfx('buff'); toast(`${runeIco(kind)} ${esc(itemLabel(it))}에 <span style="color:${RUNES[kind].color}">${RUNES[kind].name}</span>을(를) 새겼다!`, 'good', 2600); saveGame(); UI.refresh(); return true;
 }
 function killMob(mob) {
+  if (mob.x < -50 || mob.y < -50) { mob.x = PS.x; mob.y = PS.y; }   // v0.91: 기믹으로 화면 밖에 있을 때 쓰러지면 전리품은 플레이어 곁에
   mob.hp = 0; mob.dead = true;
   if (nmUndead(mob)) return;   // v0.60 나이트메어 💀 망자의: 한 번 다시 일어남
   const d = mob.d;
@@ -922,7 +932,8 @@ function killMob(mob) {
   }
   if (d.boss || d.named) { for (const o of G.mobs) if (o.d.clone && !o.dead) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
     G.bossTarget = null; toast(`★ ${d.name} 토벌!`, 'boss', 3000); sfx('victory'); }
-  if (mob.sp && !(G.map && G.map.id === 'as_hall')) setTimeout(() => { if (G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
+  const seq = P.mapSeq;   // v0.91: 맵을 나갔다 오면 새로 채워지므로, 떠나기 전의 되살리기는 버림
+  if (mob.sp && !(G.map && G.map.id === 'as_hall')) setTimeout(() => { if (P && P.mapSeq === seq && G.map && mob.sp && G.map.spawns.includes(mob.sp)) { const [x, y] = randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r); if (Math.hypot(x - PS.x, y - PS.y) > 7) spawnMob(mob.type, x, y, mob.sp, Math.random() < curLoop().elite); else spawnMob(mob.type, ...randomFloor(G.map, mob.sp.x, mob.sp.y, mob.sp.r), mob.sp, false); } }, questNeedsMob(mob.type) ? 7000 + Math.random() * 3000 : 18000 + Math.random() * 8000);   // v0.42: 진행 중인 퀘스트에 필요한 몬스터는 7~10초
 }
 function knownDrop(o) { return o.kind === 'cons' ? !!CONSUMABLES[o.id] : o.kind === 'loot' ? !!LOOT[o.id] : o.kind === 'item' ? !!o.item : true; }
 function dropAt(x, y, o) { if (!knownDrop(o)) { console.error('없는 아이템 드랍', o.kind, o.id); return; }   // v0.76: 정의가 없는 아이템은 떨어뜨리지 않음 (그리다가 게임이 멈춤)
@@ -1027,7 +1038,7 @@ function die() {
   UI.showDeath(loss, G.deathGate);
 }
 function respawn(where) {
-  clearAllies(); PS.dead = false; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc();
+  clearAllies(); PS.dead = false; PS.status = null; PS.cc = null; P.hp = P.d.maxHp; P.mp = P.d.maxMp; P.buffs = {}; recalc();
   const g = where === 'gate' ? G.deathGate : null; G.deathGate = null;
   if (g) { loadMap(g.id, g.x, g.y); if (g.as) asRespawned(); } else loadMap((G.map && G.map.home) || 'town');
 }
@@ -1550,8 +1561,8 @@ function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
   if (m.wind > 0 && !(m._wl > 0)) m.windMax = m.wind; m._wl = m.wind; // 그림 동작용: 준비 시간이 길면 특수기
   if (m.j3) { m.poison = m.burn = null; if (!m.dead) j3TrialTick(m, dt); return; }   // v0.77 지난 루프의 나 (job3.js)
-  if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); m.hp -= d; addText(m.x, m.y, '' + d, '#9be36b'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.poison && m.poison.t <= 0) m.poison = null; }
-  if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); m.hp -= d; addText(m.x, m.y, '' + d, '#ff9a4d'); if (m.hp <= 0 && !m.dead) killMob(m); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
+  if (m.poison) { m.poison.t -= dt; m.poison.acc = (m.poison.acc || 0) + dt; if (m.poison.acc >= 0.5) { m.poison.acc = 0; const d = Math.round(m.poison.dps * 0.5); dotTick(m, d, '#9be36b'); } if (m.poison && m.poison.t <= 0) m.poison = null; }
+  if (m.burn) { m.burn.t -= dt; m.burn.acc += dt; if (m.burn.acc >= 0.5) { m.burn.acc = 0; const d = Math.max(1, Math.round(m.burn.dps * 0.5)); dotTick(m, d, '#ff9a4d'); } if (m.burn && m.burn.t <= 0) m.burn = null; }   // v0.38 화상
   if (m.frozen > 0) m.frozen -= dt;
   if (m.dead) return;
   nmMobTick(m, dt);   // v0.60 나이트메어 변이
@@ -1986,8 +1997,28 @@ function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTur
 
 // ---------- 저장 ----------
 const SAVE_KEY = 'heroChronicle.save.v1';
-function saveGame() { if (!P) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
-function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); return o; } catch (e) { return null; } }
+let saveLock = false;   // v0.91: 불러오기 · 처음부터 다시 뒤에는 지금 캐릭터가 덮어쓰지 않게
+function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
+let saveSoonT = 0; function saveSoon() { if (!saveSoonT) saveSoonT = setTimeout(() => { saveSoonT = 0; if (G.running) saveGame(); }, 1000); }   // v0.91: 장착 · 매매 · 찍기 뒤 1초
+// v0.91 저장 검사: 꼭 필요한 것(직업 · 능력치)이 없으면 읽을 수 없는 저장, 나머지 빈칸은 새 캐릭터 값으로 채움
+function saveOk(o) { return !!(o && typeof o === 'object' && o.stats && typeof o.stats === 'object' && o.lv >= 1 && (CLASSES[o.cls] || o.cls === 'berserker')); }
+function saveKnown(e) { return !!e && typeof e === 'object' && (e.kind === 'equip' ? SLOTS.includes(e.slot) && Array.isArray(e.opts) : e.kind === 'cons' ? !!CONSUMABLES[e.id] : e.kind === 'loot' && (!!LOOT[e.id] || /^ashard_/.test(e.id) || String(e.id).startsWith('pb_'))); }
+function saveFill(o) {
+  const d = newPlayer(o.name); let cut = 0;
+  for (const k in d) if (d[k] != null && (o[k] == null || typeof o[k] !== typeof d[k] || Array.isArray(o[k]) !== Array.isArray(d[k]))) o[k] = d[k];
+  for (const k in d.stats) if (!Number.isFinite(o.stats[k])) o.stats[k] = d.stats[k];
+  const n = o.bag.length; o.bag = o.bag.filter(saveKnown); cut += n - o.bag.length;
+  for (const k in o.equip) if (!saveKnown(o.equip[k])) { delete o.equip[k]; cut++; }
+  if (o.mode && !RUN_LOOPS.some(L => L.id === o.mode)) { delete o.mode; cut++; }
+  return cut;
+}
+function saveBackup(tag, raw) { try { if (raw && localStorage.getItem(SAVE_KEY + tag) !== raw) localStorage.setItem(SAVE_KEY + tag, raw); } catch (e) { } }
+let saveBroken = false;
+function loadSave() {
+  saveBroken = false; let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { } if (!raw) return null;
+  try { const o = JSON.parse(raw); if (saveOk(o)) { if (saveFill(o)) saveBackup('.broken', raw); return o; } } catch (e) { }
+  saveBroken = true; saveBackup('.broken', raw); return null;   // 원문은 따로 보관
+}
 const MAP_VER = 2;
 // v0.51: 저장 데이터 버전 — 옛 저장을 옮기는 일은 여기 순서대로 (새 옮기기는 맨 끝에 { v: 다음 번호, fn } 를 붙인다)
 const SAVE_VER = 4;
@@ -2005,6 +2036,10 @@ function runMigrations() {
   fixUnknownStacks();
   fixRarities();   // v0.58 등급 개편: 이상한 등급 값 방어 (매번)
 }
+function loopStoryResume() {   // v0.91: 회차 첫 이야기 도중에 끈 저장 — 첫 퀘스트를 다시 권함
+  if (!P || !loopIdx() || G.map.inf) return;
+  hardOnSwitch(false); nmbOnSwitch(false); if (isHell()) { if (P.flags.hl_morning) hsOfferM0(); else hlOnSwitch(false); }
+}
 function startGame(p) {
   P = p; PS.target = null; G.allies = []; G.myth = null; runMigrations(); ensureHot();
   PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
@@ -2016,7 +2051,9 @@ function startGame(p) {
   if (sm.exit) loadMap(sm.exit[0], sm.exit[1], sm.exit[2]); else loadMap(sm.id, keepPos ? P.x : null, keepPos ? P.y : null);
   G.running = true; UI.refresh(); UI.questTracker();
   if (!P.flags.intro) { P.flags.intro = true; UI.intro(); }
+  setTimeout(loopStoryResume, 1200);
   setTimeout(tryGivePendant, 1500);   // 이미 서막을 끝낸 저장 파일도 받음
 }
 setInterval(() => { if (G.running) saveGame(); }, 20000);
-window.addEventListener('beforeunload', saveGame);
+window.addEventListener('beforeunload', saveGame); window.addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) saveGame(); });

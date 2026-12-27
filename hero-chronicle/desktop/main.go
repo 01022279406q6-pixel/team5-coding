@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"unsafe"
 
@@ -44,6 +45,9 @@ func main() {
 	if err != nil {
 		msgBox("영웅 연대기", "게임을 띄울 포트(47821~47825)를 열 수 없습니다.")
 		return
+	}
+	if !strings.Contains(url, ":47821/") {
+		msgBox("영웅 연대기", "다른 프로그램이 게임이 쓰는 주소(127.0.0.1:47821)를 먼저 쓰고 있어, 이번에는 다른 주소로 엽니다.\n\n저장은 주소마다 따로 남기 때문에 이전 모험이 보이지 않을 수 있습니다. 지워진 것은 아닙니다.\n이어서 하려면 게임을 닫고, 그 프로그램을 끄거나 PC 를 다시 켠 뒤 실행해 주세요.")
 	}
 	os.MkdirAll(save, 0o755)
 	// 타이틀 배경음악이 클릭 없이 바로 나오도록 (WebView2 자동재생 허용)
