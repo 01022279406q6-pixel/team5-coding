@@ -180,7 +180,7 @@ function nmcEnd(id, quiet) {
     const left = S.sh || 0; let tg = null, best = 1e9;
     for (const o of G.mobs) if (!o.dead && (o.d.boss || o.d.named || o.nmcBoss) && !o.d.still && !o.d.noHit) { const d = Math.hypot(o.x - PS.x, o.y - PS.y); if (d < best) { best = d; tg = o; } }
     if (left > 1 && tg) {
-      const v = Math.max(1, Math.round(Math.min(left * 3, tg.maxHp * 0.04))); tg.hp -= v; tg.flash = 0.2; addText(tg.x, tg.y, '' + v, '#ffffff', true);
+      const v = Math.max(1, Math.round(Math.min(left * 3, tg.maxHp * 0.04))); tg.hp -= bgCut(tg, v); tg.flash = 0.2; addText(tg.x, tg.y, '' + v, '#ffffff', true);
       addPx('crit', tg.x, tg.y, { h: 34 * tg.size }); G.shake = Math.max(G.shake, 6); nmSfx('whiteshield_break', 'boom'); if (tg.hp <= 0 && !tg.dead) killMob(tg);
     }
     S.sh = 0;

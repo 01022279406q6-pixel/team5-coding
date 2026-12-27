@@ -57,7 +57,7 @@ function asDefine(defs) {
     o.act = 8; o.as = true; o.id = id; o.lv = L; o.lvShow = o.lvShow || (L === 300 ? null : '???');
     if (!o.still && !o.core) {
       if (o.hp == null || o.hp > 3) o.hp = asStat(kind, 'hp', L, o.hpX);
-      if (o.atk !== 0) o.atk = asStat(kind, 'atk', L, o.atkX);
+      if (o.atk !== 0) o.atk = asStat(kind, 'atk', L, (o.atkX || 1) * (kind === 'mob' ? 1 : BOSS_ATK.asgard));
       o.def = asStat(kind, 'def', L, o.defX);
     }
     o.xp = o.noXp ? 0 : asStat(kind, 'xp', L, 1);

@@ -664,6 +664,7 @@ function loopMon(type) {
   const Lh = loopLv(d.lv), o = Object.assign({}, d, { lv: Lh, baseLv: d.lv, loop: P.mode });
   monStats(d, o, Lh);
   if (P.mode === 'nightmare' && NM_BOSS_HP[type]) o.hp = Math.round(o.hp * NM_BOSS_HP[type]);   // v0.63 N-4 밸런스: 나이트메어 막 보스 HP 배수 (data.js)
+  if ((o.boss || o.named) && BOSS_ATK[P.mode] && o.atk > 0) o.atk = Math.round(o.atk * BOSS_ATK[P.mode]);   // v0.93 보스 공격력 (data.js)
   if (P.mode === 'hard' && typeof HARD_ENRAGE !== 'undefined' && HARD_ENRAGE[type]) o.enrageMsg = HARD_ENRAGE[type];   // v0.52 하드 분노 대사
   if (P.mode === 'nightmare' && typeof nmbEnrageMsg === 'function' && nmbEnrageMsg(type)) o.enrageMsg = nmbEnrageMsg(type);   // v0.63 나이트메어 분노 대사
   hbLoopMon(o);   // v0.54 하드 공통 규칙 (분노 55% · 패턴 간격 −12%)
@@ -782,8 +783,9 @@ function projGraze(p, end) {
 function mobInvul(m) { return !!(m.d.noHit || m.gim || m.judg || m.hidden || (m.ember && m.ember.ph !== 'down')); }   // v0.91: 기믹 무적 — 때리기 · 번개 룬 · 독 · 화상이 같이 씀
 function setBurn(m, dps) { const b = m.burn; if (b && b.t > 0 && b.dps > dps * 1.001) return; m.burn = { dps, t: 3, acc: b && b.t > 0 ? b.acc : 0 }; }   // v0.91: 약한 화상이 센 화상을 덮지 않음
 function dotTick(m, d, col) {   // 독 · 화상 한 박자
-  if (mobInvul(m)) return; d = hbDmgIn(m, d, { dot: true }); if (!(d > 0)) return;
+  if (mobInvul(m)) return; const G0 = bgPre(m, d); d = G0 > 0 ? hbDmgIn(m, G0, { dot: true }) : 0; if (!(d > 0)) return;
   if (m.roar && m.roar.ph === 'gauge') { m.roar.gauge = Math.max(0, m.roar.gauge - d); addText(m.x, m.y, '' + d, '#ffd84d'); return; }
+  d = bgCut(m, d); if (!(d > 0)) return;
   m.hp -= d; addText(m.x, m.y, '' + d, col); hbHit(m, d, { dot: true }); if (m.hp <= 0 && !m.dead) killMob(m);
 }
 function damageMob(mob, mult, opts) {
@@ -815,13 +817,15 @@ function damageMob(mob, mult, opts) {
   if (mob.vuln > 0) dmg = Math.round(dmg * 1.5);
   if (mob.d.gimmick === 'mirror' && !inLight(mob.x, mob.y)) dmg = Math.max(1, Math.round(dmg * SHADOW_CUT));   // v0.49 헬의 그림자: 빛줄기 밖 90% 감소   // v0.40 힐디스빈 기절 · 브륀힐드 멈춤: 받는 피해 +50%
   const rn = opts.dot ? null : equippedRunes(); if (rn && rn.fixed) dmg += P.lv * 6 * rn.fixed;   // v0.32 고정의 룬
-  dmg = mob.j3 ? j3TrialIn(mob, dmg) : hbDmgIn(mob, dmg, opts); if (dmg <= 0) { addText(mob.x, mob.y, '막힘', '#9aa'); return; }   // v0.54 하드 보스 기믹: 감소 · 약점 · 무적
+  const pre = bgPre(mob, dmg), shown = dmg;   // v0.93 버티기: 치명 피해로 상태가 바뀌는 보스는 먼저 자름
+  dmg = mob.j3 ? j3TrialIn(mob, dmg) : pre > 0 ? hbDmgIn(mob, pre, opts) : 0; if (dmg <= 0 && pre > 0) { addText(mob.x, mob.y, '막힘', '#9aa'); return; }   // v0.54 하드 보스 기믹: 감소 · 약점 · 무적
   if (mob.roar && mob.roar.ph === 'gauge') { mob.roar.gauge = Math.max(0, mob.roar.gauge - dmg); mob.flash = 0.12; addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, '#ffd84d', crit); G.bossTarget = mob; if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); addPx(crit ? 'crit' : 'hit', mob.x, mob.y, { h: 34 * mob.size }); } return; }   // v0.35 흐룽니르 포효: 피해가 노란 게이지를 깎음
+  const cut = pre > 0 ? bgCut(mob, dmg) : 0, hold = cut < dmg || pre < shown, real = pre < shown ? shown : dmg; dmg = cut;   // v0.93 버티기: 깎이는 몫만 줄고 숫자 · 직업 장치는 그대로
   mob.hp -= dmg; mob.flash = 0.12; mob.aggro = true; PS.combatT = COMBAT_HOLD;
   hbHit(mob, dmg, opts);   // v0.54
-  j3OnHit(mob, dmg, opts);
+  j3OnHit(mob, real, opts);
   nmcDmg(mob, dmg); nmbHit(mob, dmg);   // v0.63 계약 게이지 · 룬 족쇄의 룬
-  if (rn) runeProcs(mob, dmg, rn);
+  if (rn) runeProcs(mob, real, rn);
   if (opts.stun) mob.stun = Math.max(mob.stun, (mob.d.boss || mob.d.named) ? opts.stun * 0.35 : opts.stun);
   if (opts.slow) mob.slow = Math.max(mob.slow, opts.slow);
   const pz = buffSum('poison'); if (pz && !opts.dot) mob.poison = { dps: P.d.atk * pz, t: 3 };
@@ -829,7 +833,7 @@ function damageMob(mob, mult, opts) {
   const cl = !opts.dot && !opts.clone && !opts.ally ? buffSum('clone') : 0;   // v0.38 그림자 분신술: 분신 2체가 따라 벰
   if (cl) for (let i = 1; i <= 2; i++) G.delayed.push({ t: 0.1 * i, fn: () => { if (!mob.dead && mob.hp > 0) { addFx({ k: 'trail', x1: PS.x + (i === 1 ? -0.6 : 0.6), y1: PS.y + 0.4, x2: mob.x, y2: mob.y, col: '#3a4a7a', max: 0.18 }); damageMob(mob, mult * cl, { type, clone: true, noKnock: true }); } } });
   if (!opts.dot) { const ha = Math.atan2(mob.y - PS.y, mob.x - PS.x), done = opts.sk ? skHitPx(opts.sk, mob, ha) : false; if (crit || !done) addPx(crit ? 'crit' : (opts.zap ? 'zap' : 'hit'), mob.x, mob.y, { h: 16 * mob.size, a: ha, hitFx: true }); }   // v0.74 스킬별 타격 그림
-  addText(mob.x, mob.y, crit ? dmg + '!' : '' + dmg, crit ? '#ffcf3f' : (opts.col || (opts.dot ? '#9be36b' : '#fff')), crit);
+  addText(mob.x, mob.y, crit ? real + '!' : '' + real, hold ? '#aeb8c8' : crit ? '#ffcf3f' : (opts.col || (opts.dot ? '#9be36b' : '#fff')), crit);
   if (mob.d.boss || mob.d.named) G.bossTarget = mob;
   if (!opts.dot) { sfx(crit ? 'crit' : 'hit'); if (!opts.noKnock && !mob.d.boss && !mob.d.named) { const src = opts.ally || PS; const a = Math.atan2(mob.y - src.y, mob.x - src.x); tryMove(mob, Math.cos(a) * 0.12, Math.sin(a) * 0.12, mobRadius(mob)); } }
   if (mob.hp <= 0) killMob(mob);

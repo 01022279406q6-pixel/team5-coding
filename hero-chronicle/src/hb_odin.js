@@ -374,7 +374,7 @@ function odNornCut(p) {   // 실 하나를 3번 때림
 }
 function odNornEnd(m, O, ok) {
   const S = O.set; for (const p of S.props) if (!p.dead) { p.dead = true; addPx('poof', p.x, p.y, { sc: 1.2 }); }
-  O.set = null; O.halfDone = true; m.odPose = null; O.lock = 0.6;
+  O.set = null; O.halfDone = true; m.odPose = null; O.lock = 0.6; bgOdDone(1);
   const c = odSpotNear(O.cx, O.cy, 3, 0);
   if (ok) { addPx('poof', m.x, m.y, { sc: 1.8 }); m.x = c[0]; m.y = c[1]; odGroggy(m, OD.GROG_HALF); odSay('odin_2', '오딘: "…실이, 엉켰다."'); odStat('norn_ok'); }
   else { odBrand(); addPx('poof', m.x, m.y, { sc: 1.6 }); m.x = c[0]; m.y = c[1]; odSay('odin_1', '오딘: "정해진 대로다."'); odStat('norn_fail'); }
@@ -398,7 +398,7 @@ function odGjTick(m, O, dt) {
   if (S.bar <= 0) odGjEnd(m, O, true); else if (S.t <= 0) odGjEnd(m, O, false);
 }
 function odGjEnd(m, O, ok) {
-  const S = O.set; O.set = null; O.g = 0; O.halfDone = false; O.lit = O.runes.map(() => true); m.odPose = null; m.odRise = 0;
+  bgOdDone(2); const S = O.set; O.set = null; O.g = 0; O.halfDone = false; O.lit = O.runes.map(() => true); m.odPose = null; m.odRise = 0;
   G.tele = G.tele.filter(t => !(t.od && t.od.s === 's'));
   if (ok) {
     O.dropSpear = { x: m.x + 1.2, y: m.y + 0.6, t: 0 }; sfx('spear_fall');
@@ -446,7 +446,7 @@ function odRwTick(m, O, dt) {
   if (S.ov >= OD.RW_HOLD) odRwEnd(m, O, true); else if (S.t <= 0) odRwEnd(m, O, false);
 }
 function odRwEnd(m, O, ok) {
-  const S = O.set; O.set = null; O.halfDone = true; m.odPose = null; O.lock = 0.6;
+  bgOdDone(1); const S = O.set; O.set = null; O.halfDone = true; m.odPose = null; O.lock = 0.6;
   if (ok) { addFx({ k: 'ring', x: S.ex, y: S.ey, r: 2.4, col: '#c8b2ff', max: 0.6 }); sfx('ice_shatter'); odGroggy(m, OD.GROG_HALF); odSay('odin_3', '오딘: "…끊겼다고?"'); odStat('rw_ok'); }
   else { if (!PS.dead) P.hp = Math.max(1, Math.min(P.hp, S.minHp)); odBrand(); odSay('odin_3', '오딘: "어제로 돌아가라."'); odStat('rw_fail'); }
 }
@@ -475,7 +475,7 @@ function odDnTick(m, O, dt) {
   if (left === 0 || S.t <= 0) odDnEnd(m, O, left);
 }
 function odDnEnd(m, O, left) {
-  const S = O.set; O.set = null; O.g = 0; O.halfDone = false; m.odPose = null; O.lock = 0.8;
+  bgOdDone(2); const S = O.set; O.set = null; O.g = 0; O.halfDone = false; m.odPose = null; O.lock = 0.8;
   for (const p of S.props) if (!p.dead) { p.dead = true; addPx('poof', p.x, p.y, { sc: 1.4 }); }
   if (left === 0) { O.R = OD.R2; odGroggy(m, OD.GROG_DN); odSay('odin_3', '오딘: "…늑대가, 물러난다고?"'); odStat('dn_ok'); }
   else {
@@ -566,7 +566,7 @@ const ODIN_HB = {
     if (O.ph === 2 && !O.colDone && !S && O.lock <= 0 && m.hp / m.maxHp < OD.COL_AT) { odColStart(m, O); return true; }
     // 게이지
     if (!S) {
-      const mul = G.as && G.as.over ? OD.OVER_MUL : 1; if (!(typeof nmcFrozen === 'function' && nmcFrozen())) O.g = Math.min(100, O.g + OD.RATE * mul * dt);   // v0.69 세이드의 모래시계: 시간으로 차는 몫만 멈춤 (맞아서 차는 몫 · 소환 몫은 그대로)
+      const mul = G.as && G.as.over ? OD.OVER_MUL : 1; if (!(typeof nmcFrozen === 'function' && nmcFrozen())) O.g = Math.min(100, O.g + OD.RATE * mul * bgOdGauge(m) * dt);   // v0.69 세이드의 모래시계: 시간으로 차는 몫만 멈춤 (맞아서 차는 몫 · 소환 몫은 그대로)
       for (const e of odAliveSummons()) if (G.time - (e.odBorn || G.time) > OD.SUMMON_GRACE) O.g = Math.min(100, O.g + OD.SUMMON_RATE * dt);
       if (O.lock <= 0 && !m.odRide && !O.hang) {
         if (O.g >= 100) { O.ph === 1 ? odGjStart(m, O) : odDnStart(m, O); return true; }

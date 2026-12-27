@@ -19,8 +19,8 @@ const HL_FLOOR = { cd: 0.5, warn: 0.8 };   // 1-2 하한: 패턴 간격은 원�
 const HL_RW = { at: 0.5, warn: 3, back: 10, keep: 2, snapDt: 0.5, snapN: 28 };   // 1-3: HP 50% · 경고 3초 · 경고 시작 10초 전으로 · 경고 중 피해 ×2 남김 · 0.5초 × 28개(14초)
 const HL_ENR = { at: 0.3, spd: 1.25, cd: 0.7 };   // 1-4: HP 30% · 이동 +25% · 패턴 간격 −30%
 const HL_TICK_FROM = 10;   // 마지막 10초 째깍
-// v0.68 8-2: 헬 보스 HP 배율 (NM_BOSS_HP 와 같은 방식 — 회차 곡선 뒤에 곱함, P.mode === 'hell' 일 때만 · 표에 없으면 1). 측정(H5-4) 뒤 목표 안으로 맞춤
-const HELL_BOSS_HP = { grom: 1, elfCaptain: 1, fafnir: 1, hrungnir: 1, brynhild: 1, laevateinn: 1, garm: 1, hrym: 1, helshadow: 1, jormungandr: 1, runeFetter: 2.0 };
+// v0.68 8-2: 헬 보스 HP 배율 (NM_BOSS_HP 와 같은 방식 — 회차 곡선 뒤에 곱함, P.mode === 'hell' 일 때만 · 표에 없으면 1). 측정(H5-4) 뒤 목표 안으로 맞춤 · v0.93: 나이트메어 보스보다 쉽던 것을 올림
+const HELL_BOSS_HP = { grom: 2, elfCaptain: 2.1, fafnir: 2.3, hrungnir: 2.5, brynhild: 2.5, laevateinn: 2.6, garm: 2.2, hrym: 2.2, helshadow: 2.2, jormungandr: 2.3, runeFetter: 3.6 };
 { const orig = loopMon; loopMon = function (type) {
   const o = orig(type);   // LOOP_MON 에 보관된 같은 객체가 다시 오므로 한 번만 곱함 (hlHpX 표시)
   if (o && P && P.mode === 'hell' && o !== MONSTERS[type] && !o.hlHpX) { const k = HELL_BOSS_HP[type] || 1; o.hlHpX = k; if (k !== 1) o.hp = Math.round(o.hp * k); }
