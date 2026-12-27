@@ -903,7 +903,7 @@ function killMob(mob) {
     dropAt(mob.x, mob.y, { kind: 'item', item: makeEquip('weapon', ilv, Math.max(2, rollRarity(3)), CLASS_WEAPON[P.cls], act) });
     }
     if (!mob.infBoss) firstTopBonus(mob, ilv, act);   // v0.58 막 최종 보스 그 회차 첫 처치: 장비 1개 더
-    dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); if (d.act > 0) dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: d.act });   // v0.31: 축복의 가루 = 막 번호(서막 0 · 1막 1 · 2막 2 …)
+    dropAt(mob.x, mob.y, { kind: 'cons', id: 'stone', n: 3 }); { const dn = (d.act || 0) + (mob.infBoss ? 0 : 2); if (dn > 0) dropAt(mob.x, mob.y, { kind: 'cons', id: 'dust', n: dn }); }   // v0.94: 스토리 보스 +2   // v0.31: 축복의 가루 = 막 번호(서막 0 · 1막 1 · 2막 2 …)
     if (Math.random() < 0.5) dropAt(mob.x, mob.y, { kind: 'cons', id: 'ap_e', n: 1 });
     if (Math.random() < 0.08) dropAt(mob.x, mob.y, { kind: 'cons', id: 'jobscroll', n: 1 });
   } else if (d.named) {

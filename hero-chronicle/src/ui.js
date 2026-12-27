@@ -157,7 +157,7 @@ function toast(html, kind, ms) {
 const TALK = {
   chief: ['허허, 오늘도 새싹 마을은 평화… 했으면 좋겠구먼.', '요즘 들판이 시끌시끌해. 몸조심하게, 젊은이.', '이 마을 분수는 내가 젊을 때 직접 쌓았다네. 믿거나 말거나!', '미드가르드 끝자락이라 아스가르드 소식은 늘 늦게 오지.'],
   merchant: ['어서 오세요! 물약은 넉넉히 챙기는 게 모험의 기본이죠.', '이끼 동굴엔 반짝 이끼가 많대요. 비싸게 쳐 드릴게요!'],
-  smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.'],
+  smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10까지는 올려 두면 다시 내려가지 않아. +11부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.'],
   trainer: ['몸과 마음이 준비되면 길이 보이는 법이에요.', '전직은 Lv 10부터! 다섯 갈래의 길이 기다리고 있죠.'],
   mina: ['우리 아빠 가게 물약은 세계 최고야!', '박쥐는 반짝이는 걸 좋아한대…', '있잖아… 나 오늘 아침을 꿈에서 본 것 같아. 아주 여러 번.'],
   elara: ['리오스에 온 걸 환영해, 미드가르드의 용사. …이상하지, 너를 처음 보는 것 같지가 않아.', '빛의 요정은 꿈을 잘 기억하지 않아. 그런데 요즘은 같은 꿈을 계속 꿔.', '알프헤임의 빛이 조금씩 흐려지고 있어. 누군가 빛의 실을 뽑아 가는 것처럼.'],
@@ -478,7 +478,7 @@ const UI = {
     if (sel && F && hlfRefuse(sel.it)) h += `<div class="enhbox">${faceTag('surtr')}${hlfRefuse(sel.it)}</div>`;
     else if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
-      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${F ? hlfCostHtml(it) : `${c.gold} G + 💎 ${c.stone}`}</div>${F ? '<div class="sd">🔥 수르트의 불 — 실패해도 단계가 떨어지지 않습니다.</div>' : it.enh >= 10 ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="${F ? 'hlfEnhance' : 'enhance'}(${it.uid})">${F ? '🔥 담금질하기' : '🔨 강화하기'}</button></div>`; } }
+      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${F ? hlfCostHtml(it) : `${c.gold} G + 💎 ${c.stone}`}</div>${F ? '<div class="sd">🔥 수르트의 불 — 실패해도 단계가 떨어지지 않습니다.</div>' : it.enh > ENH_FLOOR ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="${F ? 'hlfEnhance' : 'enhance'}(${it.uid})">${F ? '🔥 담금질하기' : '🔨 강화하기'}</button></div>`; } }
     return h;
   },
   craftTab: 'potion',
@@ -898,7 +898,7 @@ function enhance(uid) {
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
   P.gold -= c.gold; removeStack('stone', c.stone);
   if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }
-  else { const dustEl = document.getElementById('useDust'); if (it.enh >= 10) { if (dustEl && dustEl.checked && bagCount('dust')) { removeStack('dust', 1); toast('💨 강화 실패… 축복의 가루가 하락을 막았다', 'warn'); } else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락`, 'warn'); } } else toast('💨 강화 실패… (단계 유지)', 'warn'); sfx('enh_fail'); }
+  else { const dustEl = document.getElementById('useDust'); if (it.enh > ENH_FLOOR) { if (dustEl && dustEl.checked && bagCount('dust')) { removeStack('dust', 1); toast('💨 강화 실패… 축복의 가루가 하락을 막았다', 'warn'); } else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락`, 'warn'); } } else toast('💨 강화 실패… (단계 유지)', 'warn'); sfx('enh_fail'); }
   recalc(); UI.refresh(); saveGame();
 }
 function chooseJob2(j) {   // v0.33 2차 전직

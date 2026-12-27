@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.93';
+const GAME_VERSION = 'v0.94';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -683,7 +683,7 @@ const CONSUMABLES = {
   jobscroll: { name: '전직 스크롤', icon: '📘', color: '#9ad0ff', price: 0, use: { job: 1 }, desc: '1차 직업을 자유롭게 다시 고른다. AP·SP 초기화 (Lv10 이상). 2차 직업이었다면 1차로 돌아가며, 전직 교관 레아에게서 2차 전직을 다시 받을 수 있다' },
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
   elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.5, mpP: 0.5 }, desc: 'HP · MP 를 각각 최대치의 50% 만큼 동시에 회복' },
-  dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+10 이상 강화 실패 시 단계 하락을 막는다' },
+  dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+11 이상 강화 실패 시 단계 하락을 막는다' },
   // v0.47 캐시상점 상품 (정식 출시 전까지는 골드로 판매)
   apsp_reset: { name: 'AP / SP 초기화권', icon: '♻️', color: '#7dffb0', price: 0, cash: true, use: { apsp: 1 }, desc: '직업은 그대로 두고 AP · SP 를 모두 되돌려 받는다(패시브 스킬북으로 익힌 상한은 그대로).' },
   opt_rand: { name: '장비 옵션 변경권 (랜덤)', icon: '🎲', color: '#9ad0ff', price: 0, cash: true, use: { optRand: 1 }, desc: '장비 하나의 옵션을 모두 새로 굴린다(옵션 개수 · 등급도 새로).' },
@@ -1101,4 +1101,5 @@ function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
   return Math.max(0.03, 0.1 - (lv - 15) * 0.0175);
 }
 function itemLoopN(lv) { return lv > 250 ? 4 : lv > 180 ? 3 : lv > 100 ? 2 : 1; }   // v0.51.3: 장비 레벨로 본 회차 (하드 101~180 · 나이트메어 181~250 · 헬 251~)
+const ENH_FLOOR = 10;   // v0.94: 실패해도 이 단계 아래로는 안 내려감 (그 위에서만 한 단계 하락 · 가루도 그때만 씀)
 function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item.enh * 0.35)), stone: (1 + Math.floor(item.enh / 5)) * itemLoopN(item.lv) }; }
