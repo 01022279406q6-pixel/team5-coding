@@ -157,7 +157,7 @@ function toast(html, kind, ms) {
 const TALK = {
   chief: ['허허, 오늘도 새싹 마을은 평화… 했으면 좋겠구먼.', '요즘 들판이 시끌시끌해. 몸조심하게, 젊은이.', '이 마을 분수는 내가 젊을 때 직접 쌓았다네. 믿거나 말거나!', '미드가르드 끝자락이라 아스가르드 소식은 늘 늦게 오지.'],
   merchant: ['어서 오세요! 물약은 넉넉히 챙기는 게 모험의 기본이죠.', '이끼 동굴엔 반짝 이끼가 많대요. 비싸게 쳐 드릴게요!'],
-  smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10까지는 올려 두면 다시 내려가지 않아. +11부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.'],
+  smith: ['쇠는 두드릴수록 단단해지지! 강화하러 왔나?', '+10까지는 올려 두면 다시 내려가지 않아. +11부터는 실패하면 한 단계 떨어지니 축복의 가루를 챙기라고.', '+15에 닿은 쇠에는 금빛 실이 감긴다더군. 실패할수록 실이 늘고, 다 감기면 반드시 붙지. 대장장이들은 그걸 <b>스쿨드의 보은</b>이라 불러.'],
   trainer: ['몸과 마음이 준비되면 길이 보이는 법이에요.', '전직은 Lv 10부터! 다섯 갈래의 길이 기다리고 있죠.'],
   mina: ['우리 아빠 가게 물약은 세계 최고야!', '박쥐는 반짝이는 걸 좋아한대…', '있잖아… 나 오늘 아침을 꿈에서 본 것 같아. 아주 여러 번.'],
   elara: ['리오스에 온 걸 환영해, 미드가르드의 용사. …이상하지, 너를 처음 보는 것 같지가 않아.', '빛의 요정은 꿈을 잘 기억하지 않아. 그런데 요즘은 같은 꿈을 계속 꿔.', '알프헤임의 빛이 조금씩 흐려지고 있어. 누군가 빛의 실을 뽑아 가는 것처럼.'],
@@ -476,9 +476,9 @@ const UI = {
     h += '</div>';
     const sel = list.find(x => x.it.uid === this.smithSel);
     if (sel && F && hlfRefuse(sel.it)) h += `<div class="enhbox">${faceTag('surtr')}${hlfRefuse(sel.it)}</div>`;
-    else if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRate(it.enh); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
+    else if (sel) { const it = sel.it; if (it.noEnh && !P.cheat) h += `<div class="enhbox">${esc(itemLabel(it))} 은(는) 강화할 수 없는 장비입니다.</div>`; else if (it.enh >= maxEnh(it)) h += `<div class="enhbox">${it.rarity >= RAR_MYTHIC && !P.cheat ? `${rarName(RAR_MYTHIC, '신화')} 장비는 강화할 수 없습니다.` : maxEnh(it) >= 20 ? `최대 강화(+${maxEnh(it)})에 도달했습니다!` : `+${maxEnh(it)} 이 이 장비의 한계입니다. 더 높은 강화는 ${rarName(RAR_RELIC, '유물')}(+16) · ${rarName(RAR_ANCIENT, '고대')}(+20) 등급(또는 특전 장비)만 할 수 있습니다.`}</div>`; else { const c = enhCost(it); const rate = enhRateOf(it), full = skbFull(it); const a = itemStats(it); const b = itemStats(Object.assign({}, it, { enh: it.enh + 1 }));
       const diff = Object.keys(b).filter(k => b[k] !== a[k]).map(k => `${statName(k)} ${fmtStat(k, a[k])} → <b>${fmtStat(k, b[k])}</b>`).join('<br>');
-      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b>${(rate * 100).toFixed(0)}%</b> · 비용 ${F ? hlfCostHtml(it) : `${c.gold} G + 💎 ${c.stone}`}</div>${F ? '<div class="sd">🔥 수르트의 불 — 실패해도 단계가 떨어지지 않습니다.</div>' : it.enh > ENH_FLOOR ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : '<div class="sd">실패해도 단계가 떨어지지 않습니다.</div>'}<button class="btn big" onclick="${F ? 'hlfEnhance' : 'enhance'}(${it.uid})">${F ? '🔥 담금질하기' : '🔨 강화하기'}</button></div>`; } }
+      h += `<div class="enhbox"><div><b>${esc(itemLabel(it))}</b> → +${it.enh + 1}</div><div class="sd">${diff}</div><div>성공 확률 <b${full ? ' class="skbsure"' : ''}>${full ? '100% 확정' : +(rate * 100).toFixed(it.enh >= 15 ? 1 : 0) + '%'}</b> · 비용 ${F ? hlfCostHtml(it) : `${c.gold} G + 💎 ${c.stone}`}</div>${skbHtml(it)}${full ? '<div class="sd">이번 강화는 실패하지 않습니다. 축복의 가루도 들지 않습니다.</div>' : F ? '<div class="sd">🔥 수르트의 불 — 실패해도 단계가 떨어지지 않습니다.</div>' : enhDrops(it.enh) ? `<div class="sd">실패 시 단계 -1 ${bagCount('dust') ? '<label class="chk"><input type="checkbox" id="useDust" checked> 축복의 가루 사용(하락 방지)</label>' : '(축복의 가루 없음)'}</div>` : `<div class="sd">실패해도 ${it.enh >= ENH_FLOOR ? `+${it.enh} 아래로 ` : '단계가 '}떨어지지 않습니다.</div>`}<button class="btn big" onclick="${F ? 'hlfEnhance' : 'enhance'}(${it.uid})">${full ? '🧵 확정 강화하기' : F ? '🔥 담금질하기' : '🔨 강화하기'}</button></div>`; } }
     return h;
   },
   craftTab: 'potion',
@@ -741,7 +741,7 @@ function enhCap(it) { if (typeof maxEnh === 'function') return maxEnh(it); const
 function enhTag(e) {
   if (e.rarity >= RAR_MYTHIC && !(P && P.cheat)) return ' · <span style="color:#9aa">강화 불가</span>';
   if (e.noEnh && !(P && P.cheat)) return ''; const cap = enhCap(e);
-  return cap > 0 ? ` · 강화 +${e.enh || 0} / ${cap >= 999 ? '∞' : cap}` : ' · <span style="color:#9aa">강화 불가</span>';
+  return cap > 0 ? ` · 강화 +${e.enh || 0} / ${cap >= 999 ? '∞' : cap}${skbMax(e) && e.enh < cap ? ` · <span style="color:#ffd86b">🧵 스쿨드의 보은 ${skbN(e)}/${skbMax(e)}</span>` : ''}` : ' · <span style="color:#9aa">강화 불가</span>';
 }
 const FX_NAME = { atkP: '공격력', hpP: '최대 HP', dmgCut: '받는 피해 감소', crit: '치명타 확률', critDmg: '치명타 피해', aspd: '공격 속도', mspd: '이동 속도', defP: '방어력', regen: '초당 HP 회복', bossDmg: '보스 피해', dmgAll: '주는 피해', cdr: '재사용 감소', mpP: '최대 MP', matkP: '마법 공격력', far: '먼 거리 피해', close: '가까운 거리 피해', stun: '기절 시간', potion: '물약 회복', goldP: '골드', killHp: '처치 시 HP 회복', killMp: '처치 시 MP 회복', lowHp: 'HP 50% 아래 주는 피해', exec: '체력 30% 아래 적에게 피해' };
 function fxLine(fx) { return Object.entries(fx || {}).map(([k, v]) => { const pc = v * 100; const t = Math.abs(pc) < 1 ? pc.toFixed(1) : (Math.round(pc * 10) / 10).toString(); return `${FX_NAME[k] || k} ${v >= 0 ? '+' : ''}${t}%`; }).join(' · '); }
@@ -893,12 +893,48 @@ function craft(rid, times) {
   toast(`⚗️ 제작 완료: ${CONSUMABLES[r.out].name} x${r.n * n}`, 'good'); sfx('buff'); UI.refresh(); saveGame();
 }
 function shardTrade(max) { const n = Math.min(max, Math.floor(bagCount('shard') / shardPerStone())); if (n <= 0) { toast(`장비 파편이 ${shardPerStone()}개 필요합니다`, 'warn'); return; } if (!addStack('cons', 'stone', n)) return; removeStack('shard', n * shardPerStone()); toast(`🔩 → 💎 강화석 ${n}개로 교환했습니다`, 'good'); sfx('coin'); UI.refresh(); saveGame(); }
+// ── v0.95 「스쿨드의 보은」: +15 ~ +20 도전의 확정 강화 (규칙은 data.js SKB_MAX · enhRoll) ──
+function skbFailMsg(R) { return R.mx ? `<br>🧵 스쿨드의 보은 (+${R.lv} → +${R.lv + 1}) <b>${R.n} / ${R.mx}</b>${R.n >= R.mx ? ' — 다음 도전은 <b>반드시 성공</b>합니다!' : ''}` : ''; }
+function skbOkMsg(it) { return `🧵 <b>스쿨드의 보은</b> — 확정 강화 성공! ${itemLabel(it)}`; }
+function skbHtml(it) {   // 강화 창 안의 게이지
+  const mx = skbMax(it), q = `<button class="btn sm" onclick="skbGuide()">❔ 자세히</button>`;
+  if (!mx) return it.enh >= 10 && it.enh < 15 && maxEnh(it) > 15 ? `<div class="skb pre"><div class="skbh"><span>🧵 +15에 닿으면 <b>스쿨드의 보은</b>이 시작됩니다 (실패가 쌓이면 확정 강화)</span>${q}</div></div>` : '';
+  const n = skbN(it), full = n >= mx;
+  return `<div class="skb${full ? ' full' : ''}"><div class="skbh"><span>🧵 <b>스쿨드의 보은</b> · +${it.enh} → +${it.enh + 1}</span><b>${n} / ${mx}</b>${q}</div><div class="skbbar">${Array.from({ length: mx }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`
+    + `<div class="sd">${full ? '금실이 모두 모였습니다. <b>다음 강화는 100% 성공합니다.</b>' : `실패할 때마다 금실이 한 가닥씩 쌓입니다. <b>${mx - n}번 더 실패하면</b> 그다음 강화는 100% 성공합니다.`}</div></div>`;
+}
+function skbGuide(after) {
+  if (P) P.flags.skbGuide = true;
+  UI.face = P && (P.loopMax || 0) >= 3 ? 'skuld' : null;   // 얼굴은 헬 회차부터
+  const rows = Object.keys(SKB_MAX).map(k => `<tr><td>+${k} → +${+k + 1}</td><td>${+(enhRate(+k) * 100).toFixed(1)}%</td><td><b>${SKB_MAX[k]}번</b></td><td>${enhDrops(+k) ? '한 단계 하락' : '<b>그대로</b>'}</td></tr>`).join('');
+  UI.dialog('🧵 스쿨드의 보은', `<i>「끊어진 실도 버리지 않아. 모아 두었다가, 네가 다시 두드릴 때 돌려줄게.」</i>
+<div class="qbox skbg"><b>+15부터 +20까지, 실패가 쌓이면 반드시 성공합니다.</b><ol>
+<li>강화에 실패할 때마다 그 장비에 <b>금실이 한 가닥</b> 쌓입니다.</li>
+<li>금실이 <b>가득 차면 다음 강화는 100% 성공</b>합니다.</li>
+<li>성공하면(확정이 아니어도) 그 단계의 금실은 0이 되고, 다음 단계는 새로 모읍니다.</li></ol>
+<table class="skbt"><tr><th>도전</th><th>기본 확률</th><th>금실 최대</th><th>실패하면</th></tr>${rows}</table>
+<ul><li><b>+15는 바닥</b>입니다. 한 번 닿으면 다시 +14로 내려가지 않습니다.</li>
+<li>+16부터는 실패하면 한 단계 떨어집니다. <b>축복의 가루</b>를 쓰면 단계를 지키고, 금실도 똑같이 쌓입니다.</li>
+<li>단계가 떨어져도 <b>모아 둔 금실은 사라지지 않습니다.</b> 그 단계로 돌아오면 이어서 쌓입니다.</li>
+<li>금실은 <b>장비마다 · 단계마다 따로</b>입니다. 다른 장비로 옮길 수 없고, 팔거나 분해하면 함께 사라집니다.</li>
+<li>유물은 +16, 고대 · 특전 장비는 +20까지 도전할 수 있습니다.</li></ul></div>`,
+    [{ label: '알겠습니다', fn: () => UI.closeModal() }]);
+}
+function skbFirst(it) { if (!skbMax(it) || !P || P.flags.skbGuide) return false; skbGuide(); return true; }   // 첫 도전 전에 한 번 (재료는 아직 안 씀)
+function skbReach(it) { if (it.enh === 15 && maxEnh(it) > 15 && !P.flags.skbGuide) skbGuide(); }   // 처음 +15 에 닿은 순간
 function enhance(uid) {
   const it = Object.values(P.equip).find(x => x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it) return; if (typeof mythEnhGuard === 'function' && mythEnhGuard(it)) return; if (it.enh >= maxEnh(it)) return; if (it.noEnh && !P.cheat) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
+  if (skbFirst(it)) return;
   const c = enhCost(it); if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); return; } if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다 (상점에서 구매 가능)', 'warn'); return; }
   P.gold -= c.gold; removeStack('stone', c.stone);
-  if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }
-  else { const dustEl = document.getElementById('useDust'); if (it.enh > ENH_FLOOR) { if (dustEl && dustEl.checked && bagCount('dust')) { removeStack('dust', 1); toast('💨 강화 실패… 축복의 가루가 하락을 막았다', 'warn'); } else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락`, 'warn'); } } else toast('💨 강화 실패… (단계 유지)', 'warn'); sfx('enh_fail'); }
+  const dustEl = document.getElementById('useDust'), dusted = !!(dustEl && dustEl.checked && bagCount('dust')), R = enhRoll(it);
+  if (R.ok) { toast(R.full ? skbOkMsg(it) : `✨ 강화 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); skbReach(it); }
+  else {
+    if (!enhDrops(it.enh)) toast(`💨 강화 실패… (단계 유지)${skbFailMsg(R)}`, 'warn');
+    else if (dusted) { removeStack('dust', 1); toast(`💨 강화 실패… 축복의 가루가 하락을 막았다${skbFailMsg(R)}`, 'warn'); }
+    else { it.enh--; toast(`💥 강화 실패… +${it.enh}로 하락${skbFailMsg(R)}`, 'warn'); }
+    sfx('enh_fail');
+  }
   recalc(); UI.refresh(); saveGame();
 }
 function chooseJob2(j) {   // v0.33 2차 전직

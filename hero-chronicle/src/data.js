@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v0.94';
+const GAME_VERSION = 'v0.95';
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
@@ -1101,5 +1101,19 @@ function enhRate(lv) { // lv: 현재 강화 단계 → lv+1 시도
   return Math.max(0.03, 0.1 - (lv - 15) * 0.0175);
 }
 function itemLoopN(lv) { return lv > 250 ? 4 : lv > 180 ? 3 : lv > 100 ? 2 : 1; }   // v0.51.3: 장비 레벨로 본 회차 (하드 101~180 · 나이트메어 181~250 · 헬 251~)
-const ENH_FLOOR = 10;   // v0.94: 실패해도 이 단계 아래로는 안 내려감 (그 위에서만 한 단계 하락 · 가루도 그때만 씀)
+const ENH_FLOOR = 10, ENH_FLOOR2 = 15;   // v0.94 · v0.95: 이 두 단계에서는 실패해도 안 내려감 (그 위에서만 한 단계 하락 · 가루도 그때만 씀)
+function enhDrops(lv) { return lv > ENH_FLOOR && lv !== ENH_FLOOR2; }
+// v0.95 「스쿨드의 보은」: +15 ~ +19 에서 실패할 때마다 그 장비 · 그 단계에 금실 한 가닥. 다 모이면 다음 강화는 반드시 성공
+const SKB_MAX = { 15: 10, 16: 12, 17: 15, 18: 20, 19: 25 };
+function skbMax(it) { return it ? SKB_MAX[it.enh || 0] || 0 : 0; }   // 0 = 이 단계에는 없음
+function skbN(it) { return Math.min(skbMax(it), (it.skb && it.skb[it.enh]) || 0); }
+function skbFull(it) { return skbMax(it) > 0 && skbN(it) >= skbMax(it); }
+function enhRateOf(it) { return skbFull(it) ? 1 : enhRate(it.enh); }
+// 강화 한 번 (대장간 · 담금질 공용): 성공이면 그 단계의 금실을 비우고 +1, 실패면 금실 +1. 하락 · 비용은 부르는 쪽에서
+function enhRoll(it) {
+  const mx = skbMax(it), full = skbFull(it), lv = it.enh;
+  if (full || Math.random() < enhRate(lv)) { if (it.skb) { delete it.skb[lv]; if (!Object.keys(it.skb).length) delete it.skb; } it.enh++; return { ok: true, full }; }
+  if (mx) (it.skb || (it.skb = {}))[lv] = skbN(it) + 1;
+  return { ok: false, n: mx ? it.skb[lv] : 0, mx, lv };
+}
 function enhCost(item) { return { gold: Math.round(50 + item.lv * 15 * (1 + item.enh * 0.35)), stone: (1 + Math.floor(item.enh / 5)) * itemLoopN(item.lv) }; }

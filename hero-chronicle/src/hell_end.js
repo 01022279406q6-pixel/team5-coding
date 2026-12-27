@@ -70,7 +70,7 @@ function hlfRefuse(it) {
 function hlfCost(it) { const c = enhCost(it); return { gold: Math.ceil(c.gold * HLF.mul), stone: Math.ceil(c.stone * HLF.mul), core: HLF.coreN }; }
 function hlfCostHtml(it) { const c = hlfCost(it), have = bagCount(HLF.core); return `${c.gold.toLocaleString()} G + 💎 ${c.stone} + ${icoImg(HLF.core, LOOT[HLF.core].icon)} ${LOOT[HLF.core].name} ${c.core} <small>(가진 것 ${have})</small>`; }
 function hlfSubHtml() {
-  return `<div class="sub">🔥 <b>무스펠의 담금질</b> — <b>${rarName(RAR_ANCIENT, '고대')}</b> 장비만 맡길 수 있습니다. 성공률은 보통 강화와 같고, <b>실패해도 단계가 떨어지지 않습니다</b>(축복의 가루 없이).<br>`
+  return `<div class="sub">🔥 <b>무스펠의 담금질</b> — <b>${rarName(RAR_ANCIENT, '고대')}</b> 장비만 맡길 수 있습니다. 성공률은 보통 강화와 같고, <b>실패해도 단계가 떨어지지 않습니다</b>(축복의 가루 없이). +15부터는 이곳에서도 <b>스쿨드의 보은</b>이 쌓입니다.<br>`
     + `비용: 보통 강화 비용 × ${HLF.mul} + ${icoImg(HLF.core, LOOT[HLF.core].icon)} ${LOOT[HLF.core].name} ${HLF.coreN}개 · 가진 것: 💎 ${bagCount('stone')} · ${LOOT[HLF.core].name} ${bagCount(HLF.core)} · 💰 ${P.gold.toLocaleString()} G</div><div class="smithlist">`;
 }
 function hlfEnhance(uid) {
@@ -78,13 +78,15 @@ function hlfEnhance(uid) {
   const it = Object.values(P.equip).find(x => x && x.uid === uid) || P.bag.find(x => x.uid === uid); if (!it) return;
   const no = hlfRefuse(it); if (no) { toast(faceTag('surtr') + no, 'warn', 3200); sfx('nope'); return; }
   if (it.enh >= maxEnh(it)) return; if (it.noEnh && !P.cheat) { toast('강화할 수 없는 장비입니다', 'warn'); return; }
+  if (skbFirst(it)) return;   // v0.95 스쿨드의 보은: 첫 도전 전에 설명
   const c = hlfCost(it);
   if (P.gold < c.gold) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; }
   if (bagCount('stone') < c.stone) { toast('강화석이 부족합니다', 'warn'); sfx('nope'); return; }
   if (bagCount(HLF.core) < c.core) { toast(`${LOOT[HLF.core].name}이(가) ${c.core}개 필요하다`, 'warn'); sfx('nope'); return; }
   P.gold -= c.gold; removeStack('stone', c.stone); removeStack(HLF.core, c.core);
-  if (Math.random() < enhRate(it.enh)) { it.enh++; toast(`🔥 담금질 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); }
-  else { toast(`🔥 담금질 실패… 수르트의 불이 쇠를 붙잡았다 (+${it.enh} 그대로)`, 'warn', 2600); sfx('enh_fail'); }
+  const R = enhRoll(it);
+  if (R.ok) { toast(R.full ? skbOkMsg(it) : `🔥 담금질 성공! ${itemLabel(it)}`, 'good', 2600); sfx('enh_ok'); skbReach(it); }
+  else { toast(`🔥 담금질 실패… 수르트의 불이 쇠를 붙잡았다 (+${it.enh} 그대로)${skbFailMsg(R)}`, 'warn', 2600); sfx('enh_fail'); }
   recalc(); UI.refresh(); saveGame();
 }
 

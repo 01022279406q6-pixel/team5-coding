@@ -531,3 +531,14 @@ body.incombat .panel:hover{opacity:.95}
 .hotpgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .hotpgs small{opacity:.8}
 .hotpgs .btn.on{outline:2px solid #ffd36b}
+
+/* v0.95 스쿨드의 보은 */
+.skb{border:1px solid rgba(255,216,107,.45);background:rgba(255,216,107,.08);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.skb.pre{border-style:dashed}
+.skb.full{border-color:#ffd86b;box-shadow:0 0 12px rgba(255,216,107,.5)}
+.skbh{display:flex;align-items:center;gap:8px}.skbh>span{flex:1}
+.skbbar{display:flex;gap:2px}.skbbar i{flex:1;height:10px;border-radius:2px;background:rgba(255,255,255,.12)}.skbbar i.on{background:linear-gradient(#fff0b8,#e8a92c)}
+.skbsure{color:#ffd86b}
+.skbg{max-height:calc(100vh - 250px);overflow:auto}
+.skbg ol,.skbg ul{margin:6px 0;padding-left:20px}.skbg li{margin:3px 0}
+.skbt{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}.skbt th,.skbt td{border:1px solid rgba(120,90,40,.35);padding:3px 6px;text-align:center}
