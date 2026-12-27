@@ -1394,22 +1394,45 @@ function ensureHot() {
 }
 function hotbar() { return P.hot || ensureHot(); }
 function assignHot(slot, id) { ensureHot(); if (!usableSkills().includes(id) || SKILLS[id].kind === 'always') return; if (P.hot[slot] === id) P.hot[slot] = null; else { const k = P.hot.indexOf(id); if (k >= 0) P.hot[k] = null; P.hot[slot] = id; } sfx('click'); UI.refresh(); }
-function castSkill(slot, key) {
-  if (PS.dead || ccLocked()) return; G.castKey = key || null;
-  const id0 = hotbar()[slot]; if (!id0) return; const id = skHot(id0); PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
+// v0.89 버프 자동 유지: 스킬 창에서 「자동」을 켠 버프 · 오라는 싸우는 동안 꺼지면 알아서 다시 씀 (단축키 칸 없이도). MP · 재사용은 그대로
+// HP 나 정령을 바치는 것, 짧거나 쓰는 때가 중요한 것은 빠짐
+const AUTO_NO = { sb_awaken: 1, dk_pact: 1, cv_heart: 1, rp_omen: 1, ln_stand: 1 };
+function autoOk(id) { const s = SKILLS[id]; return !!s && !s.hidden && !AUTO_NO[id] && (s.kind === 'aura' || s.kind === 'buff' && s.dur >= 10); }
+function autoSet(id) {
+  if (!autoOk(id) || !P.skills[id]) return; const A = P.auto = P.auto || {}, s = SKILLS[id];
+  if (A[id]) delete A[id]; else { if (s.kind === 'aura') for (const k in A) if (SKILLS[k] && SKILLS[k].kind === 'aura') delete A[k]; A[id] = 1; }
+  toast(A[id] ? `🔁 ${s.name} 자동 유지 켬${hotbar().includes(id) ? ' — 단축키 칸은 비워도 됩니다' : ''}` : `🔁 ${s.name} 자동 유지 끔`, A[id] ? 'good' : '', 1800); sfx('click'); UI.refresh(); if (UI.hud) UI.hud();
+}
+let autoT = 0;
+function autoBuffTick(dt) {
+  if (!P.auto || (autoT -= dt) > 0) return; autoT = 0.35;   // 한 번에 하나씩
+  if (PS.dead || ccLocked() || PS.dashT > 0 || PS.guardHold) return;
+  if (G.mobs.some(m => m.asListen)) return;   // 헤임달이 듣는 동안은 쓰지 않음
+  if (!G.mobs.some(m => !m.dead && m.hp > 0 && Math.hypot(m.x - PS.x, m.y - PS.y) < 13)) return;   // 적이 가까이 있을 때만
+  const own = usableSkills(), auraOn = Object.keys(P.buffs).some(k => SKILLS[k] && SKILLS[k].kind === 'aura');
+  for (const id in P.auto) {
+    const s = SKILLS[id], lv = P.skills[id]; if (!lv || !autoOk(id) || !own.includes(id) || P.buffs[id] || (PS.cds[id] || 0) > 0) continue;
+    if (s.kind === 'aura' && (auraOn || P.mp < P.d.maxMp * 0.2)) continue;   // MP 가 바닥나 꺼진 오라는 조금 찬 뒤에
+    if (id === 'vg_one' && P.buffs.sb_awaken || P.mp < castMp(s, lv)) continue;
+    castSkill(id, 'auto'); return;
+  }
+}
+function castMp(s, lv) { return Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost')))); }
+function castSkill(slot, key) {   // slot: 단축키 칸 번호, 자동 유지면 스킬 id (key 'auto')
+  const auto = key === 'auto'; if (PS.dead || ccLocked()) return; if (!auto) G.castKey = key || null;
+  const id0 = auto ? slot : hotbar()[slot]; if (!id0) return; const id = skHot(id0); if (!auto) PS.lastCastT = G.time;   // v0.59: 헤임달 「모든 것을 듣는 자」가 스킬 사용을 들음
   let s = SKILLS[id]; const lv = skLv(id);
   if (!usableSkills().includes(id0)) return;
   if (!lv) { toast(`[${s.name}] 아직 배우지 않은 스킬입니다 (K: 스킬창)`, 'warn'); return; }
   if (bmBack(id, true)) return;   // v0.83 섬광 접근: 2초 안에 다시 쓰면 제자리로
   if ((PS.cds[id] || 0) > 0 || !j3Pre(id, s)) return;
-  if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
+  if (s.kind === 'aura' && P.buffs[id]) { delete P.buffs[id]; if (P.auto && P.auto[id]) { delete P.auto[id]; UI.refresh(); } recalc(); toast(`${s.icon} ${s.name} 끔`); sfx('click'); PS.cds[id] = 0.5; return; }   // v0.38 오라: 다시 쓰면 끔
   if (s.kind === 'counter' && !(PS.counterT > 0)) { toast('⚔️ 반격은 방패 막기에 성공한 뒤 3초 안에만 쓸 수 있습니다', 'warn', 1800); sfx('nope'); return; }
-  const mp = Math.round(skillMp(s, lv) * (1 - Math.min(0.6, pv('su_p_bond') + pfx('mpCost'))));
+  const mp = castMp(s, lv);
   if (P.mp < mp) { toast('MP가 부족합니다', 'warn'); sfx('nope'); return; }
-  P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - Math.min(0.5, pv('el_p_amp') + pfx('cdr'))); PS.mpBack = mp * (P.d.mpBack || 0);
-  G.atkSeq = (G.atkSeq || 0) + 1;
+  P.mp -= mp; PS.cds[id] = s.cd * (1 + (s.cdPer || 0) * (lv - 1)) * (1 - Math.min(0.5, pv('el_p_amp') + pfx('cdr'))); if (!auto) { PS.mpBack = mp * (P.d.mpBack || 0); G.atkSeq = (G.atkSeq || 0) + 1; }
   mythCount('skill3');   // v0.58 신화 메깅요르드: 스킬 3번마다
-  const ang = aimAngle(); PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25);
+  const ang = auto ? PS.face : aimAngle(); if (!auto) { PS.face = ang; PS.swing = 0.25; PS.atkT = Math.max(PS.atkT, 0.25); }   // 자동은 하던 동작을 끊지 않음
   if (CC_ARMOR_SKILLS[id]) { PS.armorT = Math.max(PS.armorT || 0, CC_ARMOR_SKILLS[id].t); if (CC_ARMOR_SKILLS[id].air) PS.airArmorT = Math.max(PS.airArmorT || 0, CC_ARMOR_SKILLS[id].t); }
   let mult = skillMult(s, lv); const type = s.cls === 'beginner' ? CLASSES[P.cls].type : CLASSES[s.cls].type;   // v0.30: 초보자 스킬은 지금 직업의 공격 방식(마법사면 마법)
   const col = CLASSES[s.cls].color; const snd = (n) => sfx(SKILL_SFX[id] || n);   // v0.37: 스킬별 실제 효과음
@@ -1499,10 +1522,10 @@ function castSkill(slot, key) {
     }
     case 'aura': {
       for (const k in P.buffs) if (SKILLS[k] && SKILLS[k].kind === 'aura') delete P.buffs[k];
-      P.buffs[id] = { t: 9999, max: 9999, aura: true }; recalc(); j3AuraOn(id); skillFx(id, s, ang); toast(`${s.icon} ${s.name} 켬 (초당 MP 소모 · 다시 쓰면 끔)`, 'good'); snd('buff'); break;
+      P.buffs[id] = { t: 9999, max: 9999, aura: true }; recalc(); j3AuraOn(id); skillFx(id, s, ang); if (!auto) toast(`${s.icon} ${s.name} 켬 (초당 MP 소모 · 다시 쓰면 끔)`, 'good'); snd('buff'); break;
     }
     case 'heal': { const v = PS.noHeal ? 0 : Math.round(P.d.maxHp * mult); P.hp = Math.min(P.d.maxHp, P.hp + v); addText(PS.x, PS.y, '+' + v, '#7dff8a', true); skillFx(id, s, ang); snd('heal'); break; }
-    case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); skillFx(id, s, ang); toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); snd('buff'); break; }
+    case 'buff': { P.buffs[id] = { t: s.dur, max: s.dur }; recalc(); skillFx(id, s, ang); if (!auto) toast(`${s.icon} ${s.name} (${s.dur}초)`, 'good'); snd('buff'); break; }
   }
 }
 
@@ -1734,6 +1757,7 @@ function update(dt) {
   updateCC(dt);
   if (PS.potCd > 0) PS.potCd -= dt; if (PS.atkT > 0) PS.atkT -= dt; if (PS.swing > 0) PS.swing -= dt; if (PS.hurtT > 0) PS.hurtT -= dt;
   // 재생
+  autoBuffTick(dt);
   PS.regenT += dt; if (PS.regenT >= 1 && !PS.noHeal) { PS.regenT = 0; const inTown = G.map.safe; P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * (inTown ? 0.05 : 0.004) + P.d.maxHp * (buffSum('regen') + pv('c_regen') + pfx('regen'))); P.mp = Math.min(P.d.maxMp, P.mp + P.d.maxMp * ((inTown ? 0.05 : 0.015) + pfx('mpRegen')) + 1 + P.lv * 0.1); }   // v0.30: 필드 MP 재생 1.2%+0.5 → 1.5%+1+Lv×0.1 (MP 적은 물리 직업 보정)
   // 이동
   if (!UI.blocking() && PS.dashT <= 0 && !ccLocked()) {

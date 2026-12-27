@@ -66,6 +66,8 @@ button{font-family:inherit}
 .hk.used{color:#7f8aa0}
 .hk.on{background:#ffd84d;color:#3a2a00;border-color:#ffe9a0}
 .hk:hover{border-color:#ffd84d}
+.hk.au{width:113px}.hk.au:disabled{opacity:.35;cursor:default}
+.slot .aut{position:absolute;right:2px;top:2px;font-size:9px;font-weight:800;color:#1d2a10;background:#a8e86a;border-radius:4px;padding:0 3px;line-height:12px}
 .slot{width:52px;height:52px;background:rgba(20,28,40,.85);border:2px solid rgba(255,255,255,.3);border-radius:12px;position:relative;overflow:hidden;cursor:pointer}
 .slot .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
 .slot .k{position:absolute;left:4px;top:1px;font-size:11px;font-weight:800;color:#ffe27a;text-shadow:0 1px 2px #000}
