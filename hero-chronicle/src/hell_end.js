@@ -6,16 +6,16 @@
 //      창은 지금 강화 창(ui.js smithHtml)을 그대로 쓰고 UI.smithForge 일 때 제목 · 설명 · 비용 줄 · 버튼만 바꿈.
 //   ② 「풀린 룬」 효과 (헬 회차만) — 깃발 knot_0 ~ knot_7 (C 가 켬) 수 n
 //      오딘 1 · 2페이즈 시작 때 「운명의 실」 게이지 = −3 × n (시간 몫 3초 × n 유예 · 화면엔 0 — hb_odin.js odInit · odTop)
-//      8개면 「베틀의 붕괴」 버티기 30 → 24초 (hb_odin.js odColStart 가 hlColT() 를 읽음) + 엔딩에서 스쿨드가 직접 나옴
+//      8개면 오딘 2페이즈 정산 때 스쿨드가 발판 8칸을 되살림 (hb_od2.js od2ForbStart 가 hlTileN() 을 읽음) + 엔딩에서 스쿨드가 직접 나옴
 //   ③ 헬 엔딩 — asEnding() 을 감싸 헬 회차면: l_g8 완료(→ QUEST_DONE.l_g8 loopClear: hellClear 깃발 · 엠블럼 「베틀을 부순 자」) →
 //      스크립트 10-3 ① ~ ⑤ 이야기 상자 → 헬 클리어 화면(STORY_CLEAR.final.hell · 징글 hellclear) → 「🌅 새 세계로」 → 새싹 마을 (되감기지 않음 · 회차는 헬 그대로)
 //   준비의 문 잠금 · 「풀린 룬 n/8」 은 asgard.js (asGateOpen · asOpenGate)
 
 // ---------- 풀린 룬 ----------
-const HLE = { KNOTS: 8, GRACE: 3, COL_T8: 24 };
+const HLE = { KNOTS: 8, GRACE: 3 };
 function hlKnotN() { if (!P || !P.flags) return 0; let n = 0; for (let i = 0; i < HLE.KNOTS; i++) if (P.flags['knot_' + i]) n++; return n; }
 function hlKnotGrace() { return isHell() ? HLE.GRACE * hlKnotN() : 0; }   // 초 (오딘 게이지 RATE 1/초 → 게이지 값과 같음)
-function hlColT() { return isHell() && hlKnotN() >= HLE.KNOTS ? HLE.COL_T8 : OD.COL_T; }
+function hlTileN() { return isHell() && hlKnotN() >= HLE.KNOTS ? OD2.REGROW_KNOT : 0; }   // v0.99 오딘 2페이즈 정산 때 스쿨드가 되살리는 발판 수 (hb_od2.js)
 
 // ---------- ① 대장장이 수르트 「무스펠의 담금질」 ----------
 const HLF = {
@@ -102,7 +102,7 @@ if (!STORY_CLEAR.final.hell) STORY_CLEAR.final.hell = {   // 스크립트_헬 10
   btn: '🌅 새 세계로',
 };
 const HLE_PAGES = {   // 스크립트_헬 10-3 — [이름, 초상화, 글]
-  loom: [['🌅 베틀의 잔해', null, '세계수 뿌리 아래, 무너진 베틀의 잔해. 수천 년을 돌던 바퀴가 멈춘다. 날실이 하나씩 느슨해지고, 금빛 실이 오딘의 손가락에서 풀려 나간다.<br><br>실들은 바닥으로 떨어지지 않는다. 바람을 타고 위로, 위로 — 세 갈래로 나뉘어 날아간다. 하나는 이끼 낀 우물가로, 하나는 지금 이 순간으로, 하나는 아직 아무도 가 보지 않은 쪽으로.<br><br>노른 셋에게 실이 돌아간다. 우르드는 지나간 날의 실을, 베르단디는 오늘의 실을, 그리고 — 스쿨드는 내일의 실을.']],
+  loom: [['🌅 베틀의 잔해', null, '긴눙가가프의 밑바닥, 흩어진 발판 위. 수천 년을 돌던 바퀴가 멈춘다. 날실이 하나씩 느슨해지고, 금빛 실이 오딘의 손가락에서 풀려 나간다.<br><br>실들은 바닥으로 떨어지지 않는다. 바람을 타고 위로, 위로 — 세 갈래로 나뉘어 날아간다. 하나는 이끼 낀 우물가로, 하나는 지금 이 순간으로, 하나는 아직 아무도 가 보지 않은 쪽으로.<br><br>노른 셋에게 실이 돌아간다. 우르드는 지나간 날의 실을, 베르단디는 오늘의 실을, 그리고 — 스쿨드는 내일의 실을.']],
   free: [
     ['🪢 여덟 매듭', null, '{이름}의 손에서 여덟 매듭이 한꺼번에 풀린다. 미나의 종, 리엘의 노래, 드베르그 형제의 화로, 거인의 발자국, 프레이야의 모래, 이스카의 등잔, 시그니의 등불, 발드르의 화살 — 모두 스쿨드가 내려보낸 매듭이다. 매듭은 새벽빛 실이 되어 하늘로 이어지고, 그 실을 타고 누군가 내려온다.<br><br>작은 소녀. 맨발. 손목에 오래 묶였던 자국이 붉게 남아 있다. 그 손이 — 비어 있다.'],
     ['스쿨드', 'skuld_free', '찾았다. …아니, 네가 찾은 거지. 나는 기다리기만 했어. 매듭 던지면서.'],

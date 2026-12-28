@@ -86,7 +86,7 @@ function kgDraw(q) {
 function j3fDrawList(list) { if (j3Is('kagemusha') && PS.j3 && PS.j3.clones && !PS.dead) for (const q of PS.j3.clones) list.push({ s: q.x + q.y, f: () => kgDraw(q) }); }
 
 // ---- 인파이터: 더킹 ----
-function fiInTele(t, x, y) { return t.shape === 'circle' ? Math.hypot(x - t.x, y - t.y) <= t.r + 0.25 : t.shape === 'cone' ? coneHit(t, x, y) : t.shape === 'line' ? (() => { const rx = x - t.x, ry = y - t.y, al = rx * Math.cos(t.a) + ry * Math.sin(t.a); return al > -0.5 && al < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2 + 0.25; })() : false; }
+function fiInTele(t, x, y) { return t.od ? !!t.od.hit && odCovers(t, x, y) : t.shape === 'circle' ? Math.hypot(x - t.x, y - t.y) <= t.r + 0.25 : t.shape === 'cone' ? coneHit(t, x, y) : t.shape === 'line' ? (() => { const rx = x - t.x, ry = y - t.y, al = rx * Math.cos(t.a) + ry * Math.sin(t.a); return al > -0.5 && al < t.len && Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)) < t.w / 2 + 0.25; })() : false; }
 function fiThreat(x, y, sec) {   // 곧 맞을 자리인가
   for (const t of G.tele) if (t.t < sec && fiInTele(t, x, y)) return true;
   for (const m of G.mobs) if (!m.dead && m.wind > 0 && m.wind < sec && Math.hypot(m.x - x, m.y - y) < 1.6 + mobRadius(m)) return true;

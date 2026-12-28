@@ -152,7 +152,7 @@ function j3Aim() {   // 따라가며 베는 스킬: 커서 쪽 (무한 모드 �
   return aimAngle();
 }
 function j3Spot(range) { const w = aimPoint(); let dx = w.x - PS.x, dy = w.y - PS.y; const d = Math.hypot(dx, dy); if (d > range) { dx *= range / d; dy *= range / d; } return [PS.x + dx, PS.y + dy]; }
-function j3Step(ang, dist, fn) { for (let i = 0; i < Math.round(dist / 0.15); i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; if (fn) fn(); } }
+function j3Step(ang, dist, fn) { dashSteps(ang, dist, fn); }
 function j3Later(t, fn) { G.delayed.push({ t, fn: () => { if (!PS.dead) fn(); } }); }
 // 디스트로이어 망치: 균열이 3이면 충격파를 한 번 더 붙이고, 아니면 하나 쌓음
 function j3Crack(x, y, r, total, t) {

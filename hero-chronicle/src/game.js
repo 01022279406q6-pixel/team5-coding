@@ -1081,6 +1081,14 @@ function updateCC(dt) {
   if (PS.armorT > 0) PS.armorT -= dt; if (PS.airArmorT > 0) PS.airArmorT -= dt;
 }
 const DASH_CD = 3, DASH_DIST = 4, DASH_TIME = 0.2;
+// 돌진 스킬: 한 걸음(0.15칸)씩 · 걸음마다 fn. 빈칸을 뛰어넘는 맵(v0.99)은 내려앉을 자리까지 곧장
+function dashSteps(ang, dist, fn) {
+  const H = G.map.hop ? G.map.hop(PS.x, PS.y, ang, dist) : null;
+  for (let i = 0, n = Math.round((H == null ? dist : H) / 0.15); i < n; i++) {
+    if (H != null) { PS.x += Math.cos(ang) * H / n; PS.y += Math.sin(ang) * H / n; } else { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; }
+    if (fn) fn();
+  }
+}
 function playerDash() {
   if (PS.dead || !G.running || UI.blocking()) return;
   if (PS.cc && PS.cc.k === 'air') return;   // 공중에서는 회피 불가
@@ -1091,7 +1099,8 @@ function playerDash() {
   let a;
   if (ix || iy) a = Math.atan2(-ix + iy, ix + iy);
   else { const w = screenToWorld(Input.mx, Input.my); const dx = w.x - PS.x, dy = w.y - PS.y; a = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : PS.face; }
-  PS.dashVx = Math.cos(a) * DASH_DIST / DASH_TIME; PS.dashVy = Math.sin(a) * DASH_DIST / DASH_TIME;
+  const DD = G.map.hop ? G.map.hop(PS.x, PS.y, a, DASH_DIST) : DASH_DIST; PS.dashHop = !!G.map.hop;   // v0.99 빈칸이 있는 맵: 내려앉을 자리까지만
+  PS.dashVx = Math.cos(a) * DD / DASH_TIME; PS.dashVy = Math.sin(a) * DD / DASH_TIME;
   if (P.buffs.ln_stand) delete P.buffs.ln_stand;   // v0.79 런처: 대쉬하면 받침대를 접음
   PS.dashT = DASH_TIME; PS.dashCd = DASH_CD * (1 - Math.min(0.6, pv('nj_p_shadow') + pfx('dashCdr'))); PS.lastDashT = G.time; PS.dashFrom = { x: PS.x, y: PS.y };
   PS.target = null; PS.face = a; PS.walk += 1;
@@ -1107,7 +1116,7 @@ const PATH_RES = 2; // 길찾기 격자: 한 칸을 2×2 로 나눔
 //   예전 격자는 칸 가운데 + 모서리 4점만 봐서, 맵 걷는 곳 그림의 작은 막힌 점(점 하나 크기 벽)을 지나가는 길을 만들고 → 캐릭터는 그 점에 걸려 계속 벽을 밀었음 (자동전투 끼임).
 //   좁은 길이 끊기지 않게 엄격한 격자로 길이 없으면 예전 격자로 다시 찾음 (findPath)
 function walkGridStrict(m) {
-  if (m._walkS) return m._walkS;
+  if (m._walkS) return m._walkS; if (m.fastWalk) return (m._walkS = m.fastWalk(0.25 + PLAYER_R + 0.04));
   const W = m.w * PATH_RES, H = m.h * PATH_RES, g = new Uint8Array(W * H), half = 0.5 / PATH_RES + PLAYER_R + 0.04, n = Math.ceil(half * 2 / 0.1);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const cx = (i + 0.5) / PATH_RES, cy = (j + 0.5) / PATH_RES; let ok = 1;
     for (let a = 0; a <= n && ok; a++) for (let b = 0; b <= n; b++) if (m.isBlocked(cx - half + a * 2 * half / n, cy - half + b * 2 * half / n)) { ok = 0; break; }
@@ -1115,7 +1124,7 @@ function walkGridStrict(m) {
   return (m._walkS = { g, W, H });
 }
 function walkGrid(m) {
-  if (m._walk) return m._walk;
+  if (m._walk) return m._walk; if (m.fastWalk) return (m._walk = m.fastWalk(PLAYER_R + 0.06));
   const W = m.w * PATH_RES, H = m.h * PATH_RES, g = new Uint8Array(W * H), r = PLAYER_R + 0.06;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / PATH_RES, y = (j + 0.5) / PATH_RES;
     g[j * W + i] = (m.isBlocked(x, y) || m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r)) ? 0 : 1; }
@@ -1495,8 +1504,8 @@ function castSkill(slot, key) {   // slot: 단축키 칸 번호, 자동 유지�
       snd('zap'); break;
     }
     case 'dash': {
-      const hitSet = new Set(); const steps = Math.round(s.dist / 0.15); const sx = PS.x, sy = PS.y;
-      for (let i = 0; i < steps; i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, sk: id, stun: s.stun }); } }
+      const hitSet = new Set(); const sx = PS.x, sy = PS.y;
+      dashSteps(ang, s.dist, () => { for (const m of mobsAround(PS.x, PS.y, 1.1)) if (!hitSet.has(m)) { hitSet.add(m); damageMob(m, mult, { type, sk: id, stun: s.stun }); } });
       if (s.openCounter && hitSet.size) { PS.counterT = 3; toast('⚔️ 반격 가능! (3초)', 'good', 1200); }   // v0.45 방패 돌격: 부딪히면 반격이 열림
       skillFx(id, s, ang, { sx, sy }); snd('dash'); break;
     }
@@ -1522,7 +1531,7 @@ function castSkill(slot, key) {   // slot: 단축키 칸 번호, 자동 유지�
     // ---------- v0.38 새 2차 직업 ----------
     case 'line': {   // 일직선 관통 (마검 일섬 · 뇌격)
       const sx0 = PS.x, sy0 = PS.y;
-      if (s.lunge) { for (let i = 0; i < Math.round(s.lunge / 0.15); i++) { const ox = PS.x, oy = PS.y; tryMove(PS, Math.cos(ang) * 0.15, Math.sin(ang) * 0.15, PLAYER_R); if (ox === PS.x && oy === PS.y) break; } }
+      if (s.lunge) dashSteps(ang, s.lunge);
       const back = Math.hypot(PS.x - sx0, PS.y - sy0);   // v0.77: 파고들며 지나친 적도 맞음
       const L = s.len, x0 = PS.x, y0 = PS.y, ex = x0 + Math.cos(ang) * L, ey = y0 + Math.sin(ang) * L;
       const hitL = () => { for (const m of G.mobs) { if (m.dead) continue; const rx = m.x - x0, ry = m.y - y0; const al = rx * Math.cos(ang) + ry * Math.sin(ang); if (al < -0.4 - back || al > L + mobHurt(m)) continue; if (Math.abs(-rx * Math.sin(ang) + ry * Math.cos(ang)) < s.w / 2 + mobHurt(m)) damageMob(m, mult, { type, sk: id, zap: s.bolt }); } };
@@ -1561,6 +1570,7 @@ function mobAttackMelee(m, mult) {
 function mobShoot(m, ang, speed, col, mult) { G.projs.push({ nmMut: m.nmMut, nmMut2: m.nmMut2, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, a: ang, from: 'm', dmg: m.atk * (mult || 1), lv: m.lv, magic: !!m.d.magic, ttl: 2, color: col, size: 0.22, hit: new Set(), spear: !m.d.magic }); }
 
 // v0.51: 보스 기믹(파프니르 · 흐룽니르 · 5막 · 6막 · 종막 · 힐디스빈 · 쌍둥이 마녀 · 브륀힐드)과 엔딩은 src/boss.js 로 옮김
+function shotBlk(x, y) { return (G.map.shotBlocked || G.map.isBlocked)(x, y); }   // 투사체가 막히는 곳
 function tele(o) { o.t = o.max = o.delay; G.tele.push(o); mythTeleWarn(o); nmcTele(o); }   // v0.63 망각의 계약   // v0.58 신화 에기스햘름: 보스 장판 경고
 function updateMob(m, dt) {
   m.anim += dt; if (m.flash > 0) m.flash -= dt; if (m.atkT > 0) m.atkT -= dt;
@@ -1774,7 +1784,7 @@ function update(dt) {
   if (PS.dashCd > 0) PS.dashCd -= dt;
   if (PS.dashT > 0) { // 대쉬 이동
     const step = Math.min(dt, PS.dashT); PS.dashT -= dt; const n = Math.max(1, Math.ceil(Math.hypot(PS.dashVx, PS.dashVy) * step / 0.15));
-    for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
+    if (PS.dashHop && G.map.hop) { PS.x += PS.dashVx * step; PS.y += PS.dashVy * step; } else for (let i = 0; i < n; i++) tryMove(PS, PS.dashVx * step / n, PS.dashVy * step / n, PLAYER_R);
     if (PS.dashT <= 0) { PS.dashT = 0; if (PS.dashFrom) addFx({ k: 'trail', x1: PS.dashFrom.x, y1: PS.dashFrom.y, x2: PS.x, y2: PS.y, col: '#bff3ff', max: 0.3 }); PS.dashFrom = null; }
   }
   updateCC(dt);
@@ -1832,9 +1842,9 @@ function update(dt) {
   // 투사체
   for (const p of G.projs) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.ttl -= dt;
-    const mine = p.from === 'p' || p.from === 'a', grz = mine ? projGraze(p, p.ttl <= 0 || (!p.wave && G.map.isBlocked(p.x, p.y))) : null;
+    const mine = p.from === 'p' || p.from === 'a', grz = mine ? projGraze(p, p.ttl <= 0 || (!p.wave && shotBlk(p.x, p.y))) : null;
     if (grz) { p.hit.add(grz); if (p.boom) { boom(p); p.ttl = 0; continue; } damageMob(grz, p.mult, projOpts(p)); if (p.pierce-- <= 0) { p.ttl = 0; continue; } }
-    if (G.map.isBlocked(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
+    if (shotBlk(p.x, p.y) && !p.wave) { p.ttl = 0; if (p.boom) boom(p); continue; }
     if (p.boomerang && !p.back && p.ttl < p.ttl0 / 2) { p.back = true; p.hit = new Set(); p.gz = null; }   // v0.38 풍마 수리검: 돌아오며 한 번 더
     if (p.back) { const ba = Math.atan2(PS.y - p.y, PS.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(ba) * sp; p.vy = Math.sin(ba) * sp; if (Math.hypot(PS.x - p.x, PS.y - p.y) < 0.5) { p.ttl = 0; continue; } }
     if (p.from === 'p' || p.from === 'a') {

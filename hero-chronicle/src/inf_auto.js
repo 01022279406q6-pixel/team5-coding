@@ -250,6 +250,7 @@ function iaHazard(x, y, pad) {
   if (H.swords && !(H.swordsRev && iaSlipNm(H.swords))) for (const s of H.swords) if (!s.done && s.t < s.max - INF_AUTO_REACT && Math.hypot(x - s.x, y - s.y) <= ELF_SWORD_HIT + 0.45 + pad) return 'sword';   // v0.63 「맹세의 검무」(거꾸로)도 떨어지는 시간 그대로 읽음 — 빈틈이면 거꾸로 판을 못 읽음
   if (H.jp && G.map && infRoomIs('moat')) for (const p of H.jp) if (p.t > 0.4 && Math.hypot(x - p.x, y - p.y) < HBC_POOL_R + 0.3 + pad) return 'tailpool';
   const Fe = H.fence; if (Fe && Fe.ph === 'close' && Math.hypot(x - Fe.cx, y - Fe.cy) > Fe.r - 1.0 - pad) return 'fence';
+  if (H.od && H.od.tl) { const q = od2Hazard(x, y); if (q) return q; }   // v0.99 오딘 2페이즈: 발판 · 낙인 · 원
   const nm = iaHazardNm(x, y, pad, H); if (nm) return nm;   // v0.63 나이트메어 새 패턴
   for (const m of G.mobs) {
     if (m.dead) continue; const C = m.hbClub;
@@ -533,13 +534,13 @@ function iaAimAt(x, y, fn) {   // 커서를 잠깐 그 지점으로 옮겨 스�
 
 // ---------- ① 경고 장판 ----------
 function iaInTele(t, x, y, pad) {
-  pad = pad || 0;
+  pad = pad || 0; if (t.od) return odCovers(t, x, y, 0.25 + pad);
   if (t.shape === 'circle') return Math.hypot(x - t.x, y - t.y) <= t.r + 0.25 + pad;
   if (t.shape === 'cone') { const rx = x - t.x, ry = y - t.y, d = Math.hypot(rx, ry); if (d > t.len + pad) return false; if (d < 0.6 + pad) return true; let da = Math.atan2(ry, rx) - t.a; da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) <= t.arc / 2 + pad / Math.max(1, d); }
   if (t.shape === 'line') { const rx = x - t.x, ry = y - t.y, al = rx * Math.cos(t.a) + ry * Math.sin(t.a), pe = Math.abs(-rx * Math.sin(t.a) + ry * Math.cos(t.a)); return al > -0.5 - pad && al < t.len + pad && pe < t.w / 2 + 0.25 + pad; }
   return false;
 }
-function iaDanger(x, y, pad, seenOnly) { for (const t of G.tele) { if (!t.dmg || t.t <= 0) continue; if (seenOnly && (IA.teleSeen.get(t) || 0) < INF_AUTO_REACT) continue; if (iaInTele(t, x, y, pad)) return t; } return null; }
+function iaDanger(x, y, pad, seenOnly) { for (const t of G.tele) { if (!(t.dmg || (t.od && t.od.hit)) || t.t <= 0) continue; if (seenOnly && (IA.teleSeen.get(t) || 0) < INF_AUTO_REACT) continue; if (iaInTele(t, x, y, pad)) return t; } return null; }
 function iaDodge() {
   const t = iaDanger(PS.x, PS.y, 0, true);
   if (!t) { if (IA.dodging) { IA.dodging = false; iaStop(); } return false; }

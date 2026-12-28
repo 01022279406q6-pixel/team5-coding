@@ -1286,13 +1286,8 @@ for i, (u, v) in enumerate(RUNE): A.pt(f'rune{i}', u, v)
 A.unique('odin1', 800, 420)
 MAPS['as_loom'] = A.export()
 
-A = ArtE('as_root')                                                                               # 9-B 세계수 뿌리 아래 (오딘 2페이즈, 떨어진 곳 · 출입구 없음)
-A.ell(790, 470, 600, 290)
-for u, v, rx, ry in [(490, 312, 52, 30), (1090, 312, 62, 30), (440, 632, 62, 36), (1190, 605, 72, 52), (1062, 662, 40, 24), (560, 662, 30, 20), (620, 272, 30, 18), (990, 275, 36, 18)]:
-    A.block(u, v, rx, ry)                                                                         # 부서진 베틀 · 깨진 돌판 · 바위
-A.pt('start', 800, 650); A.pt('center', 800, 450); A.pt('light', 800, 440)
-A.unique('odin2', 800, 400)
-MAPS['as_root'] = A.export()
+from make_od_map import build as build_od_gap                                                        # 9-B 긴눙가가프의 밑바닥 (오딘 2페이즈 · v0.99 발판 무대)
+MAPS['as_root'] = build_od_gap()
 
 # ===================== v0.86 3차 전직 시험장 「끊어진 시간의 뜰」 (아트 요청서 J3-1 #924) =====================
 A = ArtE('trial3')

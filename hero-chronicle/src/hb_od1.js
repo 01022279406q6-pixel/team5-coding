@@ -485,7 +485,7 @@ function odBlindDraw(O) {   // 시야 좁힘: 내 둘레 6칸만. 위험한 자�
 }
 function odTeleEdge(t, al) {
   const o = t.od; ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = `rgb(${OD_COL[o.col] || OD_COL.red})`; ctx.lineWidth = 0.1; ctx.beginPath();
-  if (o.s === 'c') ctx.arc(o.x, o.y, o.r, 0, 7); else if (o.s === 'l') { ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.rect(0, -o.w / 2, o.len, o.w); } else if (o.s === 'k') { ctx.moveTo(o.x, o.y); ctx.arc(o.x, o.y, o.len, o.a - o.arc / 2, o.a + o.arc / 2); ctx.closePath(); }
+  if (o.s === 'c') ctx.arc(o.x, o.y, o.r, 0, 7); else if (o.s === 'r') { ctx.arc(o.x, o.y, o.r, 0, 7); ctx.moveTo(o.x + o.r0, o.y); ctx.arc(o.x, o.y, o.r0, 0, 7); } else if (o.s === 'l') { ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.rect(0, -o.w / 2, o.len, o.w); } else if (o.s === 'k') { ctx.moveTo(o.x, o.y); ctx.arc(o.x, o.y, o.len, o.a - o.arc / 2, o.a + o.arc / 2); ctx.closePath(); }
   ctx.stroke(); ctx.restore();
 }
 HB_GLOBAL.top.push(odTop2);

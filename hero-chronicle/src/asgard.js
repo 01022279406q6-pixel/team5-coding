@@ -25,7 +25,7 @@ const AS_CHAIN = [
   { id: 'as_thor', name: '빌스키르니르 — 토르의 궁', kind: 'boss', time: 180, bg: '#1a2430' },
   { id: 'as_stairs', name: '흘리드스캴프 계단', kind: 'named', time: 120, bg: '#9aa8b8', well: true },
   { id: 'as_loom', name: '흘리드스캴프 — 운명의 베틀', kind: 'boss', bg: '#8fb4e0', odin: true },
-  { id: 'as_root', name: '세계수 뿌리 아래 · 베틀의 잔해', kind: 'boss', bg: '#0c0a08', odin: true, noEntry: true },
+  { id: 'as_root', name: '긴눙가가프의 밑바닥', kind: 'boss', bg: '#0c0a08', odin: true, noEntry: true },
 ];
 const AS_IDX = {}; AS_CHAIN.forEach((c, i) => AS_IDX[c.id] = i);
 const AS_ELITE = 0.175;   // 헬 회차 규칙: 엘리트 17.5% (6번 회랑은 2배)
@@ -38,7 +38,7 @@ function buildAs(id) {
   const next = AS_CHAIN[AS_IDX[id] + 1];
   if (next && !next.noEntry && MAP_ART[id].pts[next.id]) portalTo(m, next.id, next.id, 'in_back', next.name, { asNext: true, gold: true });
   if (MAP_ART[id].pts.as_out) { const [x, y] = AP(id, 'as_out'); m.portals.push({ x, y, to: 'town', tx: TOWN_ART.eastIn[0], ty: TOWN_ART.eastIn[1], label: '돌아가는 무지개 (포기 — 아스가르드 밖으로)', rainbow: true, asOut: true }); }
-  if (id === 'as_root') m.portals = [];
+  if (id === 'as_root') { m.portals = []; od2Map(m); }   // v0.99 발판 무대 (hb_od2.js)
   const L = AS_LOKI_AT[id]; if (L) m.npcs.push({ id: 'loki', x: AP(id, L)[0] + 1.2, y: AP(id, L)[1] - 0.6 });
   return m;
 }
