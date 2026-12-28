@@ -862,8 +862,9 @@ function applyRune(it, kind) {
 function killMob(mob) {
   if (mob.x < -50 || mob.y < -50) { mob.x = PS.x; mob.y = PS.y; }   // v0.91: 기믹으로 화면 밖에 있을 때 쓰러지면 전리품은 플레이어 곁에
   mob.hp = 0; mob.dead = true;
-  if (nmUndead(mob)) return;   // v0.60 나이트메어 💀 망자의: 한 번 다시 일어남
+  if (!mob.d.odPart && nmUndead(mob)) return;   // v0.60 나이트메어 💀 망자의: 한 번 다시 일어남
   const d = mob.d;
+  if (d.odPart) { hbKill(mob); return; }   // v0.98 오딘의 까마귀 · 말: 보상 없음
   if (d.still && mob.type.startsWith('hb_')) { hbKill(mob); return; }   // v0.54 하드 소품: 보상 없음
   if (d.pastme) { j3TrialWin(mob); return; }   // v0.77 길의 시험
   j3Kill(mob);

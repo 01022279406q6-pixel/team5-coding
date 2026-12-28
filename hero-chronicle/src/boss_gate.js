@@ -15,6 +15,7 @@ function bgCfg(m) {
 }
 // 이번 피해에서 실제로 깎일 몫을 돌려줌
 function bgCut(m, dmg) {
+  if (odIsOdin(m) && odNew(odS())) return odCut(m, dmg);   // v0.98 오딘전: 구간 멈춤 대신 초당 5줄
   const C = bgCfg(m); if (!C || !(dmg > 0)) return dmg;
   const O = C === BG.odin ? odS() : null; if (C === BG.odin && (!O || O.set || O.fall)) return dmg;   // 정산 중에는 정산이 피해를 맡음
   let S = m.bg; if (!S || (S.i > 0 && m.hp >= m.maxHp)) S = m.bg = { i: 0, t0: G.time, held: null, last: -9 };
@@ -31,4 +32,4 @@ function bgHeld(m) { return !!(m && m.bg && G.time - m.bg.last < 0.4); }
 function bgOdGauge(m) { return m.bg && m.bg.held != null ? BG.odin.gauge : 1; }
 function bgOdDone(k) { const O = odS(); if (O) O.bgN = Math.max(O.bgN || 0, k); }   // 1 = 반정산 지남 · 2 = 풀정산 지남
 // 한 방에 쓰러질 때 상태를 바꾸는 보스(모디 · 마그니 · 오딘)는 그 판정보다 먼저 자름
-function bgPre(m, dmg) { return m.type === 'modi' || m.type === 'magni' || m.type === 'odin1' || m.type === 'odin2' ? bgCut(m, dmg) : dmg; }
+function bgPre(m, dmg) { if (odIsOdin(m) && odNew(odS())) return dmg; return m.type === 'modi' || m.type === 'magni' || m.type === 'odin1' || m.type === 'odin2' ? bgCut(m, dmg) : dmg; }

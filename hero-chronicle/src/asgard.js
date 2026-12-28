@@ -24,8 +24,8 @@ const AS_CHAIN = [
   { id: 'as_hall', name: '무너진 발할라 회랑', kind: 'field', bg: '#3a3a40', sameDay: true },
   { id: 'as_thor', name: '빌스키르니르 — 토르의 궁', kind: 'boss', time: 180, bg: '#1a2430' },
   { id: 'as_stairs', name: '흘리드스캴프 계단', kind: 'named', time: 120, bg: '#9aa8b8', well: true },
-  { id: 'as_loom', name: '흘리드스캴프 — 운명의 베틀', kind: 'boss', time: 360, bg: '#8fb4e0', odin: true },
-  { id: 'as_root', name: '세계수 뿌리 아래 · 베틀의 잔해', kind: 'boss', time: 360, bg: '#0c0a08', odin: true, noEntry: true },
+  { id: 'as_loom', name: '흘리드스캴프 — 운명의 베틀', kind: 'boss', bg: '#8fb4e0', odin: true },
+  { id: 'as_root', name: '세계수 뿌리 아래 · 베틀의 잔해', kind: 'boss', bg: '#0c0a08', odin: true, noEntry: true },
 ];
 const AS_IDX = {}; AS_CHAIN.forEach((c, i) => AS_IDX[c.id] = i);
 const AS_ELITE = 0.175;   // 헬 회차 규칙: 엘리트 17.5% (6번 회랑은 2배)

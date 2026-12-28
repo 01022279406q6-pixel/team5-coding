@@ -188,7 +188,7 @@ const MOB_SPR = {
   // v0.59 진 종막 아스가르드 (Lv 300)
   einherjar_spear: { h: 90 }, einherjar_bow: { h: 90 }, einherjar_sword: { h: 90 }, sigrun: { h: 56 }, sigrun2: { h: 58 }, eagle: { h: 56 }, heimdall: { h: 62 }, modi: { h: 58 }, magni: { h: 62 }, thor: { h: 62 },
   runeFetter: { h: 58, hover: 14 }, tyr: { h: 64 }, hel_chained: { h: 54 },   // v0.63 나이트메어 N-3
-  odin1: { h: 66 }, odin2: { h: 66 }, ravens: { h: 40, hover: 18 }, sleipnir: { h: 70 }, fenrir: { h: 80 },
+  odin1: { h: 66 }, odin3: { h: 66 }, odride: { h: 70 }, huginn: { h: 42, hover: 22 }, muninn: { h: 42, hover: 22 }, odin2: { h: 66 }, ravens: { h: 40, hover: 18 }, sleipnir: { h: 70 }, fenrir: { h: 80 },
   // v0.38 서먼 소환수
   sumwolf: { h: 44 }, sumgolem: { h: 70 }, sumsalamander: { h: 36 },
 };
@@ -197,6 +197,7 @@ function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
 if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
 // v0.75 자세마다 원화 배율 · 발 위치가 다른 보스를 대기 그림 크기에 맞춤: [배율, 발 높이(원화 px)]
 const POSE_FIX = {
+  muninn_atk_left: [0.78], muninn_atk_right: [0.78], odin3_sweep_left: [0.88], odin3_sweep_right: [0.88],   // v0.98 오딘 리메이크
   nidhogg_atk_front: [1.2], nidhogg_atk_back: [1.45, 195], nidhogg_atk_left: [1.8, 129], nidhogg_atk_right: [1.8, 129],
   nidhogg_sp_front: [1.55, 138], nidhogg_sp_back: [1.85, 147], nidhogg_sp_left: [2.1, 136], nidhogg_sp_right: [2.1, 136],
   fafnir_wing_front: [1.6], fafnir_wing_back: [1.6], fafnir_wing_left: [1.55], fafnir_wing_right: [1.55],

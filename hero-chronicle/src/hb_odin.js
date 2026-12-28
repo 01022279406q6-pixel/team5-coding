@@ -117,6 +117,7 @@ function odHurt(m, h, pat) {
   if (r === 'guard' || PS.dead) return;
   if (h.cc) applyTeleCC({ tk: h.cc });
   if (h.down && !ccImmune('stagger')) { PS.cc = { k: 'stagger', t: OD.DOWN_T, max: OD.DOWN_T }; PS.target = null; }
+  if (O && O.v2) { if (h.bleed) odDebuff('bleed'); if (h.blind) odDebuff('blind'); if (h.phys && (O.form === 'rage' || O.ph === 2)) odDebuff('bent'); }
   if (h.pierce && O) { O.pierce = OD.PIERCE_T; sfx('ice'); }
   if (pat) odGauge(OD.HIT);
   if (O) O.stat.hurt = (O.stat.hurt || 0) + 1;
@@ -416,8 +417,8 @@ function odStartFall(m) {
   const O = odS(); if (!O || O.fall) return;
   O.fall = { t: 0 }; O.set = null; O.shim = null; O.aim = null; O.spears = []; O.rings = [];
   G.tele = []; G.projs = []; G.delayed = [];
-  for (const o of G.mobs) if (!o.dead && o !== m && (o.type === 'od_spear' || o.type === 'od_bow' || o.type === 'ravens' || o.type === 'sleipnir' || o.type === 'hb_odthread')) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
-  if (m) { m.odRide = null; m.odPose = null; m.odRise = 0; m.odGrog = 0; m.wind = 0; m.poison = null; m.burn = null; }
+  for (const o of G.mobs) if (!o.dead && o !== m && (o.type === 'od_spear' || o.type === 'od_bow' || o.type === 'ravens' || o.type === 'sleipnir' || o.type === 'hb_odthread' || o.d.odPart)) { o.dead = true; addPx('poof', o.x, o.y, { sc: 1.2 }); }
+  if (m) { m.odRide = null; m.odPose = null; m.odMv = null; m.odLift = 0; m.odPoseD = 0; m.odRise = 0; m.odGrog = 0; m.wind = 0; m.poison = null; m.burn = null; }
   odSay('odin_2', '오딘: "예언은… 바뀌지 않는다…"'); sfx('giant_wake'); G.shake = 14; odStat('fall');
 }
 function odFallTick(dt) {
@@ -649,27 +650,27 @@ HB.hb_oddenial = {
 };
 
 // ---------- 그리기: 오딘 몸 (자세 · 솟아오름 · 매달림 · 잔상 · 휘청임) ----------
-function odPoseOf(m) { if (m.odHang) return 'hang'; if (m.odPose) return m.odPose; return null; }
+function odPoseOf(m) { if (m.odHang) return 'hang'; if (m.odPose) return m.odPose; return m.odArt ? 'idle' : null; }
 function odDrawPose(m, pose) {   // 원화에 그 자세가 있으면 (odin1: gungnir · loom / odin2: hang)
   if (typeof MOB_ART === 'undefined' || typeof MOB_SPR === 'undefined') return false;
-  const ak = mobArtKey(m), cfg = MOB_SPR[ak]; if (!cfg || !MOB_ART[ak + '_base']) return false;
+  const ak = m.odArt || mobArtKey(m), cfg = MOB_SPR[ak]; if (!cfg || !MOB_ART[ak + '_base']) return false;
   if (pose === 'gungnir' && !MOB_ART[ak + '_gungnir_front']) pose = 'sp';   // 원화 쪽 이름은 odin1_sp (궁니르)
   const nm = ak + '_' + pose + '_' + heroDir(m.face), M = MOB_ART[nm]; if (!M) return false; const im = mobImg(nm); if (!im.complete || !im.naturalWidth) return false;
-  const [sx, sy] = W2S(m.x, m.y), s = m.size * (G.map.mobScale || 1), k = cfg.h * s / MOB_ART[ak + '_base'];
+  const [sx, sy] = W2S(m.x, m.y), s = m.size * (G.map.mobScale || 1), k = cfg.h * s / MOB_ART[ak + '_base'] * (M.fs || 1);
   if (m._odPose !== pose) { m._odPose = pose; m._odPs = G.time; }
-  ctx.save(); ctx.translate(sx, sy); if (m.d.glow) { ctx.shadowColor = m.d.glow; ctx.shadowBlur = 16; } if (m.flash > 0) ctx.filter = 'brightness(2.2) saturate(0.4)';
-  if (M.n) { const fi = Math.floor((G.time - m._odPs) * M.fps) % M.n; ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); }
-  else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k);
+  ctx.save(); ctx.translate(sx, sy); if (m.d.glow) { ctx.shadowColor = m.d.glow; ctx.shadowBlur = 16; }
+  const put = () => { if (M.n) { const fi = m.odPoseD > 0 ? Math.min(M.n - 1, Math.floor((G.time - m._odPs) / m.odPoseD * M.n)) : Math.floor((G.time - m._odPs) * M.fps) % M.n; ctx.drawImage(im, fi * M.w, 0, M.w, M.h, -M.ax * k, -M.ay * k, M.w * k, M.h * k); } else ctx.drawImage(im, -M.ax * k, -M.ay * k, M.w * k, M.h * k); };
+  put(); if (m.flash > 0) { ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'lighter'; put(); }
   ctx.restore(); m._sprH = M.ay * k; return true;
 }
 function odDrawBoss(m) {
   const O = odS(); if (O && O.fall) { if (O.fall.t > 1.6) return true; }
   const pose = odPoseOf(m), rise = m.odRise > 0 ? m.odRise : 0, hang = m.odHang, ride = !!m.odRide, ghost = m.odGhost > 0, grog = m.odGrog > 0;
   const fallK = O && O.fall ? O.fall.t / 1.6 : 0;
-  if (!pose && !rise && !ride && !ghost && !grog && !fallK && !(O && O.bound)) return false;
+  if (!pose && !rise && !ride && !ghost && !grog && !fallK && !(m.odLift > 0) && !(O && O.bound)) return false;
   const [sx, sy] = W2S(m.x, m.y);
-  const lift = rise * OD.GJ_LIFT + (hang ? 70 : 0) + (ride ? 26 : 0);
-  if (rise || hang) { ctx.save(); ctx.globalAlpha = 0.5; shadow(sx, sy, 22); ctx.restore(); }
+  const lift = rise * OD.GJ_LIFT + (hang ? 70 : 0) + (ride ? 26 : 0) + (m.odLift || 0);
+  if (rise || hang || m.odLift > 0) { ctx.save(); ctx.globalAlpha = 0.5; shadow(sx, sy, 22); ctx.restore(); }
   if (hang) { const b = asProp('ag_branch'); if (b) ctx.drawImage(b, sx - 90, sy - lift - 190, 180, 90); else { ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(sx - 90, sy - lift - 140); ctx.lineTo(sx + 90, sy - lift - 150); ctx.stroke(); } ctx.strokeStyle = '#c8a860'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - lift - 145); ctx.lineTo(sx, sy - lift - 90); ctx.stroke(); }
   if (ghost && m.odGhostAt) { const [gx, gy] = W2S(m.odGhostAt[0], m.odGhostAt[1]); ctx.save(); ctx.globalAlpha = 0.3; ctx.translate(gx - sx, gy - sy); ctx.filter = 'hue-rotate(220deg) brightness(1.3)'; drawMob0(m); ctx.restore(); }
   ctx.save();
@@ -723,7 +724,7 @@ function odStones() {   // 룬석 (1페이즈: 창을 막는 돌. 궁니르 심�
       const [x, y] = W2S(q[0], q[1]); if (x < -80 || x > CW + 80 || y < -120 || y > CH + 80) return;
       const lit = O.lit[i]; odMark(x, y, 30, lit ? '#bfeaff' : '#55606a', lit ? 0.5 + 0.5 * Math.sin(G.time * 3 + i) : 0); ctx.save(); if (!lit) ctx.filter = 'grayscale(1) brightness(0.45)'; else { ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 8; }
       if (img) ctx.drawImage(img, x - 32, y - 76, 64, 81); else { ctx.fillStyle = '#6a7a8a'; ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x - 10, y - 46); ctx.lineTo(x + 10, y - 50); ctx.lineTo(x + 14, y); ctx.fill(); }
-      ctx.filter = 'none'; ctx.shadowBlur = 0; if (lit && O.set && O.set.k === 'gj') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(G.time * 4 + i); ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.arc(x, y - 44, 9, 0, 7); ctx.fill(); }
+      ctx.filter = 'none'; ctx.shadowBlur = 0; if (lit && O.set && (O.set.k === 'gj' || O.set.k === 'gj2')) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(G.time * 4 + i); ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.arc(x, y - 44, 9, 0, 7); ctx.fill(); }
       ctx.restore();
     });
 }
@@ -766,8 +767,7 @@ function odTop() {
     if (O.dropSpear) { const D = O.dropSpear; D.t += 1 / 60; const [x, y] = W2S(D.x, D.y), img2 = asProp('ag_gungnir'), h = Math.max(0, 200 - D.t * 600); if (D.t > 12) O.dropSpear = null; else { ctx.save(); ctx.translate(x, y - h); ctx.rotate(0.9); if (img2) ctx.drawImage(img2, -50, -12, 100, 24); else { ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(50, 0); ctx.stroke(); } ctx.restore(); } }
   }
   // 날아가는 궁니르 · 창 조각
-  const spearImg = asProp('ag_gungnir');
-  const drawSpear = (x, y, a, len) => { const [sx, sy] = W2S(x, y), [tx, ty] = W2S(x + Math.cos(a), y + Math.sin(a)); const ang = Math.atan2(ty - sy, tx - sx); ctx.save(); ctx.translate(sx, sy - 40); ctx.rotate(ang); ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 14; if (spearImg) ctx.drawImage(spearImg, -len, -len * 0.12, len * 2, len * 0.24); else { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke(); } ctx.restore(); };
+  const drawSpear = (x, y, a, len) => { const [sx, sy] = W2S(x, y), [tx, ty] = W2S(x + Math.cos(a), y + Math.sin(a)); odSpearAt(sx, sy - 40, Math.atan2(ty - sy, tx - sx), len); };
   for (const s of O.spears) drawSpear(s.x, s.y, s.a, 56);
   for (const s of O.shards) drawSpear(s.x, s.y, Math.atan2(s.vy, s.vx) + G.time * 8, 18);
   // 창끝 금빛 · 외눈
@@ -792,7 +792,7 @@ function odTopBoss(m) {   // 운명의 실 게이지 (보스 체력 막대 아�
   const O = odS(); if (!O || O.fall || !m.aggro || m !== G.bossTarget && !(Math.hypot(m.x - PS.x, m.y - PS.y) < 22)) return;
   const w = Math.min(560, CW * 0.7), x0 = CW / 2 - w / 2;
   let y = 85;
-  if (O.set && O.set.k === 'gj') {   // 보라색 결계
+  if (O.set && O.set.bar != null) {   // 보라색 결계
     const S = O.set, k = Math.max(0, S.bar / S.barMax);
     ctx.fillStyle = 'rgba(10,0,20,.75)'; ctx.fillRect(x0 - 2, y - 2, w + 4, 9); ctx.fillStyle = '#9a3aff'; ctx.fillRect(x0, y, w * k, 5); ctx.fillStyle = 'rgba(230,200,255,.5)'; ctx.fillRect(x0, y, w * k, 1.5);
     y += 9;
@@ -802,9 +802,10 @@ function odTopBoss(m) {   // 운명의 실 게이지 (보스 체력 막대 아�
   const grd = ctx.createLinearGradient(x0, 0, x0 + w, 0); grd.addColorStop(0, '#b8862a'); grd.addColorStop(0.5, '#ffd84d'); grd.addColorStop(1, '#fff3c0');
   ctx.fillStyle = grd; ctx.fillRect(x0, y, w * g, 5);
   ctx.strokeStyle = 'rgba(255,250,220,.6)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= w * g; i += 6) { ctx.moveTo(x0 + i, y + 1); ctx.lineTo(x0 + i + 4, y + 5); } ctx.stroke();
-  ctx.fillStyle = O.halfDone ? 'rgba(255,255,255,.25)' : '#fff6d0'; ctx.fillRect(x0 + w / 2 - 1, y - 3, 2, 12);
+  if (O.v2) OD1.G_AT.forEach((q, i) => { ctx.fillStyle = O.gk > i ? 'rgba(255,255,255,.25)' : '#fff6d0'; ctx.fillRect(x0 + w * q / 100 - 1, y - 3, 2, 12); }); else { ctx.fillStyle = O.halfDone ? 'rgba(255,255,255,.25)' : '#fff6d0'; ctx.fillRect(x0 + w / 2 - 1, y - 3, 2, 12); }
   if (sett || (O.set && O.set.k === 'col')) { const k = Math.max(0, O.set.t / O.set.max); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x0 + w / 2 - w / 2 * k, y + 7, w * k, 1.5); }
   if (g >= 0.9 && !O.set) { ctx.globalAlpha = 0.3 + 0.3 * Math.sin(G.time * 10); ctx.fillStyle = '#fff'; ctx.fillRect(x0, y, w * g, 6); ctx.globalAlpha = 1; }
+  if (O.v2) odPartBars(O, x0, y + 13, w);
 }
 
 // ---------- 맵에 남는 것 (몬스터와 상관없이): 자취 기록 · 스킬 기록 · 낙인 · 꿰뚫어 봄 · 떨어지는 왕 ----------
