@@ -22,6 +22,12 @@ SHEETS = {
     'spitfire':     ['sk_sf_shot', 'sk_sf_twin', 'sk_sf_burst', 'sk_sf_scope', 'sk_sf_dragon', 'id_spitfire', 'sk_sf_p_study'],
     'mechanic':     ['sk_mc_gat', 'sk_mc_span', 'sk_mc_rocket', 'sk_mc_wall', 'sk_mc_titan', 'id_mechanic', 'sk_mc_p_fix'],
     'launcher':     ['sk_ln_gren', 'sk_ln_barrage', 'sk_ln_burn', 'sk_ln_stand', 'sk_ln_end', 'id_launcher', 'sk_ln_p_sink'],
+    'asura':        ['sk_sr_claw', 'sk_sr_pounce', 'sk_sr_roar', 'sk_sr_scent', 'sk_sr_asura', 'id_asura', 'sk_sr_p_hunger'],   # J3-4
+    'dualfist':     ['sk_df_fire', 'sk_df_volt', 'sk_df_nova', 'sk_df_guts', 'sk_df_dragon', 'id_dualfist', 'sk_df_p_heavy'],
+    'infighter':    ['sk_if_jab', 'sk_if_body', 'sk_if_cross', 'sk_if_bell', 'sk_if_last', 'id_infighter', 'sk_if_p_heart'],
+    'vajra':        ['sk_vj_fist', 'sk_vj_arhat', 'sk_vj_repel', 'sk_vj_calm', 'sk_vj_hands', 'id_vajra', 'sk_vj_p_breath'],
+    'kagemusha':    ['sk_kg_tri', 'sk_kg_stand', 'sk_kg_cross', 'sk_kg_mirage', 'sk_kg_night', 'id_kagemusha', 'sk_kg_p_self'],
+    'sealmaster':   ['sk_ip_fire', 'sk_ip_water', 'sk_ip_volt', 'sk_ip_quick', 'sk_ip_genesis', 'id_sealmaster', 'sk_ip_p_memory'],
 }
 def rrect(w, h, r):
     m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4
