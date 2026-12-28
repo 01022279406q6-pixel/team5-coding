@@ -28,6 +28,10 @@ SHEETS = {
     'vajra':        ['sk_vj_fist', 'sk_vj_arhat', 'sk_vj_repel', 'sk_vj_calm', 'sk_vj_hands', 'id_vajra', 'sk_vj_p_breath'],
     'kagemusha':    ['sk_kg_tri', 'sk_kg_stand', 'sk_kg_cross', 'sk_kg_mirage', 'sk_kg_night', 'id_kagemusha', 'sk_kg_p_self'],
     'sealmaster':   ['sk_ip_fire', 'sk_ip_water', 'sk_ip_volt', 'sk_ip_quick', 'sk_ip_genesis', 'id_sealmaster', 'sk_ip_p_memory'],
+    'phantom':      ['sk_ph_dance', 'sk_ph_steal', 'sk_ph_bait', 'sk_ph_vanish', 'sk_ph_night', 'id_phantom', 'sk_ph_p_hand'],   # J3-5
+    'gambler':      ['sk_gb_coin', 'sk_gb_double', 'sk_gb_swap', 'sk_gb_luck', 'sk_gb_allin', 'id_gambler', 'sk_gb_p_eye'],
+    'reaper':       ['sk_rp_reap', 'sk_rp_exec', 'sk_rp_hook', 'sk_rp_omen', 'sk_rp_bell', 'id_reaper', 'sk_rp_p_hand'],
+    'venom':        ['sk_vn_fang', 'sk_vn_mist', 'sk_vn_rot', 'sk_vn_blood', 'sk_vn_breath', 'id_venom', 'sk_vn_p_master'],
 }
 def rrect(w, h, r):
     m = np.zeros((h * 4, w * 4), np.uint8); R = r * 4

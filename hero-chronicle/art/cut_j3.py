@@ -34,7 +34,12 @@ HT = {'berserk_m': [(267, 525), (271, 527), (200, 520), (200, 520)], 'berserk_f'
       'infighter_m': [(160, 514), (174, 515), (168, 510), (168, 510)], 'infighter_f': [(163, 511), (166, 515), (165, 515), (165, 515)],
       'vajra_m': [(164, 511), (161, 518), (168, 520), (168, 520)], 'vajra_f': [(168, 518), (159, 519), (158, 519), (158, 519)],
       'kagemusha_m': [(155, 521), (162, 517), (157, 517), (157, 517)], 'kagemusha_f': [(157, 519), (159, 517), (160, 516), (160, 516)],
-      'sealmaster_m': [(162, 517), (163, 517), (159, 516), (159, 516)], 'sealmaster_f': [(158, 516), (161, 519), (159, 519), (159, 519)]}
+      'sealmaster_m': [(162, 517), (163, 517), (159, 516), (159, 516)], 'sealmaster_f': [(158, 516), (161, 519), (159, 519), (159, 519)],
+      # J3-5 암살자 계열 (베놈 여 후면 달리기는 art/fix_j3_5.py 로 머리를 바꾼 것)
+      'phantom_m': [(157, 520), (159, 592), (156, 516), (156, 516)], 'phantom_f': [(159, 517), (158, 582), (158, 516), (158, 516)],
+      'gambler_m': [(170, 519), (164, 517), (168, 517), (168, 517)], 'gambler_f': [(157, 518), (158, 521), (169, 517), (169, 517)],
+      'reaper_m': [(158, 518), (161, 555), (159, 518), (159, 518)], 'reaper_f': [(160, 523), (160, 573), (156, 517), (156, 517)],
+      'venom_m': [(159, 517), (160, 520), (155, 517), (155, 517)], 'venom_f': [(158, 519), (163, 524), (159, 517), (159, 517)]}
 GOAL = {'berserk_m': (212, 212, 240, 240), 'berserk_f': (236, 226, 240, 240), 'sorceress_m': (262,) * 4, 'sorceress_f': (258,) * 4}   # 게임 속 키(px). 광전사는 구부정한 자세라 앞 · 뒤가 작음. 소서리스는 뾰족한 모자만큼 큼
 # 달리기 장면의 몸 크기 / 대기 첫 장 (앞 · 뒤 · 측면)
 RUNZ = {'berserk_m': (1.28, 1.28, 1.05), 'berserk_f': (1.1, 1.15, 1.2), 'destroyer_m': (1, 1, 1.08), 'destroyer_f': (1, 1, .92), 'demonkn_m': (1, 1, 1.17), 'demonkn_f': (1, 1.05, 1.13),
@@ -43,16 +48,18 @@ RUNZ = {'berserk_m': (1.28, 1.28, 1.05), 'berserk_f': (1.1, 1.15, 1.2), 'destroy
         'sharpeye_m': (.93, .92, .96), 'sharpeye_f': (.93, .9, .98), 'deadeye_m': (.95, .92, .98), 'deadeye_f': (.94, .92, .94), 'weaponmaster_m': (.94, .91, .93), 'weaponmaster_f': (.92, .9, .92),
         'spitfire_m': (1.05, .95, .97), 'spitfire_f': (.94, .92, 1), 'mechanic_m': (.94, .95, 1.01), 'mechanic_f': (.92, .98, 1), 'launcher_m': (.96, 1.21, .95), 'launcher_f': (.93, .97, .96),
         'asura_m': (.98, .96, 1.1), 'asura_f': (1.02, .92, 1.08), 'dualfist_m': (.92, .93, .97), 'dualfist_f': (.98, 1.05, .98), 'infighter_m': (.96, .95, 1.03), 'infighter_f': (1.0, .93, .98),
-        'vajra_m': (.95, .9, .92), 'vajra_f': (.94, .9, .92), 'kagemusha_m': (.89, .94, 1.05), 'kagemusha_f': (.9, .9, 1.02), 'sealmaster_m': (.93, .91, .92), 'sealmaster_f': (.95, .91, .94)}
+        'vajra_m': (.95, .9, .92), 'vajra_f': (.94, .9, .92), 'kagemusha_m': (.89, .94, 1.05), 'kagemusha_f': (.9, .9, 1.02), 'sealmaster_m': (.93, .91, .92), 'sealmaster_f': (.95, .91, .94),
+        'phantom_m': (.97, .77, 1.0), 'phantom_f': (.9, .77, .97), 'gambler_m': (.97, .95, .98), 'gambler_f': (.93, .92, .99),
+        'reaper_m': (.91, .86, 1.0), 'reaper_f': (.94, .79, .98), 'venom_m': (.97, .96, .94), 'venom_f': (.94, .97, .98)}
 SMOKE = ('berserk_m_atk_side',)
 RIM = {'berserk': .52, 'destroyer': .52, 'vanguard': .62, 'demonkn': .66, 'paladin': .5, 'battlemage': .76, 'necromancer': .74, 'sorceress': .72, 'converge': .7,
        'sharpeye': .53, 'deadeye': .88, 'weaponmaster': .8, 'spitfire': .76, 'mechanic': .86, 'launcher': .88,
-       'asura': .8, 'dualfist': .74, 'infighter': .8, 'vajra': .82, 'kagemusha': .7, 'sealmaster': .8}   # 색이 이만큼 짙으면 빛무리
+       'asura': .8, 'dualfist': .74, 'infighter': .8, 'vajra': .82, 'kagemusha': .7, 'sealmaster': .8, 'phantom': .62, 'gambler': .84, 'reaper': .84, 'venom': .78}   # 색이 이만큼 짙으면 빛무리
 MAGE = ('sorceress', 'battlemage', 'necromancer', 'converge')
-ARCH = ('sharpeye', 'deadeye', 'weaponmaster', 'spitfire', 'mechanic', 'launcher', 'asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster')   # 빛무리 정리는 쏘는 장면에만 (옷 색이 짙어서)
+ARCH = ('sharpeye', 'deadeye', 'weaponmaster', 'spitfire', 'mechanic', 'launcher', 'asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster', 'phantom', 'gambler', 'reaper', 'venom')   # 빛무리 정리는 쏘는 장면에만 (옷 색이 짙어서)
 FIXZ = {'infighter_f_atk_side': .915, 'vajra_m_atk_side': .96, 'infighter_m_atk_side': .945}
 ZOOM = {'dualfist_m_atk_side': (.525, [440, 454, 463, 479, 486, 502, 514, 515], 176, 259, 9)}   # 앞부분에 카메라가 다가가는 영상: (첫 배율, 장마다 발 줄, 첫 장과 끝 장의 머리띠~발 길이, 가로로 밀린 만큼)
-FIGHT = ('asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster')
+FIGHT = ('asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster', 'phantom', 'gambler', 'reaper', 'venom')
 DIRS = ('front', 'back', 'left', 'right'); BODY = 360; CW, CH, FX, FY = 1200, 1000, 600, 750
 
 def load(src, name):
@@ -205,10 +212,43 @@ def one(src, who, pose, di):
         leg = cv2.dilate((np.maximum(Bs[0], Bs[1]) > .5).astype(np.uint8), GL.K(23)); leg = np.maximum(leg, np.roll(leg, 14, 1)); leg = cv2.GaussianBlur(leg.astype(np.float32), (0, 0), 1.5)
         for B, c in zip(Bs, C):
             q = leg.copy(); q[:FY - 95] = 1; m = np.maximum(q, ((c.max(axis=2) > 95) & (np.arange(CH)[:, None] < FY - 20)).astype(np.float32)); B *= m; c[(m < .5) & (c.max(axis=2) < 95)] = 0
-    if (who, pose) in (('dualfist_m', 'run'), ('sealmaster_f', 'run')) and di > 1:   # 달릴 때 뒤로 간 새까만 다리의 구멍
+    if (who, pose) in (('dualfist_m', 'run'), ('sealmaster_f', 'run')) and di > 1 or who.startswith('phantom') and pose == 'atk':   # 달릴 때 뒤로 간 새까만 다리의 구멍
         for B, c in zip(Bs, C):
             v = cv2.GaussianBlur(c, (0, 0), 1).max(axis=2); on = ((B > .5) | (v > 8)).astype(np.uint8); on[:FY - 150] = 0; nn, lab, st, _ = cv2.connectedComponentsWithStats(on, connectivity=4); kp = np.zeros(nn, bool); kp[np.unique(lab[(B > .5) & (on > 0)])] = True; kp[0] = False
             q = cv2.morphologyEx(((B > .5) | kp[lab]).astype(np.uint8), cv2.MORPH_CLOSE, GL.K(21)); q = cv2.morphologyEx(q, cv2.MORPH_OPEN, GL.K(7)).astype(np.float32); q[:FY - 150] = 0; B[:] = np.maximum(B, cv2.GaussianBlur(q, (0, 0), .7)); c[:] = np.where((q > 0)[..., None], np.maximum(c, np.uint8([20, 17, 15])), c)
+    if who.split('_')[0] in ('reaper', 'venom') and pose == 'atk':   # 빛(붉은색 · 초록색)이 아닌 회색 · 살색이 몸에 이어져 있으면 몸 (팔 · 낫 · 단검이 비치던 것)
+        for B, c in zip(Bs, C):
+            f = cv2.GaussianBlur(c, (0, 0), 1).astype(np.float32); mx = f.max(axis=2); sat = mx - f.min(axis=2); skin = (f[..., 1] > f[..., 2] * .55) & (np.minimum(f[..., 1], np.maximum(f[..., 0], f[..., 2])) > mx * .5) & (sat < mx * .62) & (who[0] == 'r')
+            q = cv2.morphologyEx(((mx > 26) & (mx < 215) & ((sat < mx * .42) | skin)).astype(np.uint8), cv2.MORPH_OPEN, GL.K(3)); nn, lab = cv2.connectedComponents((q | (B > .5)).astype(np.uint8)); keep = np.zeros(nn, bool); keep[np.unique(lab[B > .5])] = True; keep[0] = False
+            q = cv2.morphologyEx((keep[lab] & (q > 0)).astype(np.uint8), cv2.MORPH_CLOSE, GL.K(7)); B[:] = np.maximum(B, cv2.GaussianBlur(q.astype(np.float32), (0, 0), .7))
+    if who == 'phantom_m' and pose == 'atk' and di == 1:   # 뒤에 놓인 왼 허벅지는 테두리 한 줄만 있고 속이 배경과 같은 검정: 속을 채움
+        for B, c in zip(Bs, C):
+            q = np.zeros((CH, CW), np.uint8); on = (B > .5) | (c.max(axis=2) > 26)
+            for y in range(FY - 190, FY - 100):
+                e = np.flatnonzero(np.diff(np.concatenate([[0], on[y, FX - 90:FX + 70].astype(np.int8), [0]]))); st, en = e[::2], e[1::2]; w = [(a, b) for a, b in zip(st, en) if b - a > 1]
+                if len(w) > 1 and w[0][1] - w[0][0] < 16 and w[1][0] - w[0][1] < 75: q[y, FX - 90 + w[0][0]:FX - 90 + min(w[0][0] + 36, w[1][0] + 1)] = 1
+            q = cv2.morphologyEx(cv2.morphologyEx(q, cv2.MORPH_CLOSE, GL.K(17)), cv2.MORPH_OPEN, GL.K(9)); B[:] = np.maximum(B, cv2.GaussianBlur(q.astype(np.float32), (0, 0), .8)); c[:] = np.where((q > 0)[..., None], np.maximum(c, np.uint8([17, 16, 20])), c)
+    if who.startswith('phantom') and pose == 'atk':   # 팬텀: 보랏빛 칼빛을 두른 어두운 남색 테 → 바깥과 이어진 것만 흐린 빛으로 (몸 자리는 지킴)
+        rest = cv2.dilate((np.max([Bs[0], Bs[1], Bs[-1]], axis=0) > .5).astype(np.uint8), GL.K(7)) > 0
+        for B, c in zip(Bs, C):
+            f = cv2.GaussianBlur(c, (0, 0), 1).astype(np.float32); mx = f.max(axis=2); sat = mx - f.min(axis=2); g = cv2.GaussianBlur(c, (0, 0), 3.5).astype(np.float32); hue = 1 - g.min(axis=2) / np.maximum(g.max(axis=2), 1)   # 옷은 .3 안팎, 칼빛 테는 .45
+            arc = cv2.morphologyEx(((mx > 165) & (sat > mx * .12) & (np.abs(f[..., 2] - f[..., 0]) > 8) & (f[..., 1] < np.minimum(f[..., 0], f[..., 2]) - 4)).astype(np.uint8), cv2.MORPH_OPEN, GL.K(5)); nn, lab, st, _ = cv2.connectedComponentsWithStats(arc)
+            big = st[:, 4] > 350; big[0] = False
+            if not big.any(): continue
+            arc = big[lab]; d = cv2.distanceTransform((~arc).astype(np.uint8), cv2.DIST_L2, 5); halo = (B > .1) & ~rest & (d < 52) & (mx < 135) & ((hue > .36) | (mx < 20))
+            _, lab = cv2.connectedComponents(((B < .3) | halo).astype(np.uint8), connectivity=4); halo &= lab == lab[0, 0]
+            for _ in range(2):   # 테를 지우고 남은 가는 검은 줄
+                rem = ((B > .1) & ~halo).astype(np.uint8); halo |= (rem > 0) & (cv2.morphologyEx(rem * ((mx < 85) | rest).astype(np.uint8), cv2.MORPH_OPEN, GL.K(15)) == 0) & (mx < 85) & ((hue > .32) | (mx < 26)) & (cv2.dilate(halo.astype(np.uint8), GL.K(11)) > 0) & ~rest & (d < 60)
+            B *= 1 - np.minimum(1, cv2.GaussianBlur(cv2.morphologyEx(halo.astype(np.uint8), cv2.MORPH_OPEN, GL.K(3)).astype(np.float32), (0, 0), 1.2) * 1.5)
+    if pose == 'run' and (who.startswith('phantom') or who.startswith('reaper') or who.startswith('venom') and di > 1):   # J3-5: 새까만 바지 · 망토 안쪽의 구멍과 끊긴 뒷다리를 이음
+        top, k, dark = {'p': (int(BODY * .45), 33, (16, 15, 19)), 'r': (int(BODY * (.7 if di > 1 else .45)), 43 if who == 'reaper_f' and di > 1 else 27, (17, 14, 15)), 'v': (int(BODY * .42), 27, (20, 17, 13))}[who[0]]
+        for B, c in zip(Bs, C):
+            m = (B > .5).astype(np.uint8); m[:FY - top] = 0; v = cv2.GaussianBlur(c, (0, 0), 1).astype(np.float32); mx = v.max(axis=2); on = (m | ((mx > 9) & (np.arange(CH)[:, None] > FY - top))).astype(np.uint8)
+            nn, lab, st, _ = cv2.connectedComponentsWithStats(on, connectivity=8); kp = np.zeros(nn, bool); kp[np.unique(lab[m > 0])] = True; kp[0] = False; on = (kp[lab] | (m > 0)).astype(np.uint8)
+            q = cv2.morphologyEx(cv2.morphologyEx(on, cv2.MORPH_CLOSE, GL.K(k)), cv2.MORPH_OPEN, GL.K(7)) | m; nn, lab, st, _ = cv2.connectedComponentsWithStats(1 - q, connectivity=4); hole = (st[:, 4] < 3000) & (st[:, 1] > FY - top + 2); q = (q | hole[lab]).astype(np.uint8)
+            q = cv2.morphologyEx(q, cv2.MORPH_OPEN, GL.K(7)); q[:FY - top] = 0; q = (cv2.GaussianBlur(q.astype(np.float32), (0, 0), 2.5) > .5).astype(np.float32)
+            if who[0] == 'v': q *= cv2.dilate(((mx > 90) & (v[..., 1] > np.maximum(v[..., 0], v[..., 2]) * 1.35)).astype(np.uint8), GL.K(41)) == 0   # 초록 칼 사이는 메우지 않음
+            new = (q > 0) & (B < .9); B[:] = np.maximum(B, cv2.GaussianBlur(q, (0, 0), .7)); c[:] = np.where(new[..., None], np.maximum(c, np.uint8(dark)), c)
     if who == 'dualfist_m' and pose == 'atk' and di > 1:   # 뒤에 놓인 새까만 다리: 두 테두리 사이를 채움
         for i, (B, c) in enumerate(zip(Bs, C)):
             if i < 3: continue

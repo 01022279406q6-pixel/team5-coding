@@ -138,7 +138,8 @@ function j3AuraOn(id) { if (!j3Is('paladin')) return; const S = j3S(); if (id ==
 const J3_SFX = ['bz_ult', 'bz_v', 'ds_ult', 'ds_v', 'dk_ult', 'dk_v', 'vg_ult', 'vg_v', 'lc_ult', 'lc_v', 'pl_ult', 'pl_v',
   'sc_ult', 'sc_v', 'bm_ult', 'bm_v', 'nc_ult', 'nc_v', 'nc_raise', 'cv_ult', 'cv_v',
   'se_ult', 'se_v', 'se_hawk', 'de_ult', 'de_v', 'wm_ult', 'wm_swap', 'sf_ult', 'sf_reload', 'mc_ult', 'mc_v', 'mc_build', 'ln_ult', 'ln_v', 'ln_over',
-  'sr_ult', 'sr_v', 'sr_claw', 'df_ult', 'df_nova', 'df_v', 'if_ult', 'if_v', 'if_bell', 'vj_ult', 'vj_v', 'vj_repel', 'kg_ult', 'kg_v', 'kg_stand', 'ip_ult', 'ip_v', 'ip_seal'].map(n => 'j3_' + n);
+  'sr_ult', 'sr_v', 'sr_claw', 'df_ult', 'df_nova', 'df_v', 'if_ult', 'if_v', 'if_bell', 'vj_ult', 'vj_v', 'vj_repel', 'kg_ult', 'kg_v', 'kg_stand', 'ip_ult', 'ip_v', 'ip_seal',
+  'ph_ult', 'ph_v', 'ph_steal', 'gb_ult', 'gb_v', 'gb_jackpot', 'gb_coin', 'rp_ult', 'rp_v', 'rp_hook', 'rp_omen', 'vn_ult', 'vn_v', 'vn_mist'].map(n => 'j3_' + n);
 for (const n of J3_SFX) if (!SFX_FILES.includes(n)) SFX_FILES.push(n);
 function j3Sfx(n, ...fb) { if (SFXBUF['sfx_j3_' + n]) sfx('j3_' + n); else fb.forEach(f => sfx(f)); }
 function j3Pre(id, s) { if (s.kind === 'always') { toast(`${s.icon} ${s.name}은(는) 늘 적용되는 스킬입니다`, 'warn', 1500); return false; } if (id === 'lc_charge' && lcStage() < 1) { if (!(typeof IA !== 'undefined' && IA.on)) { toast(`🔱 차징 랜스 — 기운 10회부터 쓸 수 있습니다 (지금 ${lcCount()})`, 'warn', 1300); sfx('nope'); } return false; } return j3Sh() ? j3sPre(id, s) : j3Ar() ? j3aPre(id, s) : j3mPre(id, s); }
