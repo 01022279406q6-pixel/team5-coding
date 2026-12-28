@@ -2044,7 +2044,7 @@ const MIGRATIONS = [
   { v: 4, fn: () => { if (P.flags.nightmareClear && (P.loopMax || 0) < 3) unlockLoop(3); } },   // v0.66 나이트메어를 깬 저장 → 헬 열기 (보관 경험치도 이때 반영)
 ];
 function runMigrations() {
-  P.flags = P.flags || {}; P.quests = P.quests || {};
+  P.flags = P.flags || {}; P.quests = P.quests || {}; for (const id in P.quests) if (!QUESTS[id]) delete P.quests[id];   // v1.01: 없어진 퀘스트 기록 정리
   migrateJobTree();   // 직업 트리는 버전과 상관없이 매번 맞춘다 (예전과 같은 동작)
   for (const m of MIGRATIONS) if ((P.saveVer || 0) < m.v) m.fn();
   P.saveVer = SAVE_VER;
