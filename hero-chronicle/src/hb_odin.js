@@ -78,13 +78,16 @@ function odCovers(t, x, y, mg) {
 // 오딘의 공격이 나에게: h = { mult(공격력 배수) | pct(최대 HP 비율, 방어 무시), cc: 'red'|'yellow', down, pierce, magic }
 function odHurt(m, h, pat) {
   const O = odS(); if (!h || PS.dead || !P) return;
+  if (O && !h.pct) { if (G.time - (O.hurtAt ?? -9) < OD1.HURT_GAP) return; O.hurtAt = G.time; }   // v1.00: 겹친 장판에 한꺼번에 여러 대 맞지 않음
   if (O && O.shield) {   // 스쿨드의 실 보호막: 다음 공격 하나
     O.shield = false; sfx('guard'); addFx({ k: 'ring', x: PS.x, y: PS.y, r: 1.6, col: '#e8f0ff', max: 0.5 }); addPx('poof', PS.x, PS.y, { sc: 1.2 }); odStat('shieldUsed'); return;
   }
   const mul = O && O.pierce > 0 ? OD.PIERCE_MUL : 1;
   let r;
   if (h.pct) trueHurt(P.d.maxHp * h.pct * mul, h.col || '#ffd27a');
-  else if (m) r = hurtPlayer(m.atk * h.mult * mul, !!h.magic, m);
+  else if (m) {   // v1.00: 방어가 아무리 높아도 한 대가 최대 HP 의 6% × 배율은 되게 (피해 감소 · 방패 · 보호막은 그대로 먹음)
+    const need = P.d.maxHp * OD1.HURT_MIN * h.mult, def = (h.magic ? P.d.mdef : P.d.def) * nmcDefMul(), k = defTaken(1, def, m.lv); r = hurtPlayer(Math.max(m.atk * h.mult, need / k) * mul, !!h.magic, m);
+  }
   if (r === 'guard' || PS.dead) return;
   if (h.cc) applyTeleCC({ tk: h.cc });
   if (h.down && !ccImmune('stagger')) { PS.cc = { k: 'stagger', t: OD.DOWN_T, max: OD.DOWN_T }; PS.target = null; }

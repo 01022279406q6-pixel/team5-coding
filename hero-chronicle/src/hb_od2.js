@@ -6,7 +6,7 @@ const OD2 = {
   N: 36, X0: 53, Y0: 53, DWELL: 0.3, GOLD: 10, RED: 20, FALL: 25, HOP: 2.9, LOW: 40, REGROW_T: 1.2, REGROW_OK: 24, REGROW_KNOT: 8,
   MARK_EVERY: 15, MARK_T: 12, MARK_R: 12, MARK_COST: 0.05, LANCE_T: 8, LANCE_MUL: 1.2, SPRING: 0.2, EYE_T: 10, EYE_SPD: 1.15, HEART: 10,
   AT_BRAND: 500, AT_FORB: 250, BR_N: 3, BR_SIZE: 8, BR_T: 15, BR_GAP: 5, BR_REST: 3,
-  FB_T: 28, FB_SEC: 14, FB_R: 2.6, FB_OUT: 1, FB_BITE: 0.5, FB_ONE: 0.6, FB_STRIKE: 6, GROG_FB: 12, WARM: 1.6,
+  FB_T: 28, FB_SEC: 14, FB_MIN: 3.5, FB_FAR: 0.1, FB_R: 2.6, FB_OUT: 1, FB_BITE: 0.5, FB_ONE: 0.6, FB_STRIKE: 6, GROG_FB: 12, WARM: 1.6,
   CD: [[1.8, 2.4], [1.5, 2.1], [1.3, 1.8]], SPD: [1, 1.12, 1.22], FIN_T: 4.2,
 };
 const OD2_MARK = { silver: 5, lance: 6, spring: 7, eye: 8, root: 9, heart: 10 };   // 발판 시트(media/props/od_tiles.webp)의 칸
@@ -287,7 +287,11 @@ const OD2_HB = {
   top(m) { odTopBoss(m); },
 };
 HB.odin2 = OD2_HB;
-{ const h = HB.hb_oddenial; h.dmgIn = (p, dmg) => { const O = odS(); return dmg * (O && O.lanceT > 0 ? OD2.LANCE_MUL : 1); }; }
+{ const h = HB.hb_oddenial; h.dmgIn = (p, dmg) => {   // v1.00: 그 실의 원 안에서 때려야 온전히 들어가고, 한 가닥은 아무리 빨라도 3.5초
+  const O = odS(), S = O && O.set; if (!S || S.k !== 'forb') return dmg; const c = S.circles[p.odIdx], far = Math.hypot(PS.x - c[0], PS.y - c[1]) > OD2.FB_R + 0.2 ? OD2.FB_FAR : 1, rate = p.maxHp / OD2.FB_MIN * far;
+  if (O.lanceT > 0) dmg *= OD2.LANCE_MUL; dmg *= far;
+  p.bk = Math.min(rate, (p.bk == null ? rate * 0.3 : p.bk) + (G.time - (p.bkT || G.time)) * rate); p.bkT = G.time; const v = Math.min(dmg, p.bk); p.bk -= v; return Math.max(1, v);
+}; }
 HB_GLOBAL.tick.push(dt => { const O = odS(); if (!O || !O.tl || !P || G.map.id !== 'as_root') return; if (O.lanceT > 0) O.lanceT -= dt; od2TileTick(O, dt); });
 
 // ---------- 자동전투: 곧 무너질 칸 · 낙인 · 원 밖을 피함 (inf_auto.js iaHazard 가 부름) ----------
