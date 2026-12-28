@@ -50,7 +50,8 @@ RIM = {'berserk': .52, 'destroyer': .52, 'vanguard': .62, 'demonkn': .66, 'palad
        'asura': .8, 'dualfist': .74, 'infighter': .8, 'vajra': .82, 'kagemusha': .7, 'sealmaster': .8}   # 색이 이만큼 짙으면 빛무리
 MAGE = ('sorceress', 'battlemage', 'necromancer', 'converge')
 ARCH = ('sharpeye', 'deadeye', 'weaponmaster', 'spitfire', 'mechanic', 'launcher', 'asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster')   # 빛무리 정리는 쏘는 장면에만 (옷 색이 짙어서)
-FIXZ = {'infighter_f_atk_side': .915, 'vajra_m_atk_side': .96}
+FIXZ = {'infighter_f_atk_side': .915, 'vajra_m_atk_side': .96, 'infighter_m_atk_side': .945}
+ZOOM = {'dualfist_m_atk_side': (.525, [440, 454, 463, 479, 486, 502, 514, 515], 176, 259, 9)}   # 앞부분에 카메라가 다가가는 영상: (첫 배율, 장마다 발 줄, 첫 장과 끝 장의 머리띠~발 길이, 가로로 밀린 만큼)
 FIGHT = ('asura', 'dualfist', 'infighter', 'vajra', 'kagemusha', 'sealmaster')
 DIRS = ('front', 'back', 'left', 'right'); BODY = 360; CW, CH, FX, FY = 1200, 1000, 600, 750
 
@@ -94,6 +95,9 @@ def one(src, who, pose, di):
     if pose == 'run':
         z = np.full(n, RUNZ[who][min(di, 2)]); px = np.full(n, 320.); py = np.full(n, 350.)   # 자리는 아래에서 맞춤
         m = np.median([f.max(axis=2) for f in fr[n // 3:]], axis=0); ys, xs = np.where(m > 40); py += np.percentile(ys, 99.5) - (350 + (ht[1] - 350) * z[0]); px[:] = np.median(xs)
+    elif f'{who}_{pose}_{k}' in ZOOM:
+        z0, ft, h0, h1, dx = ZOOM[f'{who}_{pose}_{k}']; ft = np.float64(ft + [ft[-1]] * (n - len(ft))); t = (ft - ft[0]) / (ft[-1] - ft[0]); z = z0 * (1 + (h1 / h0 - 1) * t)
+        xs = np.where(fr[0].max(axis=2) > 32)[1]; px = np.median(xs) + t * (dx if s else -dx); py = ft - (ht[1] - 350) * z
     elif f'{who}_{pose}_{k}' in FIXZ:   # 대기와 자세가 너무 달라 배율을 못 재는 것: 카메라가 멈춰 있으므로 첫 장에서 잰 값 하나로
         z = np.full(n, FIXZ[f'{who}_{pose}_{k}']); ys, xs = np.where(fr[0].max(axis=2) > 32); px = np.full(n, float(np.median(xs))); py = np.full(n, np.percentile(ys, 99.8) - (ht[1] - 350) * z[0])
     else: z, px, py = track(REG[f'{who}_{pose}_{k}_{s}'], n)
@@ -197,6 +201,25 @@ def one(src, who, pose, di):
             keep = rest | (cv2.dilate(cv2.morphologyEx((B > .5).astype(np.uint8), cv2.MORPH_OPEN, GL.K(75)), GL.K(11)) > 0) if not flash[i] else rest
             bad = (B > .15) & ~keep & hot & (mx < (52 if job == 'kagemusha' else 72)) & ((sat > mx * .52) | (mx < 22)); bad[FY - 25:] = False
             bad = cv2.dilate(cv2.morphologyEx(bad.astype(np.uint8), cv2.MORPH_OPEN, GL.K(5)), GL.K(7)) * (~keep & (mx < 95) & ((sat > mx * .45) | (mx < 26))); B *= 1 - np.minimum(1, cv2.GaussianBlur(bad.astype(np.float32), (0, 0), .9) * 1.6)
+    if who == 'kagemusha_m' and pose == 'atk' and di == 1:   # 휘두른 뒤 발치에 번지는 먹물 연기: 첫 장의 다리 자리만 남김
+        leg = cv2.dilate((np.maximum(Bs[0], Bs[1]) > .5).astype(np.uint8), GL.K(23)); leg = np.maximum(leg, np.roll(leg, 14, 1)); leg = cv2.GaussianBlur(leg.astype(np.float32), (0, 0), 1.5)
+        for B, c in zip(Bs, C):
+            q = leg.copy(); q[:FY - 95] = 1; m = np.maximum(q, ((c.max(axis=2) > 95) & (np.arange(CH)[:, None] < FY - 20)).astype(np.float32)); B *= m; c[(m < .5) & (c.max(axis=2) < 95)] = 0
+    if (who, pose) in (('dualfist_m', 'run'), ('sealmaster_f', 'run')) and di > 1:   # 달릴 때 뒤로 간 새까만 다리의 구멍
+        for B, c in zip(Bs, C):
+            v = cv2.GaussianBlur(c, (0, 0), 1).max(axis=2); on = ((B > .5) | (v > 8)).astype(np.uint8); on[:FY - 150] = 0; nn, lab, st, _ = cv2.connectedComponentsWithStats(on, connectivity=4); kp = np.zeros(nn, bool); kp[np.unique(lab[(B > .5) & (on > 0)])] = True; kp[0] = False
+            q = cv2.morphologyEx(((B > .5) | kp[lab]).astype(np.uint8), cv2.MORPH_CLOSE, GL.K(21)); q = cv2.morphologyEx(q, cv2.MORPH_OPEN, GL.K(7)).astype(np.float32); q[:FY - 150] = 0; B[:] = np.maximum(B, cv2.GaussianBlur(q, (0, 0), .7)); c[:] = np.where((q > 0)[..., None], np.maximum(c, np.uint8([20, 17, 15])), c)
+    if who == 'dualfist_m' and pose == 'atk' and di > 1:   # 뒤에 놓인 새까만 다리: 두 테두리 사이를 채움
+        for i, (B, c) in enumerate(zip(Bs, C)):
+            if i < 3: continue
+            q = np.zeros((CH, CW), np.uint8); on = (B > .4) | (c.max(axis=2) > 26) & (np.arange(CH)[:, None] > FY - 170); rear = 1 if di == 2 else -1
+            for y in range(FY - 165, FY - 28):
+                r = on[y, FX - 170:FX + 170][::rear]; e = np.flatnonzero(np.diff(np.concatenate([[0], r.astype(np.int8), [0]]))); st, en = e[::2], e[1::2]; w = [(a, b) for a, b in zip(st, en) if b - a > 1 and a > 95 and b < 275]
+                if len(w) < 2: continue
+                b = w[-1][1]
+                thin = [u for u in w[:-1] if u[1] - u[0] < 14 and 26 < b - u[0] < 80]; wide = [u for u in w[:-1] if u[1] - u[0] >= 14 and b - u[1] < 60]; a = thin[0][0] if thin else wide[-1][1] - 3 if wide else None
+                if a is not None and b - a < 80: line = np.zeros(340, np.uint8); line[a:b] = 1; q[y, FX - 170:FX + 170] = line[::rear]
+            q = cv2.morphologyEx(cv2.morphologyEx(q, cv2.MORPH_CLOSE, GL.K(17)), cv2.MORPH_OPEN, GL.K(13)); B[:] = np.maximum(B, cv2.GaussianBlur(q.astype(np.float32), (0, 0), .8)); c[:] = np.where((q > 0)[..., None], np.maximum(c, np.uint8([22, 18, 16])), c)
     if who.startswith('kagemusha'):   # 발치에 떨어져 떠도는 검은 연기 조각은 지움 (몸에서 K9 로 끊어지는 것)
         for B, c in zip(Bs, C):
             m = cv2.morphologyEx((B > .4).astype(np.uint8), cv2.MORPH_OPEN, GL.K(9)); nn, lab, st, _ = cv2.connectedComponentsWithStats(m); big = np.argmax(st[1:, 4]) + 1; other = cv2.dilate(((lab > 0) & (lab != big)).astype(np.uint8), GL.K(13)) * (cv2.dilate((lab == big).astype(np.uint8), GL.K(5)) == 0) * (cv2.GaussianBlur(c, (0, 0), 1).max(axis=2) < 75)
