@@ -795,7 +795,7 @@ function infAutoSlotHtml() {   // ui.js 스킬 바에 붙는 「🤖 자동」 �
   const st = `position:absolute;right:0;top:-58px;width:48px;height:48px;${av ? '' : 'filter:grayscale(1);opacity:.45;'}${on ? 'box-shadow:0 0 0 2px #c79bff,0 0 12px #a070ff;background:rgba(90,50,150,.75);' : ''}`;
   let pot = '';   // v0.57 🧪 자동 물약 표시 (런 중에만) — 누르면 켜고 끔
   if (av) { const A = infAutoCfg(); pot = `<div class="iapot" style="position:absolute;right:52px;top:-30px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;${A.potOn ? 'background:rgba(40,110,70,.85);color:#c8ffd8;box-shadow:0 0 0 1px #7dff9a' : 'background:rgba(40,40,40,.75);color:#999;box-shadow:0 0 0 1px #666'}" title="자동 물약 ${A.potOn ? `켬 — HP ${A.hp}% · MP ${A.mp}% 아래에서 마심 (누르면 끔)` : '꺼짐 (누르면 켬)'}" onclick="infAutoPotToggle()">🧪 자동${A.potOn ? '' : ' 끔'}</div>`; }
-  return pot + `<div class="slot iaslot" style="${st}" title="${av ? (on ? '자동전투 끄기 (Z)' : '자동전투 켜기 (Z) — 보상 ×0.6') : '자동전투 — 무한 모드 안에서만'}" onclick="infAutoToggle()"><span class="ic" style="font-size:22px"><img src="media/icons/infauto.webp" alt="🤖" style="width:42px;height:42px;object-fit:contain"></span><span class="k">Z</span><span class="lvl" style="font-size:10px">${on ? 'ON' : '자동'}</span></div>`;
+  return pot + `<div class="slot iaslot" style="${st}" title="${av ? (on ? `자동전투 끄기 (${kbLabel('KeyZ')})` : `자동전투 켜기 (${kbLabel('KeyZ')}) — 보상 ×0.6`) : '자동전투 — 무한 모드 안에서만'}" onclick="infAutoToggle()"><span class="ic" style="font-size:22px"><img src="media/icons/infauto.webp" alt="🤖" style="width:42px;height:42px;object-fit:contain"></span><span class="k">${kbLabel('KeyZ')}</span><span class="lvl" style="font-size:10px">${on ? 'ON' : '자동'}</span></div>`;
 }
 
 // ---------- 설정 창 「🤖 자동전투」 탭 (ui.js setTab 이 부름) ----------
@@ -806,7 +806,7 @@ function infAutoSettingsHtml() {
   const isl = Object.keys(INF_AUTO_ISL).map(k => [k, INF_AUTO_ISL[k]]);
   let sk = ''; for (let i = 0; i < 16; i++) { if (i % 8 === 0) sk += `<div class="snote" style="margin:4px 0 0">단축키 묶음 ${i / 8 + 1}</div>`; const id = hot[i], s = id && SKILLS[id]; sk += `<label class="chk" style="display:inline-flex;min-width:46%;margin:2px 0"><input type="checkbox" id="iaSk${i}" ${A.sk[i] ? 'checked' : ''} onchange="infAutoSetFromUi()"> <b style="width:18px">${HOT_KEYS[i % 8]}</b> ${s ? `${s.icon || ''} ${s.name}${s.kind === 'buff' ? ' <small>(보스에게만)</small>' : s.kind === 'guard' ? ' <small>(자동 안 씀)</small>' : ''}` : '<span style="opacity:.5">(비어 있음)</span>'}</label>`; }
   const thr = Math.floor(infAutoThr());
-  return `<div class="snote big">무한 모드(긴눙가가프) 안에서 <b>🤖 자동</b> 버튼이나 <b>Z</b> 로 켭니다. 켜 두면 보상이 <b>×0.6</b> (실타래가 0이면 ×0.3). 이동 · 스킬 키나 클릭을 하면 3초 동안 수동으로 바뀝니다.</div>
+  return `<div class="snote big">무한 모드(긴눙가가프) 안에서 <b>🤖 자동</b> 버튼이나 <b>${kbLabel('KeyZ')}</b> 키로 켭니다. 켜 두면 보상이 <b>×0.6</b> (실타래가 0이면 ×0.3). 이동 · 스킬 키나 클릭을 하면 3초 동안 수동으로 바뀝니다.</div>
 <div class="snote">🧶 실타래 <b>${thr}/${INF_AUTO_THR_MAX}</b> — 자동전투 1분마다 1칸 줄고, 실제 시간 2분마다 1칸 (게임을 꺼 둔 동안도) · 수동으로 균열 보스를 잡으면 5칸 찹니다.</div>
 <div class="srow" style="display:block"><span>⚔️ 스킬 자동 사용 (칸마다)</span><div>${sk}</div></div>
 <div class="srow" style="display:block;margin-top:8px"><b>🧪 자동 물약</b> <small style="opacity:.75">— 무한 모드 런 중이면 자동전투를 꺼도 (수동으로 싸울 때도) 마십니다. 스토리에서는 쓰지 않습니다.</small></div>

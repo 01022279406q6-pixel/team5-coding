@@ -548,3 +548,24 @@ body.incombat .panel:hover{opacity:.95}
 .skbg{max-height:calc(100vh - 250px);overflow:auto}
 .skbg ol,.skbg ul{margin:6px 0;padding-left:20px}.skbg li{margin:3px 0}
 .skbt{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}.skbt th,.skbt td{border:1px solid rgba(120,90,40,.35);padding:3px 6px;text-align:center}
+
+/* v1.02 저장 칸 고르기 · 단축키 설정 */
+#tSlots{display:none;left:26%;width:48%}
+#title.slotOpen #tSlots{display:flex}
+#title.slotOpen #tMenu{display:none}
+#tSlotH{font-size:1.05cqw;color:rgba(232,215,170,.85);text-shadow:0 1px 3px #000;margin-bottom:.3cqw}
+#tSlotL{width:100%}
+.tnh small{font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:.9cqw;letter-spacing:0;margin-left:.8cqw;opacity:.85}
+.tsr{position:relative;width:100%}
+.tm.ts{font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:700;font-size:1.25cqw;letter-spacing:0;gap:.9cqw;justify-content:flex-start;padding:0 4.2cqw 0 5cqw;white-space:nowrap}
+.tm.ts i{font-family:Cinzel,serif;font-style:normal;opacity:.7;width:1.2cqw}
+.tm.ts small{font-size:.92cqw;font-weight:400;opacity:.75;margin-left:.5cqw}
+.tsx{position:absolute;right:1.4cqw;top:50%;transform:translateY(-50%);width:2.2cqw;height:2.2cqw;min-width:22px;min-height:22px;border:0;background:transparent;color:rgba(225,214,190,.45);font-size:1.05cqw;cursor:pointer;text-shadow:0 1px 3px #000}
+.tsx:hover{color:#ff8a7a}
+#sKeyList{max-height:min(300px,38vh);overflow:auto;padding-right:4px}
+.kbg{font-weight:700;font-size:13px;opacity:.75;margin:8px 0 4px}
+.kbl{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+.kbr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px;border-radius:7px;border:1px solid rgba(120,90,50,.35);background:rgba(120,90,50,.1);color:inherit;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.kbr b{min-width:26px;text-align:center}
+.kbr.chg b{color:#c0621a}
+.kbr.wait{border-color:#e0a040;background:rgba(255,190,80,.28)}

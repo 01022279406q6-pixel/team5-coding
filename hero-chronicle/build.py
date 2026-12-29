@@ -6,7 +6,10 @@ v0.51: 모든 JS 가 <script> 하나의 같은 범위를 쓰므로, 합치기 �
 import pathlib, re, shutil, subprocess, sys, tempfile
 root = pathlib.Path(__file__).parent
 src = root / 'src'
-FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'asgard.js', 'hb_as.js', 'hb_odin.js', 'hb_od1.js', 'hb_od2.js', 'boss_gate.js', 'nightmare.js', 'nm_coop.js', 'nm_pat.js', 'nm_contract.js', 'nm_boss.js', 'infinite.js', 'inf_boss.js', 'inf_meta.js', 'inf_auto.js', 'render.js', 'skill_fx.js', 'story.js', 'ui.js', 'title_vid.js', 'quickslot.js', 'alchemy.js', 'nm_media.js', 'hell.js', 'hell_boss.js', 'hell_bosses.js', 'hell_shop.js', 'hell_story.js', 'hell_end.js', 'hell_media.js', 'job3.js', 'job3_mage.js', 'job3_archer.js', 'job3_fighter.js', 'job3_assassin.js', 'dev_quest.js']
+FILES = ['assets.js', 'maps_art.js', 'hero_art.js', 'fx_art.js', 'mob_art.js', 'data.js', 'keys.js', 'maps.js', 'game.js', 'boss.js', 'hard.js', 'hard_boss.js', 'hb_a.js', 'hb_b.js', 'hb_c.js', 'asgard.js', 'hb_as.js', 'hb_odin.js', 'hb_od1.js', 'hb_od2.js', 'boss_gate.js', 'nightmare.js', 'nm_coop.js', 'nm_pat.js', 'nm_contract.js', 'nm_boss.js', 'infinite.js', 'inf_boss.js', 'inf_meta.js', 'inf_auto.js', 'render.js', 'skill_fx.js', 'story.js', 'saveslot.js', 'ui.js', 'title_vid.js', 'quickslot.js', 'alchemy.js', 'nm_media.js', 'hell.js', 'hell_boss.js', 'hell_bosses.js', 'hell_shop.js', 'hell_story.js', 'hell_end.js', 'hell_media.js', 'job3.js', 'job3_mage.js', 'job3_archer.js', 'job3_fighter.js', 'job3_assassin.js', 'firsttips.js', 'dev_quest.js']
+# v1.02 --release [파일]: 출시용 — 제작자 모드(9406M) · 제작자 퀘스트를 뺀 판을 따로 만든다 (index.html 은 그대로)
+RELEASE = '--release' in sys.argv
+if RELEASE: FILES.remove('dev_quest.js')
 html = (src / 'index.template.html').read_text(encoding='utf-8')
 css = (src / 'style.css').read_text(encoding='utf-8')
 parts = [(f, (src / f).read_text(encoding='utf-8')) for f in FILES]
@@ -23,6 +26,9 @@ for f, code in parts:
             errors.append(f'최상위 이름 겹침: {name} ({f} 안에서 두 번)')
         seen.setdefault(name, f)
 js = '\n'.join(code for _, code in parts)
+if RELEASE:
+    if js.count('const RELEASE = false;') != 1: errors.append('data.js 의 RELEASE 줄을 찾지 못함')
+    js = js.replace('const RELEASE = false;', 'const RELEASE = true;')
 
 # ② 번들 문법 검사
 node = shutil.which('node')
@@ -41,5 +47,8 @@ if errors:
     for e in errors: print(' -', e, file=sys.stderr)
     sys.exit(1)
 out = html.replace('/*CSS*/', css).replace('/*JS*/', '\n' + js + '\n')
-(root / 'index.html').write_text(out, encoding='utf-8')
-print('index.html', len(out.encode('utf-8')), 'bytes')
+dst = root / 'index.html'
+if RELEASE:
+    i = sys.argv.index('--release') + 1; dst = pathlib.Path(sys.argv[i]) if len(sys.argv) > i else root / 'release.html'
+dst.write_text(out, encoding='utf-8')
+print(dst.name, len(out.encode('utf-8')), 'bytes')

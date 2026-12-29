@@ -560,7 +560,7 @@ function applyEnh5(uid) {
 }
 function redeemCoupon(code) {
   if (!P) return '캐릭터로 접속한 뒤에 쓸 수 있습니다.';
-  const key = String(code || '').trim().toUpperCase(); const c = COUPONS[key];
+  const key = String(code || '').trim().toUpperCase(); const c = RELEASE && key === 'HCTESTER' ? null : COUPONS[key];
   if (!key) return '쿠폰 번호를 입력하세요.';
   if (!c) { sfx('nope'); return '없는 쿠폰 번호입니다.'; }
   P.coupons = P.coupons || {}; if (P.coupons[key]) { sfx('nope'); return '이미 사용한 쿠폰입니다.'; }
@@ -962,7 +962,7 @@ function gainXp(n, src) {
     if (P.autoAP) autoDistribute(true);
     recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
     addPx('levelup', PS.x, PS.y, { follow: true }); jingle('levelup');
-    toast(`🎉 레벨 업! Lv ${P.lv}` + (P.ap > 0 ? '  (C: 능력치 분배)' : ''), 'good', 2600);
+    toast(`🎉 레벨 업! Lv ${P.lv}` + (P.ap > 0 ? `  (${kbLabel('KeyC')}: 능력치 분배)` : ''), 'good', 2600);
     if (P.lv >= 10 && P.cls === 'beginner') toast('✨ 전직 교관 레아에게 1차 전직을 받을 수 있습니다!', 'good', 4000);
     if (P.lv >= JOB2_LV && JOB2[P.cls]) toast(`🌟 전직 교관 레아에게 2차 전직(${JOB2[P.cls].map(c => CLASSES[c].name).join(' · ')})을 받을 수 있습니다!`, 'good', 4500);
     questCheck(); UI.refresh();
@@ -1137,9 +1137,16 @@ function clearLine(x0, y0, x1, y1, r) {
     if (m.isBlocked(x, y) || m.isBlocked(x - r, y) || m.isBlocked(x + r, y) || m.isBlocked(x, y - r) || m.isBlocked(x, y + r)) return false; }   // v0.59.3: 가운데 · 변 가운데도 — 얇은 비스듬한 울타리가 네 모서리 사이로 빠져나가던 문제
   return true;
 }
-function findPath(sx, sy, tx, ty) { return findPathOn(walkGridStrict(G.map), sx, sy, tx, ty) || findPathOn(walkGrid(G.map), sx, sy, tx, ty); }   // v0.59.3
+// v1.02: 0.25칸 격자 — 0.5칸 격자가 「막힘」으로 보는 좁은 목(이끼 동굴 가운데 등)을 지나가기 위한 마지막 수단
+function walkGridFine(m) {
+  if (m._walkF) return m._walkF; const R = PATH_RES * 2, W = m.w * R, H = m.h * R, g = new Uint8Array(W * H), r = PLAYER_R + 0.01;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / R, y = (j + 0.5) / R;
+    g[j * W + i] = (m.isBlocked(x, y) || m.isBlocked(x - r, y - r) || m.isBlocked(x + r, y - r) || m.isBlocked(x - r, y + r) || m.isBlocked(x + r, y + r)) ? 0 : 1; }
+  return (m._walkF = { g, W, H, R });
+}
+function findPath(sx, sy, tx, ty) { return findPathOn(walkGridStrict(G.map), sx, sy, tx, ty) || findPathOn(walkGrid(G.map), sx, sy, tx, ty) || (G.map.fastWalk ? null : findPathOn(walkGridFine(G.map), sx, sy, tx, ty)); }   // v0.59.3
 function findPathOn(grid, sx, sy, tx, ty) {
-  const m = G.map, { g, W, H } = grid, R = PATH_RES;
+  const m = G.map, { g, W, H } = grid, R = grid.R || PATH_RES;
   if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return null;
   const S = Math.floor(sy * R) * W + Math.floor(sx * R);
   let E = Math.floor(ty * R) * W + Math.floor(tx * R);
@@ -1157,7 +1164,7 @@ function findPathOn(grid, sx, sy, tx, ty) {
   const push = (k, f) => { let i = hk.length; hk.push(k); hv.push(f); while (i > 0) { const pi = (i - 1) >> 1; if (hv[pi] <= hv[i]) break; [hk[pi], hk[i]] = [hk[i], hk[pi]]; [hv[pi], hv[i]] = [hv[i], hv[pi]]; i = pi; } };
   const pop = () => { const k = hk[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = i * 2 + 1, rr = l + 1; let s = i; if (l < hk.length && hv[l] < hv[s]) s = l; if (rr < hk.length && hv[rr] < hv[s]) s = rr; if (s === i) break; [hk[s], hk[i]] = [hk[i], hk[s]]; [hv[s], hv[i]] = [hv[i], hv[s]]; i = s; } } return k; };
   gs[S] = 0; push(S, hf(S)); let iter = 0;
-  while (hk.length && iter++ < 40000) {
+  while (hk.length && iter++ < (grid.R ? 200000 : 40000)) {
     const c = pop(); if (c === E) break; if (closed[c]) continue; closed[c] = 1;
     const cx = c % W, cy = (c / W) | 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -2011,9 +2018,9 @@ function toggleWaypoint() { SET.wpOff = !SET.wpOff; saveSettings(); sfx('click')
 function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTurnin(id) === npc && questDone(id)) return '?'; if (availableQuests(npc).length) return '!'; if (npc === 'trainer' && ((P.cls === 'beginner' && P.lv >= 10) || (JOB2[P.cls] && P.lv >= JOB2_LV) || j3Marker())) return '!'; return null; }
 
 // ---------- 저장 ----------
-const SAVE_KEY = 'heroChronicle.save.v1';
+let SAVE_KEY = 'heroChronicle.save.v1';   // v1.02 저장 칸마다 다름 (saveslot.js slotSet)
 let saveLock = false;   // v0.91: 불러오기 · 처음부터 다시 뒤에는 지금 캐릭터가 덮어쓰지 않게
-function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
+function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; o.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
 let saveSoonT = 0; function saveSoon() { if (!saveSoonT) saveSoonT = setTimeout(() => { saveSoonT = 0; if (G.running) saveGame(); }, 1000); }   // v0.91: 장착 · 매매 · 찍기 뒤 1초
 // v0.91 저장 검사: 꼭 필요한 것(직업 · 능력치)이 없으면 읽을 수 없는 저장, 나머지 빈칸은 새 캐릭터 값으로 채움
 function saveOk(o) { return !!(o && typeof o === 'object' && o.stats && typeof o.stats === 'object' && o.lv >= 1 && (CLASSES[o.cls] || o.cls === 'berserker')); }
@@ -2057,7 +2064,7 @@ function loopStoryResume() {   // v0.91: 회차 첫 이야기 도중에 끈 저�
 }
 function startGame(p) {
   P = p; PS.target = null; G.allies = []; G.myth = null; runMigrations(); ensureHot();
-  PS.god = false; if (P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
+  PS.god = false; if (RELEASE) delete P.cheat; if (!RELEASE && P.name === CHEAT_NAME) { P.cheat = true; cheatFix(); setTimeout(() => toast('🛠 제작자 실험 모드: 소지금 무한 · AP · SP · 소비 아이템 999+ · 강화 제한 없음<br>· 왼쪽 위 레벨을 누르면 레벨 변경 · <b>#</b> 무적 · 메뉴(Esc) → 🧪 쇼룸', 'good', 6500), 600); } for (const it of P.bag) if (it.uid) UID = Math.max(UID, it.uid + 1); for (const k in P.equip) UID = Math.max(UID, P.equip[k].uid + 1);
   recalc(); if (P.hp <= 1) { P.hp = P.d.maxHp; P.mp = P.d.maxMp; }
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   const sm = MAP_BUILDERS[P.mapId] ? getMap(P.mapId) : getMap('town');

@@ -16,7 +16,7 @@ function qsShown(k) { const p = qsPick(k); return p || (k === 'hp' ? 'hp_s' : k 
 function qsCount(k) { const p = qsPick(k); if (p) return bagCount(p); if (k === 'bf') return bagCount(qsAutoBuff()); return k === 'sc' ? bagCount('recall') : qsList(k).filter(id => id !== 'elixir').reduce((s, id) => s + bagCount(id), 0); }
 function qsUse(k) {
   const p = qsPick(k);
-  if (!p && k === 'bf') { const i = P.bag.findIndex(x => x.id === qsAutoBuff()); if (i >= 0) useItem(i); else toast('특산품이 없습니다 — 제작(N) 또는 막 마을 상점에서 구할 수 있어요', 'warn'); return; }
+  if (!p && k === 'bf') { const i = P.bag.findIndex(x => x.id === qsAutoBuff()); if (i >= 0) useItem(i); else toast('특산품이 없습니다 — 제작 창 또는 막 마을 상점에서 구할 수 있어요', 'warn'); return; }
   if (!p) { if (k === 'sc') { const i = P.bag.findIndex(x => x.id === 'recall'); if (i >= 0) useItem(i); else toast('귀환 스크롤이 없습니다', 'warn'); } else quickPotion(k); return; }
   const i = P.bag.findIndex(x => x.id === p);
   if (i >= 0) useItem(i); else toast(`${CONSUMABLES[p].name}이(가) 없습니다 — 칸에 오른클릭해 바꿀 수 있어요`, 'warn');

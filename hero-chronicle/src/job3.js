@@ -313,7 +313,7 @@ function j3DrawBody() {
 }
 
 // ---- 화면: V 칸 (스킬 바 맨 왼쪽) ----
-function j3SlotHtml() { if (!j3On()) return ''; const D = J3_ID[P.cls]; return `<div class="slot j3v" id="j3v" style="--jc:${CLASSES[P.cls].color}" title="${D.v} (V) — ${D.vd}" onclick="j3Identity()"><i id="j3arc"></i><span class="ic">${icoImg('id_' + P.cls, D.icon, 'sk')}</span><span class="k">V</span><b id="j3n"></b><div class="cd" id="cdV"></div></div>`; }
+function j3SlotHtml() { if (!j3On()) return ''; const D = J3_ID[P.cls]; return `<div class="slot j3v" id="j3v" style="--jc:${CLASSES[P.cls].color}" title="${D.v} (${kbLabel('KeyV')}) — ${D.vd}" onclick="j3Identity()"><i id="j3arc"></i><span class="ic">${icoImg('id_' + P.cls, D.icon, 'sk')}</span><span class="k">${kbLabel('KeyV')}</span><b id="j3n"></b><div class="cd" id="cdV"></div></div>`; }
 function j3HudTick() {
   const el = document.getElementById('j3v'); if (!el || !j3On()) return; const S = j3S(), D = J3_ID[P.cls], q = S.g / D.max;
   const n = j3HudTxt(S), t = document.getElementById('j3n'); if (t.textContent !== n) t.textContent = n;
@@ -362,12 +362,12 @@ function chooseJob3(j) {
   ensureHot(); for (const id of (c.slots || []).concat(c.skills)) { if (SKILLS[id].kind === 'always' || P.hot.includes(id) || P.hot2.includes(id)) continue; const a = P.hot.includes(null) ? P.hot : P.hot2, i = a.indexOf(null); if (i < 0) break; a[i] = id; }   // 빈 칸부터만 — 놓아둔 스킬은 밀어내지 않음
   if (!P.flags.j3gift) { P.flags.j3gift = true; const r = Math.min(RAR_RELIC, 3 + loopIdx()), w = makeEquip('weapon', Math.min(P.lv, lvCap()), Math.max(3, r), CLASS_WEAPON[j]); w.name = '기억의 ' + w.name; if (!addEquip(w)) dropAt(PS.x + 0.8, PS.y + 0.8, { kind: 'item', item: w }); }
   recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp; SKFX_CLS = null; UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
-  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 V 키 · 새 스킬은 K 스킬창`, 'good', 5200); { const has = a => a.some(id => id && SKILLS[id].cls === j); if (!has(P.hot)) setTimeout(() => toast(has(P.hot2) ? '⌨️ 새 스킬은 단축키 묶음 2 에 들어갔습니다 — Tab 을 눌러 묶음을 바꾸세요' : '⌨️ 스킬 칸이 가득 차 있습니다 — K 스킬창에서 새 스킬 옆의 글자 버튼을 눌러 바꿔 넣으세요', 'warn', 5200), 900); } UI.refresh(); saveGame();
+  toast(`🌠 ${c.name}(으)로 ${sw ? '길을 바꿨습니다' : '3차 전직했습니다'}! 고유 장치는 ${kbLabel('KeyV')} 키 · 새 스킬은 ${kbLabel('KeyK')} 스킬창`, 'good', 5200); { const has = a => a.some(id => id && SKILLS[id].cls === j); if (!has(P.hot)) setTimeout(() => toast(has(P.hot2) ? `⌨️ 새 스킬은 단축키 묶음 2 에 들어갔습니다 — ${kbLabel('Tab')} 키를 눌러 묶음을 바꾸세요` : '⌨️ 스킬 칸이 가득 차 있습니다 — 스킬창에서 새 스킬 옆의 글자 버튼을 눌러 바꿔 넣으세요', 'warn', 5200), 900); } UI.refresh(); saveGame();
   if (!sw) setTimeout(() => { if (UI.modal || PS.dead) return; UI.face = 'trainer'; UI.dialog(NPCS.trainer.name, '저도 이 앞은 가르쳐 본 적이 없어요. 다음에 오면, 당신이 저에게 가르쳐 줄래요?', [{ label: '확인', fn: () => UI.closeModal() }]); }, 1600);
 }
 UI.openJob3 = function (root) {
   this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const star = n => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
-  el.innerHTML = `<div class="jbox j3box"><h2>🌠 세 번째 길 — ${CLASSES[root].name}의 두 갈래</h2><p>1 · 2차 스킬과 SP · AP · 장비는 그대로 이어지고, 직업마다 하나뿐인 고유 장치(V 키)와 3차 스킬이 열립니다.</p><div class="jobs j3jobs">${JOB3[root].map(j => { const c = CLASSES[j], D = J3_ID[j], me = P.cls === j;
+  el.innerHTML = `<div class="jbox j3box"><h2>🌠 세 번째 길 — ${CLASSES[root].name}의 두 갈래</h2><p>1 · 2차 스킬과 SP · AP · 장비는 그대로 이어지고, 직업마다 하나뿐인 고유 장치(${kbLabel('KeyV')} 키)와 3차 스킬이 열립니다.</p><div class="jobs j3jobs">${JOB3[root].map(j => { const c = CLASSES[j], D = J3_ID[j], me = P.cls === j;
     return `<div class="job${me ? ' me' : ''}" ${me ? '' : `onclick="chooseJob3('${j}')"`} style="--jc:${c.color}"><div class="jc" style="background:radial-gradient(circle,${c.color},${c.color}44 70%,transparent)">${icoImg('id_' + j, D.icon, 'sk')}</div><b>${c.name}${me ? ' <small>(지금 길)</small>' : ''}</b><small>${c.desc}<br>모습: ${c.look}</small>
     <div class="j3star"><span>사냥 ${star(c.star[0])}</span><span>보스 ${star(c.star[1])}</span><span>생존 ${star(c.star[2])}</span><span>난도 ${star(c.star[3])}</span></div>
     <div class="jsk"><b>${D.icon} 「${D.name}」</b> ${D.eff}<br><b>V 「${D.v}」</b> ${D.vd}</div><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} <b>${SKILLS[s].name}</b> <small>Lv ${SKILLS[s].lv3}${SKILLS[s].ult ? ' · 궁극기' : ''}</small></div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브 스킬북</small></div>`).join('')}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;

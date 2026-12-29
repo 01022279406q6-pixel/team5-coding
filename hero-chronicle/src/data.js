@@ -1,5 +1,6 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v1.01';
+const GAME_VERSION = 'v1.02';
+const RELEASE = false;   // 출시용 판에서만 true (build.py --release 가 바꿈): 제작자 모드 · 제작자 퀘스트 없음
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
 // lv: 노말 레벨 → 그 회차 레벨 (기획서 1-1 막별 권장 레벨 구간을 선형으로 잇는다)
