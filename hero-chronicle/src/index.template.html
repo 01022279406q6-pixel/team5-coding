@@ -58,12 +58,20 @@
       <button id="mExit" class="tm">EXIT</button>
       <div id="tInfo"></div>
     </div>
-    <div id="tNew" class="tlist">
-      <div class="tnh">NEW GAME<small id="tSlotN"></small></div>
-      <div class="tnrow tm" id="tNameRow"><input id="nameIn" maxlength="10" placeholder="용사의 이름 (10자)" autocomplete="off"></div>
-      <div class="tnrow tm" id="tGenRow"><span class="tgl">◀</span><div id="genderSel" title="용사의 성별 (← →)"><button data-g="m" class="on" title="남">&#9794;&#xFE0E;</button><button data-g="f" title="여">&#9792;&#xFE0E;</button></div><span class="tgl">▶</span></div>
-      <button id="newBtn" class="tm">BEGIN</button>
-      <button id="tBack" class="tm">BACK</button>
+    <div id="tNew">
+      <div id="crBg"></div><div id="crShade"></div><canvas id="crCv"></canvas>
+      <div class="crh">캐릭터 생성<small id="tSlotN"></small></div>
+      <div id="crL" class="crp"><div class="crt0">모습 미리 보기</div><div id="crJobs"></div><div id="crInfo"></div></div>
+      <div id="crC"><div id="crName"></div><div class="crbar"><button class="crt" data-turn="1" title="왼쪽으로 돌리기">◀</button><div id="crPoses"></div><button class="crt" data-turn="-1" title="오른쪽으로 돌리기">▶</button></div></div>
+      <div id="crR" class="crp">
+        <div class="crt0">이름</div>
+        <div class="tnrow tm" id="tNameRow"><input id="nameIn" maxlength="10" placeholder="용사의 이름 (10자)" autocomplete="off"></div>
+        <div class="crt0">성별</div>
+        <div class="tnrow tm" id="tGenRow"><div id="genderSel" title="용사의 성별 (← →)"><button data-g="m" class="on"><i>&#9794;&#xFE0E;</i>남자</button><button data-g="f"><i>&#9792;&#xFE0E;</i>여자</button></div></div>
+        <button id="newBtn" class="tm">모험 시작</button>
+        <button id="tBack" class="tm">뒤로</button>
+      </div>
+      <div id="crHint"><b>↑ ↓</b> 선택 · <b>← →</b> 성별 · <b>Enter</b> 결정 · <b>Esc</b> 뒤로 · 캐릭터를 끌면 돌아갑니다</div>
     </div>
     <div id="tSlots" class="tlist">
       <div id="tSlotH"></div>

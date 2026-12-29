@@ -1209,8 +1209,8 @@ function tmSel(i, snd) {
 }
 function titleActive() { const el = $('#title'); return el.style.display !== 'none' && !el.classList.contains('fade') && !$('#settings').classList.contains('show'); }
 function titleHover(b) { b.addEventListener('pointerenter', () => { const L = tmItems(), i = L.indexOf(b); if (i >= 0) tmSel(i, true); }); }
-function titleOpenNew(open) { $('#title').classList.toggle('newOpen', open); if (open) $('#tSlotN').textContent = `저장 칸 ${slotCur}`; else { slotInit(); showTitleInfo(); } tmIdx = 0; tmSel(0); if (!open) tmSel(0); }
-function titleGender(g) { UI.gender = g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); }
+function titleOpenNew(open) { $('#title').classList.toggle('newOpen', open); if (open) { createOpen(); $('#tSlotN').textContent = `저장 칸 ${slotCur}`; } else { createClose(); slotInit(); showTitleInfo(); } tmIdx = 0; tmSel(0); if (!open) tmSel(0); }
+function titleGender(g) { if (UI.gender !== g) createGender(); UI.gender = g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); }
 function titleExit() {
   if (typeof window.appQuit === 'function') { window.appQuit(); return; }   // exe 창 (desktop/main.go 에서 묶음)
   window.close(); setTimeout(() => toast('브라우저에서는 탭을 직접 닫아 주세요', 'warn', 2400), 150);
@@ -1234,7 +1234,7 @@ function leaveTitle(p) {
   $('#newBtn').disabled = $('#continueBtn').disabled = true; if (document.activeElement === $('#nameIn')) $('#nameIn').blur(); $('#newBtn').classList.add('busy');
   bgmFadeOut(2400);
   const el = $('#title'); el.classList.add('fade');
-  setTimeout(() => { el.style.display = 'none'; $('#tVid').pause(); }, 1850);
+  setTimeout(() => { el.style.display = 'none'; $('#tVid').pause(); createClose(); }, 1850);
   startGame(p);
 }
 $('#newBtn').onclick = () => { const n = ($('#nameIn').value || '').trim().slice(0, 10) || '용사'; { const s = loadSave(); if ((s || saveBroken) && !confirm(`저장 칸 ${slotCur}에 이미 저장이 있습니다.\n${s ? slotWho(s) : '읽을 수 없는 저장'}\n\n덮어쓰고 새로 시작할까요?`)) return; if (s) saveBackup('.bak', localStorage.getItem(SAVE_KEY)); } const p = newPlayer(n); p.gender = UI.gender || 'm'; p.bag.push({ kind: 'cons', id: 'hp_s', n: 5 }, { kind: 'cons', id: 'mp_s', n: 3 }, { kind: 'cons', id: 'recall', n: 1 }); const w = makeEquip('weapon', 1, 0, 'sword'); w.name = '연습용 목검'; p.equip.weapon = w; const t = makeEquip('top', 1, 0); t.name = '견습생 튜닉'; p.equip.top = t; leaveTitle(p); };

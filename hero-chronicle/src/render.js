@@ -84,6 +84,7 @@ function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
 // 되풀이하는 프레임 띠의 몇 번째 장인지. pp: 처음 자세로 돌아오지 않는 원화는 앞으로 갔다가 거꾸로 돌아옴 (v0.76)
 function stripFrame(M, t) { t = Math.floor(t); if (!M.pp) return t % M.n; const c = t % (2 * M.n - 2); return c < M.n ? c : 2 * M.n - 2 - c; }
 function heroImg(name) { return artImg('media/hero/' + name + '.webp'); }
+for (const k in CREATE_ART) heroImg('create_' + k);   // v1.03 캐릭터 생성 창 — 가장 먼저 보이므로 먼저 불러옴
 for (const k in HERO_ART) heroImg(k);
 function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   const g = (P.gender === 'f') ? 'f' : 'm';
