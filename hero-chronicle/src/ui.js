@@ -328,6 +328,10 @@ function talk(npc) {
 // ---------- UI ----------
 function mIc(k) { return `<img class="mic" src="media/ui/mi_${k}.webp" alt="" draggable="false">`; }   // v1.06 메뉴 창 아이콘
 function nCom(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+// v1.09 전직 창 공통 틀 (1차 · 2차 · 3차 · 전직 스크롤) — 그림은 art/cut_ui_v109.py
+function jobMedal(c, ico) { return `<div class="jm ring"><i style="background:radial-gradient(circle at 40% 32%,${c.color},#1c120c 82%)">${ico}</i></div>`; }
+function jobCard(j, act, medal, body, cls = '') { return `<div class="job ${cls}" data-job="${j}" ${act ? `onclick="${act}"` : ''} style="--jc:${CLASSES[j].color}">${medal}<b class="jn">${CLASSES[j].name}</b>${body}</div>`; }
+function jobBox(title, sub, cards, o) { return `<div class="jbox ${o.cls || ''}"><div class="jtitle"><h2${title.length > 13 ? ' class="lg"' : ''}><img src="media/ui/jp_star.webp" alt="">${title}</h2></div><p class="jsub">${sub}</p><div class="jobs" style="--n:${o.n}">${cards.join('')}</div>${o.foot ? `<div class="jfoot">${o.foot}</div>` : ''}<button class="jbtn" onclick="UI.closeModal()">${o.back || '조금 더 고민할게요'}</button></div>`; }
 const UI = {
   open: null, modal: null,
   blocking() { return !!this.modal; },
@@ -616,7 +620,7 @@ const UI = {
   modalKey(code) { if (this.modal === 'uiedit') { if (code === 'Escape' || code === 'Enter') uiEditEnd(); return; } if (this.modal === 'dialog') { if (code === 'Escape') { if (!(G.ending && G.ending.ph === 'story')) { const f = this._esc; this._esc = null; this.closeModal(); if (f) f(); } } else if (this._opts && this._opts.length === 1) this._opts[0].fn(); } else if (this.modal === 'death' && code !== 'Escape' && !G.deathGate) { this.closeModal(); respawn(); } else if (this.modal === 'clear' || this.modal === 'help') { const clr = this.modal === 'clear', fin = clr && G.ending && G.ending.ph === 'clear', f = clr && this._clr; this._clr = null; this.closeModal(); if (f) f(); else if (fin) endingRewind(); } else if (code === 'Escape' && this.modal === 'job') this.closeModal(); },
   openJob2() {   // v0.33 2차 전직: 1차 직업의 두 갈래 중 하나
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
-    el.innerHTML = `<div class="jbox"><h2>🌟 2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래</h2><p>하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.</p><div class="jobs">${list.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob2('${j}')"><div class="jc" style="background:${c.color}">${skillIco(c.skills[0])}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => skillIco(s) + ' ' + SKILLS[s].name).join('<br>')}${(c.passives || []).map(p => '<br>🧠 ' + PASSIVES[p].name + ' <small>(패시브)</small>').join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+    el.innerHTML = jobBox(`2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래`, '하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.', list.map(j => { const c = CLASSES[j]; return jobCard(j, `chooseJob2('${j}')`, jobMedal(c, skillIco(c.skills[0])), `<small>${c.desc}</small><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} ${SKILLS[s].name}</div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브</small></div>`).join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div>`); }), { n: list.length, cls: 'j2box' });
   },
   cashHtml() {   // v0.47 캐시상점: 정식 출시 전까지는 골드로 판매
     let h = `<div class="qbox">💎 정식 출시 전까지는 <b>골드</b>로 살 수 있습니다. 산 상품은 가방 「소비」 칸에 들어가고, 가방에서 사용합니다.${P.cheat ? '<br>🛠 제작자 모드: 무료' : ''}</div>`;
@@ -658,7 +662,8 @@ const UI = {
   },
   openJob(free) {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex';
-    el.innerHTML = `<div class="jbox"><h2>${free ? '📘 전직 스크롤 — 자유 전직' : '⭐ 1차 전직'}</h2><p>${free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)'}</p><div class="jobs">${JOB_LIST.map(j => { const c = CLASSES[j]; return `<div class="job" onclick="chooseJob('${j}',${free})"><div class="jc" style="background:${c.color}">${SKILLS[c.skills[0]].icon}</div><b>${c.name}</b><small>${c.desc}</small><div class="jsk">${c.skills.map(s => SKILLS[s].icon + ' ' + SKILLS[s].name).join('<br>')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div></div>`; }).join('')}</div><div class="sub">2차 전직(Lv 40)에서 대검전사·광전사 / 엘레멘탈·서먼 / 시프·어쌔신 / 레인저·거너 / 격투가·무승 으로 나뉩니다. 히든 직업은 하드 이상에서!</div>${free ? '' : '<button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button>'}</div>`;
+    const T2 = JOB_LIST.map(j => JOB2[j].map(k => CLASSES[k].name).join('·')).join(' / ');   // v1.09: 안내 글은 실제 전직표에서 (히든 직업 문구 삭제)
+    el.innerHTML = jobBox(free ? '전직 스크롤 — 자유 전직' : '1차 전직', free ? '원하는 1차 직업을 고르세요. AP·SP가 모두 초기화됩니다.' : '다섯 갈래의 길 중 하나를 고르세요. (전직 후에도 전직 스크롤로 바꿀 수 있어요)', JOB_LIST.map(j => { const c = CLASSES[j]; return jobCard(j, `chooseJob('${j}',${free})`, `<div class="jm" style="background-image:url(media/ui/jp_${j}.webp)"></div>`, `<small>${c.desc}</small><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} ${SKILLS[s].name}</div>`).join('')}</div><div class="jst">HP ${c.hp} · MP ${c.mp}<br>무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div>`); }), { n: 5, foot: `2차 전직(Lv 40): ${T2}`, back: free ? '닫기' : '' });
   },
   // v0.32 룬 부여 — 장신구 고르기 → 룬 고르기
   openRunes(who) {

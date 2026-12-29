@@ -180,15 +180,6 @@ button{font-family:inherit}
 .qbox{background:rgba(160,110,40,.12);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:13px;line-height:1.7}
 .dopts{display:flex;flex-direction:column;gap:6px}
 .dopts .btn{text-align:left}
-.jbox{width:min(1040px,96vw);background:rgba(24,30,44,.98);border-radius:20px;padding:20px;border:2px solid #ffd84d;text-align:center}
-.jbox h2{font-size:26px;margin-bottom:6px}.jbox p{color:#c8d0e0;margin-bottom:14px}
-.jobs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
-.job{background:rgba(255,255,255,.06);border-radius:14px;padding:12px;cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .15s}
-.job:hover{border-color:#ffd84d;transform:translateY(-4px);background:rgba(255,255,255,.1)}
-.jc{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px}
-.job b{font-size:18px}.job small{color:#c8d0e0;font-size:12px;line-height:1.4}
-.jsk{font-size:12px;text-align:left;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;width:100%;line-height:1.6}
-.jst{font-size:11px;color:#9fb0c8}
 .clear h1{color:#b8860b}
 /* 타이틀 — 원화(2000x1125) 위에 실제 입력칸·버튼을 % 좌표로 겹친다 */
 #title{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#0b1520;transition:opacity 1.8s ease}
@@ -264,7 +255,7 @@ body.uiedit [data-ui].drag{outline-color:#7ad6ff}
 body.uiedit #bossbar{display:block!important}
 body.uiedit canvas#game{cursor:default}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
-@media (max-width:900px){#tracker{display:none}.bar{width:140px}.jobs{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){#tracker{display:none}.bar{width:140px}}
 /* v0.23 분해 · 잠금 · 재구매 */
 .invtools{display:flex;gap:6px;align-items:center;margin-top:8px}
 .invtools .btn.on{outline:2px solid #ffd24a;box-shadow:0 0 8px rgba(255,210,74,.6)}
@@ -519,9 +510,6 @@ body.incombat .panel:hover{opacity:.95}
 #skills .slot.j3v b{position:absolute;right:3px;bottom:1px;font-size:13px;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
 #skills .slot.j3v.full{animation:j3glow 1s ease-in-out infinite alternate}
 @keyframes j3glow{from{box-shadow:0 0 4px 1px var(--jc)}to{box-shadow:0 0 16px 5px var(--jc)}}
-.j3box{max-height:94vh;overflow:auto}
-.j3jobs{grid-template-columns:repeat(2,1fr)}
-.j3jobs .job:hover{border-color:var(--jc)}.j3jobs .job.me{opacity:.6;cursor:default}
 .j3star{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#ffd84d}.j3star i{opacity:.22;font-style:normal}
 .j3id{text-align:left}
 
@@ -667,3 +655,24 @@ body.incombat .panel:hover{opacity:.95}
 #sysLog.fold #slogBody{display:none}#sysLog.fold .slogH{align-self:flex-start;border-bottom:1px solid rgba(138,106,58,.6);border-radius:5px}
 body.uiedit #sysLog{background:rgba(10,9,8,.35);pointer-events:auto}body.uiedit #slogBtn{pointer-events:none}
 @media (max-width:900px){#sysLog{display:none}}
+
+/* v1.09 전직 창 (1차 · 2차 · 3차 · 전직 스크롤 공통) — 원화 art/ui_v109/job1.webp */
+.jbox{position:relative;box-sizing:border-box;width:min(1180px,96vw);max-height:94vh;display:flex;flex-direction:column;align-items:center;text-align:center;color:#ecd9b4;border:solid transparent;border-width:135px 40px 34px;border-image:url(media/ui/jp_frame.webp) 225 275 141 275 fill/135px 165px 85px 165px stretch;filter:drop-shadow(0 14px 34px rgba(0,0,0,.7));padding:0}
+.jtitle{position:absolute;left:50%;top:-150px;transform:translateX(-50%);width:480px;max-width:88%;aspect-ratio:800/166;background:url(media/ui/jp_title.webp) center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;padding-top:28px;box-sizing:border-box;pointer-events:none}
+.jtitle h2{margin:0;font-size:22px;white-space:nowrap;display:flex;align-items:center;gap:7px;color:#f6d584;text-shadow:0 2px 3px #1a0d05,0 0 8px rgba(0,0,0,.6)}.jtitle img{width:28px;height:28px}
+.jtitle h2.lg{font-size:17px;gap:4px}.jtitle h2.lg img{width:20px;height:20px}
+.jsub{margin:-34px 0 10px;font-size:15px;color:#ecd2a0;text-shadow:0 1px 2px #000;flex:none}
+.jobs{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,226px));justify-content:center;gap:14px;width:100%;min-height:0;overflow:auto;padding:4px 2px}
+.job{--e:0;box-sizing:border-box;border:12px solid transparent;border-image:url(media/ui/jp_card.webp) 48 fill/30px stretch;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .15s,filter .15s;min-width:0}
+.job:hover{transform:translateY(-3px);filter:brightness(1.18) drop-shadow(0 0 7px var(--jc))}.job.me{opacity:.6;cursor:default;transform:none;filter:none}
+.jm{width:104px;height:104px;flex:none;background:center/100% 100% no-repeat}
+.jm.ring{position:relative;display:flex;align-items:center;justify-content:center}.jm.ring::after{content:'';position:absolute;inset:0;background:url(media/ui/jp_ring.webp) center/100% 100% no-repeat}
+.jm.ring i{width:72px;height:72px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:34px}.jm.ring i img{width:58px!important;height:58px!important;border-radius:50%;margin:0}
+.jn{font-size:22px;color:#f6d07a;text-shadow:0 2px 2px #1a0d05}.job>small{color:#ecdcbf;font-size:13px;line-height:1.4}
+.jsk{box-sizing:border-box;width:100%;text-align:left;font-size:13px;line-height:1.75;color:#f0e2c6;background:rgba(28,15,9,.55);border:1px solid rgba(20,9,4,.7);box-shadow:inset 0 1px 5px rgba(0,0,0,.5);border-radius:8px;padding:5px 9px}
+.jst{margin-top:auto;font-size:13px;line-height:1.5;color:#e3c795}
+.jfoot{flex:none;margin-top:9px;font-size:13px;color:#dcbf8a}
+.jbtn{flex:none;margin-top:9px;width:228px;height:49px;border:0;padding:0;cursor:pointer;background:url(media/ui/jp_btn.webp) center/100% 100% no-repeat;color:#fff0c4;font:inherit;font-weight:800;font-size:16px;text-shadow:0 1px 3px #3a1c04,0 0 2px #3a1c04}.jbtn:hover{filter:brightness(1.15)}
+.j2box .jobs{grid-template-columns:repeat(var(--n),minmax(0,336px))}.j2box .jsk{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;font-size:12.5px;line-height:1.7}.j2box .jsk div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j3box .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}.j3box .jsk:last-child{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}.jme{opacity:.8}
+@media (max-width:900px){.j2box .jsk{grid-template-columns:1fr}.jobs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}

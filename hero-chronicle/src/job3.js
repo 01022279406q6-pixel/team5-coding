@@ -367,10 +367,10 @@ function chooseJob3(j) {
 }
 UI.openJob3 = function (root) {
   this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const star = n => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
-  el.innerHTML = `<div class="jbox j3box"><h2>🌠 세 번째 길 — ${CLASSES[root].name}의 두 갈래</h2><p>1 · 2차 스킬과 SP · AP · 장비는 그대로 이어지고, 직업마다 하나뿐인 고유 장치(${kbLabel('KeyV')} 키)와 3차 스킬이 열립니다.</p><div class="jobs j3jobs">${JOB3[root].map(j => { const c = CLASSES[j], D = J3_ID[j], me = P.cls === j;
-    return `<div class="job${me ? ' me' : ''}" ${me ? '' : `onclick="chooseJob3('${j}')"`} style="--jc:${c.color}"><div class="jc" style="background:radial-gradient(circle,${c.color},${c.color}44 70%,transparent)">${icoImg('id_' + j, D.icon, 'sk')}</div><b>${c.name}${me ? ' <small>(지금 길)</small>' : ''}</b><small>${c.desc}<br>모습: ${c.look}</small>
+  el.innerHTML = jobBox(`세 번째 길 — ${CLASSES[root].name}의 두 갈래`, `1 · 2차 스킬과 SP · AP · 장비는 그대로 이어지고, 직업마다 하나뿐인 고유 장치(${kbLabel('KeyV')} 키)와 3차 스킬이 열립니다.`, JOB3[root].map(j => { const c = CLASSES[j], D = J3_ID[j], me = P.cls === j;
+    return jobCard(j, me ? '' : `chooseJob3('${j}')`, jobMedal(c, icoImg('id_' + j, D.icon, 'sk')), `${me ? '<small class="jme">(지금 길)</small>' : ''}<small>${c.desc}<br>모습: ${c.look}</small>
     <div class="j3star"><span>사냥 ${star(c.star[0])}</span><span>보스 ${star(c.star[1])}</span><span>생존 ${star(c.star[2])}</span><span>난도 ${star(c.star[3])}</span></div>
-    <div class="jsk"><b>${D.icon} 「${D.name}」</b> ${D.eff}<br><b>V 「${D.v}」</b> ${D.vd}</div><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} <b>${SKILLS[s].name}</b> <small>Lv ${SKILLS[s].lv3}${SKILLS[s].ult ? ' · 궁극기' : ''}</small></div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브 스킬북</small></div>`).join('')}</div></div>`; }).join('')}</div><button class="btn" onclick="UI.closeModal()">조금 더 고민할게요</button></div>`;
+    <div class="jsk"><b>${D.icon} 「${D.name}」</b> ${D.eff}<br><b>${kbLabel('KeyV')} 「${D.v}」</b> ${D.vd}</div><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} <b>${SKILLS[s].name}</b> <small>Lv ${SKILLS[s].lv3}${SKILLS[s].ult ? ' · 궁극기' : ''}</small></div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브 스킬북</small></div>`).join('')}</div>`, me ? 'me' : ''); }), { n: 2, cls: 'j3box' });
 };
 
 // ---------- 길의 시험 — 「지난 루프의 나」 ----------
