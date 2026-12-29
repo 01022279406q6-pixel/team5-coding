@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v1.10';
+const GAME_VERSION = 'v1.11';
 const RELEASE = false;   // 출시용 판에서만 true (build.py --release 가 바꿈): 제작자 모드 · 제작자 퀘스트 없음
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
@@ -39,7 +39,8 @@ const QUEST_DONE = { m5: { prologue: true }, a4: { act: 1 }, b5: { act: 2 }, c5:
 const QUEST_DROPS = {
   flag: { q: 'm2', p: 0.4 }, gear: { q: 's1', p: 0.35 }, ribbon: { q: 's2', p: 1, max: 1 }, crown: { p: 1 }, rune: { p: 1 },
   song: { q: 'a_s1', p: 0.35, max: 6 }, bronzegear: { q: 'b2', p: 0.4 }, cursedcoin: { q: 'b_s2', p: 0.35 }, goathorn: { q: 'c2', p: 0.4 },
-  rune2: { p: 1 }, rune3: { p: 1 }, rune4: { p: 1 }, rune5: { p: 1 }, rune6: { p: 1 }, lampglass: { q: 'f_s1', p: 0.35, max: 6 } };
+  rune2: { p: 1 }, rune3: { p: 1 }, rune4: { p: 1 }, rune5: { p: 1 }, rune6: { p: 1 }, lampglass: { q: 'f_s1', p: 0.35, max: 6 },
+  namepiece: { q: 'g_s1', p: 0.35, max: 6 }, rune7: { p: 1 } };   // v1.11: 표에서 빠져 있어 나오지 않던 종막 서브 「이름 없는 무덤」 조각 · 헬의 룬
 // <특전 이벤트>: v0.42부터 노말 모드에만, 계속 존재 (다른 모드가 생기면 그 모드에는 나오지 않음)
 function evOn() { return typeof P === 'undefined' || !P || !P.mode || P.mode === 'normal'; }
 

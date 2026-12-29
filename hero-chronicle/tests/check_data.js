@@ -66,15 +66,17 @@ for (const f of FILES) {
 let D;
 try {
   const ctx = { console, Math, JSON }; vm.createContext(ctx);
-  D = vm.runInContext(code['data.js'] + '\n;({ QUESTS, MONSTERS, LOOT, CONSUMABLES, NPCS, RECIPES, SHOP_LIST, ICON_ART });', ctx, { filename: 'data.js' });
+  D = vm.runInContext(code['data.js'] + '\n;({ QUESTS, MONSTERS, LOOT, CONSUMABLES, NPCS, RECIPES, SHOP_LIST, ICON_ART, QUEST_DROPS });', ctx, { filename: 'data.js' });
 } catch (e) { console.log('data.js 를 평가하지 못했다: ' + e.message); process.exit(1); }
-const { QUESTS, MONSTERS, LOOT, CONSUMABLES, NPCS, RECIPES, SHOP_LIST, ICON_ART } = D;
+const { QUESTS, MONSTERS, LOOT, CONSUMABLES, NPCS, RECIPES, SHOP_LIST, ICON_ART, QUEST_DROPS } = D;
 const isItem = id => !!(CONSUMABLES[id] || LOOT[id]);
 // 맵 id: maps.js 의 newMap('id', ...) · artMap('id', ...)
 const MAP_IDS = new Set([...code['maps.js'].matchAll(/\b(?:newMap|artMap)\(\s*'([\w]+)'/g)].map(x => x[1]));
 // 보상 전용 특수 id (game.js 가 따로 처리) — game.js 에 그 문자열이 있어야 인정
 const specialReward = id => new RegExp(`id === '${id}'`).test(gameCode());
 
+// v1.11 몬스터 전리품으로 모으는 퀘스트는 QUEST_DROPS 에도 있어야 실제로 떨어짐
+for (const [qid, q] of Object.entries(QUESTS)) { const it = q.goal && q.goal.item; if (it && LOOT[it] && LOOT[it].quest && Object.values(MONSTERS).some(m => (m.loot || []).includes(it)) && !QUEST_DROPS[it]) err(`QUESTS.${qid}: 모을 아이템 '${it}' 이 QUEST_DROPS 에 없음 (떨어지지 않음)`); }
 for (const [qid, q] of Object.entries(QUESTS)) {
   const at = `QUESTS.${qid}`;
   if (q.giver && !NPCS[q.giver]) err(`${at}: giver NPC 없음 '${q.giver}'`);

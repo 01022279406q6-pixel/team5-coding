@@ -571,7 +571,7 @@ const UI = {
   toggleMinimap() { this.mmOn = !this.mmOn; $('#mmWrap').style.display = this.mmOn ? 'block' : 'none'; },
   drawMinimapBase() {
     const m = G.map; const c = document.createElement('canvas'); c.width = m.w * 3; c.height = m.h * 3; const g = c.getContext('2d');
-    if (m.art) { const im = artImg(m.art.img || 'town'); if (!im.complete) { im.addEventListener('load', () => { if (G.map === m) UI.drawMinimapBase(); }, { once: true }); }
+    if (m.art) { const im = artImg(m.art.img || 'town'); if (!(im.complete && im.naturalWidth)) { im.addEventListener('load', () => { if (G.map === m) UI.drawMinimapBase(); }, { once: true }); }
       else { const A = m.art; const sc = document.createElement('canvas'); sc.width = A.iw / 8; sc.height = A.ih / 8; const sg = sc.getContext('2d'); sg.drawImage(im, 0, 0, sc.width, sc.height); let px; try { px = sg.getImageData(0, 0, sc.width, sc.height).data; } catch (e) { px = null; }
         for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const [u, v] = artToImg(A, i + 0.5, j + 0.5); if (u < 0 || v < 0 || u >= A.iw || v >= A.ih) continue; const q = (Math.floor(v / 8) * sc.width + Math.floor(u / 8)) * 4; g.fillStyle = px ? `rgb(${px[q]},${px[q + 1]},${px[q + 2]})` : (m.block[j * m.w + i] ? '#2f4a2c' : '#a8c88a'); g.fillRect(i * 3, j * 3, 3, 3); } }
       this.mm = c; return; }

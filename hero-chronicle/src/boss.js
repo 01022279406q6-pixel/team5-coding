@@ -470,7 +470,7 @@ function endingTick(dt) {
 function loopClear() {   // v0.50 회차 종막 클리어
   // v0.70 H5-3: 헬 가드를 뺌 — 헬은 g6(마왕 헬)이 없고, 오딘 처치(asEnding → l_g8 완료 · hell_end.js)로만 여기 옴. 헬이 마지막 회차라 다음 회차 열기는 없음
   const L = curLoop(), E = L.emblem; P.flags[L.clearFlag] = true;   // v0.51: 회차 표의 필드로
-  if (E && !P.flags[E.flag]) { P.flags[E.flag] = true; const it = makeLoopEmblem(E.name, E.lv); if (!addEquip(it)) { if (G.map && !G.map.asgard) dropAt(PS.x, PS.y, { kind: 'item', item: it }); else P.bag.push(it); } }
+  if (E && !P.flags[E.flag]) { P.flags[E.flag] = true; const it = makeLoopEmblem(E.name, E.lv); P.bag.push(it); }   // v1.11: 가방이 가득 차도 받음 (바닥에 떨어지면 엔딩에서 맵이 바뀌며 사라졌음)
   if (loopIdx() + 1 < RUN_LOOPS.length) unlockLoop(loopIdx() + 1);   // 다음 회차 열기
 }
 function endingRewind() {

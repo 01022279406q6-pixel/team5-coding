@@ -316,7 +316,7 @@ function j3DrawBody() {
 function j3SlotHtml() { if (!j3On()) return ''; const D = J3_ID[P.cls]; return `<div class="slot j3v" id="j3v" style="--jc:${CLASSES[P.cls].color}" title="${D.v} (${kbLabel('KeyV')}) — ${D.vd}" onclick="j3Identity()"><i id="j3arc"></i><span class="ic">${icoImg('id_' + P.cls, D.icon, 'sk')}</span><span class="k">${kbLabel('KeyV')}</span><b id="j3n"></b><div class="cd" id="cdV"></div></div>`; }
 function j3HudTick() {
   const el = document.getElementById('j3v'); if (!el || !j3On()) return; const S = j3S(), D = J3_ID[P.cls], q = S.g / D.max;
-  const n = j3HudTxt(S), t = document.getElementById('j3n'); if (t.textContent !== n) t.textContent = n;
+  const n = j3HudTxt(S), t = document.getElementById('j3n'); if (t.dataset.v !== n) { t.dataset.v = n; t.textContent = n; }   // v1.11 이모지가 그림으로 바뀌면 글이 달라 보여 매 프레임 다시 쓰던 문제
   const w = (q * 100).toFixed(0) + '%', arc = document.getElementById('j3arc'); if (arc._w !== w) { arc._w = w; arc.style.setProperty('--g', w); }
   el.classList.toggle('full', (j3Hot(S) && !(PS.j3cd > 0)) || !!S.v || !!S.fuse); document.getElementById('cdV').style.height = D.cd && PS.j3cd > 0 ? 100 * PS.j3cd / D.cd + '%' : '0';
 }

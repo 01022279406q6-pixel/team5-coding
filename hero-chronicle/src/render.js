@@ -740,7 +740,7 @@ function render() {
   for (const mb of G.mobs) if (mb.gim && mb.gim.ph !== 'wing') { const c = iso(mb.gim.cx, mb.gim.cy); tc = [c[0], c[1] - 20]; }   // v0.32: 독 브레스 기믹 중에는 투기장 전체가 보이게
   if (m.art) { const A = m.art; const l = -A.U0 * A.S, r = (A.iw - A.U0) * A.S, t = -A.V0 * A.S, b = (A.ih - A.V0) * A.S; tc[0] = r - l > CW ? clamp(tc[0], l + CW / 2, r - CW / 2) : (l + r) / 2; tc[1] = b - t > CH ? clamp(tc[1], t + CH / 2, b - CH / 2) : (t + b) / 2; } G.cam.x += (tc[0] - G.cam.x) * 0.15; G.cam.y += (tc[1] - G.cam.y) * 0.15;
   const shx = G.shake ? rand(-G.shake, G.shake) : 0, shy = G.shake ? rand(-G.shake, G.shake) : 0; G.cam.x += shx; G.cam.y += shy;
-  if (m.art) { const im = artImg(m.art.img || 'town'); const [gx, gy] = artOrigin(m.art); if (im.complete) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
+  if (m.art) { const im = artImg(m.art.img || 'town'); const [gx, gy] = artOrigin(m.art); if (im.complete && im.naturalWidth) ctx.drawImage(im, gx, gy, m.art.iw * m.art.S, m.art.ih * m.art.S); }
   else { const gr = GROUND[m.id]; ctx.drawImage(gr.c, Math.round(-G.cam.x + CW / 2 - gr.ox), Math.round(-G.cam.y + CH / 2 - gr.oy)); }
   // 물 반짝임
   if (!m.dark) { ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 40; i++) { const x = (i * 37.7) % m.w, y = (i * 53.3 + G.time * 0.3) % m.h; if (m.get(Math.floor(x), Math.floor(y)) === T.WATER) { const [sx, sy] = W2S(x, y); ctx.fillRect(sx, sy, 6 + Math.sin(G.time * 3 + i) * 3, 1.5); } } }

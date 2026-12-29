@@ -65,6 +65,7 @@ function odCut(m, dmg) {
   const full = Math.min(dmg, O.bk); O.bk -= full; let v = full + (dmg - full) * OD1.LEAK;
   if (odPartOf(m) === 'raven') { if (v >= m.hp - 1) { m.odOut = true; v = Math.max(0, m.hp - 1); } }
   else if (!(O.set && O.set.bar != null)) v = Math.min(v, Math.max(0, b.hp - Math.max(1, odFloorLine(b, O) * L)));
+  if (v < full) O.bk += full - v;   // v1.11 깎이지 않은 몫은 돌려줌 (750줄에 멈춘 오딘이 광역 공격의 한도를 다 써서 까마귀가 거의 안 깎이던 문제)
   O.dmgSum += Math.max(0, raw - v); return v;
 }
 

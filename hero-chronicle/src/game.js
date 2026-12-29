@@ -240,7 +240,7 @@ function makeActEmblem(type, lvOver) {
 function tryActEmblem(mob) {
   const t = mob.type; if (!ACT_EMBLEMS[t] || !P) return; P.flags = P.flags || {}; if (P.flags['emb_' + t]) return;
   P.flags['emb_' + t] = true; const it = makeActEmblem(t);
-  if (!addEquip(it)) dropAt(mob.x, mob.y, { kind: 'item', item: it });
+  P.bag.push(it);   // v1.11: 한 번뿐인 보상 — 가방이 가득 차도 받음 (바닥에 두면 맵을 옮길 때 사라졌음)
   toast(`🏅 최초 클리어 보상: <span style="color:#ff9d2e">${it.name}</span> (전설 · 옵션 고정)`, 'good', 4500);
 }
 // ---------- v0.58 등급 개편: 고대 세트 · 신화 · 고대 무기 제작 (향후계획서 3장) ----------
@@ -439,14 +439,15 @@ function rewardSlots(q) {   // 탭별로 필요한 빈칸 수
   for (const r of q.reward.items.map(loopReward)) { const [id] = r.split(':'); if (id === 'legend') { need.equip++; continue; } if (id.startsWith('hxmem_') || id.startsWith('title_')) continue; if (id === 'ev_start_gear') need.equip += EV_START_GEAR.length; else if (id === 'deco_ribbon') continue; else if (!P.bag.some(e => e.id === id)) { const kind = CONSUMABLES[id] ? 'cons' : LOOT[id] ? 'loot' : null; if (kind) need[bagTabOf({ kind, id })]++; } }
   return need;
 }
-function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > bagFree(t)) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${bagFree(t)}칸)`; return null; }
+function rewardRoomMsg(q) { const need = rewardSlots(q); for (const t in need) if (need[t] > Math.max(0, bagFree(t))) return `가방 「${BAG_TAB_NAME[t]}」 빈칸이 ${need[t]}칸 필요합니다 (지금 ${Math.max(0, bagFree(t))}칸)`; return null; }
 function giveReward(id) {
   if (hardReward(id)) return;
   if (nmbReward(id)) return;   // v0.63 나이트메어: 실 조각 · 유물 상자 · 계약   // v0.53 하드: 기억 조각 · 전설 장비 · 칭호
-  const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) addStack('cons', rid, n); else if (LOOT[rid]) addStack('loot', rid, n); return; }
+  const put = (kind, rid, n) => { if (!addStack(kind, rid, n)) P.bag.push({ kind, id: rid, n }); };   // v1.11 대화로 받는 보상은 미리 빈칸을 확인함 — 엔딩에서 저절로 끝나는 퀘스트만 가득 찬 가방에서 보상을 잃던 문제
+  const [rid, cnt] = id.split(':'); if (cnt) { const n = +cnt; if (CONSUMABLES[rid]) put('cons', rid, n); else if (LOOT[rid]) put('loot', rid, n); return; }
   if (id === 'ev_start_gear') { for (const [s, nm, e] of EV_START_GEAR) addEquip(makeStartGear(s, nm, e)); toast(`🎁 <span style="color:#c27bff">시작의 장비 ${EV_START_GEAR.length}종</span>을 받았다!`, 'good', 3200); return; }
   if (id === 'deco_ribbon') { P.deco.ribbon = true; toast('🎀 장식 [미나의 리본]을 얻었다! (머리에 표시)', 'good'); return; }
-  if (CONSUMABLES[id]) addStack('cons', id, 1); else if (LOOT[id]) addStack('loot', id, 1);
+  if (CONSUMABLES[id]) put('cons', id, 1); else if (LOOT[id]) put('loot', id, 1);
 }
 function canEquip(it) { if (it.kind === 'equip') syncGrow(it); if (!it.grow && it.lv > P.lv) return `레벨 ${it.lv} 이상 필요`; if (it.slot === 'weapon' && !it.allCls && !WEAPON_TYPES[it.wtype].cls.includes(P.cls)) return `${WEAPON_TYPES[it.wtype].cls.filter(c => c !== 'beginner').map(c => CLASSES[c].name).join('·')} 전용`; return null; }
 function equipItem(idx) {
@@ -694,6 +695,7 @@ function switchLoop(mode) {
   for (const e of nx.items || []) if (!addStack(e.kind, e.id, e.n)) P.bag.push({ kind: e.kind, id: e.id, n: e.n });
   P.mode = mode; P.loopSeen = P.loopSeen || {}; const first = !P.loopSeen[mode]; P.loopSeen[mode] = true;
   for (const k in MAP_CACHE) delete MAP_CACHE[k];   // 퀘스트에 따라 달라지는 NPC · 포탈을 다시 만든다
+  wpReset();
   G.ending = null; G.storyBgm = null; G.allies = [];
   questReadyNotified = {}; for (const id in P.quests) if (questActive(id) && questDone(id)) questReadyNotified[id] = true;
   jingle('rewind'); loadMap('town'); recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
@@ -1844,11 +1846,11 @@ function update(dt) {
   let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
   if (!onPortal) G.portalLock = false;
   else if (!G.portalLock) {
-    const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub')) && p_req(onPortal);   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
+    const msPass = ((G.map.id === 'valkyrie' && onPortal.to === 'mshub') || (G.map.id === 'surtthrone' && onPortal.to === 'nfhub') || (G.map.id === 'moat' && onPortal.to === 'eljudnir')) && p_req(onPortal);   // v1.11: 해자 → 헬의 옥좌도 같은 방식 (옥좌에서 쓰러질 때마다 요르문간드를 다시 잡아야 하던 문제)   // v0.43: 수르트의 옥좌 → 니플헤임도 같은 방식   // v0.42: 무스펠헤임 자격이 있으면 브륀힐드를 잡지 않아도 이 포탈만은 지나갈 수 있음
     if (onPortal.inf) { G.portalLock = true; infPortal(onPortal); return; }   // v0.55 무한 모드 균열 포탈
     if (onPortal.asNext && !asPortalOpen(onPortal)) { G.portalLock = true; toast('🔒 금빛 실이 길을 막고 있다.', 'warn', 2400); }
     else if (onPortal.asOut && !PS.dead && G.mobs.some(o => o.asBoss && !o.dead && o.aggro)) { G.portalLock = true; toast('🔒 싸우는 중에는 물러설 수 없다!', 'warn', 2400); }
-    else if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
+    else if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : G.map.id === 'moat' ? ' (「옥좌」 퀘스트를 받으면 성문만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
     else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } if (onPortal.asOut) asLeave(); loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
@@ -1925,9 +1927,9 @@ function questNeedsMob(type) {
   return false;
 }
 function actBossOf(id) { let m; try { m = getMap(id); } catch (e) { return null; } const u = (m.uniques || []).find(q => ACT_EMBLEMS[q.type]); return u ? u.type : null; }
-function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead)); }
+function bossRoomLocked() { return !!(!(P && P.cheat) && G.map && G.map.bossRoom && !PS.dead && G.mobs.some(o => o.unique && !o.dead && (o.d.boss || o.d.named))); }   // v1.11 보스만 셈 (에이린을 이겨도 호위병이 남아 있으면 안 열리던 문제)
 function p_req(p) { if (p.soon) return false; if (P && P.cheat) return true;   // v0.47: 제작자 모드는 퀘스트와 상관없이 모든 맵 입장
-  if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req]; return !!q; }
+  if (p.reqDone) return !!(P.quests[p.reqDone] && P.quests[p.reqDone].state === 'done'); if (!p.req) return true; const q = P.quests[p.req] || (p.req === 'f5' && isHell() ? P.quests.l_f5 : null); return !!q; }   // v1.11 헬 6막은 f5 대신 l_f5 (세 번째 뿌리로 못 들어가던 문제)
 function boom(p) { addFx({ k: 'ring', x: p.x, y: p.y, r: p.boom, col: '#ff9a4d', max: 0.25 }); { const bk = p.sk === 'hg_rocket' ? 'hg_boom' : 'boom'; skRing(bk, p.x, p.y, p.boom); if (bk === 'hg_boom') skRing('f_ring', p.x, p.y, p.boom); } for (const m of mobsAround(p.x, p.y, p.boom)) damageMob(m, p.mult, projOpts(p)); sfx('boom'); }
 
 // ---------- 퀘스트 ----------
@@ -1987,21 +1989,27 @@ function qGiver(id) { return nmbGiver(id, QUESTS[id].giver); }   // v0.63 나이
 function qTurnin(id) { return nmbGiver(id, QUESTS[id].turnin || QUESTS[id].giver, true); }
 // v0.40: 메인 퀘스트 이정표 — 가야 할 곳(같은 맵이면 목표 지점, 아니면 다음 포탈)을 찾음
 let WP_ADJ = null; const WP_LOC = {};
+// v1.11 이야기가 진행돼야 서는 NPC 의 맵 (맵을 만들 때는 없어서 이정표가 길을 못 찾던 문제)
+const WP_DYN = { hrungnir_rest: 'hrungnir', surtr: 'surtthrone', nidhogg_rest: 'nidroot', tyr_rest: 'eljudnir', hel_rest: 'eljudnir', eirin_rest: 'alfarena', brokk_rest: 'svhub', hrungnir_shop: 'jthub', surtr_smith: 'mshub' };
+function wpReset() { WP_ADJ = null; for (const k in WP_LOC) delete WP_LOC[k]; }
 function wpAdj() { if (!WP_ADJ) { WP_ADJ = {}; for (const id in MAP_BUILDERS) { try { WP_ADJ[id] = getMap(id).portals.map(p => p.to); } catch (e) { WP_ADJ[id] = []; } } } return WP_ADJ; }
 function wpMapsOf(kind, key) {   // 그 NPC · 몬스터가 있는 맵들
   const ck = kind + ':' + key; if (WP_LOC[ck]) return WP_LOC[ck]; const out = [];
   for (const id in wpAdj()) { const m = getMap(id);
     if (kind === 'npc' ? m.npcs.some(n => n.id === key) : (m.spawns.some(s => s.type === key) || m.uniques.some(u => u.type === key))) out.push(id); }
+  if (!out.length && kind === 'npc' && WP_DYN[key]) return [WP_DYN[key]];
   return (WP_LOC[ck] = out);
 }
 function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
   const ids = Object.keys(P.quests).filter(id => questActive(id) && QUESTS[id].main);
   if (ids.length) {
     const id = ids[0], q = QUESTS[id], g = q.goal;
+    { const hw = hsWp(id); if (hw) return hw; }   // v1.11 헬 이야기 퀘스트 (hell_story.js)
     if (questDone(id)) return { kind: 'npc', key: qTurnin(id), label: NPCS[qTurnin(id)].name };
     if (g.visit) return { kind: 'map', key: g.visit, label: getMap(g.visit).name };
     if (g.talk) return { kind: 'npc', key: g.talk, label: NPCS[g.talk].name };
-    if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill; return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
+    if (g.kill === 'hel' && loopIdx()) return { kind: 'map', key: 'eljudnir', label: MONSTERS.hel.name };   // v1.11 하드 이상은 옥좌에 헬 대신 다른 상대가 서 있어 길을 못 찾던 문제
+    if (g.kill) { const k = g.kill === 'twinwitch' ? 'witchfire' : g.kill, T = nmTraceOf(id); return { kind: 'mob', key: k, label: MONSTERS[k].name, spot: T && T.kind === 'cross' ? nmTraceSpot(T) : null }; }   // v1.11 마른 해자: 옥좌 문 앞을 가리킴
     if (g.item) { const k = Object.keys(MONSTERS).find(t => (MONSTERS[t].loot || []).includes(g.item) && wpMapsOf('mob', t).length); if (k) return { kind: 'mob', key: k, label: MONSTERS[k].name }; }
     if (g.job) return { kind: 'npc', key: 'trainer', label: NPCS.trainer.name };
     return { kind: 'npc', key: qGiver(id), label: NPCS[qGiver(id)].name };
@@ -2010,10 +2018,12 @@ function wpGoal() {   // { kind:'npc'|'mob'|'map', key, label }
   return null;
 }
 function wpTarget() {   // { x, y, label, portal } — 이 맵에서 향할 곳
+  if (G.ending && G.ending.ph === 'bifrost' && G.map && G.map.id === 'bifrost') { const e = AP('bifrost', 'end'); return e && { x: e[0], y: e[1], label: '다리 끝' }; }   // v1.11 엔딩: 무너진 뒤쪽 문을 가리키던 문제
   if (!P || !G.map) return null; const goal = wpGoal(); if (!goal) return null; const cur = G.map.id;
-  const maps = goal.kind === 'map' ? [goal.key] : wpMapsOf(goal.kind, goal.key);
+  const maps = goal.maps ? goal.maps : goal.kind === 'map' ? [goal.key] : wpMapsOf(goal.kind, goal.key);
   if (maps.includes(cur)) {
     if (goal.kind === 'map') return null;
+    if (goal.spot) return { x: goal.spot[0], y: goal.spot[1], label: goal.label };
     if (goal.kind === 'npc') { const n = G.map.npcs.find(n => n.id === goal.key); return n && { x: n.x, y: n.y, label: goal.label }; }
     let best = null, bd = 1e9; for (const mb of G.mobs) if (!mb.dead && mb.type === goal.key) { const d = Math.hypot(mb.x - PS.x, mb.y - PS.y); if (d < bd) { bd = d; best = mb; } }
     if (best) return { x: best.x, y: best.y, label: goal.label };

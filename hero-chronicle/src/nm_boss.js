@@ -280,6 +280,7 @@ const NM_BOSS = {
   tyr: { enter: ['tyr', '⚔️ 전쟁의 신 티르: "맹세의 신 티르가 맹세를 지킨다. 칼을 들어라."'] },
 };
 function nmBossMsg(m) {
+  if (!m.inf && nmbQuiet(m.id)) return [null, NMB_QUIET[m.id][1]];
   if (nmbRfHell() && m.id === 'nidroot' && m.bossRoom) return [null, RF_HELL_TXT.enter];   // v0.68 헬 (스크립트_헬 8-5)
   if (!nmbOn() || !m.uniques || !m.bossRoom) return null;
   for (const u of m.uniques) { const B = NM_BOSS[nmbSwap(m, u.type)]; if (B && B.enter) return [B.enter[0], (B.enter[1].includes('"') && !B.enter[1].startsWith('⚔️') ? '⚔️ ' : '') + B.enter[1]]; }
@@ -292,7 +293,12 @@ function nmbPairRage(o) { const B = isNightmare() && NM_BOSS[o.type]; return B &
 
 // ---------- 6막 니드호그 · 종막 헬 대신 (loadMap 유니크 줄) ----------
 function nmbSwap(m, type) { if (m.id === 'nidroot' && type === 'nidhogg' && (nmbOn() || nmbRfHell())) return 'runeFetter'; if (!nmbOn()) return type; if (m.id === 'eljudnir' && type === 'hel') return 'tyr'; return type; }
+// v1.11 이야기 퀘스트(n_c6 · n_e6 · n_f6)로 쓰러뜨린 상대와 이야기하러 온 동안에는 보스방을 비워 둠 (헬의 hsQuiet 와 같은 방식 — 다시 싸워야 나갈 수 있던 문제)
+const NMB_QUIET = { hrungnir: ['n_c6', '🪨 결투장 한가운데, 흐룽니르가 앉아 가슴의 돌 심장을 두드린다. 쿵.'], surtthrone: ['n_e6', '🔥 검이 잠든 옥좌 뒤에서 거인의 긴 한숨이 들린다.'], nidroot: ['n_f6', '🌿 땅 밑에서 긴 숨소리가 올라온다.'] };
+function nmbQuiet(id) { const Q = NMB_QUIET[id]; return !!(Q && isNightmare() && questActive(Q[0])); }
+{ const orig = actBossOf; actBossOf = function (id) { return nmbQuiet(id) ? null : orig(id); }; }
 function nmbSkipUnique(m, u) {
+  if (nmbQuiet(m.id)) return true;
   const t = nmbSwap(m, u.type); if (t === u.type) return false;
   const mob = spawnMob(t, u.x, u.y, null, false); mob.unique = true; mob.nmcBoss = true; return true;
 }
@@ -743,7 +749,8 @@ HB.hb_nmxknot = {
     const S = G.nx; addPx('slash_gold', m.x, m.y, { h: 26 }); addText(m.x, m.y - 1, '실이 끊어졌다', '#ffd166', true); nmSfx('thread_cut', 'enh_ok');
     if (!S || m.nxI == null) return; const id = S.id, D = S.D; S.cut++;
     if (!D.fight) P.flags['nxk_' + id + '_' + m.nxI] = true;
-    if (D.piece) addStack('loot', D.piece, 1);
+    if (D.piece && !addStack('loot', D.piece, 1)) P.bag.push({ kind: 'loot', id: D.piece, n: 1 });   // v1.11 가방이 가득 차도 잃지 않음 (매듭은 다시 안 생겨 진행이 막히던 문제)
+   
     const line = D.cut && D.cut[m.nxI]; if (line) { const sp = line.indexOf(':'); nxShout(sp > 0 && sp < 8 ? [{ '수르트': 'surtr', '시그니': 'signy', '거인 뵈르': null }[line.slice(0, sp)] || null, line] : [null, line]); }
     if (D.giant) { const g = S.extra.find(o => o.nxI === m.nxI); if (g && !g.dead) { hbaGone(g); addText(g.x, g.y - 1.6, '정신을 차렸다', '#bfe6ff', true); } }
     if (D.fight) { if (S.cut >= D.spots.length) toast('🧵 두 가닥을 모두 끊었다 — 이제 이기기만 하면 된다', 'good', 2600); nxFightCheck(); return; }
@@ -790,7 +797,7 @@ function nmbReward(id) {
   return false;
 }
 function nmbThread(qid) {
-  if (P.flags['thr_' + qid]) return; P.flags['thr_' + qid] = true; addStack('loot', 'nm_threadpiece', 1);
+  if (P.flags['thr_' + qid]) return; P.flags['thr_' + qid] = true; if (!addStack('loot', 'nm_threadpiece', 1)) P.bag.push({ kind: 'loot', id: 'nm_threadpiece', n: 1 });
   const n = nmbThreads();
   if (n === 1) nmbPages([['🧵 실 조각', null, '끊어진 실 끝이 손바닥 위에서 굳어 조각이 된다. 금빛이 아니라 아무 색도 없는 투명한 실이다 — 누구의 것도 아닌 실.<div class="qbox">🧵 실 조각 (1/8) — 모을수록 오딘의 실이 너를 붙잡기 어려워진다.</div>']]);
   else if (n >= 8) toast('🧵 실 조각 8/8 — 헬의 옥좌에 묶인 자의 실이 느슨해졌다.', 'good', 5000);
@@ -810,7 +817,7 @@ function nmbQuestDone(id) {
   if (P && isHell() && (id === 'f5' || id === 'l_f5')) delete MAP_CACHE.nidroot;   // v0.68 헬: 족쇄를 깬 뒤 뿌리 맵을 다시 만듦 (니드호그 NPC)
   if (!P || !isNightmare()) return;
   const auto = NMB_AUTO[id];
-  if (auto && !P.quests[auto]) setTimeout(() => { if (!P.quests[auto]) hardAccept(auto); }, 1400);
+  if (auto && !P.quests[auto]) setTimeout(() => { if (isNightmare() && !P.quests[auto]) hardAccept(auto); }, 1400);
   if (id === 'f5') delete MAP_CACHE.nidroot;
   if (id === 'n_g7') setTimeout(nmbEnding, 900);
 }

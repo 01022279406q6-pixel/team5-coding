@@ -137,7 +137,7 @@ const HS_ENTER = {
   helshadow: [null, '⚔️ 헬의 그림자: "나는 네가 지난번에 했던 그대로 한다. …그런데 주인님이 옥좌에 계신다. 묶이지 않은 채로. 나는 왜 아직 여기 있지?"'],
   jormungandr: [null, '⚔️ 요르문간드: "꼬리를 물었다. 네 번째로. …아버지가 왔었지. 초록 망토. 나에게 아무 말도 하지 않고 너에게만 말하더군. 늘 그랬다."'],
 };
-const HS_QUIET_MSG = { alfarena: '🗡️ 수련장 바닥에 검 한 자루가 꽂혀 있다. 그 위로 금가루가 쌓인다.', hrungnir: '🪨 결투장 한가운데, 흐룽니르가 앉아 가슴의 돌 심장을 두드린다. 쿵.', witchmarsh: '🌊 갈대 늪 — 바람에서 밀물 냄새가 난다.' };
+const HS_QUIET_MSG = { alfarena: '🗡️ 수련장 바닥에 검 한 자루가 꽂혀 있다. 그 위로 금가루가 쌓인다.', hrungnir: '🪨 결투장 한가운데, 흐룽니르가 앉아 가슴의 돌 심장을 두드린다. 쿵.', witchmarsh: '🌊 갈대 늪 — 바람에서 밀물 냄새가 난다.', surtthrone: '🔥 검이 잠든 옥좌 뒤에서 거인의 긴 한숨이 들린다.', nidroot: '🌿 땅 밑에서 긴 숨소리가 올라온다.' };
 { const orig = nmBossMsg; nmBossMsg = function (m) {
   if (hsOn() && m && !m.inf && !m.asgard) {
     if (hsQuiet(m.id)) return HS_QUIET_MSG[m.id] ? [null, HS_QUIET_MSG[m.id]] : null;
@@ -150,6 +150,8 @@ function hsQuiet(id) {
   if (!hsOn()) return false;
   if (id === 'alfarena') return questActive('l_a5') && !P.flags.hlok_l_a5;
   if (id === 'hrungnir') return questActive('l_c6') && !P.flags.hlc6_1;
+  if (id === 'surtthrone') return questActive('l_e6') && !P.flags.hle6_1;   // v1.11 5막 · 6막도 같은 방식
+  if (id === 'nidroot') return questActive('l_f6') && !P.flags.hlok_l_f6;
   if (id === 'witchmarsh') return !!(G.lx && G.lx.id === 'lx_4');
   return false;
 }
@@ -383,6 +385,18 @@ function hsG7Pages() {
     ['', null, '다리 끝 난간에, 언제 왔는지 초록 망토의 사람이 걸터앉아 있다.']);
   return P8;
 }
+// v1.11 이정표: 헬 이야기 퀘스트의 지금 갈 곳 (단계마다 다름)
+function hsWp(id) {
+  if (!hsOn() || !QUESTS[id].goal.hl) return null; const F = P.flags;
+  const npc = (key, map) => ({ kind: 'npc', key, label: NPCS[key].name, maps: [map] });
+  if (id === 'l_m0' && !F.hlm0_loki) return npc('stone', 'town');
+  if (id === 'l_c6') return F.hlc6_1 ? npc('hrungnir_shop', 'jthub') : npc('hrungnir_rest', 'hrungnir');
+  if (id === 'l_e6' && !F.hlok_l_e6) return F.hle6_1 ? npc('surtr_smith', 'mshub') : npc('surtr', 'surtthrone');
+  if (id === 'l_g6') return F.hlg6_1 ? npc('hel_rest', 'eljudnir') : npc('tyr_rest', 'eljudnir');
+  if (id === 'l_g7') return F.hlg7_1 ? npc('loki', 'bifrost') : npc('hel_rest', 'bifrost');
+  if (id === 'l_g8') return G.map && G.map.asgard ? null : npc('as_gate', 'bifrost');
+  return null;
+}
 // 장면을 볼 NPC → [장면, 장면이 끝났다는 깃발]
 function hsSceneFor(npc) {
   if (questActive('l_e6') && !P.flags.hle6_1 && npc === 'surtr') return ['l_e6', 'hle6_1'];
@@ -542,8 +556,8 @@ const LX = {
 // 과제 자리 (맵 · 좌표)
 const LX0_SPOTS = [['town', () => [TORVALD_AT[0] + 2.0, TORVALD_AT[1] + 1.2]], ['field', () => [46, 42]], ['field', () => [AP('field', 'in_arena')[0] + 2.5, AP('field', 'in_arena')[1] + 3.5]], ['cave', () => [AP('cave', 'in_field')[0] + 4, AP('cave', 'in_field')[1]]]];
 const LX2_COALS = [[46, 44], [54, 38], [40, 50]];
-const LX3_STEPS = [[42.5, 66], [47.5, 57.5], [53, 49], [59, 41], [65.5, 34.5]];
-const LX4_SHADOWS = [[31, 39], [34, 58], [50, 35], [54, 57]];
+const LX3_STEPS = [[42.5, 66], [47.5, 57.5], [52.8, 51.2], [59, 41], [65.5, 34.5]];
+const LX4_SHADOWS = [[31, 36.9], [34, 58], [53, 37.2], [54, 57]];   // v1.11 세 번째 발자국 · 늪 그림자 둘이 바위 · 물 속(걸어서 못 닿는 자리)에 있던 것을 옮김
 // v0.70: 꺼진 화로 (협곡 · 불씨 둔덕 · 늑대 바위 · 마그마 굴 입구) · 시그니의 길 (얼음 강 서쪽 입구 → 세 번째 뿌리 입구) · 얼음 가시 · 멈춘 순간
 const LX5_BRAZ = [['msfield1', [42, 50]], ['msfield1', [52, 57]], ['msfield1', [42, 38]], ['msfield2', [39.5, 37.5]]];
 const LX6_PATH = [[19.4, 49.9], [27, 48.5], [38, 48], [45, 47.5], [51, 46], [58, 42], [59.5, 34], [58.8, 28.4]];
@@ -723,6 +737,7 @@ function hsF5Done() { if (!hsDone('f5')) P.quests.f5 = { state: 'done', prog: 1 
 // l_g6 을 끝내면 옥좌 뒤에 비프로스트로 가는 무지개 포탈 (maps.js buildEljudnir 도 같은 자리에 세움)
 function hsG6Done() {
   const m = MAP_CACHE.eljudnir; if (m && !m.portals.some(p => p.to === 'bifrost')) { m.portals.push({ x: 39.4, y: 39.4, to: 'bifrost', tx: AP('bifrost', 'start')[0], ty: AP('bifrost', 'start')[1], label: '비프로스트 끝 (옥좌 뒤 무지개 다리)', rainbow: true }); shapePortals(m); }
+  wpReset();
   setTimeout(() => toast('🌈 옥좌 뒤의 벽이 갈라지고, 바랜 무지개 다리가 드러났다', 'good', 4200), 900);
 }
 // 자동 수락 — l_g8 은 로키의 의뢰 대사와 함께 (창이 닫힌 뒤)
