@@ -254,7 +254,7 @@ QUEST_TEXT.h_job3 = { offer: '당신은 이미 여러 번, 이 하루를 걸었�
 Object.assign(QUEST_TEXT, HARD_QUEST_TEXT);   // v0.52 하드 퀘스트 대사 (hard.js)
 TALK.torvald = [];   // 하드 전용 NPC — 대사는 hard.js 의 HARD_TALK
 // 대화 초상화가 있는 NPC (media/faces/<id>.webp, art/cut_faces.py)
-const NPC_FACES = ['infkeeper', 'infmerchant', 'chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2', 'torvald', 'hermod_wrath', 'hel_1', 'tyr', 'tyr_wrath', 'hrungnir_1', 'hrungnir_2', 'nidhogg'];   // v0.63 나이트메어 N-3
+const NPC_FACES = ['infkeeper', 'infmerchant', 'chief', 'merchant', 'smith', 'trainer', 'mina', 'elara', 'fio', 'bard', 'eitri', 'dvalin', 'nar', 'skadi', 'grid', 'mokk', 'freyja', 'njord', 'solbi', 'logi', 'surtr', 'nidhogg_rest', 'modgudr', 'frosti', 'signy', 'hermod', 'grima', 'baldr', 'hel_2', 'torvald', 'hermod_wrath', 'hel_1', 'tyr', 'tyr_wrath', 'hrungnir_1', 'hrungnir_2', 'nidhogg', 'sinmara', 'iska', 'ranya', 'bor'];   // v0.63 나이트메어 N-3
 // v0.17: 보스 대사 알림에 붙이는 작은 초상화
 const faceTag = f => f ? `<img class="tface" src="media/faces/${f}.webp" alt="">` : '';
 // 가방 탭: 장비 / 소비(물약·스크롤·비약) / 기타(전리품·재료·퀘스트)
@@ -614,6 +614,7 @@ const UI = {
   },
   dialog(name, text, opts, after) {   // after: 뒤처리가 있는 이야기 — Esc 로 닫아도 이 함수를 부름 (v0.91)
     this._esc = after || null; this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
+    { const A = typeof NMB_NPC_ART !== 'undefined' && NMB_NPC_ART[this.face]; if (A && A.face && !NPC_FACES.includes(this.face)) this.face = A.face; }   // v1.12 쉬고 있는 흐룽니르 · 헬 · 티르: 이미 있는 얼굴 그림
     const face = this.face && NPC_FACES.includes(this.face) ? `<img class="dface" src="media/faces/${this.face}.webp" alt="">` : '';
     el.innerHTML = `<div class="dbox${face ? ' hasface' : ''}">${face}<div class="dmain"><div class="dn">${String(name).startsWith('<img class="em"') ? name : esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div></div>`;
     el.querySelectorAll('.dopts > button[data-i]').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });   // v0.72: 아래쪽 선택지만 — 본문 안 버튼(변경권 · +5 강화 · 무기 변환)의 onclick 을 덮어쓰던 문제

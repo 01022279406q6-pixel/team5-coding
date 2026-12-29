@@ -811,7 +811,7 @@ function damageMob(mob, mult, opts) {
   dmg *= nmDmgMul(mob);   // v0.60 나이트메어: 수호 · 실 묶인 · 변이 각인
   if (!opts.ally) dmg *= nmcAtkMul() * nmbDmgMul(mob, opts);   // v0.63 계약 스킬 공격 · N-3 보스 (방패 정면 · 맹세의 파기)
   dmg *= j3DmgMul(mob, opts);   // v0.77 3차 고유 장치
-  if (!opts.ally) dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해)
+  dmg *= 1 + infThreadVal('dmg');   // v0.57 무한: 실 (주는 피해) · v1.12 소환수 · 포탑이 준 피해에도
   if (mga) dmg += P.d.atk * mult * mga * 60 / (60 + mob.mdef * (1 - P.d.pen));
   let crit = Math.random() < P.d.crit + j3Crit(mob, opts) || PS.nextCrit || opts.crit; if (PS.nextCrit && !opts.dot) PS.nextCrit = false;
   if (opts.dot || opts.flat) crit = false; opts.cr = crit;   // v0.81 갬블러 판돈

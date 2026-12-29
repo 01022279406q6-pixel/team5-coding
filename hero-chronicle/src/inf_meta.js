@@ -106,7 +106,7 @@ function infRec() {
   if (!R.wk || R.wk.w !== infWeek()) R.wk = { w: infWeek(), best: 0, cls: null, mode: null, time: 0, bonus: {} };
   return R;
 }
-function infWeekEnd() { const d = new Date((infWeek() + 1) * 604800000); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시`; }   // v1.11 「2973번째 주」 대신 바뀌는 때
+function infWeekEnd() { const d = new Date((infWeek() + 1) * 604800000 - INF_RESET + 9 * 3600000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 목요일 오전 6시`; }   // v1.11 「2973번째 주」 대신 바뀌는 때
 function infDate() { const d = new Date(); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; }
 // 단계를 올릴 때마다 (infBossDown · infEnd): 직업별 · 회차별 최고 · 주간 최고 · 엠블럼
 function infRecStage(I) {   // v1.11: 이번 런에서 직접 올린 단계만 (쉼터부터 시작하고 바로 나가면 기록이 「10단계 2초」로 덮이던 문제) · 같은 단계면 처음부터 한 기록을 쉼터 기록이 덮지 않음

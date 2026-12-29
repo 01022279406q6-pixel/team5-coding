@@ -182,7 +182,7 @@ function infSummon() {
 function infBossDown(mob) {
   const I = G.inf; if (!I.boss || I.boss.some(b => !b.dead && b !== mob && b.hp > 0)) return;   // 쌍둥이는 둘 다 쓰러져야
   I.stage++; const S = infSave();
-  let f = Math.round((3 + Math.floor(I.stage / 10)) * (INF_FRAG_MUL[infLoopId()] || 1)); if (I.first) { I.first = false; const day = Math.floor(Date.now() / 86400000); if (!infAutoOn() && S.firstDay !== day) { S.firstDay = day; f += 10; } }
+  let f = Math.round((3 + Math.floor(I.stage / 10)) * (INF_FRAG_MUL[infLoopId()] || 1)); if (I.first) { I.first = false; const day = infDay(); if (!infAutoOn() && S.firstDay !== day) { S.firstDay = day; f += 10; } }
   f = Math.max(1, Math.round(f * infAutoMul('frag'))); infAutoBossKill(!infAutoOn());   // v0.56: 자동 조각 ×0.5 · 실타래   // 첫 보스 +10 은 하루 한 번 · 수동만
   S.frag += f; I.frags += f; if (I.stage > S.best) { S.best = I.stage; S.bestCls = P.cls; }
   infRecStage(I); infWeekBonus(I);   // v0.57 기록 · 엠블럼 · 주간 보너스
@@ -357,7 +357,10 @@ function infItemLv() { return clamp(infLv(), 1, lvCap()); }
 function infBox(r, slot) { const it = makeEquip(slot || randomSlot(true), infItemLv(), r, slot === 'weapon' ? CLASS_WEAPON[P.cls] : null); return addEquip(it); }
 
 // ---------- 상점 (틈지기 · 연대기 석판) ----------
-function infWeek() { return Math.floor(Date.now() / 604800000); }
+// v1.12 바뀌는 때 (한국 시간): 하루 = 오전 6시, 한 주 = 목요일 오전 6시 (1970-01-01 이 목요일 · 한국 오전 6시 = 세계시 21시)
+const INF_RESET = 3 * 3600000;
+function infDay() { return Math.floor((Date.now() + INF_RESET) / 86400000); }
+function infWeek() { return Math.floor((Date.now() + INF_RESET) / 604800000); }
 function infPrice(it) { return it.price; }   // 조각은 회차끼리 같이 쓰므로 가격은 고정 (하드는 조각을 1.5배 얻음)
 function infBought(it) { const S = infSave(); if (S.buy.w !== infWeek()) S.buy = { w: infWeek() }; return S.buy[it.id] || 0; }
 function infShopHtml() {

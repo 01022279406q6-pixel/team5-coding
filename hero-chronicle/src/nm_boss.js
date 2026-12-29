@@ -49,7 +49,7 @@ Object.assign(NPCS, {
   bor: { name: '거인 뵈르', title: '흐룽니르의 부하', color: '#9ab0c2', hair: '#e6eef3', beard: true, big: true },
 });
 // NPC 를 몬스터 원화로 그림 (render.js drawNpc)
-const NMB_NPC_ART = { hrungnir_rest: { art: 'hrungnir', size: 2.6, face: 'hrungnir_2' }, hel_rest: { art: 'hel', size: 2.6, face: 'hel_2' }, tyr_rest: { art: 'tyr', fb: 'hermod', size: 2.5, kneel: true },
+const NMB_NPC_ART = { hrungnir_rest: { art: 'hrungnir', size: 2.6, face: 'hrungnir_2' }, hel_rest: { art: 'hel', size: 2.6, face: 'hel_2' }, tyr_rest: { art: 'tyr', fb: 'hermod', size: 2.5, face: 'tyr', kneel: true },
   ranya: { art: 'npc_mina', size: 0.8 }, bor: { art: 'frostgiant', size: 1.6 } };
 
 // ---------- 퀘스트 (새) ----------
