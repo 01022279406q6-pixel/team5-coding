@@ -108,7 +108,7 @@ function infMon(type) {
 function infStart(fromCp, week) {
   if (!infOpen()) return; const S = infSave();
   for (const k in INF_MON) delete INF_MON[k];
-  G.inf = { stage: fromCp && !week ? infCp() : 0, gauge: 0, first: true, mod: 'plain', boss: null, room: null, off: [0, 0], frags: 0, t0: G.time, last: null, threads: {}, offer: null, week: week ? infWeek() : 0, fromCp: !!(fromCp && !week) };   // v0.57 무한: 운명의 실 · 주간 틈
+  G.inf = { stage: fromCp && !week ? infCp() : 0, gauge: 0, first: true, mod: 'plain', boss: null, room: null, off: [0, 0], frags: 0, t0: G.time, last: null, threads: {}, offer: null, week: week ? infWeek() : 0, fromCp: !!(fromCp && !week) }; G.inf.s0 = G.inf.stage;   // v0.57 무한: 운명의 실 · 주간 틈
   UI.closeModal(); jingle('rewind');
   if (week) { const w = infWeekStep(); infGo(w.island, w.mod); } else infGo(infPickIsland(), 'plain');
   toast(week ? `🗓 이번 주의 틈 — 정해진 길 하나뿐. 쉼터 기록으로 이어 할 수 없고, 쓰러지면 끝!` : `🌀 긴눙가가프 — 루프 사이의 틈. ${G.inf.stage ? G.inf.stage + '단계부터 ' : ''}몹을 쓰러뜨려 <b>균열</b>을 채우자!`, 'good', 4000);
@@ -142,9 +142,10 @@ function infMapEnter(m) {
   for (const o of G.mobs) o.aggro = o.aggro || false;
   if (m.infRoom) { infRoomEnter(m); return; }
   if (m.cross) { infCrossEnter(m); return; }
-  if (!m.rest) setTimeout(() => toast(`🌀 ${G.inf.stage + 1}단계 · ${INF_ACT_NAME[(infIsland(m.src) || [0, 0])[1]]}의 기억 — ${INF_MODS[G.inf.mod].ico} ${INF_MODS[G.inf.mod].name}`, 'good', 2600), 300);
+  // v1.11 아래 두 알림: 뜨기 전에 런이 끝났으면 띄우지 않음 (예외가 나던 문제)
+  if (!m.rest) setTimeout(() => G.inf && toast(`🌀 ${G.inf.stage + 1}단계 · ${INF_ACT_NAME[(infIsland(m.src) || [0, 0])[1]]}의 기억 — ${INF_MODS[G.inf.mod].ico} ${INF_MODS[G.inf.mod].name}`, 'good', 2600), 300);
   else if (G.inf.week) { setTimeout(() => toast(`🏕 틈의 쉼터 — 주간 틈은 쉼터 기록이 남지 않는다. 틈지기에게 말을 걸어 다음 섬으로.`, 'good', 3600), 300); }   // v0.57 주간 틈: cp 없음
-  else { const S = infSave(); if (G.inf.stage > infCp()) infCp(G.inf.stage); setTimeout(() => toast(`🏕 틈의 쉼터 — ${G.inf.stage}단계 기록이 저장되었다. 틈지기에게 말을 걸어 다음 섬으로.`, 'good', 3600), 300); saveGame(); }
+  else { const S = infSave(); if (G.inf.stage > infCp()) infCp(G.inf.stage); setTimeout(() => G.inf && toast(`🏕 틈의 쉼터 — ${G.inf.stage}단계 기록이 저장되었다. 틈지기에게 말을 걸어 다음 섬으로.`, 'good', 3600), 300); saveGame(); }
 }
 
 // ---------- 균열 게이지 · 보스 ----------
@@ -152,7 +153,8 @@ function infKill(mob) {
   if (!infOn()) return; const I = G.inf, d = mob.d;
   { const kh = infThreadVal('killHp'); if (kh && !PS.dead && !mob.summoned) P.hp = Math.min(P.d.maxHp, P.hp + P.d.maxHp * kh); }   // v0.57 실: 처치 시 HP 회복
   if (mob.infBoss) { infBossDown(mob); return; }
-  if (I.boss || I.pull || G.map.rest || G.map.infRoom || G.map.cross || d.boss || d.named || mob.escort) return;
+  if (I.boss || I.pull || I.offer || I.riftAt || I.retAt || G.map.rest || G.map.infRoom || G.map.cross || d.boss || d.named || mob.escort) return;
+  // v1.11 위 줄: 보스를 막 잡고 실 · 포탈을 기다리는 동안에는 균열이 차지 않음 (새 보스가 겹쳐 나오던 문제)
   const g0 = I.gauge; I.gauge = Math.min(100, I.gauge + (mob.elite ? INF_GAUGE.elite + infThreadVal('eliteGauge') : INF_GAUGE.mob) * (I.mod === 'boss' ? 1.5 : 1));
   if (I.gauge >= 100) infSummon(); else if (Math.floor(I.gauge / 25) > Math.floor(g0 / 25)) sfx('rift_gauge');   // v0.57 S100: 25 · 50 · 75%
 }
@@ -201,8 +203,8 @@ function infRifts(at) {
   else if (I.week) { const w = infWeekStep(); const A = infIsland(w.island); opts = [{ island: w.island, mod: w.mod, label: `🗓 ${INF_MODS[w.mod].ico} ${INF_ACT_NAME[A[1]]} 섬 · ${INF_MODS[w.mod].name}` }]; }   // v0.57 주간 틈: 정해진 길 하나
   else { const mods = ['boss', 'gold', P.hp < P.d.maxHp * 0.5 ? 'spring' : (Math.random() < 0.4 ? 'spring' : 'plain')].sort(() => Math.random() - 0.5); const used = [I.cur];
     opts = mods.map(md => { const isl = infPickIsland(used); used.push(isl); const A = infIsland(isl); return { island: isl, mod: md, label: `${INF_MODS[md].ico} ${INF_ACT_NAME[A[1]]} 섬 · ${INF_MODS[md].name}` }; }); }
-  const placed = [];
-  opts.forEach((o, i) => { const [x, y] = infRiftSpot(m, c, INF_RIFT_DIR + (i - (opts.length - 1) / 2) * INF_RIFT_ARC, placed); placed.push([x, y]);
+  const placed = [], reach = infReach(m);   // v1.11 걸어서 닿는 자리에만
+  opts.forEach((o, i) => { const [x, y] = infRiftSpot(m, c, INF_RIFT_DIR + (i - (opts.length - 1) / 2) * INF_RIFT_ARC, placed, reach); placed.push([x, y]);
     m.portals.push({ x, y, to: 'inf', tx: 0, ty: 0, label: o.label, inf: o, red: false, ax: x - 1.1, ay: y + 1.1, bx: x + 1.1, by: y - 1.1, nx: 0.7, ny: 0.7 }); });
   addFx({ k: 'ring', x: c[0], y: c[1], r: 4, col: '#e8c9ff', max: 1 }); sfx('rift_portal'); G.portalLock = true;
   toast(opts.length > 1 ? '🌀 균열 포탈 3개가 열렸다 — 다음 섬을 고르자' : opts[0].island === 'rest' ? '🏕 쉼터로 가는 균열이 열렸다' : '🗓 이번 주의 길 — 균열 하나가 열렸다', 'good', 3000);
@@ -227,17 +229,26 @@ function infCircleDraw() {
 // v0.59.2: 균열 3개가 너무 붙어 있던 문제 (반지름 3.2 · 0.9rad → 서로 약 2.8칸). 반지름 7 · 1.0rad(약 6.7칸)로 벌리고,
 //   막힌 자리면 둘레를 훑어 이미 놓인 균열과 가장 먼 걷는 자리를 고름 (서로 INF_RIFT_GAP 칸 이상)
 const INF_RIFT_R = 7, INF_RIFT_ARC = 1.0, INF_RIFT_GAP = 6, INF_RIFT_DIR = -Math.PI * 3 / 4;   // 화면 위쪽을 가운데로 좌 · 가운데 · 우 부채꼴
-function infRiftSpot(m, c, a0, placed) {
+// v1.11 지금 선 자리에서 걸어서 닿는 곳인지 묻는 함수 (0.25칸 격자 물 채우기). 벽 너머 외딴 바닥에 균열이 열려 못 들어가던 문제
+function infReach(m) {
+  const { g, W, H, R } = walkGridFine(m), S = new Uint8Array(W * H), st = []; let n = 0;
+  const at = (x, y, r, fn) => { const i0 = Math.floor(x * R), j0 = Math.floor(y * R), k = Math.ceil(r * R); for (let j = Math.max(0, j0 - k); j <= Math.min(H - 1, j0 + k); j++) for (let i = Math.max(0, i0 - k); i <= Math.min(W - 1, i0 + k); i++) if (fn(j * W + i)) return true; return false; };
+  at(PS.x, PS.y, 0.5, q => { if (g[q] && !S[q]) { S[q] = 1; st.push(q); } return false; });
+  while (st.length) { const q = st.pop(), i = q % W; n++; for (const k of [i > 0 ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (k >= 0 && k < W * H && g[k] && !S[k]) { S[k] = 1; st.push(k); } }
+  return n < 400 ? () => true : (x, y) => at(x, y, 0.25, q => !!S[q]);   // 끼인 자리라 넓이가 너무 작으면 가리지 않음
+}
+function infRiftSpot(m, c, a0, placed, reach, again) {
   const gap = (x, y) => placed.reduce((g, q) => Math.min(g, Math.hypot(q[0] - x, q[1] - y)), 99);
   const x0 = c[0] + Math.cos(a0) * INF_RIFT_R, y0 = c[1] + Math.sin(a0) * INF_RIFT_R;
-  if (!m.isBlocked(x0, y0) && gap(x0, y0) >= INF_RIFT_GAP) return [x0, y0];
+  if (!m.isBlocked(x0, y0) && reach(x0, y0) && gap(x0, y0) >= INF_RIFT_GAP) return [x0, y0];
   let best = null, bs = -1e9;
   for (const r of [7, 6, 8, 9, 5, 10, 4]) for (let k = 0; k < 24; k++) {
     const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = c[0] + Math.cos(a) * r, y = c[1] + Math.sin(a) * r;
-    if (m.isBlocked(x, y) || m.isBlocked(x + 0.8, y - 0.8) || m.isBlocked(x - 0.8, y + 0.8)) continue;
+    if (m.isBlocked(x, y) || m.isBlocked(x + 0.8, y - 0.8) || m.isBlocked(x - 0.8, y + 0.8) || !reach(x, y)) continue;
     const g = Math.min(gap(x, y), 14), sc = g * 3 - Math.abs(r - INF_RIFT_R) - Math.ceil(k / 2) * 0.15;   // 서로 멀리 · 원래 반지름 · 원래 방향 순
     if (sc > bs) { bs = sc; best = [x, y]; }
   }
+  if (!best && !again) return infRiftSpot(m, [PS.x, PS.y], a0, placed, reach, true);   // v1.11 보스가 외딴 곳에서 쓰러졌으면 내 둘레에
   return best || infFree(m, x0, y0);
 }
 function infFree(m, x, y) { return m.isBlocked(x, y) ? randomFloor(m, x, y, 2.5) : [x, y]; }
@@ -351,7 +362,7 @@ function infPrice(it) { return it.price; }   // 조각은 회차끼리 같이 �
 function infBought(it) { const S = infSave(); if (S.buy.w !== infWeek()) S.buy = { w: infWeek() }; return S.buy[it.id] || 0; }
 function infShopHtml() {
   const S = infSave();
-  return `<div style="margin-bottom:6px">${INF_FRAG_IMG} 연대기 조각 <b>${S.frag.toLocaleString()}</b> · 최고 기록 <b>${S.best}단계</b>${infCp() ? ` · 쉼터 기록 ${infCp()}단계` : ''}${P.mode === 'hard' ? ' · <span style="color:#ffb35c">하드: 조각 1.5배</span>' : P.mode === 'nightmare' ? ' · <span style="color:#d77bff">나이트메어: 조각 2배</span>' : ''}</div>`;
+  return `<div style="margin-bottom:6px">${INF_FRAG_IMG} 연대기 조각 <b>${S.frag.toLocaleString()}</b> · 최고 기록 <b>${S.best}단계</b>${infCp() ? ` · 쉼터 기록 ${infCp()}단계` : ''}${P.mode === 'hard' ? ' · <span style="color:#ffb35c">하드: 조각 1.5배</span>' : P.mode === 'nightmare' ? ' · <span style="color:#d77bff">나이트메어: 조각 2배</span>' : P.mode === 'hell' ? ' · <span style="color:#e0c48a">헬: 조각 3배</span>' : ''}</div>`;
 }
 function infShop(back) {
   const opts = INF_SHOP.map(it => { const n = infBought(it), p = infPrice(it), out = it.week && n >= it.week;

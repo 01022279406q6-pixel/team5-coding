@@ -58,7 +58,8 @@ function infAutoToggle(force) {
   if (!P) return;
   const want = force != null ? !!force : !IA.on;
   if (want && !infAutoAvail()) { toast('🤖 자동전투는 무한 모드(긴눙가가프) 안에서만 쓸 수 있습니다', 'warn', 2200); sfx('nope'); return; }
-  infAutoThrSync(); IA.on = want; IA.manualT = 0; IA.goal = null; IA.restDone = null; IA.force = null; IA.stuckRest = 0; IA.pullT = 0;
+  infAutoThrSync(); IA.on = want; IA.manualT = 0; IA.goal = null; IA.restDone = want && G.map.rest ? G.map : null; IA.restT = 0; IA.force = null; IA.stuckRest = 0; IA.pullT = 0;
+  // v1.11 쉼터에서 (다시) 켜면 멈추지 않고 다음 섬으로 (restDone)
   if (want) { infAutoCfg(); toast(`🤖 자동전투 켬 — 보상 ×${infAutoBand().toFixed(1)} · 이동 · 스킬 키를 누르면 3초 동안 수동`, 'good', 2600); }
   else { if (PS.target && PS.target.auto) PS.target = null; }
   sfx('click'); if (UI.hud) UI.hud();
@@ -699,11 +700,20 @@ function iaPickup(A) {
   if (bd < 1.0) {   // 다 와서도 못 주움 → 가방이 참
     if (best.kind === 'item' && bagFree('equip') <= 0) {
       if (A.full === 'stop') { infAutoStop('🤖 가방이 가득 차 자동전투를 멈췄습니다', 'warn'); return true; }
+      if (best.item.rarity >= RAR_MYTHIC) { infAutoStop('🤖 가방이 가득 찼는데 신화 장비가 떨어져 자동전투를 멈췄습니다', 'warn'); return true; }   // v1.11 신화는 자동으로 분해하지 않음
       if (canDis(best.item) && autoDismantle(best.item)) { best.got = true; return true; }
     }
     best._iaN = (best._iaN || 0) + 1; if (best._iaN > 40) best._iaN = 0, best._iaSkip = true;
   }
+  if (iaPickStuck(best, bd)) return false;
   iaGo(best.x, best.y); return true;
+}
+// v1.11 벽 너머라 걸어서 못 줍는 전리품은 건너뜀 (그 앞에 수십 초 서 있던 문제): 처음 노릴 때 길이 있는지 보고, 길이 있어도 4초 동안 가까워지지 않으면 포기
+function iaPickStuck(o, d) {
+  if (o._iaR == null) { const ok = infReach(G.map); o._iaR = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].some(([a, b]) => ok(o.x + a, o.y + b)); }
+  if (!o._iaR) return o._iaSkip = true;
+  const K = IA.pk; if (!K || K.o !== o || G.time - K.seen > 0.6 || d < K.d - 0.4) { IA.pk = { o, d, t: G.time, seen: G.time }; return false; }
+  K.seen = G.time; if (G.time - K.t > 4) { IA.pk = null; return o._iaSkip = true; } return false;
 }
 
 // ---------- ⑥ 포탈 · 쉼터 ----------

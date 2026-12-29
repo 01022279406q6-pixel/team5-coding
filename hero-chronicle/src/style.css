@@ -699,3 +699,12 @@ body.hasboss #mapName{display:none}
 #bossbar #bossPct{display:flex;align-items:center;justify-content:center;font-size:13px;z-index:1}
 .skrow .skinfo{min-width:0}.skrow .lv,.srow>span{white-space:nowrap}.skrow .hkset{width:118px;flex:none;margin-right:2px}.skrow>.btn{flex:none;min-width:58px;padding-left:8px;padding-right:8px}.panel:has(.skrow){width:500px}.bprow img{width:22px!important;height:22px!important;vertical-align:-6px;border-radius:4px}
 #bossbar #odMaj,#bossbar #hlTime{position:absolute;left:11%;top:calc(43% - 5px);z-index:1}
+/* v1.11 다듬기: 큰 아이콘(투구 · 지팡이 등)이 칸을 밀어 가방이 4칸으로 벌어지고 잘리던 문제 · 골드 줄 · 긴 설정 이름이 막대에 겹치던 문제 */
+.bag{grid-template-columns:repeat(8,minmax(0,1fr))}.cell{min-width:0;overflow:visible}
+.equip .gold{grid-column:1/-1}
+.srow:has(>span+input[type=range]){grid-template-columns:minmax(96px,auto) 1fr minmax(44px,auto)}.srow b{white-space:nowrap}.bpb{flex:none}.bprow>span{min-width:0}
+.smithlist{margin-top:8px}
+.sksec{filter:brightness(1.5) saturate(.85)}#mapName{padding-left:74px;padding-right:74px}
+#pairBar{height:20px;box-sizing:border-box}#pairBar span{display:block;line-height:16px;text-align:center}
+.srow:has(>span+select){grid-template-columns:auto minmax(0,1fr)}.srow>select{min-width:0;max-width:100%}.chk.srow:has(>span+input[type=checkbox]){grid-template-columns:1fr auto}.smithlist{max-height:max(210px,38vh)}
+.dbox .shopi small{color:#6b5a40}.dbox .shopi .pr{color:#8a5a10}.smithlist:has(~.enhbox){max-height:max(150px,28vh)}.enhbox img:not(.ico):not(.em){max-height:110px;width:auto;object-fit:contain;align-self:center}

@@ -11,6 +11,11 @@ SHEETS = {
     3: ['r_pierce', 'r_multi', 'r_rain', 'r_hawk', 'f_combo', 'f_wave', 'f_kick', 'f_qi'],
 }
 SIZE = 128
+def rrect(tile):   # v1.11 타일 구석의 어두운 곳이 파먹히던 문제: 밝기 외곽선 대신 타일 상자의 둥근 사각형으로 자름
+    ys, xs = np.where(tile); x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max(); r = int((x1 - x0) * .13); f = np.zeros_like(tile); cv2.rectangle(f, (int(x0) + r, int(y0)), (int(x1) - r, int(y1)), 1, -1); cv2.rectangle(f, (int(x0), int(y0) + r), (int(x1), int(y1) - r), 1, -1)
+    for cx in (x0 + r, x1 - r):
+        for cy in (y0 + r, y1 - r): cv2.circle(f, (int(cx), int(cy)), r, 1, -1)
+    return f
 import sys
 for n, keys in (SHEETS.items() if 'all' in sys.argv[1:] else []):
     im = np.array(Image.open(os.path.join(HERE, 'icons', 'src', f'skills_{n}.webp')).convert('RGB').resize((2720, 1360), Image.LANCZOS))
@@ -26,7 +31,7 @@ for n, keys in (SHEETS.items() if 'all' in sys.argv[1:] else []):
         tile = (lab == big).astype(np.uint8)
         # 타일 속 검은 부분(그림자 등)은 채움: 외곽선 안을 모두 불투명
         cnts, _ = cv2.findContours(tile, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        full = np.zeros_like(tile); cv2.drawContours(full, cnts, -1, 1, -1)
+        full = rrect(tile)
         full = cv2.erode(full, np.ones((3, 3), np.uint8))
         a = cv2.GaussianBlur(full.astype(np.float32) * 255, (5, 5), 0)
         rgba = np.dstack([cell, a.astype(np.uint8)])[y:y + h, x:x + w]
@@ -45,7 +50,7 @@ tiles = sorted(tiles, key=lambda i: (cen[i][1] > H / 2, cen[i][0]))
 for key, i in zip(PASSIVE, tiles):
     x, y, w, h = st[i, :4]; tile = (lab == i).astype(np.uint8)
     cnts, _ = cv2.findContours(tile, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    full = np.zeros_like(tile); cv2.drawContours(full, cnts, -1, 1, -1); full = cv2.erode(full, np.ones((3, 3), np.uint8))
+    full = rrect(tile); full = cv2.erode(full, np.ones((3, 3), np.uint8))
     a = cv2.GaussianBlur(full.astype(np.float32) * 255, (5, 5), 0)
     rgba = np.dstack([im, a.astype(np.uint8)])[y:y + h, x:x + w]
     Image.fromarray(rgba, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, 'sk_' + key + '.webp'), quality=90, method=6)

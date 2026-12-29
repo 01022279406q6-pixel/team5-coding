@@ -90,8 +90,9 @@ window.addEventListener('keydown', e => {
 // HUD: 무한 모드 칸 아래 작은 아이콘 줄 (원화 · 불러오기 전엔 이모지)
 function infThreadHud(x, y) {
   const T = G.inf && G.inf.threads; if (!T) return; const ids = Object.keys(T).filter(id => T[id] > 0); if (!ids.length) return;
+  const n = G.bossTarget && G.bossTarget.hp > 0 ? Math.max(2, Math.min(6, Math.floor((CW / 2 - Math.min(310, CW * 0.36) - 4 - x) / 28))) : 6;   // v1.11 보스 체력바 틀에 가리지 않게 한 줄 개수를 줄임
   ctx.save(); ctx.textAlign = 'center';
-  ids.forEach((id, i) => { const d = infThrDef(id); if (!d) return; const cx = x + 13 + (i % 6) * 28, y2 = y + Math.floor(i / 6) * 28, c = INF_THR_CAT[d.cat][1];
+  ids.forEach((id, i) => { const d = infThrDef(id); if (!d) return; const cx = x + 13 + (i % n) * 28, y2 = y + Math.floor(i / n) * 28, c = INF_THR_CAT[d.cat][1];
     ctx.fillStyle = 'rgba(24,12,44,.78)'; ctx.fillRect(cx - 12, y2, 24, 24); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.strokeRect(cx - 12, y2, 24, 24);
     { const im = artImg('media/icons/th_' + d.id + '.webp'); if (im.complete && im.naturalWidth) ctx.drawImage(im, cx - 11, y2 + 1, 22, 22); else { ctx.font = '15px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(d.ico, cx, y2 + 18); } }
     if (T[id] > 1) { ctx.font = '800 10px Pretendard, sans-serif'; strokeText('×' + T[id], cx + 8, y2 + 24, '#fff', 2); } });
@@ -105,13 +106,14 @@ function infRec() {
   if (!R.wk || R.wk.w !== infWeek()) R.wk = { w: infWeek(), best: 0, cls: null, mode: null, time: 0, bonus: {} };
   return R;
 }
+function infWeekEnd() { const d = new Date((infWeek() + 1) * 604800000); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시`; }   // v1.11 「2973번째 주」 대신 바뀌는 때
 function infDate() { const d = new Date(); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; }
 // 단계를 올릴 때마다 (infBossDown · infEnd): 직업별 · 회차별 최고 · 주간 최고 · 엠블럼
-function infRecStage(I) {
-  if (!I || !I.stage) return; const R = infRec(), L = infLoopId(), t = Math.max(0, Math.round(G.time - I.t0));
+function infRecStage(I) {   // v1.11: 이번 런에서 직접 올린 단계만 (쉼터부터 시작하고 바로 나가면 기록이 「10단계 2초」로 덮이던 문제) · 같은 단계면 처음부터 한 기록을 쉼터 기록이 덮지 않음
+  if (!I || !I.stage || I.stage <= (I.s0 || 0)) return; const R = infRec(), L = infLoopId(), t = Math.max(0, Math.round(G.time - I.t0));
   if (I.week) { if (I.week === R.wk.w && (I.stage > R.wk.best || (I.stage === R.wk.best && t < R.wk.time))) Object.assign(R.wk, { best: I.stage, cls: P.cls, mode: L, time: t, date: infDate() }); }
   else { const C = R.cls[P.cls] = R.cls[P.cls] || {}, o = C[L];
-    if (!o || I.stage > o.stage || (I.stage === o.stage && t < o.time)) C[L] = { stage: I.stage, time: t, date: infDate(), cp: I.fromCp ? 1 : 0 }; }
+    if (!o || I.stage > o.stage || (I.stage === o.stage && t < o.time && (!I.fromCp || o.cp))) C[L] = { stage: I.stage, time: t, date: infDate(), cp: I.fromCp ? 1 : 0 }; }
   for (const [s, ico, name] of INF_EMB) if (I.stage >= s && !R.emb[s]) {
     R.emb[s] = infDate(); sfx('levelup');
     setTimeout(() => toast(`${ico} 엠블럼 「${name}」 — 틈에서 <b>${s}단계</b>에 처음 닿았다! (틈의 비석에 새겨짐)`, 'boss', 4200), 1600);
@@ -130,7 +132,7 @@ function infSteleHtml() {
   const W = R.wk, wk = W.best ? `이번 주 최고 <b>${W.best}단계</b> · ${CLASSES[W.cls] ? CLASSES[W.cls].name : ''} · ${infLoopTag(W.mode)} · ${infTime(W.time)}` : '이번 주에는 아직 도전하지 않았다';
   return `<div style="margin-bottom:6px">전체 최고 <b>${S.best}단계</b>${S.bestCls && CLASSES[S.bestCls] ? ` (${CLASSES[S.bestCls].name})` : ''}</div>${tb}
     <div style="margin-top:8px"><b>엠블럼</b><br>${emb}</div>
-    <div style="margin-top:8px"><b>🗓 이번 주의 틈</b> (${infWeek()}번째 주) — ${wk}<br><small style="opacity:.75">주간 보너스: ${INF_WEEK_BONUS.map(([s, f]) => `${W.bonus[s] ? '✅' : '▫'} ${s}단계 🧩${f}`).join(' · ')}</small></div>`;
+    <div style="margin-top:8px"><b>🗓 이번 주의 틈</b> (${infWeekEnd()}까지) — ${wk}<br><small style="opacity:.75">주간 보너스: ${INF_WEEK_BONUS.map(([s, f]) => `${W.bonus[s] ? '✅' : '▫'} ${s}단계 🧩${f}`).join(' · ')}</small></div>`;
 }
 function infStele(back) {
   UI.face = null;
@@ -195,7 +197,7 @@ function infWeekMenu() {
   { const I0 = G.inf; G.inf = { week: w, stage: 0, cur: null }; for (let i = 0; i < 3; i++) { const s = infWeekStep(); seq.push(s); G.inf.cur = s.island; G.inf.stage++; } G.inf = I0; }   // 앞 세 섬 미리 보기
   const pv = seq.map((s, i) => { const A = infIsland(s.island); return `${i + 1}. ${INF_ACT_NAME[A[1]]}의 기억 ${INF_MODS[s.mod].ico}`; }).join(' → ');
   UI.face = null;
-  UI.dialog('🗓 이번 주의 틈', `이번 주(${w}번째 주) 동안 모두에게 같은 길 — <b>섬 순서 · 섬 변이 · 보스 순서</b>가 정해져 있다.<br>
+  UI.dialog('🗓 이번 주의 틈', `이번 주(${infWeekEnd()}까지) 동안 모두에게 같은 길 — <b>섬 순서 · 섬 변이 · 보스 순서</b>가 정해져 있다.<br>
     · 포탈 3개 대신 <b>정해진 균열 하나</b> · 쉼터 기록으로 이어 하기 없음 · 쓰러지면 끝<br>· 보상은 보통 런과 같고, 이번 주에 처음 ${INF_WEEK_BONUS.map(([s, f]) => `${s}단계 🧩${f}`).join(' · ')} 보너스
     <div style="margin-top:6px;font-size:12px;opacity:.85">첫 길: ${pv} …</div>
     <div style="margin-top:6px">이번 주 최고: <b>${W.best}단계</b>${W.cls && CLASSES[W.cls] ? ` (${CLASSES[W.cls].name} · ${infLoopTag(W.mode)})` : ''}</div>`,

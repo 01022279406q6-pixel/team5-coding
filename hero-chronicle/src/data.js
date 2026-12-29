@@ -1076,7 +1076,7 @@ const NPCS = {
   grima: { name: '그리마', color: '#4a4258', hair: '#d8d0e0', title: '망자 상점 · 대장간', shop: true, smithy: true },
   baldr: { name: '발드르', color: '#e8e0c8', hair: '#fff2b3', big: true, title: '죽은 빛의 신' },
   torvald: { name: '나무꾼 토르발', color: '#6b4a2a', hair: '#c0502e', beard: true, title: '마을 뒷길의 나무꾼', hardOnly: true },   // v0.52 하드 전용 NPC
-  stone: { name: '연대기 석판', statue: true, title: '회차 선택 (준비 중)' },
+  stone: { name: '연대기 석판', statue: true, title: '회차 선택' },
 };
 
 // v0.72 물약 드랍: 몬스터 레벨 → 등급별 비중(%). 사이 레벨은 이어서 계산. d.lv 는 회차 · 무한 모드 · 아스가르드에서 이미 올라간 레벨
