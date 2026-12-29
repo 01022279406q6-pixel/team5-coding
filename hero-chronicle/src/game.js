@@ -1189,19 +1189,28 @@ function findPathOn(grid, sx, sy, tx, ty) {
 function nextWaypoint(t) {
   if (!t.path) {
     const prev = PS._lastPathT; // 드래그 중 같은 칸이면 이전 길을 다시 씀
-    if (prev && prev !== t && prev.path && prev.path.length && Math.floor(prev.x) === Math.floor(t.x) && Math.floor(prev.y) === Math.floor(t.y)) t.path = prev.path.slice();
+    if (prev && prev !== t && prev.path && prev.path.length && Math.floor(prev.x) === Math.floor(t.x) && Math.floor(prev.y) === Math.floor(t.y)) {   // v1.08: 끝점도 새로 누른 자리로 (예전에는 이전 끝점에서 떨었음)
+      t.path = prev.path.slice(); const q = t.path.length - 1, e = t.path[q]; if (!t.npc && clearLine(e.x, e.y, t.x, t.y, PLAYER_R + 0.02)) t.path[q] = { x: t.x, y: t.y };
+    }
     else t.path = findPath(PS.x, PS.y, t.x, t.y) || [{ x: t.x, y: t.y }];
     PS._lastPathT = t;
   }
-  const path = t.path;
+  const path = t.path; t.end = path[path.length - 1];   // v1.08 실제로 설 자리 (막힌 곳을 누르면 가장 가까운 빈 자리)
   // 직선으로 보이는 가장 먼 점까지 건너뜀
   for (let q = Math.min(path.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, path[q].x, path[q].y, PLAYER_R + 0.08)) { path.splice(0, q); break; }   // v0.59.3: 벽에 바짝 붙어 지름길을 내지 않게 여유 0.08
   while (path.length > 1 && Math.hypot(path[0].x - PS.x, path[0].y - PS.y) < 0.25) path.shift();
   // v0.59.3: 다음 점이 곧장 보이지 않으면(벽 너머로 지름길을 냈거나 밀려남) 0.5초에 한 번 길을 다시 찾음
   if (path[0] && Math.hypot(path[0].x - PS.x, path[0].y - PS.y) > 0.6 && !clearLine(PS.x, PS.y, path[0].x, path[0].y, PLAYER_R) && G.time - (t._rp || -9) > 0.5) {
-    t._rp = G.time; const np = findPath(PS.x, PS.y, t.x, t.y); if (np) { t.path = np; for (let q = Math.min(np.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, np[q].x, np[q].y, PLAYER_R + 0.08)) { np.splice(0, q); break; } }
+    t._rp = G.time; const np = findPath(PS.x, PS.y, t.x, t.y); if (np) { t.path = np; t.end = np[np.length - 1]; for (let q = Math.min(np.length - 1, 24); q > 0; q--) if (clearLine(PS.x, PS.y, np[q].x, np[q].y, PLAYER_R + 0.08)) { np.splice(0, q); break; } }
   }
   return t.path[0] || t;
+}
+// v1.08: 걷고는 있는데 0.4초 동안 거의 제자리면(벽 · 모서리에서 떨림) 길을 한 번 다시 찾고, 그래도면 멈춰 섬
+function moveJam(sp, dt) {
+  if (!PS.target) { PS.jam = null; return; }
+  const j = PS.jam || (PS.jam = { x: PS.x, y: PS.y, t: 0, e: 0, n: 0 }); j.t += dt; j.e += sp; if (j.t < 0.4) return;
+  if (j.e > 0.05 && Math.hypot(PS.x - j.x, PS.y - j.y) < j.e * 0.2) { if (++j.n >= 2) { PS.target = null; PS.moving = false; PS.jam = null; return; } PS.target.path = null; PS._lastPathT = null; } else j.n = 0;
+  j.x = PS.x; j.y = PS.y; j.t = j.e = 0;
 }
 function tryMove(e, dx, dy, r, slide) {
   const m = G.map; r = Math.min(r || 0.28, 1.05);   // v0.51.4: 보스가 커져도 벽 충돌 반경은 예전 최대치(1.05)까지만 — 좁은 길에 끼지 않게
@@ -1812,22 +1821,24 @@ function update(dt) {
       else if (d < 0.12) PS.target = null;
       else {
         const wp = nextWaypoint(t); const dx = wp.x - PS.x, dy = wp.y - PS.y, l = Math.hypot(dx, dy) || 1;
-        wx = dx / l; wy = dy / l;
+        if (t.path.length <= 1 && Math.hypot(t.end.x - PS.x, t.end.y - PS.y) < 0.12) { PS.target = null; if (t.npc && d < TALK_R) talk(t.npc); }   // v1.08 갈 수 있는 끝에 닿음
+        else { wx = dx / l; wy = dy / l; }
       }
     }
     PS.moving = !!(wx || wy);
     PS.running = PS.moving && !!(K.ShiftLeft || K.ShiftRight);
     if (PS.moving) {
       let sp = 4.2 * (1 + P.d.mspd) * (PS.running ? 1.6 : 1) * j3MoveMul() * (PS.status ? (PS.status.k === 'root' ? 0 : PS.status.k === 'slow' ? 1 - PS.status.v : 1) : 1) * dt;
-      if (PS.target && PS.target.path && PS.target.path.length <= 1) sp = Math.min(sp, Math.hypot(PS.target.x - PS.x, PS.target.y - PS.y));
+      if (PS.target && PS.target.path && PS.target.path.length <= 1) { const e = PS.target.end || PS.target; sp = Math.min(sp, Math.hypot(e.x - PS.x, e.y - PS.y)); }
       const ox = PS.x, oy = PS.y; tryMove(PS, wx * sp, wy * sp, PLAYER_R, true);
       const moved = Math.hypot(PS.x - ox, PS.y - oy);
       if (PS.target) { if (moved < sp * 0.15) { PS.stuckT += dt; if (PS.stuckT > 0.5) { PS.target.retry = (PS.target.retry || 0) + 1; if (PS.target.retry <= 2) { PS.target.path = null; PS._lastPathT = null; PS.stuckT = 0; } else PS.target = null; } } else PS.stuckT = 0; } // 벽에 막히면 멈춤
+      moveJam(sp, dt);
       PS.walk += moved * (PS.running ? 2.2 : 2.6); PS.animT = (PS.animT || 0) + dt * (1 + P.d.mspd);
       if (PS.atkT <= 0 && !Input.down) PS.face = Math.atan2(wy, wx);
-    }
+    } else PS.jam = null;
     if (Input.down && PS.atkT <= 0 && !Input.overNpc) basicAttack();
-  } else PS.moving = false;
+  } else { PS.moving = false; PS.jam = null; }
   stepSync(PS.moving);
   // 포탈
   let onPortal = null; for (const p of G.map.portals) if (portalDist(p, PS.x, PS.y) < PORTAL_HIT) onPortal = p;
