@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="loading" class="show"><div class="ldBg"></div><div class="ldBox"><div class="ldRing"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="68"/><g><text x="100" y="26" transform="rotate(0.0 100 100)">ᚠ</text><text x="100" y="26" transform="rotate(22.5 100 100)">ᚢ</text><text x="100" y="26" transform="rotate(45.0 100 100)">ᚦ</text><text x="100" y="26" transform="rotate(67.5 100 100)">ᚨ</text><text x="100" y="26" transform="rotate(90.0 100 100)">ᚱ</text><text x="100" y="26" transform="rotate(112.5 100 100)">ᚲ</text><text x="100" y="26" transform="rotate(135.0 100 100)">ᚷ</text><text x="100" y="26" transform="rotate(157.5 100 100)">ᚹ</text><text x="100" y="26" transform="rotate(180.0 100 100)">ᚺ</text><text x="100" y="26" transform="rotate(202.5 100 100)">ᚾ</text><text x="100" y="26" transform="rotate(225.0 100 100)">ᛁ</text><text x="100" y="26" transform="rotate(247.5 100 100)">ᛃ</text><text x="100" y="26" transform="rotate(270.0 100 100)">ᛇ</text><text x="100" y="26" transform="rotate(292.5 100 100)">ᛈ</text><text x="100" y="26" transform="rotate(315.0 100 100)">ᛉ</text><text x="100" y="26" transform="rotate(337.5 100 100)">ᛊ</text></g></svg><b id="ldPct">0%</b></div><div id="ldT">영웅 연대기</div><div id="ldBar"><i></i></div><div id="ldN">불러오는 중</div><div id="ldTip"></div></div></div>
 
 <div id="hud">
   <div id="topleft" data-ui="캐릭터 정보"><div id="who"></div></div>
@@ -73,10 +74,12 @@
       </div>
       <div id="crHint"><b>↑ ↓</b> 선택 · <b>← →</b> 성별 · <b>Enter</b> 결정 · <b>Esc</b> 뒤로 · 캐릭터를 끌면 돌아갑니다</div>
     </div>
-    <div id="tSlots" class="tlist">
-      <div id="tSlotH"></div>
+    <div id="tSlots">
+      <div id="slBg"></div><div id="slShade"></div><canvas id="slCv"></canvas>
+      <div id="tSlotH" class="crh"></div>
       <div id="tSlotL"></div>
-      <button id="tSlotB" class="tm">BACK</button>
+      <div id="tSlotBar"><button id="tSlotGo" class="tm">이어하기</button><button id="tSlotDel" class="tm">삭제</button><button id="tSlotB" class="tm">뒤로</button></div>
+      <div id="slHint"><b>← →</b> 캐릭터 고르기 · <b>Enter</b> 또는 두 번 누르기: 시작 · <b>Delete</b> 지우기 · <b>Esc</b> 뒤로</div>
     </div>
     <div id="tKeys"><span><b>↑ ↓</b> 선택 · <b>Enter</b> 결정 · <b>← →</b> 성별 · <b>Esc</b> 뒤로</span><span>마우스 <b>우클릭</b> 이동 · <b>Shift</b>+우클릭 달리기 · <b>좌클릭</b> 공격 · <b data-kb="skills">QWER / ASDF</b> 스킬 · <b data-kb="Digit1 Digit2">1 2</b> 물약 · <b data-kb="Space">Space</b> 대쉬 · <b data-kb="KeyG">G</b> 대화 · <b>Ctrl+1 2 3 4</b> 계약</span></div>
     <a id="dlWin" href="downloads/HeroChronicle-windows.zip" download style="display:none">⬇ Windows 버전(exe) 내려받기</a>

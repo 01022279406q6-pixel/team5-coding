@@ -149,6 +149,7 @@ function talkNearest() { let best = null, bd = TALK_R; for (const n of G.map.npc
 
 // ---------- 토스트 ----------
 function toast(html, kind, ms) {
+  if (LD.on) { LD.after.push(() => toast(html, kind, ms)); return; }   // v1.05 로딩 창이 닫힌 뒤에
   const box = $('#toasts'); const lastT = box.lastElementChild; if (lastT && lastT.dataset.h === html && !lastT.classList.contains('out')) return; const d = document.createElement('div'); d.dataset.h = html; d.className = 'toast ' + (kind || ''); d.innerHTML = html; box.appendChild(d);
   while (box.children.length > 6) box.removeChild(box.firstChild);
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 2200);
@@ -1173,7 +1174,7 @@ applyUiLayout();
 $('#tMute').onclick = () => setMuted(!muted);
 
 function showTitleInfo() {   // LOAD GAME 아래 글 (v1.02: 저장 칸이 여럿이면 몇 명인지)
-  const s = loadSave(), n = slotList().filter(q => q && !q.broken).length; $('#continueBtn').disabled = !s;
+  const s = loadSave(), n = slotList().filter(q => q && !q.broken).length; $('#continueBtn').disabled = !slotFirst(q => q);
   $('#tInfo').textContent = s ? slotWho(s) + (n > 1 ? ` · 캐릭터 ${n}명` : '') : saveBroken ? '저장을 읽을 수 없습니다 (원본은 따로 보관)' : '저장된 모험이 없습니다'; return s;
 }
 function showTitle() {
@@ -1182,7 +1183,7 @@ function showTitle() {
   if (/app=win/.test(location.search) || location.protocol === 'file:') $('#dlWin').style.display = 'none';
   const v = $('#tVid'); v.muted = true; const vp = v.play(); if (vp && vp.catch) vp.catch(() => { });   // 영상은 늘 음소거 · 음악(#bgm)과 따로 돎
   tmSel(s ? 1 : 0);
-  bgmApply(); bgmPlay();
+  bgmApply(); bgmPlay(); ldTitle();
 }
 // v0.65.1 영상이 끝날 때 검정으로 어두워지고, 처음으로 돌아가 다시 밝아짐 (영상 시간으로 계산 · 음악과는 상관없음)
 const TV_FADE = 1.2;
@@ -1203,29 +1204,37 @@ let tmIdx = 0;
 function tmSel(i, snd) {
   const L = tmItems(); if (!L.length) return; i = (i + L.length) % L.length;
   const prev = L[tmIdx]; tmIdx = i; document.querySelectorAll('#title .tm').forEach(b => b.classList.toggle('sel', b === L[i]));
-  $('#tInfo').classList.toggle('show', L[i].id === 'continueBtn');
+  $('#tInfo').classList.toggle('show', L[i].id === 'continueBtn'); if (L[i].dataset.slot) slotSel(+L[i].dataset.slot);
   if (L[i].id === 'tNameRow') { if (document.activeElement !== $('#nameIn')) $('#nameIn').focus(); } else if (document.activeElement === $('#nameIn')) $('#nameIn').blur();
   if (snd && prev !== L[i]) sfx('click');
 }
 function titleActive() { const el = $('#title'); return el.style.display !== 'none' && !el.classList.contains('fade') && !$('#settings').classList.contains('show'); }
 function titleHover(b) { b.addEventListener('pointerenter', () => { const L = tmItems(), i = L.indexOf(b); if (i >= 0) tmSel(i, true); }); }
-function titleOpenNew(open) { $('#title').classList.toggle('newOpen', open); if (open) { createOpen(); $('#tSlotN').textContent = `저장 칸 ${slotCur}`; } else { createClose(); slotInit(); showTitleInfo(); } tmIdx = 0; tmSel(0); if (!open) tmSel(0); }
+function titleOpenNew(open) { $('#title').classList.toggle('newOpen', open); if (open) { createOpen(); $('#tSlotN').textContent = `저장 칸 ${slotCur}`; } else { createClose(); if (slotFrom) { slotOpen(slotMode); return; } slotInit(); showTitleInfo(); } tmIdx = 0; tmSel(0); if (!open) tmSel(0); }
 function titleGender(g) { if (UI.gender !== g) createGender(); UI.gender = g; document.querySelectorAll('#genderSel button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); }
 function titleExit() {
   if (typeof window.appQuit === 'function') { window.appQuit(); return; }   // exe 창 (desktop/main.go 에서 묶음)
   window.close(); setTimeout(() => toast('브라우저에서는 탭을 직접 닫아 주세요', 'warn', 2400), 150);
 }
 window.addEventListener('keydown', e => {
-  if (!titleActive()) return;
+  if (!titleActive() || LD.on) return;
   const k = e.key, inName = e.target === $('#nameIn');
   if (k === 'ArrowUp' || k === 'ArrowDown') { tmSel(tmIdx + (k === 'ArrowUp' ? -1 : 1), true); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if ((k === 'ArrowLeft' || k === 'ArrowRight') && $('#title').classList.contains('newOpen') && !inName) { titleGender(k === 'ArrowLeft' ? 'm' : 'f'); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if ($('#title').classList.contains('slotOpen')) {   // v1.05 캐릭터 선택 화면
+    let go = true; if (k === 'ArrowLeft' || k === 'ArrowRight') { const i = (slotSelI - 1 + (k === 'ArrowLeft' ? SLOT_N - 1 : 1)) % SLOT_N; tmSel(i, true); } else if (k === 'Enter' && tmItems()[tmIdx].dataset.slot) slotPick(slotSelI); else if (k === 'Delete') slotDelete(slotSelI); else go = false;
+    if (go) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  }
   if (k === 'Escape' && $('#title').classList.contains('slotOpen')) { slotClose(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === 'Escape' && $('#title').classList.contains('newOpen')) { titleOpenNew(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if ((k === 'Enter' || (k === ' ' && !inName)) && !inName) { const L = tmItems(), b = L[tmIdx]; if (b && b.tagName === 'BUTTON') { b.click(); e.preventDefault(); e.stopImmediatePropagation(); } }
 }, true);
 document.querySelectorAll('#title .tm').forEach(titleHover);
 $('#mNew').onclick = () => { sfx('click'); slotNewGame(); };
+$('#tSlotL').addEventListener('click', e => { const b = e.target.closest('.tsc'); if (!b) return; sfx('click'); tmSel(+b.dataset.slot - 1); });
+$('#tSlotL').addEventListener('dblclick', e => { const b = e.target.closest('.tsc'); if (b) slotPick(+b.dataset.slot); });
+$('#tSlotGo').onclick = () => slotPick(slotSelI);
+$('#tSlotDel').onclick = () => slotDelete(slotSelI);
 $('#tSlotB').onclick = () => { sfx('click'); slotClose(); };
 $('#tBack').onclick = () => { sfx('click'); titleOpenNew(false); };
 $('#mExit').onclick = titleExit;
@@ -1255,6 +1264,8 @@ function frame(now) {
 }
 function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.running && LD.on) { hudT = 1; return; }   // v1.05 로딩 중에는 멈춤
+  if (G.running && P.cls !== LD.cls) { LD.cls = P.cls; ldHeroIms(P.cls, P.gender); }   // 전직: 새 직업 그림 먼저
   if (G.running) { if (typeof infAutoGuard === 'function') infAutoGuard(); if (!UI.modal || UI.modal === 'help') { if (typeof infAutoTick === 'function') infAutoTick(dt); update(dt); } else G.time += dt; render(); hudT += dt; if (hudT > 0.1) { hudT = 0; UI.hudTick(); UI.drawMinimap(); } }
 }
 showTitle(); requestAnimationFrame(frame);

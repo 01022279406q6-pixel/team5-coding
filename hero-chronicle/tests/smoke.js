@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const canCont = await page.evaluate(() => { const b = document.querySelector('#continueBtn'); return !!b && !b.disabled && getComputedStyle(b).display !== 'none'; });
     check(canCont, '새로고침 후 이어하기 버튼 사용 가능');
     if (canCont) {
-      await page.click('#continueBtn');
+      await page.click('#continueBtn'); await page.click('#tSlotGo');
       await sleep(1500);
       const c = await page.evaluate(() => ({ running: G.running, name: P && P.name, map: G.map && G.map.id }));
       check(c.running && c.name === '시험용사', `이어하기로 같은 캐릭터 (name=${c.name}, map=${c.map})`);

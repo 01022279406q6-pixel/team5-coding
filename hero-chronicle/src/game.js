@@ -727,7 +727,7 @@ function spawnMob(type, x, y, spawn, elite) {
   };
   mob.hp = mob.maxHp;
   nmSpawn(mob);   // v0.60 나이트메어: 엘리트 변이
-  G.mobs.push(mob); return mob;
+  ldMobWarm(mob); G.mobs.push(mob); return mob;
 }
 function randomFloor(m, cx, cy, r) { for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, rr = Math.random() * r; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (!m.isBlocked(x, y)) return [x, y]; } return [cx, cy]; }
 
@@ -753,6 +753,7 @@ function loadMap(id, x, y) {
   nmcReset(); nmbMapEnter(m); nmcRoomEnter();   // v0.63 N-3 계약 게이지 0 · 룬 족쇄 · 티르 · 이야기
   j3TrialEnter(m);   // v0.77 길의 시험
   if (m.bossRoom) mythRoomEnter();   // v0.58 신화 걀라르호른: 보스방 입장
+  ldMap(m);   // v1.05 이 맵에 필요한 그림을 다 받을 때까지 로딩 창
 }
 
 // ---------- 전투 ----------
@@ -2020,7 +2021,7 @@ function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTur
 // ---------- 저장 ----------
 let SAVE_KEY = 'heroChronicle.save.v1';   // v1.02 저장 칸마다 다름 (saveslot.js slotSet)
 let saveLock = false;   // v0.91: 불러오기 · 처음부터 다시 뒤에는 지금 캐릭터가 덮어쓰지 않게
-function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; o.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
+function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; o.savedAt = Date.now(); if (G.map) o.mapName = G.map.name; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
 let saveSoonT = 0; function saveSoon() { if (!saveSoonT) saveSoonT = setTimeout(() => { saveSoonT = 0; if (G.running) saveGame(); }, 1000); }   // v0.91: 장착 · 매매 · 찍기 뒤 1초
 // v0.91 저장 검사: 꼭 필요한 것(직업 · 능력치)이 없으면 읽을 수 없는 저장, 나머지 빈칸은 새 캐릭터 값으로 채움
 function saveOk(o) { return !!(o && typeof o === 'object' && o.stats && typeof o.stats === 'object' && o.lv >= 1 && (CLASSES[o.cls] || o.cls === 'berserker')); }

@@ -12,7 +12,7 @@ function newMap(id, name, w, h, fill) {
 
 // ===== 이미지 아트 맵 =====
 const ART_IMG = {};
-function artImg(key) { if (!ART_IMG[key]) { const im = new Image(); im.src = ASSET_SRC[key] || key; ART_IMG[key] = im; } return ART_IMG[key]; }
+function artImg(key) { if (!ART_IMG[key]) { const im = new Image(); ldWatch(im); im.src = ASSET_SRC[key] || key; ART_IMG[key] = im; } return ART_IMG[key]; }
 for (const k in ASSET_SRC) artImg(k);
 function decodeMask(mk) { const a = new Uint8Array(mk.w * mk.h); let p = 0, v = 0; for (const n of mk.rle) { if (v) a.fill(1, p, p + n); p += n; v ^= 1; } return a; }
 // 막힌 칸 중 열린 칸과 맞닿은 테두리를 n번 깎음 (그림 밖 경계는 그대로)

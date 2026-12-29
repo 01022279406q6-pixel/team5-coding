@@ -16,32 +16,67 @@ function slotInit() {   // 타이틀: 마지막에 쓴 칸, 비었으면 저장�
 }
 function slotWho(s) { return `Lv ${s.lv} ${s.name} · ${(CLASSES[s.cls] || CLASSES.greatsword).name}`; }
 function slotWhen(t) { if (!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+// v1.05 캐릭터 선택 화면: LOAD GAME 은 늘 이 화면으로. 칸마다 그 캐릭터가 직업 · 성별 모습 그대로 서 있음 (빈 칸은 새로 만들기)
+let slotSelI = 1, slotFrom = false, slotSaves = [], slotDrawing = false, slotFlash = 0;
+const SLOT_X = [0.21, 0.5, 0.79], SLOT_Y = 0.655;
+function slotPlay(t) { const m = Math.floor((+t || 0) / 60), h = Math.floor(m / 60); return h ? `${h}시간 ${m % 60}분` : `${m}분`; }
 function slotRender() {
-  const L = slotList(), load = slotMode === 'load';
-  $('#tSlotH').textContent = load ? '이어할 캐릭터를 고르세요' : '저장 칸이 모두 찼습니다 — 덮어쓸 칸을 고르세요';
-  $('#tSlotL').innerHTML = L.map((s, k) => { const i = k + 1, dis = load && (!s || s.broken), lp = s && !s.broken && RUN_LOOPS.find(q => q.id === (s.mode || 'normal'));
-    const t = !s ? '비어 있음' : s.broken ? '읽을 수 없는 저장' : `${esc(slotWho(s))} <small>${lp ? lp.name : ''}${s.savedAt ? ' · ' + slotWhen(s.savedAt) : ''}</small>`;
-    return `<div class="tsr"><button class="tm ts" ${dis ? 'disabled' : ''} data-slot="${i}" onclick="slotPick(${i})"><i>${i}</i><span>${t}</span></button>${s ? `<button class="tsx" title="이 저장 지우기" onclick="slotDelete(${i})">✕</button>` : ''}</div>`; }).join('');
-  document.querySelectorAll('#tSlotL .tm').forEach(titleHover);
+  slotSaves = slotList(); const load = slotMode === 'load';
+  $('#tSlotH').innerHTML = '캐릭터 선택<small>' + (load ? '이어할 캐릭터를 고르세요 · 최대 3명' : '저장 칸이 모두 찼습니다 — 덮어쓸 칸을 고르세요') + '</small>';
+  $('#tSlotL').innerHTML = slotSaves.map((s, k) => {
+    const i = k + 1, lp = s && !s.broken && RUN_LOOPS.find(q => q.id === (s.mode || 'normal')), c = s && !s.broken && (CLASSES[s.cls] || CLASSES.greatsword), mp = s && !s.broken && (s.mapName || RECALL_HUBS[s.mapId]);
+    const t = !s ? '<em>+</em><b>빈 칸</b><span>새 캐릭터를 만들 수 있습니다</span>' : s.broken ? '<em>!</em><b>읽을 수 없는 저장</b><span>지우면 빈 칸이 됩니다</span>'
+      : `<b>${esc(s.name)}</b><span class="lj"><i>Lv ${s.lv | 0}</i> ${esc(c.name)}</span><span>${lp ? esc(lp.name) : ''}${mp ? ' · ' + esc(mp) : ''}</span><span class="wh">플레이 ${slotPlay(s.playTime)}${s.savedAt ? ' · ' + slotWhen(s.savedAt) : ''}</span>`;
+    return `<button class="tm tsc ${s ? '' : 'emp'}" data-slot="${i}"><u>${i}</u><div class="tsi">${t}</div></button>`; }).join('');
+  slotSel(slotSelI);
 }
-function slotOpen(mode) { slotMode = mode; slotRender(); $('#title').classList.remove('newOpen'); $('#title').classList.add('slotOpen'); const L = tmItems(), i = L.findIndex(b => +b.dataset.slot === slotCur); tmIdx = 0; tmSel(Math.max(0, i)); }
+function slotSel(i) {   // 고른 칸 표시 + 아래 단추
+  if (i !== slotSelI) slotFlash = 1; slotSelI = i; const s = slotSaves[i - 1], load = slotMode === 'load', go = $('#tSlotGo');
+  document.querySelectorAll('#tSlotL .tsc').forEach(b => b.classList.toggle('on', +b.dataset.slot === i));
+  go.textContent = !s ? '새 캐릭터 만들기' : load ? '이어하기' : '이 칸에 새로 만들기'; go.disabled = !!(load && s && s.broken); $('#tSlotDel').disabled = !s;
+}
+function slotOpen(mode) {
+  slotMode = mode; slotFrom = false; slotSelI = slotCur; slotRender(); $('#title').classList.remove('newOpen'); $('#title').classList.add('slotOpen'); tmIdx = 0; tmSel(slotSelI - 1);
+  const bg = $('#slBg'); if (!bg.style.backgroundImage) bg.style.backgroundImage = 'url(media/create_bg.webp)';
+  if (!slotDrawing) { slotDrawing = true; requestAnimationFrame(slotDraw); }
+}
 function slotClose() { $('#title').classList.remove('slotOpen'); slotInit(); showTitleInfo(); tmIdx = 0; tmSel(0); }
-function slotPick(i) {
-  sfx('click'); slotSet(i);
-  if (slotMode === 'load') { const s = loadSave(); if (s) leaveTitle(s); return; }
-  $('#title').classList.remove('slotOpen'); titleOpenNew(true);
+function slotPick(i) {   // 고른 칸으로: 이어하기 · 빈 칸(또는 덮어쓰기)이면 캐릭터 생성 창
+  const s = slotPeek(i); if (slotMode === 'load' && s && s.broken) return; sfx('click'); slotSet(i);
+  if (slotMode === 'load' && s) { const p = loadSave(); if (p) leaveTitle(p); return; }
+  $('#title').classList.remove('slotOpen'); slotFrom = true; titleOpenNew(true);
 }
 function slotDelete(i) {
   const s = slotPeek(i); if (!s) return;
   if (!confirm(`저장 칸 ${i} — ${s.broken ? '읽을 수 없는 저장' : slotWho(s)}\n\n정말 지울까요?`)) return;
   try { localStorage.setItem(slotKey(i) + '.bak', slotRaw(i)); } catch (e) { }
   try { localStorage.removeItem(slotKey(i)); } catch (e) { } sfx('click');
-  if (slotFirst(q => q && !q.broken) && slotMode === 'load') { slotInit(); slotRender(); showTitleInfo(); tmSel(0); } else slotClose();
+  slotMode = 'load'; slotInit(); showTitleInfo(); slotRender(); tmSel(i - 1);
 }
-function slotNewGame() { const e = slotEmpty(); if (e) { slotSet(e); titleOpenNew(true); } else slotOpen('new'); }
-function slotContinue() {   // 저장이 하나면 바로 이어하기, 여럿이면 고르기
-  const n = slotList().filter(s => s && !s.broken).length; if (!n) return;
-  if (n > 1) { sfx('click'); slotOpen('load'); return; }
-  slotSet(slotFirst(s => s && !s.broken)); const s = loadSave(); if (s) leaveTitle(s);
+function slotArt(s) {   // 게임 안과 같은 규칙: 지금 직업 그림 → 없으면 앞 단계 직업 그림
+  const g = s.gender === 'f' ? 'f' : 'm', c = CLASSES[s.cls] ? s.cls : 'greatsword', L = [];
+  if (c === 'beginner') L.push([CREATE_ART[g + '_front'], 'create_' + g + '_front', CREATE_ART[g + '_front'].s]);
+  for (const q of classLine(c).filter(q => q !== 'beginner' || c === 'beginner').concat(jobRoot(c), 'beginner')) L.push([HERO_ART[q + '_' + g + '_idle_front'], q + '_' + g + '_idle_front', 1]);
+  for (const [M, n, k] of L) { if (!M) continue; const im = heroImg(n); if (im.complete && im.naturalWidth) return [M, im, k]; }
+  return null;
 }
+function slotDraw(now) {
+  const el = $('#title'); if (!el.classList.contains('slotOpen') || el.style.display === 'none') { slotDrawing = false; return; } requestAnimationFrame(slotDraw);
+  const cv = $('#slCv'), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!W) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d'), u = H / 720, T = now / 1000; slotFlash = Math.max(0, slotFlash - 0.04); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
+  slotSaves.forEach((s, k) => {
+    const x = W * SLOT_X[k], y = H * SLOT_Y, on = k + 1 === slotSelI, a = on ? 0.85 + 0.15 * Math.sin(T * 2) : 0.3; let gr;
+    if (on) { gr = c.createRadialGradient(x, y - 130 * u, 10, x, y - 130 * u, 230 * u); gr.addColorStop(0, `rgba(255,214,140,${0.26 + slotFlash * 0.3})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.fillRect(x - 240 * u, 0, 480 * u, H); }
+    c.save(); c.translate(x, y); c.scale(1, 0.36); c.fillStyle = 'rgba(16,12,8,.55)'; c.beginPath(); c.arc(0, 0, 128 * u, 0, 7); c.fill();
+    c.strokeStyle = `rgba(255,214,140,${a})`; c.lineWidth = 2.2 * u; for (const r of [118, 94]) { c.beginPath(); c.arc(0, 0, r * u, 0, 7); c.stroke(); }
+    c.fillStyle = `rgba(255,224,160,${a})`; c.font = `${18 * u}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < 14; i++) { c.save(); c.rotate(i * Math.PI / 7 + (on ? T * 0.12 : 0)); c.translate(0, -106 * u); c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈ'[i], 0, 0); c.restore(); } c.restore();
+    const A = s && !s.broken && slotArt(s); if (!A) return; const [M, im, sc] = A, q = 1.28 * u * sc, fi = M.n > 1 ? stripFrame(M, T * (M.fps || 10)) : 0;
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(x, y, 50 * u, 13 * u, 0, 0, 7); c.fill();
+    c.drawImage(im, fi * M.w, 0, M.w, M.h, x - M.ax * q, y - M.ay * q, M.w * q, M.h * q);
+  });
+}
+function slotNewGame() { const e = slotEmpty(); slotFrom = false; if (e) { slotSet(e); titleOpenNew(true); } else slotOpen('new'); }
+function slotContinue() { if (slotFirst(s => s)) { sfx('click'); slotOpen('load'); } }
 function goTitle() { saveGame(); saveLock = true; location.reload(); }   // 메뉴 「타이틀로」 — 다른 캐릭터 고르기

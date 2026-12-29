@@ -85,7 +85,7 @@ function heroDir(a) { // 월드 방향각 → 화면 기준 4방향
 function stripFrame(M, t) { t = Math.floor(t); if (!M.pp) return t % M.n; const c = t % (2 * M.n - 2); return c < M.n ? c : 2 * M.n - 2 - c; }
 function heroImg(name) { return artImg('media/hero/' + name + '.webp'); }
 for (const k in CREATE_ART) heroImg('create_' + k);   // v1.03 캐릭터 생성 창 — 가장 먼저 보이므로 먼저 불러옴
-for (const k in HERO_ART) heroImg(k);
+for (const k in HERO_ART) if (!/_(atk|walk|run)/.test(k)) ldLater(() => heroImg(k));   // v1.05: 나머지는 뒤에서 차례로 (loading.js)
 function drawHeroSprite(sx, sy, o) { // 그렸으면 true
   const g = (P.gender === 'f') ? 'f' : 'm';
   // 동작: 공격 > 뛰기(왼발·오른발) > 걷기(왼발·모음·오른발·모음) > 대기
@@ -195,7 +195,8 @@ const MOB_SPR = {
 };
 const NPC_SPR = { loki: 112, infkeeper: 116, infmerchant: 100, chief: 102, merchant: 106, smith: 108, trainer: 108, mina: 64, elara: 110, fio: 72, bard: 106, eitri: 100, dvalin: 98, nar: 100, skadi: 120, grid: 112, mokk: 92, freyja: 118, njord: 120, solbi: 66, freyjacat: 74, sinmara: 122, logi: 108, iska: 68, surtr: 150, modgudr: 132, frosti: 80, signy: 66, nidhogg_rest: 170, hermod: 112, torvald: 104, grima: 104, baldr: 130 }; // 화면 px (캐릭터 배율 1.4 기준)
 function mobImg(name) { return artImg('media/mobs/' + name + '.webp'); }
-if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) mobImg(k);
+if (typeof MOB_ART !== 'undefined') for (const k in MOB_ART) if (!k.endsWith('_base')) ldLater(() => mobImg(k));
+for (const k in HERO_ART) if (/_(atk|walk|run)/.test(k)) ldLater(() => heroImg(k));
 // v0.75 자세마다 원화 배율 · 발 위치가 다른 보스를 대기 그림 크기에 맞춤: [배율, 발 높이(원화 px)]
 const POSE_FIX = {
   muninn_atk_left: [0.78], muninn_atk_right: [0.78], odin3_sweep_left: [0.88], odin3_sweep_right: [0.88],   // v0.98 오딘 리메이크
