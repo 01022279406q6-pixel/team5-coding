@@ -14,7 +14,7 @@
    "0409": {
     "identity": {
      "name": "HeroChronicle",
-     "version": "1.07.0.0"
+     "version": "1.08.0.0"
     },
     "description": "HeroChronicle",
     "minimum-os": "win10",
@@ -38,15 +38,15 @@
   "#1": {
    "0000": {
     "fixed": {
-     "file_version": "1.07.0.0",
-     "product_version": "1.07.0.0"
+     "file_version": "1.08.0.0",
+     "product_version": "1.08.0.0"
     },
     "info": {
      "0412": {
       "FileDescription": "영웅 연대기",
       "ProductName": "영웅 연대기",
-      "ProductVersion": "1.07",
-      "FileVersion": "1.07",
+      "ProductVersion": "1.08",
+      "FileVersion": "1.08",
       "OriginalFilename": "HeroChronicle.exe",
       "LegalCopyright": ""
      }
