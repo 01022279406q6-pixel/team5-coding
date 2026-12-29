@@ -655,3 +655,15 @@ body.incombat .panel:hover{opacity:.95}
 .menu .btn.big.danger{padding:11px 18px;border-radius:6px;border-color:#5a160a;background:linear-gradient(#d4553d,#93210f)}
 @media (max-height:860px){.menu{gap:5px}.menu .btn.big{padding:5px 18px}.menu .btn.big.danger{padding:8px 18px}}
 #nmcHud{bottom:calc(22px + 160px * var(--uis,1))}
+
+/* v1.07 시스템 로그 (왼쪽) */
+#sysLog{left:12px;bottom:104px;width:clamp(240px,calc(min(50vw,100vw - 742px) - 276px),380px);height:178px;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+.slogH{display:flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 10px;box-sizing:border-box;background:linear-gradient(90deg,rgba(38,28,18,.92),rgba(24,18,13,.7));border:1px solid rgba(138,106,58,.6);border-bottom:0;border-radius:5px 5px 0 0;font-size:12px;font-weight:700;color:#f0d9a2}
+.slogH span{flex:1}
+#slogBtn{pointer-events:auto;width:26px;height:20px;padding:0;border:0;border-radius:4px;background:rgba(255,214,140,.1);color:#ffe0a0;font-size:15px;line-height:18px;font-weight:800;cursor:pointer}#slogBtn:hover{background:rgba(255,214,140,.3)}
+#slogNew{min-width:16px;padding:0 4px;border-radius:8px;background:#c4402c;color:#fff;font-size:10.5px;line-height:16px;text-align:center}
+#slogBody{flex:1;min-height:0;overflow-y:scroll;padding:5px 8px;box-sizing:border-box;background:rgba(10,9,8,.5);border:1px solid rgba(138,106,58,.4);border-radius:0 0 5px 5px;font-size:12.5px;line-height:1.5;color:#eadfc4;text-shadow:0 1px 2px #000,0 0 2px #000;word-break:keep-all;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:rgba(200,160,90,.5) transparent}
+.sl i{font-style:normal;opacity:.75}.sl.good{color:#ffe59a}.sl.warn{color:#ffab8c}.sl.gain{color:#c9d8e6}.sl .slx{color:#8fdcff}.sl .slg{color:#ffcf5a}.sl .tface{display:none}
+#sysLog.fold #slogBody{display:none}#sysLog.fold .slogH{align-self:flex-start;border-bottom:1px solid rgba(138,106,58,.6);border-radius:5px}
+body.uiedit #sysLog{background:rgba(10,9,8,.35);pointer-events:auto}body.uiedit #slogBtn{pointer-events:none}
+@media (max-width:900px){#sysLog{display:none}}

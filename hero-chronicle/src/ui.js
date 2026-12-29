@@ -150,6 +150,7 @@ function talkNearest() { let best = null, bd = TALK_R; for (const n of G.map.npc
 // ---------- 토스트 ----------
 function toast(html, kind, ms) {
   if (LD.on) { LD.after.push(() => toast(html, kind, ms)); return; }   // v1.05 로딩 창이 닫힌 뒤에
+  if (!slogRoute(html, kind)) return;   // v1.07 시스템 알림은 왼쪽 로그로
   const box = $('#toasts'); const lastT = box.lastElementChild; if (lastT && lastT.dataset.h === html && !lastT.classList.contains('out')) return; const d = document.createElement('div'); d.dataset.h = html; d.className = 'toast ' + (kind || ''); d.innerHTML = html; box.appendChild(d);
   while (box.children.length > 6) box.removeChild(box.firstChild);
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 2200);
@@ -1117,7 +1118,7 @@ function applyUiLayout() {
   const s = SET.uiScale / 100;
   document.documentElement.style.setProperty('--uis', s);
   for (const el of uiEls()) {
-    el.style.scale = s === 1 ? '' : s; el.style.transformOrigin = el.id === 'bottom' || el.id === 'vitals' ? 'center bottom' : '';
+    el.style.scale = s === 1 ? '' : s; el.style.transformOrigin = el.id === 'bottom' || el.id === 'vitals' ? 'center bottom' : el.id === 'sysLog' ? 'left bottom' : '';
     const p = SET.ui[el.id];
     if (!p) { el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.transform = ''; continue; }
     const hid = getComputedStyle(el).display === 'none'; if (hid) el.style.display = 'block';

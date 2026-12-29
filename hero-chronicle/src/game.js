@@ -951,10 +951,10 @@ function gainXp(n, src) {
   if (!XP_SOURCES.includes(src)) { console.warn('gainXp: 허용되지 않은 경험치 출처', src); return; }
   if (!(n > 0)) return;
   if (P.lv >= lvCap()) {   // v0.50 상한에서는 다음 회차용 「보관 경험치」로 (최대 1레벨분)
-    const mx = xpToNext(lvCap()); if ((P.xpBank || 0) < mx) { const add = Math.min(n, mx - (P.xpBank || 0)); P.xpBank = (P.xpBank || 0) + add; addText(PS.x, PS.y - 0.4, `+${add} 보관`, '#9fb6c8'); }
+    const mx = xpToNext(lvCap()); if ((P.xpBank || 0) < mx) { const add = Math.min(n, mx - (P.xpBank || 0)); P.xpBank = (P.xpBank || 0) + add; slogXp(add); addText(PS.x, PS.y - 0.4, `+${add} 보관`, '#9fb6c8'); }
     return;
   }
-  P.xp += n; addText(PS.x, PS.y - 0.4, `+${n} EXP`, '#b6f0ff');
+  P.xp += n; slogXp(n); addText(PS.x, PS.y - 0.4, `+${n} EXP`, '#b6f0ff');
   if (src === 'boss') toast(`👑 보스 클리어 보상: 경험치 +${n.toLocaleString()}`, 'good', 3000);
   let up = false;
   while (P.lv < lvCap() && P.xp >= xpToNext(P.lv)) { P.xp -= xpToNext(P.lv); P.lv++; P.ap += 5; P.sp += 3; up = true; }
