@@ -18,7 +18,7 @@ function slotWho(s) { return `Lv ${s.lv} ${s.name} · ${(CLASSES[s.cls] || CLASS
 function slotWhen(t) { if (!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
 // v1.05 캐릭터 선택 화면: LOAD GAME 은 늘 이 화면으로. 칸마다 그 캐릭터가 직업 · 성별 모습 그대로 서 있음 (빈 칸은 새로 만들기)
 let slotSelI = 1, slotFrom = false, slotSaves = [], slotDrawing = false, slotFlash = 0;
-const SLOT_X = [0.21, 0.5, 0.79], SLOT_Y = 0.655;
+const SLOT_X = [0.2345, 0.5, 0.7635], SLOT_Y = 0.655;
 function slotPlay(t) { const m = Math.floor((+t || 0) / 60), h = Math.floor(m / 60); return h ? `${h}시간 ${m % 60}분` : `${m}분`; }
 function slotRender() {
   slotSaves = slotList(); const load = slotMode === 'load';
@@ -37,7 +37,7 @@ function slotSel(i) {   // 고른 칸 표시 + 아래 단추
 }
 function slotOpen(mode) {
   slotMode = mode; slotFrom = false; slotSelI = slotCur; slotRender(); $('#title').classList.remove('newOpen'); $('#title').classList.add('slotOpen'); tmIdx = 0; tmSel(slotSelI - 1);
-  const bg = $('#slBg'); if (!bg.style.backgroundImage) bg.style.backgroundImage = 'url(media/create_bg.webp)';
+  const bg = $('#slBg'); if (!bg.style.backgroundImage) bg.style.backgroundImage = 'url(media/select_bg.webp)';
   if (!slotDrawing) { slotDrawing = true; requestAnimationFrame(slotDraw); }
 }
 function slotClose() { $('#title').classList.remove('slotOpen'); slotInit(); showTitleInfo(); tmIdx = 0; tmSel(0); }
@@ -67,11 +67,11 @@ function slotDraw(now) {
   const c = cv.getContext('2d'), u = H / 720, T = now / 1000; slotFlash = Math.max(0, slotFlash - 0.04); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
   slotSaves.forEach((s, k) => {
     const x = W * SLOT_X[k], y = H * SLOT_Y, on = k + 1 === slotSelI, a = on ? 0.85 + 0.15 * Math.sin(T * 2) : 0.3; let gr;
-    if (on) { gr = c.createRadialGradient(x, y - 130 * u, 10, x, y - 130 * u, 230 * u); gr.addColorStop(0, `rgba(255,214,140,${0.26 + slotFlash * 0.3})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.fillRect(x - 240 * u, 0, 480 * u, H); }
-    c.save(); c.translate(x, y); c.scale(1, 0.36); c.fillStyle = 'rgba(16,12,8,.55)'; c.beginPath(); c.arc(0, 0, 128 * u, 0, 7); c.fill();
-    c.strokeStyle = `rgba(255,214,140,${a})`; c.lineWidth = 2.2 * u; for (const r of [118, 94]) { c.beginPath(); c.arc(0, 0, r * u, 0, 7); c.stroke(); }
-    c.fillStyle = `rgba(255,224,160,${a})`; c.font = `${18 * u}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 0; i < 14; i++) { c.save(); c.rotate(i * Math.PI / 7 + (on ? T * 0.12 : 0)); c.translate(0, -106 * u); c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈ'[i], 0, 0); c.restore(); } c.restore();
+    if (on) {   // 고른 칸: 그림 속 룬 원이 밝게 빛남
+      gr = c.createRadialGradient(x, y - 130 * u, 10, x, y - 130 * u, 230 * u); gr.addColorStop(0, `rgba(255,214,140,${0.2 + slotFlash * 0.3})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.fillRect(x - 240 * u, 0, 480 * u, H);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, H * 0.642); c.scale(1, 0.345); gr = c.createRadialGradient(0, 0, W * 0.04, 0, 0, W * 0.105); gr.addColorStop(0, `rgba(255,190,90,${0.12 * a})`); gr.addColorStop(0.75, `rgba(255,205,110,${0.42 * a})`); gr.addColorStop(1, 'rgba(255,190,90,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(0, 0, W * 0.105, 0, 7); c.fill(); c.strokeStyle = `rgba(255,232,170,${a})`; c.lineWidth = 2.4 * u; for (const r of [0.0895, 0.0735]) { c.beginPath(); c.arc(0, 0, W * r, 0, 7); c.stroke(); } c.restore();
+    }
     const A = s && !s.broken && slotArt(s); if (!A) return; const [M, im, sc] = A, q = 1.28 * u * sc, fi = M.n > 1 ? stripFrame(M, T * (M.fps || 10)) : 0;
     c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(x, y, 50 * u, 13 * u, 0, 0, 7); c.fill();
     c.drawImage(im, fi * M.w, 0, M.w, M.h, x - M.ax * q, y - M.ay * q, M.w * q, M.h * q);

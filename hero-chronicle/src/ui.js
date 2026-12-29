@@ -325,6 +325,8 @@ function talk(npc) {
 }
 
 // ---------- UI ----------
+function mIc(k) { return `<img class="mic" src="media/ui/mi_${k}.webp" alt="" draggable="false">`; }   // v1.06 메뉴 창 아이콘
+function nCom(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
 const UI = {
   open: null, modal: null,
   blocking() { return !!this.modal; },
@@ -373,7 +375,7 @@ const UI = {
     else if (n === 'shop') el.innerHTML = head(G.map.home === 'hlhub' ? '💀 망자 상점 — 그리마' : G.map.home === 'nfhub' ? '❄️ 서리 상점 — 프로스티' : G.map.home === 'mshub' ? '🔥 불꽃 상점 — 로기' : G.map.home === 'vnhub' ? '⚓ 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🏔 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '⚒ 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
     else if (n === 'smith') el.innerHTML = head(this.smithForge ? '🔥 무스펠의 담금질 — 대장장이 수르트' : G.map.home === 'hlhub' ? '🔨 망자의 대장간 — 그리마' : G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'craft') el.innerHTML = head(`⚗️ 제작 <small>(${kbLabel('KeyN')})</small>`) + this.craftHtml();
-    else if (n === 'menu') el.innerHTML = head('⚙️ 메뉴') + this.menuHtml();
+    else if (n === 'menu') el.innerHTML = head(mIc('gear') + '메뉴') + this.menuHtml();
     else if (n === 'cash') el.innerHTML = head(`💎 캐시상점 <small>(${kbLabel('KeyP')})</small>`) + this.cashHtml();
     else if (n === 'showroom') el.innerHTML = head('🧪 쇼룸 — 몬스터 소환') + this.showroomHtml();
     el.scrollTop = sc; this.bindTips();
@@ -513,7 +515,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">💾 저장하기</button><button class="btn big" onclick="exportSave()">📤 저장 파일 내보내기</button><button class="btn big" onclick="importSave()">📥 저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">🎚 설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">🖥 UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">🧪 쇼룸 (제작자 모드)</button><button class="btn big" onclick="UI.closeAll&&UI.closeAll();asOpenGate()">🌅 아스가르드 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">❔ 조작법</button><button class="btn big" onclick="goTitle()">🏠 타이틀로 (다른 캐릭터)</button><button class="btn big danger" onclick="if(confirm('저장 칸 '+slotCur+'의 이 캐릭터를 지울까요? 다른 칸의 캐릭터는 그대로 남습니다.')){resetSave()}">🗑 이 캐릭터 지우기</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 저장 칸 ${slotCur}</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">${mIc('save')}저장하기</button><button class="btn big" onclick="exportSave()">${mIc('export')}저장 파일 내보내기</button><button class="btn big" onclick="importSave()">${mIc('load')}저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">${mIc('set')}설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">${mIc('move')}UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? mIc('sound') + '소리 켜기' : mIc('mute') + '소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">' + mIc('tube') + '쇼룸 (제작자 모드)</button><button class="btn big" onclick="UI.closeAll&&UI.closeAll();asOpenGate()">' + mIc('asgard') + '아스가르드 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">${mIc('help')}조작법</button><button class="btn big" onclick="goTitle()">${mIc('title')}타이틀로 (다른 캐릭터)</button><button class="btn big danger" onclick="if(confirm('저장 칸 '+slotCur+'의 이 캐릭터를 지울까요? 다른 칸의 캐릭터는 그대로 남습니다.')){resetSave()}">${mIc('trash')}이 캐릭터 지우기</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 저장 칸 ${slotCur}</div>`;
   },
   // 툴팁
   bindTips() {
@@ -525,8 +527,8 @@ const UI = {
   },
   hud() {
     if (!P) return; const d = P.d; const c = CLASSES[P.cls];
-    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
-    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${nCom(Math.ceil(P.hp))} / ${nCom(Math.ceil(d.maxHp))}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${nCom(Math.floor(P.mp))} / ${nCom(Math.ceil(d.maxMp))}`;
     const xn = xpToNext(P.lv); $('#xpFill').style.width = (P.lv >= lvCap() ? 100 : 100 * P.xp / xn) + '%'; $('#xpTxt').textContent = P.lv >= lvCap() ? 'MAX' : `EXP ${(100 * P.xp / xn).toFixed(1)}%`;
     $('#who').innerHTML = `<b${P.cheat ? ' class="lvClick" title="눌러서 레벨 바꾸기 (제작자 모드)" onclick="cheatSetLv()"' : ''}>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${cheatNum(P.ap)}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${cheatNum(P.sp)}</span>` : ''}${PS.god ? ' <span class="pt god">🛡 무적</span>' : ''}`;
     $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
@@ -539,8 +541,8 @@ const UI = {
   },
   hudTick() {
     if (!P) return; const d = P.d;
-    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${Math.ceil(P.hp)} / ${Math.ceil(d.maxHp)}`;
-    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${Math.floor(P.mp)} / ${Math.ceil(d.maxMp)}`;
+    $('#hpFill').style.width = (100 * P.hp / d.maxHp) + '%'; $('#hpTxt').textContent = `${nCom(Math.ceil(P.hp))} / ${nCom(Math.ceil(d.maxHp))}`;
+    $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${nCom(Math.floor(P.mp))} / ${nCom(Math.ceil(d.maxMp))}`;
     const ids = hotbar(); for (let i = 0; i < 8; i++) { const al = P.hot2 && P.hot2[i] && $('#alt' + i); if (al) al.classList.toggle('cool', (PS.cds[skHot(P.hot2[i])] || 0) > 0); const el = $('#cd' + i); if (!el) continue; const id = ids[i] && skHot(ids[i]); const cd = id && !bmBack(id) ? (PS.cds[id] || 0) : 0; el.style.height = cd > 0 ? Math.min(100, 100 * cd / SKILLS[id].cd) + '%' : id === 'lc_charge' && lcStage() < 1 ? 100 - 10 * lcCount() + '%' : '0'; }
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     renderBuffs(); mythHudTick(); j3HudTick(); nmcHudTick();   // v0.63 계약 칸

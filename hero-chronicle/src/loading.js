@@ -51,7 +51,7 @@ function ldMap(m) {   // loadMap 끝에서
   ldGate(m.name, ims, () => { if (G.map === m) { UI.mapName(m.name); UI.drawMinimapBase(); } }, big);
 }
 function ldTitle() {   // 켤 때: 타이틀 · 캐릭터 생성 · 선택 창 그림
-  const ims = [artImg('media/create_bg.webp')]; for (const k in CREATE_ART) ims.push(heroImg('create_' + k));
+  const ims = ['create_bg', 'select_bg', 'loading_bg', 'ui/bar_hp', 'ui/bar_hp_fill', 'ui/bar_mp', 'ui/bar_mp_fill', ...['inv', 'stat', 'skill', 'quest', 'craft', 'cash', 'menu'].map(k => 'ui/mb_' + k), ...['gear', 'save', 'export', 'load', 'set', 'move', 'mute', 'sound', 'tube', 'asgard', 'help', 'title', 'trash'].map(k => 'ui/mi_' + k)].map(k => artImg('media/' + k + '.webp')); for (const k in CREATE_ART) ims.push(heroImg('create_' + k));
   for (const s of slotList()) if (s && !s.broken) { const c = CLASSES[s.cls] ? s.cls : 'greatsword', g = s.gender === 'f' ? 'f' : 'm'; for (const q of classLine(c)) if (HERO_ART[q + '_' + g + '_idle_front']) { ims.push(heroImg(q + '_' + g + '_idle_front')); break; } }
   ldGate('영웅 연대기', ims);
 }
