@@ -98,7 +98,7 @@ if (!STORY_CLEAR.final.hell) STORY_CLEAR.final.hell = {   // 스크립트_헬 10
   free: { face: 'skuld_free', who: '스쿨드', line: '네 연대기, 첫 줄은 내가 썼어.' },   // 풀린 룬 8개
   title: '🏆 헬 4회차 클리어!',
   body: '시간과 싸우며 묶인 이들과 화해하고, 무지개 다리 끝을 넘어 아스가르드에 올랐다. 운명의 베틀을 부수고 <b>오딘</b>을 쓰러뜨렸다.{emb}<br>노른들에게 실이 돌아갔다. 이번엔 되감기지 않는다 — <b>내일</b>이 온다.',
-  sd: '캐릭터 · 장비 · 레벨은 그대로 남습니다. 엠블럼 <b>「베틀을 부순 자」</b>를 얻었습니다. <b>신격</b>이 열렸습니다. 연대기 석판에서 언제든 회차를 오갈 수 있습니다.',
+  sd: '캐릭터 · 장비 · 레벨은 그대로 남습니다. 엠블럼 <b>「베틀을 부순 자」</b>를 얻었습니다. 연대기 석판에서 언제든 회차를 오갈 수 있습니다.',
   btn: '🌅 새 세계로',
 };
 const HLE_PAGES = {   // 스크립트_헬 10-3 — [이름, 초상화, 글]
@@ -122,14 +122,13 @@ const HLE_PAGES = {   // 스크립트_헬 10-3 — [이름, 초상화, 글]
     ['로키', 'loki', '심부름 끝. 보수는… 내일 줄게. 진짜 내일에.'],
   ],
   norn: [['📜 노른의 첫 줄', null, '이끼 낀 우물가, 세계수의 첫 번째 뿌리. 세 자매가 다시 베틀이 아닌 돌판 앞에 앉는다. 우르드가 지나간 날들을 새기고, 베르단디가 오늘을 새긴다.<br><br>그리고 스쿨드가 처음으로, 내일을 새긴다. 아직 아무도 살지 않은 날의 첫 글자를.<br><br>돌판 맨 위에 제목이 적힌다 — 「영웅 연대기」.<br>실 없는 자의 이야기. 실을 끊은 자의 이야기. 그리고 이제, 내일을 사는 자의 이야기.']],
-  god: [['✨ 신격', null, '새싹 마을로 돌아오는 길, {이름}의 손등에 작은 빛 하나가 켜진다. 레벨이 아니라 다른 무엇이 쌓이기 시작한다.<br><br>✨ <b>신격</b>이 열렸다.']],
 };
-function hlEndingPages(free) { const E = HLE_PAGES; return [].concat(E.loom, free ? E.free : E.voice, E.loki, E.norn, E.god); }
+function hlEndingPages(free) { const E = HLE_PAGES; return [].concat(E.loom, free ? E.free : E.voice, E.loki, E.norn); }
 function hlEnding() {
   const S = asg(); S.clear = (S.clear || 0) + 1; S.done.as_loom = S.done.as_root = true;
   if (!S.out) P.flags.emb_as_newworld = true;
   P.flags.asClear = true; G.hlEndOut = S.out; S.cp = 'as_nest'; S.out = false;
-  const free = hlKnotN() >= HLE.KNOTS; P.flags.hl_end_free = free; P.flags.hl_divinity = true;   // 신격: 다음 단계 — 지금은 「열렸다」는 깃발만
+  const free = hlKnotN() >= HLE.KNOTS; P.flags.hl_end_free = free;
   if (questActive('l_g8')) completeQuest('l_g8');   // QUEST_DONE.l_g8 → loopClear (hellClear · 엠블럼)
   if (!P.flags.hellClear) loopClear();               // l_g8 이 없거나(제작자 모드) C 가 다른 길로 끝냈을 때
   saveGame();

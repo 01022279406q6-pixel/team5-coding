@@ -18,14 +18,11 @@ function crDraw(now) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const dt = Math.min(0.1, (now - CR.last) / 1000 || 0); CR.last = now; CR.t += dt; CR.flash = Math.max(0, CR.flash - dt * 2.5);
   const c = cv.getContext('2d'), x = W / 2, y = H * 0.745, u = H / 720; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
-  // 빛기둥 · 발밑 룬 원
-  let gr = c.createRadialGradient(x, y - 190 * u, 10, x, y - 190 * u, 330 * u); gr.addColorStop(0, `rgba(255,214,140,${0.30 + CR.flash * 0.3})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
-  c.save(); c.translate(x, y); c.scale(1, 0.36);
-  gr = c.createRadialGradient(0, 0, 10, 0, 0, 175 * u); gr.addColorStop(0, 'rgba(20,14,8,.75)'); gr.addColorStop(0.75, 'rgba(20,14,8,.45)'); gr.addColorStop(1, 'rgba(20,14,8,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 175 * u, 0, 7); c.fill();
-  c.shadowColor = '#ffc860'; c.shadowBlur = 12 * u; c.strokeStyle = `rgba(255,214,140,${0.6 + CR.flash * 0.4})`; c.lineWidth = 2.5 * u;
-  for (const r of [150, 122]) { c.beginPath(); c.arc(0, 0, r * u, 0, 7); c.stroke(); }
-  c.fillStyle = 'rgba(255,224,160,.85)'; c.font = `${22 * u}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (let i = 0; i < 16; i++) { c.save(); c.rotate(i * Math.PI / 8 + CR.t * 0.12); c.translate(0, -136 * u); c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ'[i], 0, 0); c.restore(); }
+  // 빛기둥
+  let gr = c.createRadialGradient(x, y - 190 * u, 10, x, y - 190 * u, 330 * u); gr.addColorStop(0, `rgba(255,214,140,${0.12 + CR.flash * 0.3})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  // 룬 원은 배경 그림에 있음 — 그 위에 은은하게 숨 쉬는 빛만 더함
+  const gl = 0.16 + 0.1 * Math.sin(CR.t * 1.8) + CR.flash * 0.5; c.save(); c.translate(x, y); c.scale(1, 0.36); c.globalCompositeOperation = 'lighter';
+  gr = c.createRadialGradient(0, 0, 90 * u, 0, 0, 185 * u); gr.addColorStop(0, 'rgba(255,205,110,0)'); gr.addColorStop(0.5, `rgba(255,205,110,${gl})`); gr.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 185 * u, 0, 7); c.fill();
   c.restore();
   const A = crArt(); if (!A) return; const [M, im, s] = A, k = 1.62 * u * s, fi = M.n > 1 ? stripFrame(M, CR.t * (M.fps || 10)) : 0;
   c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(x, y, 62 * u, 17 * u, 0, 0, 7); c.fill();
@@ -43,7 +40,7 @@ function crInfo() {
 function crTurn(n) { CR.dir = (CR.dir + n + 4) % 4; }
 function createOpen() {
   Object.assign(CR, { job: 'beginner', dir: 0, pose: 'idle', t: 0, flash: 1, drag: null }); crInfo();
-  const bg = $('#crBg'); if (!bg.style.backgroundImage) bg.style.backgroundImage = `url(${ASSET_SRC.town})`;
+  const bg = $('#crBg'); if (!bg.style.backgroundImage) bg.style.backgroundImage = `url(media/create_bg.webp)`;
   if (!CR.on) { CR.on = true; CR.last = performance.now(); requestAnimationFrame(crDraw); }
 }
 function createClose() { CR.on = false; }
