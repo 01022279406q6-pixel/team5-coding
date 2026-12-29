@@ -676,3 +676,26 @@ body.uiedit #sysLog{background:rgba(10,9,8,.35);pointer-events:auto}body.uiedit 
 .j2box .jobs{grid-template-columns:repeat(var(--n),minmax(0,336px))}.j2box .jsk{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;font-size:12.5px;line-height:1.7}.j2box .jsk div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .j3box .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}.j3box .jsk:last-child{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}.jme{opacity:.8}
 @media (max-width:900px){.j2box .jsk{grid-template-columns:1fr}.jobs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* v1.10 원화 아이콘 · 경험치 막대 · 보스 체력바 (art/cut_ui_v110.py) */
+.em{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.3em;margin:0 .1em;pointer-events:none;display:inline-block}
+.ph .em{width:26px;height:26px;vertical-align:-7px;margin-right:4px}.ph .em.hic{width:30px;height:30px;vertical-align:-9px;margin-right:6px}
+.dbox h1 .em{width:1.5em;height:1.5em}.dn .em{width:1.6em;height:1.6em}.shopi .ic .em{width:30px;height:30px;margin:0}
+#goldHud .em{width:17px;height:17px;vertical-align:-4px}
+#xpbar{height:20px;background:none;border:0}#xpTr{position:absolute;left:17px;right:17px;top:5px;height:10px;background:linear-gradient(#120c08,#2a1d12);overflow:hidden}
+#xpbar::after{content:'';position:absolute;inset:0;box-sizing:border-box;border:solid transparent;border-width:5px 25px;border-image:url(media/ui/xp_frame.webp) 21 104 21 104/5px 25px stretch;pointer-events:none}
+#xpFill{height:100%;background:url(media/ui/xp_fill.webp) 0 50%/100vw 100% no-repeat}#xpTxt{line-height:20px;z-index:1;color:#fff3cf;text-shadow:0 0 2px #000,0 1px 2px #000}
+#bossbar{width:min(620px,72vw);top:0}#bossbar .bhead{position:relative;aspect-ratio:1128/250;margin:0;display:block;z-index:1}
+#bossbar .bhead::before{content:'';position:absolute;inset:0;background:url(media/ui/boss_frame.webp) center/100% 100% no-repeat}
+#bossName{position:absolute;left:35%;width:30%;top:37%;height:18%;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:15px;color:#ffe2b8}#bossName.lg{font-size:12.5px}#bossName.xl{font-size:10.5px;letter-spacing:-.4px}
+#bossLines{right:9.5%;bottom:auto;top:44%;font-size:16px;line-height:1}
+#bossbar .bbar{position:absolute;left:8.6%;width:82.8%;top:calc(min(620px,72vw)*.1432);height:calc(min(620px,72vw)*.0405);margin:0;border:0;border-radius:0;background:#160b08;overflow:hidden}
+body.hasboss #mapName{display:none}
+#who .pt{border-radius:3px;border:1px solid #c99a4a;background:linear-gradient(#7a5220,#4a2f12);color:#ffe08a;text-shadow:0 1px 1px #000}#who .pt.sp{border-color:#5e8fae;background:linear-gradient(#24516b,#15303f);color:#bfeaff}#who .pt.god{border-color:#5d9a5f;background:linear-gradient(#2d6b32,#173a1a)}
+.btn.alt{background:linear-gradient(#6d4a26,#432b14);border:1px solid #b08a4a;color:#ffe6b0;text-shadow:0 1px 2px #1a0d05}
+.dbox .lpn{color:color-mix(in srgb,var(--lc) 45%,#3a1c0a)}
+.skhelp{font-size:12px;color:#cbb78f;line-height:1.6;margin:4px 0 6px}.skhelp summary{cursor:pointer;color:#e8c98a;font-weight:700}
+.helpg{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;line-height:1.5}.helpg>b{color:#7a3d12;white-space:nowrap}
+#bossbar #bossPct{display:flex;align-items:center;justify-content:center;font-size:13px;z-index:1}
+.skrow .skinfo{min-width:0}.skrow .lv,.srow>span{white-space:nowrap}.skrow .hkset{width:118px;flex:none;margin-right:2px}.skrow>.btn{flex:none;min-width:58px;padding-left:8px;padding-right:8px}.panel:has(.skrow){width:500px}.bprow img{width:22px!important;height:22px!important;vertical-align:-6px;border-radius:4px}
+#bossbar #odMaj,#bossbar #hlTime{position:absolute;left:11%;top:calc(43% - 5px);z-index:1}

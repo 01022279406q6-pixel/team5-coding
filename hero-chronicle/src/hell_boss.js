@@ -339,8 +339,8 @@ function hlTimerTop() {
   const bb = typeof document !== 'undefined' && document.getElementById('bossbar');
   if (show && !(bb && bb.style.display === 'block' && G.bossTarget && G.bossTarget.hlGrp && !G.bossTarget.dead)) {   // v0.67 팀장: HP 막대 옆에 이미 보이면 화면 위 글은 안 그림 (겹침 방지)
     ctx.font = '800 18px Pretendard, sans-serif'; ctx.textAlign = 'center';
-    if (typeof nmcFrozen === 'function' && nmcFrozen()) { ctx.save(); ctx.strokeStyle = '#ffd84d'; ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 10; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(G.time * 5); ctx.beginPath(); ctx.ellipse(CW / 2, 112, 62, 17, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // v0.69 세이드: 금빛 테
-    strokeText(hlTimeTxt(show), CW / 2, 118, hlTimeCol(show), 4);
+    if (typeof nmcFrozen === 'function' && nmcFrozen()) { ctx.save(); ctx.strokeStyle = '#ffd84d'; ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 10; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(G.time * 5); ctx.beginPath(); ctx.ellipse(CW / 2, bbY(112), 62, 17, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // v0.69 세이드: 금빛 테
+    strokeText(hlTimeTxt(show), CW / 2, bbY(118), hlTimeCol(show), 4);
   }
 }
 function hlTimeTxt(g) { const left = Math.max(0, g.limit - g.t); return `⌛ ${hlFmt(Math.floor(left))}${g.over ? ' ▲' + (g.atkUp || 0) : ''}`; }   // 초과 뒤 ▲ = 쌓인 공격력 단계
@@ -356,7 +356,7 @@ function hlHud() {
   if (el.style.boxShadow !== bs) { el.style.boxShadow = bs; el.style.borderRadius = frz ? '50% / 60%' : ''; el.style.padding = frz ? '1px 8px' : ''; }
   const st = g.over ? 2 : (g.limit - g.t) < 30 ? 1 : 0, im = artImg('media/ui/hourglass_' + st + '.webp');   // v0.67 아트 E1 #723 모래시계 3칸 (평소 · 30초 아래 · 초과)
   const txt = hlTimeTxt(g).replace(/^⌛ /, '') + (bt.hlEnr ? ' 🔥' : '') + (g.warn ? ' ⏪' : '');
-  if (im.complete && im.naturalWidth) { if (el.dataset.st !== String(st)) { el.dataset.st = st; el.innerHTML = `<img src="media/ui/hourglass_${st}.webp" style="height:1.5em;vertical-align:-0.42em;margin-right:2px"><b></b>`; } el.querySelector('b').textContent = txt; }
+  if (im.complete && im.naturalWidth) { if (el.dataset.st !== String(st)) { el.dataset.st = st; el.innerHTML = `<img src="media/ui/hourglass_${st}.webp" style="height:1.5em;vertical-align:-0.42em;margin-right:2px"><b></b>`; } const tb = el.querySelector('b'); if (tb.dataset.x !== txt) { tb.dataset.x = txt; tb.textContent = txt; } }
   else { el.dataset.st = ''; el.textContent = '⌛ ' + txt; }
 }
 { const orig = UI.hudTick; UI.hudTick = function () { const r = orig.apply(this, arguments); try { hlHud(); } catch (e) { } return r; }; }

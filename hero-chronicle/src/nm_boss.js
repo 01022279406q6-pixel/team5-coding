@@ -770,7 +770,7 @@ function nxGiantHit(g) {
 function nmbDrawTop() {
   const S = G.nx; if (!S || !S.D.night || !S.run) return;
   ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#0a1030'; ctx.fillRect(0, 0, CW, CH); ctx.restore();
-  ctx.font = '800 20px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`🌙 밤이 끝나기까지 ${Math.max(0, Math.ceil(S.t))}초`, CW / 2, 120, '#bfe6ff', 4);
+  ctx.font = '800 20px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`🌙 밤이 끝나기까지 ${Math.max(0, Math.ceil(S.t))}초`, CW / 2, bbY(120), '#bfe6ff', 4);
 }
 
 // ========== 이야기 흐름 · 게임 고리 (game.js · ui.js 가 부름) ==========

@@ -283,10 +283,10 @@ function renderBuffs() {
 function allBuffIds() { const ids = Object.keys(SKILLS).filter(id => SKILLS[id].kind === 'buff' || SKILLS[id].kind === 'aura'); for (const id in BUFF_DEFS) if (!ids.includes(id)) ids.push(id); return ids; }
 function syncBuffSettings() {
   $('#sBuffScale').value = SET.buffScale || 100; $('#sBuffScaleV').textContent = (SET.buffScale || 100) + '%';
-  $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${SKILLS[id] ? d.icon : icoImg(id, d.icon)} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
+  $('#sBuffList').innerHTML = allBuffIds().map(id => { const d = buffDef(id); const p = buffPri(id); return `<div class="bprow"><span>${SKILLS[id] ? skillIco(id) : icoImg(id, d.icon)} ${d.name}</span><div class="bpb">${BUFF_PRI.map(([v, n]) => `<button class="${+v === p ? 'on' : ''}" onclick="setBuffPri('${id}',${v})">${n}</button>`).join('')}</div></div>`; }).join('');
 }
 function setBuffPri(id, v) { SET.buffPri = SET.buffPri || {}; SET.buffPri[id] = v; saveSettings(); sfx('click'); syncBuffSettings(); }
-const BAG_TABS = [['equip', '⚔️ 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
+const BAG_TABS = [['equip', emIc('gear') + ' 장비'], ['cons', '🧪 소비'], ['etc', '📦 기타']];
 function sortBag() {
   const ck = Object.keys(CONSUMABLES), lk = Object.keys(LOOT), tabs = BAG_TABS.map(t => t[0]);
   const key = e => e.kind === 'equip' ? [SLOTS.indexOf(e.slot), -e.rarity, -(e.lv || 0), -(e.enh || 0)] : e.kind === 'cons' ? [ck.indexOf(e.id), 0, 0, 0] : [LOOT[e.id].quest ? 0 : 1, lk.indexOf(e.id), 0, 0];
@@ -326,6 +326,9 @@ function talk(npc) {
 }
 
 // ---------- UI ----------
+function bbY(y) { return G.bossTarget && !G.bossTarget.dead ? y + 50 : y; }   // v1.10 화면 위 안내 글: 보스 체력바(그림 틀)가 떠 있으면 그 아래로
+function goldDraw() { const g = $('#goldHud'), t = P.gold.toLocaleString(); if (g.dataset.g !== t) { g.dataset.g = t; g.innerHTML = '💰 ' + t; } }   // v1.10 값이 바뀔 때만
+function hIc(k) { return `<img class="em hic" src="media/ui/mb_${k}.webp" alt="" draggable="false">`; }   // v1.10 창 제목 아이콘 = 메뉴 단추 그림
 function mIc(k) { return `<img class="mic" src="media/ui/mi_${k}.webp" alt="" draggable="false">`; }   // v1.06 메뉴 창 아이콘
 function nCom(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
 // v1.09 전직 창 공통 틀 (1차 · 2차 · 3차 · 전직 스크롤) — 그림은 art/cut_ui_v109.py
@@ -373,15 +376,15 @@ const UI = {
     if (only == null) { for (const nm of this.opens) this.renderPanel(nm); return; }
     const n = only; if (!this.opens.includes(n)) return; const el = this.panelEl(n); $('#tip').style.display = 'none'; const sc = el.scrollTop;
     const head = (t) => `<div class="ph" title="끌어서 옮기기"><span>${t}</span><button class="x" onclick="UI.close('${n}')">✕</button></div>`;
-    if (n === 'inv') el.innerHTML = head(`🎒 장비 · 가방 <small>(${kbLabel('KeyI')})</small>`) + this.equipHtml() + this.bagHtml('use');
-    else if (n === 'stat') el.innerHTML = head(`📊 능력치 <small>(${kbLabel('KeyC')})</small>`) + this.statHtml();
-    else if (n === 'skill') el.innerHTML = head(`📘 스킬 <small>(${kbLabel('KeyK')})</small>`) + this.skillHtml();
-    else if (n === 'quest') el.innerHTML = head(`📜 퀘스트 <small>(${kbLabel('KeyJ')})</small>`) + this.questHtml();
-    else if (n === 'shop') el.innerHTML = head(G.map.home === 'hlhub' ? '💀 망자 상점 — 그리마' : G.map.home === 'nfhub' ? '❄️ 서리 상점 — 프로스티' : G.map.home === 'mshub' ? '🔥 불꽃 상점 — 로기' : G.map.home === 'vnhub' ? '⚓ 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🏔 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '⚒ 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
+    if (n === 'inv') el.innerHTML = head(`${hIc('inv')}장비 · 가방 <small>(${kbLabel('KeyI')})</small>`) + this.equipHtml() + this.bagHtml('use');
+    else if (n === 'stat') el.innerHTML = head(`${hIc('stat')}능력치 <small>(${kbLabel('KeyC')})</small>`) + this.statHtml();
+    else if (n === 'skill') el.innerHTML = head(`${hIc('skill')}스킬 <small>(${kbLabel('KeyK')})</small>`) + this.skillHtml();
+    else if (n === 'quest') el.innerHTML = head(`${hIc('quest')}퀘스트 <small>(${kbLabel('KeyJ')})</small>`) + this.questHtml();
+    else if (n === 'shop') el.innerHTML = head(G.map.home === 'hlhub' ? '🛒 망자 상점 — 그리마' : G.map.home === 'nfhub' ? '🛒 서리 상점 — 프로스티' : G.map.home === 'mshub' ? '🛒 불꽃 상점 — 로기' : G.map.home === 'vnhub' ? '🛒 선착장 상점 — 뇨르드' : G.map.home === 'jthub' ? '🛒 거인의 잡화점 — 그뤼드' : G.map.home === 'svhub' ? '🛒 드베르그 상점 — 드발린' : G.map.home === 'alfhub' ? '🛒 요정 상점 — 피오' : '🛒 잡화점 — 도리') + `<div class="btabs stab"><button class="${this.shopTab === 'buy' ? 'on' : ''}" onclick="UI.shopTab='buy';UI.renderPanel()">🛒 구매</button><button class="${this.shopTab === 'rebuy' ? 'on' : ''}" onclick="UI.shopTab='rebuy';UI.renderPanel()">↩ 재구매<small>${(P.buyback || []).length}</small></button></div>` + (this.shopTab === 'rebuy' ? this.rebuyHtml() : this.shopHtml()) + `<div class="sub">가방 (클릭하면 판매 · 🔒 잠근 아이템은 팔 수 없음)</div>` + this.bagHtml('sell') + `<div class="row"><button class="btn" onclick="sellJunk()">전리품 모두 팔기</button><button class="btn" onclick="sellCommon()">일반·고급 장비 모두 팔기</button></div>`;
     else if (n === 'smith') el.innerHTML = head(this.smithForge ? '🔥 무스펠의 담금질 — 대장장이 수르트' : G.map.home === 'hlhub' ? '🔨 망자의 대장간 — 그리마' : G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
-    else if (n === 'craft') el.innerHTML = head(`⚗️ 제작 <small>(${kbLabel('KeyN')})</small>`) + this.craftHtml();
+    else if (n === 'craft') el.innerHTML = head(`${hIc('craft')}제작 <small>(${kbLabel('KeyN')})</small>`) + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head(mIc('gear') + '메뉴') + this.menuHtml();
-    else if (n === 'cash') el.innerHTML = head(`💎 캐시상점 <small>(${kbLabel('KeyP')})</small>`) + this.cashHtml();
+    else if (n === 'cash') el.innerHTML = head(`${hIc('cash')}캐시상점 <small>(${kbLabel('KeyP')})</small>`) + this.cashHtml();
     else if (n === 'showroom') el.innerHTML = head('🧪 쇼룸 — 몬스터 소환') + this.showroomHtml();
     el.scrollTop = sc; this.bindTips();
   },
@@ -429,7 +432,7 @@ const UI = {
     let h = `<div class="ap">남은 SP <b>${cheatNum(P.sp)}</b> <small>· 스킬 레벨 상한 10${j3On() ? ' (3차 스킬은 아래)' : ''}</small></div>`;
     if (P.lv >= lvCap()) h += `<div class="sub spconv">🌟 레벨 상한(Lv ${lvCap()}) 도달 — 남는 <b>SP ${SP_TO_AP}</b> 로 <b>능력의 비약 1개</b>를 만들 수 있습니다 (골드 없음) <button class="btn sm" onclick="spToAp(1)" ${P.sp >= SP_TO_AP ? '' : 'disabled'}>1개 제작</button> <button class="btn sm" onclick="spToAp(0)" ${P.sp >= SP_TO_AP * 2 ? '' : 'disabled'}>모두 제작 (${Math.floor(P.sp / SP_TO_AP)}개)</button></div>`;   // v0.42
     const hot = hotbar();
-    h += `<div class="sub">스킬 단축키: 스킬 옆 <b>${kbRow(0, 8)}</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 한 묶음에 8개씩, <b>두 묶음 16개</b>까지. <b>${kbLabel('Tab')}</b> 키를 누르면 묶음이 바뀝니다.<br>버프 · 오라의 <b>자동</b>을 켜면 싸우는 동안 꺼질 때마다 알아서 다시 씁니다 (단축키 칸이 필요 없음 · MP 와 재사용은 그대로).</div><div class="hotpgs">${[0, 1].map(p => `<button class="btn sm ${p === (P.hotPage || 0) ? 'on' : ''}" onclick="hotSwap(${p})">단축키 묶음 ${p + 1}${p === (P.hotPage || 0) ? ' (지금)' : ''}</button>`).join('')}<small>글자 버튼은 지금 묶음에 등록합니다. 같은 스킬을 두 묶음에 모두 넣어도 됩니다.</small></div>`;
+    h += `<details class="skhelp"><summary>단축키 · 자동 사용 안내</summary>스킬 단축키: 스킬 옆 <b>${kbRow(0, 8)}</b> 버튼을 눌러 등록 (같은 버튼을 다시 누르면 해제). 한 묶음에 8개씩, <b>두 묶음 16개</b>까지. <b>${kbLabel('Tab')}</b> 키를 누르면 묶음이 바뀝니다.<br>버프 · 오라의 <b>자동</b>을 켜면 싸우는 동안 꺼질 때마다 알아서 다시 씁니다 (단축키 칸이 필요 없음 · MP 와 재사용은 그대로).</details><div class="hotpgs">${[0, 1].map(p => `<button class="btn sm ${p === (P.hotPage || 0) ? 'on' : ''}" onclick="hotSwap(${p})">단축키 묶음 ${p + 1}${p === (P.hotPage || 0) ? ' (지금)' : ''}</button>`).join('')}<small>글자 버튼은 지금 묶음에 등록합니다. 같은 스킬을 두 묶음에 모두 넣어도 됩니다.</small></div>`;
     // v0.30: 지금 직업 스킬 + 이전 단계(초보자 등) 스킬. 다른 계열로 바꾼 옛 직업 스킬은 보이지 않음
     const line = classLine(P.cls); const ids = [];
     line.forEach((c, k) => { if (!k && CLASSES[c].tier === 3) h += j3SkillHead(); if (k > 0) h += `<div class="sub sksec">⤷ 이전 단계 · ${CLASSES[c].name} 스킬 <small>(전직 후에도 배우고 등록해 쓸 수 있음)</small></div>`; (CLASSES[c].slots || []).concat(CLASSES[c].skills).forEach(id => { ids.push(id); h += UI.skillRow(id, hot); }); });
@@ -536,7 +539,7 @@ const UI = {
     $('#mpFill').style.width = (100 * P.mp / d.maxMp) + '%'; $('#mpTxt').textContent = `${nCom(Math.floor(P.mp))} / ${nCom(Math.ceil(d.maxMp))}`;
     const xn = xpToNext(P.lv); $('#xpFill').style.width = (P.lv >= lvCap() ? 100 : 100 * P.xp / xn) + '%'; $('#xpTxt').textContent = P.lv >= lvCap() ? 'MAX' : `EXP ${(100 * P.xp / xn).toFixed(1)}%`;
     $('#who').innerHTML = `<b${P.cheat ? ' class="lvClick" title="눌러서 레벨 바꾸기 (제작자 모드)" onclick="cheatSetLv()"' : ''}>Lv ${P.lv}</b> ${esc(P.name)} <span class="cls" style="background:${c.color}">${c.name}</span>${P.ap ? ` <span class="pt" onclick="UI.toggle('stat')">AP ${cheatNum(P.ap)}</span>` : ''}${P.sp ? ` <span class="pt sp" onclick="UI.toggle('skill')">SP ${cheatNum(P.sp)}</span>` : ''}${PS.god ? ' <span class="pt god">🛡 무적</span>' : ''}`;
-    $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
+    goldDraw();
     const ids = hotbar(), alt = P.hot2 || []; const keys = HOT_KEYS, pg = P.hotPage || 0;
     let h = j3SlotHtml(); for (let i = 0; i < 8; i++) { if (i === 4) h += `<div class="hotpg p${pg}" title="단축키 묶음 바꾸기 (${kbLabel('Tab')}) — 지금 묶음 ${pg + 1}" onclick="hotSwap()"><b>${pg + 1}</b><small>${kbLabel('Tab')}</small></div>`; const id = ids[i] && skHot(ids[i]); const s = id && SKILLS[id]; const lv = id ? skLv(id) : 0; h += `<div class="slot ${!s || !lv ? 'off' : ''}" title="${s ? s.name : ''}" onclick="castSkill(${i})"><span class="ic">${s ? skillIco(id) : ''}</span><span class="k">${keys[i]}</span><div class="cd" id="cd${i}"></div>${s && lv ? `<span class="lvl">${lv}</span>` : ''}${s && lv && P.auto && P.auto[id] ? '<span class="aut">자동</span>' : ''}${alt[i] ? `<span class="alt" id="alt${i}" title="묶음 ${2 - pg}: ${SKILLS[skHot(alt[i])].name}">${skillIco(skHot(alt[i]))}</span>` : ''}</div>`; }
     h += qsSlotHtml('hp', kbLabel('Digit1')) + qsSlotHtml('mp', kbLabel('Digit2')) + qsSlotHtml('sc', kbLabel('Digit3')) + qsSlotHtml('bf', kbLabel('Digit4'));   // v0.68 오른클릭으로 칸 아이템 바꾸기 (quickslot.js)
@@ -552,9 +555,9 @@ const UI = {
     { const el = $('#cdDash'); if (el) el.style.height = PS.dashCd > 0 ? (100 * PS.dashCd / DASH_CD) + '%' : '0'; }
     renderBuffs(); mythHudTick(); j3HudTick(); nmcHudTick();   // v0.63 계약 칸
     const bt = G.bossTarget; const bb = $('#bossbar');
-    if (bt) { bb.style.display = 'block'; bb.classList.toggle('held', bgHeld(bt)); $('#bossName').textContent = `Lv${mobLvTxt(bt.d)} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`; const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; const rg = bt.roar && bt.roar.ph === 'gauge' ? bt.roar : null; const rb = $('#roarBar'); if (rb) { rb.style.display = rg ? 'block' : 'none'; if (rg) { $('#roarFill').style.width = (100 * rg.gauge / rg.gaugeMax) + '%'; $('#roarTxt').textContent = `포효 저지 ${Math.ceil(rg.gauge).toLocaleString()} · ${Math.max(0, rg.t).toFixed(1)}초`; } } } else bb.style.display = 'none';
+    document.body.classList.toggle('hasboss', !!bt); if (bt) { bb.style.display = 'block'; bb.classList.toggle('held', bgHeld(bt)); { const t = `Lv${mobLvTxt(bt.d)} ${bt.d.name}${bt.enraged ? ' (분노)' : ''}`, e = $('#bossName'); if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; e.classList.toggle('lg', t.length > 15); e.classList.toggle('xl', t.length > 21); } } const L = bossLines(bt); const C = BOSS_LINE_COLORS; $('#bossFill').style.width = (100 * L.frac) + '%'; $('#bossFill').style.background = C[(L.left - 1 + C.length * 99) % C.length]; $('#bossBack').style.background = L.left > 1 ? C[(L.left - 2 + C.length * 99) % C.length] : 'transparent'; $('#bossLines').textContent = 'x' + L.left; $('#bossPct').textContent = `${Math.max(0, Math.ceil(bt.hp)).toLocaleString()} / ${Math.round(bt.maxHp).toLocaleString()}`; const rg = bt.roar && bt.roar.ph === 'gauge' ? bt.roar : null; const rb = $('#roarBar'); if (rb) { rb.style.display = rg ? 'block' : 'none'; if (rg) { $('#roarFill').style.width = (100 * rg.gauge / rg.gaugeMax) + '%'; $('#roarTxt').textContent = `포효 저지 ${Math.ceil(rg.gauge).toLocaleString()} · ${Math.max(0, rg.t).toFixed(1)}초`; } } } else bb.style.display = 'none';
     odMajHud(); nmPairHud(bt);   // v0.61 협공: 짝의 체력
-    $('#goldHud').textContent = '💰 ' + P.gold.toLocaleString();
+    goldDraw();
   },
   questTracker() {
     if (!P) return; let h = '';
@@ -612,7 +615,7 @@ const UI = {
   dialog(name, text, opts, after) {   // after: 뒤처리가 있는 이야기 — Esc 로 닫아도 이 함수를 부름 (v0.91)
     this._esc = after || null; this.modal = 'dialog'; const el = $('#dialog'); el.style.display = 'flex';
     const face = this.face && NPC_FACES.includes(this.face) ? `<img class="dface" src="media/faces/${this.face}.webp" alt="">` : '';
-    el.innerHTML = `<div class="dbox${face ? ' hasface' : ''}">${face}<div class="dmain"><div class="dn">${esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div></div>`;
+    el.innerHTML = `<div class="dbox${face ? ' hasface' : ''}">${face}<div class="dmain"><div class="dn">${String(name).startsWith('<img class="em"') ? name : esc(name)}</div><div class="dt">${text}</div><div class="dopts">${opts.map((o, i) => `<button class="btn" data-i="${i}">${o.label}</button>`).join('')}</div></div></div>`;
     el.querySelectorAll('.dopts > button[data-i]').forEach(b => b.onclick = () => { sfx('click'); opts[+b.dataset.i].fn(); });   // v0.72: 아래쪽 선택지만 — 본문 안 버튼(변경권 · +5 강화 · 무기 변환)의 onclick 을 덮어쓰던 문제
     this._opts = opts;
   },
@@ -698,11 +701,11 @@ const UI = {
   openLoops() {   // v0.50 연대기 석판 — 회차 선택
     const cur = P.mode || 'normal'; const max = P.cheat ? RUN_LOOPS.length - 1 : (P.loopMax || 0);
     const st = id => { const L = P.loops && P.loops[id]; const q = id === cur ? P.quests : (L ? L.quests : {}); const n = Object.keys(q || {}).filter(k => LOOP_Q(k) && q[k].state === 'done').length; return n; };
-    const row = (L, i) => `<div class="qbox">${L.pick ? `<b style="color:${L.color}">${L.n}회차 · ${L.pick}</b>` : `<b style="color:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}`}<br><span class="sd">${i > max ? (L.lock || '🔒 앞 회차 종막을 깨면 열립니다') : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
+    const row = (L, i) => `<div class="qbox">${L.pick ? `<b class="lpn" style="--lc:${L.color}">${L.n}회차 · ${L.pick}</b>` : `<b class="lpn" style="--lc:${L.color}">${L.n}회차 · ${L.name}</b> — 레벨 상한 ${L.cap}${L.lv ? ` · 몬스터 Lv ${L.lv[0][1]}~${L.lv[L.lv.length - 1][1]}` : ' · 몬스터 Lv 1~100'}`}<br><span class="sd">${i > max ? (L.lock || '🔒 앞 회차 종막을 깨면 열립니다') : `끝낸 퀘스트 ${st(L.id)}개${L.id === cur ? ' · <b>지금 회차</b>' : ''}`}</span></div>`;
     const h = `${RUN_LOOPS.map(row).join('')}${RUN_LOOPS_LOCKED.length ? `<div class="qbox">${RUN_LOOPS_LOCKED.map(L => `<b>${L.n}회차 · ${L.name}</b>`).join(' · ')}<br><span class="sd">🔒 다음 업데이트에서 열립니다</span></div>` : ''}<span class="sd">회차를 바꾸면 레벨 · 장비 · 스킬 · 가방 · 골드는 그대로, 막 퀘스트 진행만 그 회차의 것으로 바뀝니다 (각 회차 진행은 따로 저장). 새싹 마을에서 다시 시작합니다.${(P.xpBank || 0) > 0 ? `<br>📦 보관 경험치 ${P.xpBank.toLocaleString()} (다음 회차가 열리면 반영)` : ''}</span>`;
     const opts = RUN_LOOPS.filter((L, i) => i <= max && L.id !== cur).map(L => ({ label: `${L.name} 회차로`, fn: () => { UI.closeModal(); switchLoop(L.id); } }));
     opts.push({ label: '닫기', fn: () => UI.closeModal() });
-    this.face = null; this.dialog('📜 연대기 석판 — 회차 선택', h, opts);
+    this.face = null; this.dialog(emIc('stele') + ' 연대기 석판 — 회차 선택', h, opts);
   },
   clearHtml(d, body, onclick) {   // v0.51 막 · 최종 클리어 창 (문구는 story.js 의 STORY_CLEAR)
     return `<div class="dbox center clear"><img class="cface" src="media/faces/${d.face}.webp" alt=""><p class="cquote">${d.who}: "${d.line}"</p><h1>${d.title}</h1><p>${body}</p><p class="sd">${d.sd}</p><button class="btn big" onclick="${onclick}">${d.btn}</button></div>`;
@@ -722,7 +725,7 @@ const UI = {
     el.innerHTML = this.clearHtml(d, d.body, 'UI.closeModal()');
   },
   intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#b5520f">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> 마우스 오른쪽(누르고 있기) 또는 방향키 이동 · 마우스 왼쪽 공격(누르고 있기) · ${kbLabel('Space')} 대쉬<br>${kbRow(0, 4)} · ${kbRow(4, 8)} 스킬 · ${kbLabel('Digit1')} HP 물약 · ${kbLabel('Digit2')} MP 물약 · ${kbLabel('Digit3')} 귀환 주문서 · ${kbLabel('Digit4')} 특산품 (칸을 오른쪽 클릭하면 다른 등급으로 바꿈) · Ctrl+1~4 계약(나이트메어 · 헬)<br>${kbLabel('KeyG')} 또는 클릭 NPC 대화 · ${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyP')} 캐시상점 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴<br>단축키는 Esc 메뉴 → 설정 → ⌨ 단축키에서 바꿀 수 있습니다.</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
-  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox"><b>이동</b> 마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키<br><b>달리기</b> Shift 를 누른 채 이동<br><b>대쉬</b> ${kbLabel('Space')} — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)<br><b>기본 공격</b> 마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)<br><b>스킬</b> ${kbRow(0, 4)} / ${kbRow(4, 8)} — 8칸 × 2묶음, <b>${kbLabel('Tab')}</b> 키로 묶음 바꾸기 (${kbLabel('KeyK')} 스킬창에서 등록 · 버프는 「자동」을 켜면 싸우는 동안 알아서 다시 씀)<br><b>물약</b> ${kbLabel('Digit1')} HP · ${kbLabel('Digit2')} MP · ${kbLabel('Digit3')} 귀환 스크롤 · ${kbLabel('Digit4')} 특산품<br><b>계약</b> Ctrl+1 · 2 · 3 — 나이트메어에서 맺은 계약 스킬 (보스전에서 계약 게이지를 씀 · 스킬 바 위 계약 칸을 눌러도 됨)<br><b>대화</b> NPC 근처에서 ${kbLabel('KeyG')}, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)<br><b>창</b> ${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴<br><b>팁</b> 보스의 <span style="color:#ff6b6b">붉은 장판</span>이 차오르면 피하세요!</div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
+  help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox helpg"><b>이동</b><span>마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키</span><b>달리기</b><span>Shift 를 누른 채 이동</span><b>대쉬</b><span>${kbLabel('Space')} — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)</span><b>기본 공격</b><span>마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)</span><b>스킬</b><span>${kbRow(0, 4)} / ${kbRow(4, 8)} — 8칸 × 2묶음, <b>${kbLabel('Tab')}</b> 키로 묶음 바꾸기 (${kbLabel('KeyK')} 스킬창에서 등록 · 버프는 「자동」을 켜면 싸우는 동안 알아서 다시 씀)</span><b>물약</b><span>${kbLabel('Digit1')} HP · ${kbLabel('Digit2')} MP · ${kbLabel('Digit3')} 귀환 스크롤 · ${kbLabel('Digit4')} 특산품</span><b>계약</b><span>Ctrl+1 · 2 · 3 — 나이트메어에서 맺은 계약 스킬 (보스전에서 계약 게이지를 씀 · 스킬 바 위 계약 칸을 눌러도 됨)</span><b>대화</b><span>NPC 근처에서 ${kbLabel('KeyG')}, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)</span><b>창</b><span>${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴</span><b>팁</b><span>보스의 <span style="color:#c62f1c;font-weight:800">붉은 장판</span>이 차오르면 피하세요!</span></div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
 function goalText(q) { const g = q.goal; { const nt = nmGoalText(q); if (nt) return nt; } { const nb = nmbGoalText(q); if (nb) return nb; } if (g.nx) return q.goalTxt || '실 매듭 끊기'; if (g.talk && q.goalTxt) return q.goalTxt; if (g.trial) return '헬의 시험 통과'; if (g.hx) return q.goalTxt || '목표 달성'; if (g.kill === 'twinwitch') return '쌍둥이 마녀 함께 처치'; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.talk) return NPCS[g.talk].name + ' 찾기'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.guide) return '안내 듣기'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
 function statName(k) { return ({ atk: '공격력', matk: '마법 공격력', def: '방어력', mdef: '마법 방어력', hpMax: '최대 HP', mpMax: '최대 MP', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', crit: '치명타 확률', critDmg: '치명타 피해', atkP: '공격력', aspd: '공격 속도', mspd: '이동 속도', xpP: '경험치', goldP: '골드 획득', pen: '방어 무시', bossDmg: '보스 공격 시 피해', bossDef: '보스 공격 시 적 방어력 감소', normDmg: '네임드 이하 공격 시 피해', mpBack: '네임드 이하 공격 시 사용한 MP 회복' })[k] || k; }

@@ -59,6 +59,6 @@ function hbDrawTop() {
   ctx.restore();
 }
 // 도우미: 화면 위 안내 글자 한 줄 (y 는 120 아래 칸부터, 다른 안내와 겹치지 않게 150)
-function hbBanner(txt, col, y) { ctx.font = '800 20px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(txt, CW / 2, y || 150, col || '#ffe27a', 4); }
+function hbBanner(txt, col, y) { ctx.font = '800 20px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(txt, CW / 2, bbY(y || 150), col || '#ffe27a', 4); }
 // 도우미: 보스 대사 알림 (초상화 붙음)
 function hbSay(m, txt) { toast(faceTag(m.d.face) + txt, 'boss', 2600); }

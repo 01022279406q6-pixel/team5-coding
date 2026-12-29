@@ -208,7 +208,7 @@ HB.nm_einherjar = {
 };
 function nmEinGuarding(k) { for (const o of G.mobs) if (o.type === 'nm_einherjar' && !o.dead && Math.hypot(o.x - k.x, o.y - k.y) < NMP_EIN_GUARD) return true; return false; }
 HB_GLOBAL.top.push(() => {   // 하늘 문
-  const W = G.hb.nmGate; if (!W || !nmP()) return; const k = 1 - W.t / NMP_GATE_WARN, x = CW / 2, y = 120;
+  const W = G.hb.nmGate; if (!W || !nmP()) return; const k = 1 - W.t / NMP_GATE_WARN, x = CW / 2, y = bbY(120);
   ctx.globalAlpha = Math.min(1, k * 2); const g = ctx.createRadialGradient(x, y, 0, x, y, 120); g.addColorStop(0, 'rgba(255,240,180,.9)'); g.addColorStop(1, 'rgba(255,210,90,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 120, 0, 7); ctx.fill();
   ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 46, y + 60); ctx.lineTo(x - 46, y - 20); ctx.arc(x, y - 20, 46, Math.PI, 0); ctx.lineTo(x + 46, y + 60); ctx.stroke();

@@ -408,7 +408,7 @@ function infDrawTop() {
   }
   if (T) {   // 화면 위 가운데 띠
     const msg = I.pull ? `🌀 실이 당긴다 — ${Math.ceil(left)}초 뒤 ${I.pull.name}(으)로 끌려갑니다` : `🌀 긴눙가가프로 — ${Math.ceil(left)}초 뒤 자동 귀환 (포탈에 들어가면 바로)`;
-    const by = Math.round(CH * 0.2), bw = Math.min(CW - 40, 560);
+    const by = Math.max(Math.round(CH * 0.2), bbY(130)), bw = Math.min(CW - 40, 560);
     ctx.fillStyle = I.pull ? 'rgba(60,40,6,.72)' : 'rgba(30,14,54,.72)'; ctx.fillRect(CW / 2 - bw / 2, by - 20, bw, 34);
     ctx.fillStyle = I.pull ? '#ffd84d' : '#c9a6ff'; ctx.fillRect(CW / 2 - bw / 2, by + 11, bw * left / (I.pull ? INF_PULL_T : INF_RET_T), 3);
     ctx.textAlign = 'center'; ctx.font = '800 16px Pretendard, sans-serif'; strokeText(msg, CW / 2, by + 3, I.pull ? '#ffe9a0' : '#efe0ff', 3);

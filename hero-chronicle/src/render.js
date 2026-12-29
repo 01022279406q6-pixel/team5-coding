@@ -506,7 +506,7 @@ function drawGim(m) {
   else if (g.ph === 'fire' || g.ph === 'land' || g.ph === 'fly') { ctx.globalAlpha = 0.55; ctx.strokeStyle = '#b8ff6a'; ctx.lineWidth = 0.01; ctx.setLineDash([0.04, 0.03]); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
   for (const b of g.boom) { if (b.sweep) drawGimSweep(g); else drawGimTile(GIM_TILES[b.key], 0.9 * b.t / b.max, 'rgb(70,190,20)'); }
   ctx.restore();
-  if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 날개 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, 120, g.ph === 'show' ? '#d9a8ff' : '#b8ff6a', 4); }
+  if (g.ph === 'show' || g.ph === 'fire') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(g.ph === 'show' ? `독 날개 ${g.i + 1} / ${g.tiles.length}` : `독 브레스 ${g.i + 1} / ${g.tiles.length}`, CW / 2, bbY(120), g.ph === 'show' ? '#d9a8ff' : '#b8ff6a', 4); }
 }
 // v0.40 브륀힐드 「발키리의 심판」: 빛나는 조각(경고) → 창이 떨어진 조각(번쩍)
 function drawJudg(m) {
@@ -522,7 +522,7 @@ function drawJudg(m) {
     }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES}`, CW / 2, 120, '#d9a8ff', 4); }
+  if (warn || J.ph === 'fall' || J.ph === 'gap') { ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(`발키리의 심판 ${Math.min(J.wave + 1, JUDG_WAVES)} / ${JUDG_WAVES}`, CW / 2, bbY(120), '#d9a8ff', 4); }
 }
 // v0.41 5막 바닥 기믹: 스콜의 불길 · 스바르트오름의 용암(식은 섬) · 레바테인의 회전 불꽃 줄기 · 불씨 핵 남은 시간
 function drawMsFloor() {
@@ -550,8 +550,8 @@ function drawMsFloor() {
   }
   screenTransform();
   ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  if (E && E.ph === 'cores') strokeText(`불씨 ${E.cores.filter(c => c.dead).length} / ${E.cores.length} · ${Math.max(0, E.t).toFixed(1)}초`, CW / 2, 120, '#ffb15a', 4);
-  else if (L && L.ph === 'warn') strokeText(`용암이 차오른다! ${Math.max(0, L.t).toFixed(1)}초`, CW / 2, 120, '#ff8a3c', 4);
+  if (E && E.ph === 'cores') strokeText(`불씨 ${E.cores.filter(c => c.dead).length} / ${E.cores.length} · ${Math.max(0, E.t).toFixed(1)}초`, CW / 2, bbY(120), '#ffb15a', 4);
+  else if (L && L.ph === 'warn') strokeText(`용암이 차오른다! ${Math.max(0, L.t).toFixed(1)}초`, CW / 2, bbY(120), '#ff8a3c', 4);
 }
 // v0.49 종막 바닥 기믹: 가름의 사슬 고리 · 손톱 더미 · 금빛 빛줄기 · 독의 해자 · 헬의 저울 · 망자의 심판 화로
 function drawHlFloor() {
@@ -574,19 +574,19 @@ function drawHlFloor() {
     for (const q of J.dark) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#1a0a10'; ctx.beginPath(); ctx.arc(q[0], q[1], 1.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
   screenTransform();
   ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  if (hel && hel.hjudg) strokeText(`망자의 심판 ${Math.max(0, hel.hjudg.t).toFixed(1)}초`, CW / 2, 120, '#9ff0ff', 4);
-  else if (S) strokeText(S.life ? `⚖ 「삶」 ${Math.max(0, S.t).toFixed(1)}초` : `⚖ 「죽음」 ${Math.max(0, S.t).toFixed(1)}초`, CW / 2, 120, S.life ? '#ffe27a' : '#d9a8ff', 4);
+  if (hel && hel.hjudg) strokeText(`망자의 심판 ${Math.max(0, hel.hjudg.t).toFixed(1)}초`, CW / 2, bbY(120), '#9ff0ff', 4);
+  else if (S) strokeText(S.life ? `⚖ 「삶」 ${Math.max(0, S.t).toFixed(1)}초` : `⚖ 「죽음」 ${Math.max(0, S.t).toFixed(1)}초`, CW / 2, bbY(120), S.life ? '#ffe27a' : '#d9a8ff', 4);
   
 }
 // v0.52 하드: 헬의 시험 연속 횟수 · 헤르모드 「뿔나팔」(화면 전체 금빛 경고 — 울리는 순간 대시)
 function drawHardOverlay() {
   const T = G.trial, H = G.horn; if (!T && !H) return;
   screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  if (T && !G.scale) strokeText(`헬의 시험 — 피해 없이 연속 ${T.streak} / ${T.need}`, CW / 2, 120, '#ffe27a', 4);
+  if (T && !G.scale) strokeText(`헬의 시험 — 피해 없이 연속 ${T.streak} / ${T.need}`, CW / 2, bbY(120), '#ffe27a', 4);
   if (T) strokeText('🧵'.repeat(T.streak) + '·'.repeat(Math.max(0, T.need - T.streak)), CW / 2, 150, '#ffe27a', 3);
   if (H) { const k = 1 - H.t / H.max; ctx.save(); ctx.globalAlpha = 0.08 + 0.32 * k * k; ctx.fillStyle = '#ffd86a'; ctx.fillRect(0, 0, CW, CH);
     ctx.globalAlpha = 0.5 + 0.5 * k; ctx.strokeStyle = '#fff2c0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(CW / 2, CH / 2, Math.max(CW, CH) * (1 - k) * 0.75 + 20, 0, 7); ctx.stroke(); ctx.restore();
-    strokeText(`📯 뿔나팔 ${Math.max(0, H.t).toFixed(1)}초`, CW / 2, 120, '#fff2c0', 4); }
+    strokeText(`📯 뿔나팔 ${Math.max(0, H.t).toFixed(1)}초`, CW / 2, bbY(120), '#fff2c0', 4); }
 }
 // v0.43 6막 바닥 기믹: 흐베라의 샘(보라 = 숨은 샘) · 니드호그의 얼음 등불
 function drawNfFloor() {
@@ -615,7 +615,7 @@ function drawNfFog() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
   for (const L of O.lamps) { const [lx, ly] = W2S(L.x, L.y); ctx.fillStyle = L.lit ? '#bff3ff' : '#8a5ad8'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(lx, ly - 30, L.lit ? 9 : 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center';
-  strokeText(`망각의 안개 ${lit} / ${O.lamps.filter(q => !q.fake).length} · ${Math.max(0, O.t).toFixed(1)}초`, CW / 2, 120, '#bfe8ff', 4);
+  strokeText(`망각의 안개 ${lit} / ${O.lamps.filter(q => !q.fake).length} · ${Math.max(0, O.t).toFixed(1)}초`, CW / 2, bbY(120), '#bfe8ff', 4);
 }
 function drawGroundFx(f) {
   const k = f.t / f.max; worldTransform();
@@ -783,7 +783,7 @@ function render() {
   for (const f of G.fx) if (f.k === 'px' && !f.gl) drawPx(f);
   drawSkBody();
   for (const f of G.fx) if (f.k !== 'px') drawAirFx(f);
-  if (!G.trial && !G.horn) { const X = hxHudText(); if (X) { ctx.save(); screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(X, CW / 2, 120, '#ffe27a', 4); ctx.restore(); } }   // v0.53 「오늘은 다르게」 안내 (건물에 가리지 않게 맨 위)
+  if (!G.trial && !G.horn) { const X = hxHudText(); if (X) { ctx.save(); screenTransform(); ctx.font = '800 22px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(X, CW / 2, bbY(120), '#ffe27a', 4); ctx.restore(); } }   // v0.53 「오늘은 다르게」 안내 (건물에 가리지 않게 맨 위)
   infDrawTop();   // v0.55 무한 모드 단계 · 균열 게이지
   hbDrawTop();   // v0.54 하드 보스 기믹 화면 덮개 · 안내
   ctx.save(); screenTransform(); nmcDrawTop(); ctx.restore();   // v0.63 계약: 동료 모습 · 흰 방패

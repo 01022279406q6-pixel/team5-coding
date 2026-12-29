@@ -358,7 +358,7 @@ function nmPairHud(bt) {
   if (!R || !bt || !nmPairOn() || (bt !== R.a && bt !== R.b)) { el.style.display = 'none'; return; }
   const o = bt === R.a ? R.b : R.a; el.style.display = 'block';
   const r = o.dead ? 0 : o.hp / o.maxHp;
-  el.querySelector('span').textContent = `🧵 ${o.d.name}${o.dead ? ' (쓰러짐)' : o.enraged ? ' (분노)' : ''}  ${Math.ceil(r * 100)}%`;
+  { const t = `🧵 ${o.d.name}${o.dead ? ' (쓰러짐)' : o.enraged ? ' (분노)' : ''}  ${Math.ceil(r * 100)}%`, e = el.querySelector('span'); if (e.dataset.t !== t) { e.dataset.t = t; e.textContent = t; } }
   const f = el.querySelector('i'); f.style.width = (r * 100) + '%'; f.style.background = R.warn > 0 ? '#ff6a4a' : '#d9a43a';
 }
 

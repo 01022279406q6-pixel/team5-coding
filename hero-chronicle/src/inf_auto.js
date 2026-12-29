@@ -783,7 +783,7 @@ function infAutoDraw() {
   if (IA.on) {
     const man = IA.manualT > 0, txt = man ? `✋ 수동 ${IA.manualT.toFixed(1)}초 — 손을 떼면 다시 자동` : `🤖 자동전투 중 — 보상 ×${infAutoBand().toFixed(1)}`;
     ctx.textAlign = 'center'; ctx.font = '800 15px Pretendard, sans-serif';
-    const tw = ctx.measureText(txt).width + 36, bx = CW / 2 - tw / 2, by = G.bossTarget ? 122 : 96;   // 맵 이름 · 보스 체력 줄 아래
+    const tw = ctx.measureText(txt).width + 36, bx = CW / 2 - tw / 2, by = bbY(96);   // 맵 이름 · 보스 체력 줄 아래
     ctx.fillStyle = man ? 'rgba(60,40,10,.78)' : 'rgba(30,14,60,.78)'; ctx.fillRect(bx, by - 18, tw, 28);
     ctx.strokeStyle = man ? 'rgba(255,210,120,.8)' : 'rgba(200,160,255,.8)'; ctx.strokeRect(bx, by - 18, tw, 28);
     strokeText(txt, CW / 2, by + 1, man ? '#ffe27a' : '#e8d4ff', 3);

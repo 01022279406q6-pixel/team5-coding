@@ -376,7 +376,7 @@ function odTop() {
 function odTopBoss(m) {   // 운명의 실 게이지 (보스 체력 막대 아래) · 결계 · 정산 시간 실
   const O = odS(); if (!O || O.fall || !m.aggro || m !== G.bossTarget && !(Math.hypot(m.x - PS.x, m.y - PS.y) < 22)) return;
   const w = Math.min(560, CW * 0.7), x0 = CW / 2 - w / 2;
-  let y = 85;
+  let y = bbY(85) + 10;
   if (O.set && O.set.bar != null) {   // 보라색 결계
     const S = O.set, k = Math.max(0, S.bar / S.barMax);
     ctx.fillStyle = 'rgba(10,0,20,.75)'; ctx.fillRect(x0 - 2, y - 2, w + 4, 9); ctx.fillStyle = '#9a3aff'; ctx.fillRect(x0, y, w * k, 5); ctx.fillStyle = 'rgba(230,200,255,.5)'; ctx.fillRect(x0, y, w * k, 1.5);

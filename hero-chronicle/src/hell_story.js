@@ -695,7 +695,7 @@ function lxGlyph(x, y, ch, size, glow, a) { const [sx, sy] = W2S(x, y); ctx.save
 }; }
 function lxDrawBar() {
   const L = G.lx; if (!L || L.ph !== 'run') return; const X = LX[L.id];
-  const left = Math.max(0, L.lim - L.t), k = left / L.lim, w = 360, x0 = CW / 2 - w / 2, y = 94;
+  const left = Math.max(0, L.lim - L.t), k = left / L.lim, w = 360, x0 = CW / 2 - w / 2, y = bbY(94);
   const blink = left <= 15 && Math.sin(G.time * 10) > 0;
   ctx.save(); screenTransform();
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x0 - 3, y - 3, w + 6, 14);

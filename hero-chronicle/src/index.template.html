@@ -26,7 +26,7 @@
     <div class="bar mp"><div id="mpFill"></div><span id="mpTxt"></span></div>
   </div>
   <div id="bottom" data-ui="스킬 · 물약"><div id="skills"></div><div id="mythHud" style="display:none"></div></div>
-  <div id="xpbar"><div id="xpFill"></div><span id="xpTxt"></span></div>
+  <div id="xpbar"><div id="xpTr"><div id="xpFill"></div></div><span id="xpTxt"></span></div>
   <div id="menuBtns" data-ui="메뉴 버튼">
     <button onclick="UI.toggle('inv')" data-kbt="KeyI|가방" title="가방 (I)" class="mb-inv"><small data-kb="KeyI">I</small></button>
     <button onclick="UI.toggle('stat')" data-kbt="KeyC|능력치" title="능력치 (C)" class="mb-stat"><small data-kb="KeyC">C</small></button>
@@ -94,7 +94,7 @@
 <div id="settings">
   <div class="sbox">
     <h2>⚙️ 설정</h2>
-    <div class="stabnav"><button class="starr" id="stPrev" title="이전 탭">◀</button><div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">✨ 버프 표시</button><button data-st="cur">🖱 커서</button><button data-st="key">⌨ 단축키</button><button data-st="wp">🧭 이정표</button><button data-st="coupon">🎟 쿠폰</button></div><button class="starr" id="stNext" title="다음 탭">▶</button></div><div class="stdots" id="stDots"></div>
+    <div class="stabnav"><button class="starr" id="stPrev" title="이전 탭">◀</button><div class="stabs"><button data-st="snd" class="on">🔊 소리</button><button data-st="ui">🖥 UI 배치</button><button data-st="buff">🛡 버프 표시</button><button data-st="cur">🖱 커서</button><button data-st="key">⌨ 단축키</button><button data-st="wp">🧭 이정표</button><button data-st="coupon">🎟 쿠폰</button></div><button class="starr" id="stNext" title="다음 탭">▶</button></div><div class="stdots" id="stDots"></div>
     <div class="spage" data-sp="snd">
     <label class="srow"><span>🎵 배경음악</span><input type="range" id="sBgm" min="0" max="100"><b id="sBgmV"></b></label>
     <label class="srow"><span>🔔 효과음</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
