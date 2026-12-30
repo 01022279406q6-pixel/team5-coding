@@ -30,9 +30,10 @@ function kbSet(l, phys) {   // 이미 쓰는 키면 두 기능의 키를 맞바�
 }
 function kbReset() { SET.keys = {}; kbWait = null; kbApply(); saveSettings(); kbRefresh(); }
 function kbRefresh() { syncKeySettings(); if (P) { UI.refresh(); for (const n of UI.opens) UI.renderPanel(n); } }
-function syncKeySettings() {
-  const el = $('#sKeyList'); if (!el) return;
-  el.innerHTML = KB_ACTS.map(([g, L]) => `<div class="kbg">${g}</div><div class="kbl">` + L.map(([l, n]) => `<button class="kbr${kbWait === l ? ' wait' : ''}${SET.keys[l] ? ' chg' : ''}" data-k="${l}" onclick="kbPick('${l}')"><span>${n}</span><b>${kbWait === l ? '키를 누르세요' : esc(kbLabel(l))}</b></button>`).join('') + '</div>').join('');
+let kbSub = 0;   // 설정 창에서 보고 있는 묶음 (스킬 · 행동 · 창)
+function syncKeySettings(i) {
+  const el = $('#sKeyList'); if (!el) return; if (i >= 0) kbSub = i;
+  el.innerHTML = KB_ACTS.slice(kbSub, kbSub + 1).map(([g, L]) => `<h4 class="ssec">${g} 키</h4><div class="kbl">` + L.map(([l, n]) => `<button class="kbr${kbWait === l ? ' wait' : ''}${SET.keys[l] ? ' chg' : ''}" data-k="${l}" onclick="kbPick('${l}')"><span>${n}</span><b>${kbWait === l ? '키를 누르세요' : esc(kbLabel(l))}</b></button>`).join('') + '</div>').join('');
 }
 function kbPick(l) { kbWait = kbWait === l ? null : l; if (document.activeElement) document.activeElement.blur(); sfx('click'); $('#sKeyMsg').textContent = kbWait ? '바꿀 키를 누르세요. Esc 를 누르면 그만둡니다.' : ''; syncKeySettings(); }
 function kbCatch(e) {   // 설정 창에서 새 키를 기다리는 중

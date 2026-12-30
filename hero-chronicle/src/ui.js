@@ -523,7 +523,7 @@ const UI = {
     return h;
   },
   menuHtml() {
-    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">${mIc('save')}저장하기</button><button class="btn big" onclick="exportSave()">${mIc('export')}저장 파일 내보내기</button><button class="btn big" onclick="importSave()">${mIc('load')}저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">${mIc('set')}설정 (소리 · UI)</button><button class="btn big" onclick="uiEditStart()">${mIc('move')}UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? mIc('sound') + '소리 켜기' : mIc('mute') + '소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">' + mIc('tube') + '쇼룸 (제작자 모드)</button><button class="btn big" onclick="UI.closeAll&&UI.closeAll();asOpenGate()">' + mIc('asgard') + '아스가르드 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">${mIc('help')}조작법</button><button class="btn big" onclick="goTitle()">${mIc('title')}타이틀로 (다른 캐릭터)</button><button class="btn big danger" onclick="if(confirm('저장 칸 '+slotCur+'의 이 캐릭터를 지울까요? 다른 칸의 캐릭터는 그대로 남습니다.')){resetSave()}">${mIc('trash')}이 캐릭터 지우기</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 저장 칸 ${slotCur}</div>`;
+    return `<div class="menu"><button class="btn big" onclick="saveGame();toast('저장했습니다','good')">${mIc('save')}저장하기</button><button class="btn big" onclick="exportSave()">${mIc('export')}저장 파일 내보내기</button><button class="btn big" onclick="importSave()">${mIc('load')}저장 파일 불러오기</button><button class="btn big" onclick="openSettings()">${mIc('set')}설정</button><button class="btn big" onclick="uiEditStart()">${mIc('move')}UI 위치 옮기기</button><button class="btn big" onclick="setMuted(!muted);toast(muted?'소리 끔':'소리 켬');UI.renderPanel()">${muted ? mIc('sound') + '소리 켜기' : mIc('mute') + '소리 끄기'}</button>${P.cheat ? '<button class="btn big" onclick="enterShowroom()">' + mIc('tube') + '쇼룸 (제작자 모드)</button><button class="btn big" onclick="UI.closeAll&&UI.closeAll();asOpenGate()">' + mIc('asgard') + '아스가르드 (제작자 모드)</button>' : ''}<button class="btn big" onclick="UI.help()">${mIc('help')}조작법</button><button class="btn big" onclick="goTitle()">${mIc('title')}타이틀로 (다른 캐릭터)</button><button class="btn big danger" onclick="if(confirm('저장 칸 '+slotCur+'의 이 캐릭터를 지울까요? 다른 칸의 캐릭터는 그대로 남습니다.')){resetSave()}">${mIc('trash')}이 캐릭터 지우기</button></div><div class="sub">영웅 연대기 ${GAME_VERSION} · 저장 칸 ${slotCur}</div>`;
   },
   // 툴팁
   bindTips() {
@@ -1090,29 +1090,14 @@ function setMuted(m) { muted = m; saveSettings(); bgmApply(); syncSettings(); am
 function syncSettings() {
   $('#sBgm').value = SET.bgm; $('#sBgmV').textContent = SET.bgm; $('#sSfx').value = SET.sfx; $('#sSfxV').textContent = SET.sfx; $('#sMute').checked = muted;
 }
-function openSettings() { Input.keys = {}; syncSettings(); setTab('snd'); $('#settings').classList.add('show'); }
-function closeSettings() { $('#settings').classList.remove('show'); }
 $('#sBgm').oninput = e => { SET.bgm = +e.target.value; saveSettings(); syncSettings(); bgmApply(); };
 $('#sSfx').oninput = e => { SET.sfx = +e.target.value; saveSettings(); syncSettings(); ambSync(); };
 $('#sSfx').onchange = () => sfx('coin');
 $('#sMute').onchange = e => setMuted(e.target.checked);
 $('#sTest').onclick = () => sfx('levelup');
-$('#sClose').onclick = closeSettings; $('#sKeyReset').onclick = () => { sfx('click'); kbReset(); $('#sKeyMsg').textContent = '모두 기본값으로 되돌렸습니다.'; };
 $('#settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('#settings').classList.contains('show')) { closeSettings(); e.stopImmediatePropagation(); } }, { capture: true });
-$('#mSet').onclick = openSettings;
-// 설정창 탭 (소리 / UI 배치)
-const STABS = () => [...document.querySelectorAll('.stabs button')].map(b => b.dataset.st);
-function stabStep(d) { const L = STABS(), cur = document.querySelector('.stabs button.on'); const i = L.indexOf(cur ? cur.dataset.st : L[0]); sfx('click'); setTab(L[(i + d + L.length) % L.length]); }
 function couponSubmit() { const inp = $('#sCoupon'); const msg = redeemCoupon(inp.value); $('#sCouponMsg').innerHTML = msg; if (msg.startsWith('✅')) inp.value = ''; }   // v0.47 쿠폰 등록
-function setTab(t) { const dots = $('#stDots'); if (dots) dots.innerHTML = STABS().map(k => `<span class="${k === t ? 'on' : ''}" onclick="sfx('click');setTab('${k}')"></span>`).join(''); if (t === 'wp') syncWpSettings(); document.querySelectorAll('.stabs button').forEach(b => b.classList.toggle('on', b.dataset.st === t)); document.querySelectorAll('.spage').forEach(p => p.style.display = p.dataset.sp === t ? '' : 'none'); $('#sTest').style.display = t === 'snd' ? '' : 'none'; syncUiSettings(); if (t === 'buff') syncBuffSettings(); if (t === 'cur') syncCursorSettings(); if (t === 'auto') syncAutoSettings(); kbWait = null; if (t === 'key') { $('#sKeyMsg').textContent = ''; syncKeySettings(); } }
-// v0.56 무한: 설정 「🤖 자동전투」 탭 (탭 단추 · 쪽을 여기서 붙임)
-(() => { const tabs = document.querySelector('.stabs'), btns = document.querySelector('#settings .sbtns'); if (!tabs || !btns || document.querySelector('[data-st="auto"]')) return;
-  const b = document.createElement('button'); b.dataset.st = 'auto'; b.textContent = '🤖 자동전투'; tabs.appendChild(b);
-  const pg = document.createElement('div'); pg.className = 'spage'; pg.dataset.sp = 'auto'; pg.id = 'sAutoPage'; pg.style.display = 'none'; btns.parentNode.insertBefore(pg, btns); })();
-function syncAutoSettings() { const el = $('#sAutoPage'); if (el) el.innerHTML = typeof infAutoSettingsHtml === 'function' ? infAutoSettingsHtml() : '<div class="snote big">자동전투를 불러오지 못했습니다.</div>'; }
-document.querySelectorAll('.stabs button').forEach(b => b.onclick = () => { sfx('click'); setTab(b.dataset.st); });
-$('#stPrev').onclick = () => stabStep(-1); $('#stNext').onclick = () => stabStep(1);   // v0.44: ◀ ▶ 로 설정 탭 넘기기
 
 // ── UI 배치: HUD 상자를 끌어 옮기고, 위치는 화면 비율(상자 가운데 기준)로 저장 ──
 SET.ui = SET.ui || {}; SET.uiScale = SET.uiScale || 100;
@@ -1145,7 +1130,7 @@ function uiEditEnd() { document.body.classList.remove('uiedit'); UI.modal = null
 function uiReset() { SET.ui = {}; saveSettings(); applyUiLayout(); toast('UI를 기본 배치로 되돌렸습니다'); syncUiSettings(); }
 function syncUiSettings() { $('#sFxAlpha').value = SET.fxAlpha == null ? 100 : SET.fxAlpha; $('#sFxAlphaV').textContent = $('#sFxAlpha').value + '%';
   $('#sUiScale').value = SET.uiScale; $('#sUiScaleV').textContent = SET.uiScale + '%';
-  const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개 · ` : '기본 배치 사용 중 · ') + (G.running ? '설정은 자동 저장됩니다.' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
+  const n = Object.keys(SET.ui).length; $('#sUiNote').textContent = (n ? `옮긴 상자 ${n}개. ` : '기본 배치를 쓰고 있습니다. ') + (G.running ? '' : '위치 옮기기는 게임을 시작한 뒤 할 수 있어요.');
   $('#sUiEdit').disabled = !G.running;
 }
 // ── v0.24 마우스 커서 선택 (설정 → 🖱 커서). 0 = 기본(게임 화면 조준 원 + 시스템 화살표) ──
@@ -1169,10 +1154,9 @@ function syncCursorSettings() {
 }
 applyCursor();
 $('#sBuffScale').oninput = e => { SET.buffScale = +e.target.value; saveSettings(); syncBuffSettings(); if (P) renderBuffs(); };
-$('#sBuffReset').onclick = () => { SET.buffPri = {}; saveSettings(); syncBuffSettings(); sfx('click'); };
 $('#sFxAlpha').oninput = e => { SET.fxAlpha = +e.target.value; saveSettings(); syncUiSettings(); };   // v0.74
 $('#sUiScale').oninput = e => { SET.uiScale = +e.target.value; saveSettings(); applyUiLayout(); syncUiSettings(); };
-$('#sUiEdit').onclick = uiEditStart; $('#sUiReset').onclick = uiReset;
+$('#sUiEdit').onclick = uiEditStart;
 $('#uiEditDone').onclick = uiEditEnd; $('#uiEditReset').onclick = () => { uiReset(); };
 let uiDrag = null;
 document.addEventListener('pointerdown', e => {

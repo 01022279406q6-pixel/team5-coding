@@ -808,32 +808,34 @@ function infAutoSlotHtml() {   // ui.js 스킬 바에 붙는 「🤖 자동」 �
   return pot + `<div class="slot iaslot" style="${st}" title="${av ? (on ? `자동전투 끄기 (${kbLabel('KeyZ')})` : `자동전투 켜기 (${kbLabel('KeyZ')}) — 보상 ×0.6`) : '자동전투 — 무한 모드 안에서만'}" onclick="infAutoToggle()"><span class="ic" style="font-size:22px"><img src="media/icons/infauto.webp" alt="🤖" style="width:42px;height:42px;object-fit:contain"></span><span class="k">${kbLabel('KeyZ')}</span><span class="lvl" style="font-size:10px">${on ? 'ON' : '자동'}</span></div>`;
 }
 
-// ---------- 설정 창 「🤖 자동전투」 탭 (ui.js setTab 이 부름) ----------
-function infAutoSettingsHtml() {
+// ---------- 설정 창 「🤖 자동전투」 (settings.js 가 부름). sub: sk · pot · act · isl, 없으면 전부 ----------
+function infAutoSettingsHtml(sub) {
   if (!P) return '<div class="snote big">게임을 시작한 뒤(캐릭터를 불러온 뒤)에 설정할 수 있습니다.</div>';
   const A = infAutoCfg(), hot = hotAll();
   const sel = (id, cur, opts) => `<select id="${id}" onchange="infAutoSetFromUi()">${opts.map(([v, n]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const isl = Object.keys(INF_AUTO_ISL).map(k => [k, INF_AUTO_ISL[k]]);
-  let sk = ''; for (let i = 0; i < 16; i++) { if (i % 8 === 0) sk += `<div class="snote" style="margin:4px 0 0">단축키 묶음 ${i / 8 + 1}</div>`; const id = hot[i], s = id && SKILLS[id]; sk += `<label class="chk" style="display:inline-flex;min-width:46%;margin:2px 0"><input type="checkbox" id="iaSk${i}" ${A.sk[i] ? 'checked' : ''} onchange="infAutoSetFromUi()"> <b style="width:18px">${HOT_KEYS[i % 8]}</b> ${s ? `${s.icon || ''} ${s.name}${s.kind === 'buff' ? ' <small>(보스에게만)</small>' : s.kind === 'guard' ? ' <small>(자동 안 씀)</small>' : ''}` : '<span style="opacity:.5">(비어 있음)</span>'}</label>`; }
+  let sk = ''; for (let i = 0; i < 16; i++) { if (i % 8 === 0) sk += `${i ? '</div>' : ''}<h4 class="ssec">단축키 묶음 ${i / 8 + 1}</h4><div class="iask">`; const id = hot[i], s = id && SKILLS[id]; sk += `<label><input type="checkbox" id="iaSk${i}" ${A.sk[i] ? 'checked' : ''} onchange="infAutoSetFromUi()"> <b>${HOT_KEYS[i % 8]}</b> ${s ? `${s.icon || ''} ${s.name}${s.kind === 'buff' ? ' <small>(보스에게만)</small>' : s.kind === 'guard' ? ' <small>(자동 안 씀)</small>' : ''}` : '<span style="opacity:.5">(비어 있음)</span>'}</label>`; } sk += '</div>';
   const thr = Math.floor(infAutoThr());
-  return `<div class="snote big">무한 모드(긴눙가가프) 안에서 <b>🤖 자동</b> 버튼이나 <b>${kbLabel('KeyZ')}</b> 키로 켭니다. 켜 두면 보상이 <b>×0.6</b> (실타래가 0이면 ×0.3). 이동 · 스킬 키나 클릭을 하면 3초 동안 수동으로 바뀝니다.</div>
+  const pg = {
+    sk: `<div class="snote">무한 모드(긴눙가가프) 안에서 <b>🤖 자동</b> 버튼이나 <b>${kbLabel('KeyZ')}</b> 키로 켭니다. 켜 두면 보상이 <b>×0.6</b> (실타래가 0이면 ×0.3). 이동 · 스킬 키나 클릭을 하면 3초 동안 수동으로 바뀝니다.</div>
 <div class="snote">🧶 실타래 <b>${thr}/${INF_AUTO_THR_MAX}</b> — 자동전투 1분마다 1칸 줄고, 실제 시간 2분마다 1칸 (게임을 꺼 둔 동안도) · 수동으로 균열 보스를 잡으면 5칸 찹니다.</div>
-<div class="srow" style="display:block"><span>⚔️ 스킬 자동 사용 (칸마다)</span><div>${sk}</div></div>
-<div class="srow" style="display:block;margin-top:8px"><b>🧪 자동 물약</b> <small style="opacity:.75">— 무한 모드 런 중이면 자동전투를 꺼도 (수동으로 싸울 때도) 마십니다. 스토리에서는 쓰지 않습니다.</small></div>
-<label class="chk srow"><span>🧪 자동 물약 쓰기</span><input type="checkbox" id="iaPotOn" ${A.potOn ? 'checked' : ''} onchange="infAutoSetFromUi()"></label>
-<label class="srow"><span>🧃 HP 물약</span><input type="range" id="iaHp" min="0" max="90" step="5" value="${A.hp}" oninput="infAutoSetFromUi()"><b id="iaHpV">${A.hp}% 이하</b></label>
+${sk}`,
+    pot: `<h4 class="ssec">자동 물약</h4><label class="srow"><span>🧪 자동 물약 쓰기</span><input type="checkbox" id="iaPotOn" ${A.potOn ? 'checked' : ''} onchange="infAutoSetFromUi()"></label>
+<div class="snote">무한 모드 런 중이면 자동전투를 꺼도 (수동으로 싸울 때도) 마십니다. 스토리에서는 쓰지 않습니다.</div>
+<h4 class="ssec">마시는 때</h4><label class="srow"><span>🧃 HP 물약</span><input type="range" id="iaHp" min="0" max="90" step="5" value="${A.hp}" oninput="infAutoSetFromUi()"><b id="iaHpV">${A.hp}% 이하</b></label>
 <label class="srow"><span>🫐 MP 물약</span><input type="range" id="iaMp" min="0" max="90" step="5" value="${A.mp}" oninput="infAutoSetFromUi()"><b id="iaMpV">${A.mp}% 이하</b></label>
-<div class="srow"><span>🧴 고르는 순서</span>${sel('iaPotOrd', A.potOrd, Object.keys(IA_POT_ORD).map(k => [k, IA_POT_ORD[k]]))}</div>
-<label class="chk srow"><span>⚗️ 엘릭서도 쓰기 (다른 물약이 없을 때만)</span><input type="checkbox" id="iaPotElix" ${A.potElix ? 'checked' : ''} onchange="infAutoSetFromUi()"></label>
-<div class="snote">작은 것부터 = 모자란 HP · MP 를 채우는 가장 작은 물약 (모자라면 가장 큰 것). 물약 재사용 대기 · 파프니르 중독(물약이 듣지 않음) · 경직 중에는 마시지 않습니다. 상급 물약(💖 · 💠)도 순서에 들어갑니다. 스킬 바 옆 <b>🧪 자동</b> 표시를 눌러도 켜고 끕니다.</div>
-<div class="srow" style="display:block;margin-top:8px"><b>🤖 자동전투</b></div>
-<div class="srow"><span>⚠️ 위험할 때 (HP 20%↓ · 물약 0)</span>${sel('iaDanger', A.danger, [['retreat', '쉼터로 후퇴 (런 끝 · 마을로)'], ['fight', '계속 싸움']])}</div>
-<div class="srow"><span>💎 줍는 장비 등급</span>${sel('iaPick', A.pick, RARITY.slice(0, 7).map((r, i) => [i, r.name + ' 이상']))}</div><div class="snote">재료 · 연대기 조각 · 물약 · 골드는 언제나 주웁니다.</div>
-<div class="srow"><span>🎒 가방이 차면</span>${sel('iaFull', A.full, [['dis', '주운 장비를 바로 분해'], ['stop', '자동전투 멈춤']])}</div>
-<div class="srow" style="display:block"><span>🌀 다음 섬 고르기 (1 › 2 › 3순위)</span><div style="display:flex;gap:4px;margin-top:4px">${[0, 1, 2].map(i => sel('iaIsl' + i, A.isl[i], isl).replace('<select', '<select style="flex:1;min-width:0"')).join('')}</div></div>
+<h4 class="ssec">고르는 법</h4><div class="srow"><span>🧴 고르는 순서</span>${sel('iaPotOrd', A.potOrd, Object.keys(IA_POT_ORD).map(k => [k, IA_POT_ORD[k]]))}</div>
+<label class="srow"><span>⚗️ 다른 물약이 없으면 엘릭서도 쓰기</span><input type="checkbox" id="iaPotElix" ${A.potElix ? 'checked' : ''} onchange="infAutoSetFromUi()"></label>
+<div class="snote">작은 것부터 = 모자란 HP · MP 를 채우는 가장 작은 물약 (모자라면 가장 큰 것). 물약 재사용 대기 · 파프니르 중독(물약이 듣지 않음) · 경직 중에는 마시지 않습니다. 상급 물약(💖 · 💠)도 순서에 들어갑니다. 스킬 바 옆 <b>🧪 자동</b> 표시를 눌러도 켜고 끕니다.</div>`,
+    act: `<h4 class="ssec">전투</h4><div class="srow"><span>⚠️ HP 20% 아래 · 물약 0일 때</span>${sel('iaDanger', A.danger, [['retreat', '쉼터로 후퇴 (런 끝 · 마을로)'], ['fight', '계속 싸움']])}</div>
+<h4 class="ssec">줍기</h4><div class="srow"><span>💎 줍는 장비 등급</span>${sel('iaPick', A.pick, RARITY.slice(0, 7).map((r, i) => [i, r.name + ' 이상']))}</div><div class="snote">재료 · 연대기 조각 · 물약 · 골드는 언제나 주웁니다.</div>
+<div class="srow"><span>🎒 가방이 차면</span>${sel('iaFull', A.full, [['dis', '주운 장비를 바로 분해'], ['stop', '자동전투 멈춤']])}</div>`,
+    isl: `<h4 class="ssec">다음 섬 고르기</h4>${[0, 1, 2].map(i => `<div class="srow"><span>🌀 ${i + 1}순위</span>${sel('iaIsl' + i, A.isl[i], isl)}</div>`).join('')}
 <div class="snote">HP 50% 아래면 언제나 💧 회복의 샘을 먼저 고릅니다.</div>
-<div class="srow"><span>🏕 쉼터에 닿으면</span>${sel('iaRest', A.rest, [['stop', '멈춤'], ['go', '계속 (다음 섬으로)']])}</div>
-<div class="srow"><span>🧵 운명의 실 고르기 우선</span>${sel('iaFate', A.fate, Object.keys(IA_FATE_NAME).map(k => [k, IA_FATE_NAME[k]]))}</div><div class="snote">자동전투 중 보스를 잡으면 실 선택지 2개 중 이 묶음을 먼저 고릅니다 (없으면 방어 › 회복 › 공격 순, 무작위는 아무거나).</div>`;
+<h4 class="ssec">쉼터</h4><div class="srow"><span>🏕 쉼터에 닿으면</span>${sel('iaRest', A.rest, [['stop', '멈춤'], ['go', '계속 (다음 섬으로)']])}</div>
+<h4 class="ssec">운명의 실</h4><div class="srow"><span>🧵 먼저 고를 묶음</span>${sel('iaFate', A.fate, Object.keys(IA_FATE_NAME).map(k => [k, IA_FATE_NAME[k]]))}</div><div class="snote">자동전투 중 보스를 잡으면 실 선택지 2개 중 이 묶음을 먼저 고릅니다 (없으면 방어 › 회복 › 공격 순, 무작위는 아무거나).</div>`,
+  };
+  return sub ? pg[sub] : Object.values(pg).join('');
 }
 function infAutoSetFromUi() {
   if (!P) return; const A = infAutoCfg(), v = id => document.getElementById(id);
