@@ -1,8 +1,8 @@
 // ===== v1.20 크레딧 (타이틀 CREDITS · 게임 메뉴 「크레딧」) =====
 // 만든 사람 이름은 CR_MAKER 한 곳. 출처는 docs/출시_사용조건_목록.md 와 맞출 것
-const CR_MAKER = '영웅 연대기 제작팀';
+const CR_MAKER = ['Mir Jong (미르종)', 'Mir Jong Project'];
 const CREDITS = [
-  ['기획 · 제작', [CR_MAKER]],
+  ['기획 · 제작', CR_MAKER],
   ['그림 · 타이틀 영상', ['Google Gemini']],
   ['음악', ['Google Gemini', 'Suno (일부 곡)']],
   ['효과음', ['ElevenLabs', 'Pixabay']],

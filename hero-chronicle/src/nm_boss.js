@@ -678,7 +678,7 @@ const NX = {
   nx_3: { spots: [['jtfield1', 40, 50], ['jtfield1', 46, 46], ['jtfield1', 44, 55]], giant: 'frostgiant',
     start: [[null, '거인: 「…가야… 한다… 마을로…」']], cut: ['거인의 눈에 빛이 돌아온다', '거인의 눈에 빛이 돌아온다', '거인 뵈르: "…뫼크? 여기가 어디냐. 산 위에 있었는데. 꿈을 꾼 것 같다. 아주 긴, 같은 꿈을."'],
     fail: ['mokk', '뫼크: "…아저씨가 안 일어나. 형아, 약속했잖아. <i>울음을 참는다.</i> …내일 아침에 다시 해. 이번엔 꼭이야."'] },
-  nx_4: { spots: [['witchmarsh', 35, 46], ['witchmarsh', 48, 36], ['witchmarsh', 44, 58]], guard: ['vanirmage', 'mistraven'], piece: 'nm_loompiece',
+  nx_4: { spots: [['witchmarsh', 35, 46], ['witchmarsh', 44.5, 36], ['witchmarsh', 41.5, 59.5]], guard: ['vanirmage', 'mistraven'], piece: 'nm_loompiece',
     start: [[null, '베틀 조각에서 실이 풀려 나와 마녀들의 손목에 감겨 있다']], cut: ['실 베틀 조각을 주웠다', '실 베틀 조각을 주웠다', '실 베틀 조각을 주웠다'] },
   nx_5: { spots: [['surtthrone', 31.5, 42], ['surtthrone', 36.5, 36.5]], small: true, fight: true,
     cut: ['옥좌 뒤에서 거인의 숨소리가 한 번 크게 들린다', '수르트: 「…손이, 내 손이 된다.」'], fail: ['iska', '이스카: "괜찮아. 등잔은 아직 타. 다음에 또 하자."'] },
