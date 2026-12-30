@@ -39,6 +39,7 @@ function hlsPlace(m) {
 
 // ---------- 대화 선택지 (ui.js talk 가 부름) ----------
 function hlsTalkOpts(npc, opts) {
+  if (npc === 'hel_rest' && helShopOn()) opts.unshift({ label: '🧪 망자의 물약 단지', fn: () => helShopOpen() });
   if (npc !== HLS.id || !hlsOn()) return;
   opts.unshift({ label: '🪨 돌 심장의 좌판', fn: () => hlsOpen() });
 }
@@ -89,4 +90,25 @@ function hlsSwap(to) {
   toast(`⚖️ 거인의 맞바꿈: ${LOOT[fid].name} ×${HLS.swapIn} → ${LOOT[tid].name} ×${HLS.swapOut}`, 'good', 2600);
   if (bagCount(fid) < HLS.swapIn) hlsSrc = null;
   saveGame(); hlsOpen();
+}
+
+// ---------- v1.18 마왕 헬 「망자의 물약 단지」 ----------
+// 헬 회차 · 「빈 옥좌」(l_g6)를 끝낸 뒤 비프로스트 끝(준비의 문 앞) · 옥좌 홀의 헬이 물약만 판다. 값 = 원래 파는 상점(잡화점 · 흐룽니르)의 1.25배
+const HELS_MUL = 1.25;
+const HELS_GOODS = HLS.goods.concat(['hp_l', 'hp_m', 'hp_s', 'mp_m', 'mp_s'].map(id => [id, CONSUMABLES[id].price])).map(([id, pr]) => [id, Math.ceil(pr * HELS_MUL)]);
+function helShopOn() { return !!(P && P.mode === 'hell' && P.quests.l_g6 && P.quests.l_g6.state === 'done'); }
+function helShopOpen() {
+  if (!helShopOn()) { UI.closeModal(); return; }
+  const old = $('#dialog .helshop'), top = old ? old.scrollTop : 0;
+  const h = `<div style="margin-bottom:6px">망자에게는 쓸모없는 것들이다. 산 자에게는 값을 조금 더 받지.</div>
+<div style="margin:2px 0 6px;color:#6b4a1e;font-weight:800">💰 ${P.gold.toLocaleString()} G</div><div class="helshop" style="max-height:48vh;overflow:auto">${HELS_GOODS.map(([id, pr]) => { const c = CONSUMABLES[id];
+    return `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id }), c.icon)}</span><span class="nm">${c.name}<small>${c.desc.replace(/ \(제작.*\)$/, '')} · 가진 것 ${bagCount(id)}</small></span><span class="pr" style="color:#8a5a10;font-weight:800">${pr.toLocaleString()} G</span>${[1, 10].map(n => `<button class="btn sm" onclick="helShopBuy('${id}',${n})">${n}개</button>`).join('')}</div>`; }).join('')}</div>`;
+  UI.face = 'hel_2'; UI.dialog(NPCS.hel_rest.name + ' — 망자의 물약 단지', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
+  $('#dialog .helshop').scrollTop = top;
+}
+function helShopBuy(id, n) {
+  const g = helShopOn() && HELS_GOODS.find(x => x[0] === id); if (!g) return;
+  const cost = g[1] * n; if (P.gold < cost) { toast('골드가 부족합니다', 'warn'); sfx('nope'); return; }
+  if (!addStack('cons', id, n)) return;
+  P.gold -= cost; sfx('coin'); toast(`🧪 ${CONSUMABLES[id].name} ${n}개 (−${cost.toLocaleString()} G)`, 'good', 1800); UI.hud(); saveSoon(); helShopOpen();
 }
