@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v1.15';
+const GAME_VERSION = 'v1.16';
 const RELEASE = false;   // 출시용 판에서만 true (build.py --release 가 바꿈): 제작자 모드 · 제작자 퀘스트 없음
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
@@ -771,7 +771,7 @@ const LOOT = {
   trollhide: { name: '이끼 낀 트롤 가죽', icon: '🟫', price: 84 },
   giantbone: { name: '거인의 뼛조각', icon: '🦴', price: 90 },
   wyvernscale: { name: '와이번 얼음 비늘', icon: '❄️', price: 96 },
-  frostrune: { name: '푸른 서리 룬 조각', icon: '🟦', price: 40, mat: true, desc: '서리 거인의 룬이 새겨진 얼음 조각. 거인들이 「매번 같은 날」을 기억하는 데 썼다고 한다 (3막 룬 부여 재료 — 다음 업데이트)' },
+  frostrune: { name: '푸른 서리 룬 조각', icon: '🟦', price: 40, mat: true, desc: '서리 거인의 룬이 새겨진 얼음 조각. 거인들이 「매번 같은 날」을 기억하는 데 썼다고 한다' },
   rune3: { name: '오딘의 룬 조각 (요툰헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.40 4막 바나헤임
   barleyear: { name: '황금 보리 이삭', icon: '🌾', price: 104 },
@@ -781,7 +781,7 @@ const LOOT = {
   selkiehide: { name: '셀키 가죽', icon: '🦭', price: 128 },
   ravenfeather: { name: '까마귀 깃털', icon: '🪶', price: 128 },
   spearshard: { name: '발키리 창날 조각', icon: '🗡️', price: 136 },
-  greenrune: { name: '초록 바니르 룬 조각', icon: '🟩', price: 50, mat: true, desc: '바니르의 풍요 룬이 새겨진 초록 돌 조각. 프레이야의 정원에서 자란다고 한다 (4막 룬 부여 재료 — 다음 업데이트)' },
+  greenrune: { name: '초록 바니르 룬 조각', icon: '🟩', price: 50, mat: true, desc: '바니르의 풍요 룬이 새겨진 초록 돌 조각. 프레이야의 정원에서 자란다고 한다' },
   rune4: { name: '오딘의 룬 조각 (바나헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.41 5막 무스펠헤임
   magmacore: { name: '용암 젤리 핵', icon: '🟠', price: 142 },
@@ -791,7 +791,7 @@ const LOOT = {
   firefeather: { name: '불새 깃털', icon: '🪶', price: 166 },
   muspelhelm: { name: '무스펠 전사 투구 조각', icon: '⛑️', price: 172 },
   serpentscale: { name: '용암 뱀 비늘', icon: '🐍', price: 178 },
-  orangerune: { name: '주황 불꽃 룬 조각', icon: '🟧', price: 60, mat: true, desc: '무스펠의 불꽃 룬이 새겨진 주황 돌 조각. 수르트의 검이 흘린 불티가 식어 생겼다고 한다 (5막 룬 부여 재료 — 다음 업데이트)' },
+  orangerune: { name: '주황 불꽃 룬 조각', icon: '🟧', price: 60, mat: true, desc: '무스펠의 불꽃 룬이 새겨진 주황 돌 조각. 수르트의 검이 흘린 불티가 식어 생겼다고 한다' },
   rune5: { name: '오딘의 룬 조각 (무스펠헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.43 6막 니플헤임
   frostcore: { name: '서리 젤리 핵', icon: '🔵', price: 184 },
@@ -802,7 +802,7 @@ const LOOT = {
   rustyhelm: { name: '망령 전사의 녹슨 투구', icon: '⛑️', price: 208 },
   crowfeather: { name: '얼음 까마귀 깃털', icon: '🪶', price: 220 },
   lampglass: { name: '등불 유리 조각', icon: '🏮', price: 0, quest: true, desc: '얼음 까마귀가 반짝이는 것을 좋아해 물어 간 등불 유리 조각. 시그니의 등불에서 떨어져 나왔다.' },
-  mistrune: { name: '은빛 안개 룬 조각', icon: '⬜', price: 70, mat: true, desc: '니플헤임의 안개 룬이 새겨진 은빛 얼음 조각. 니드호그가 갉아 낸 실 부스러기가 얼어 생겼다고 한다 (6막 룬 부여 재료 — 다음 업데이트)' },
+  mistrune: { name: '은빛 안개 룬 조각', icon: '⬜', price: 70, mat: true, desc: '니플헤임의 안개 룬이 새겨진 은빛 얼음 조각. 니드호그가 갉아 낸 실 부스러기가 얼어 생겼다고 한다' },
   rune6: { name: '오딘의 룬 조각 (니플헤임)', icon: '🔶', price: 0, quest: true, special: true },
   // v0.49 종막 헬헤임
   hlhelm: { name: '해골 창병의 녹슨 투구 조각', icon: '⛑️', price: 226 },
