@@ -24,7 +24,7 @@ function slotRender() {
   slotSaves = slotList(); const load = slotMode === 'load';
   $('#tSlotH').innerHTML = '캐릭터 선택<small>' + (load ? '이어할 캐릭터를 고르세요 · 최대 3명' : '저장 칸이 모두 찼습니다 — 덮어쓸 칸을 고르세요') + '</small>';
   $('#tSlotL').innerHTML = slotSaves.map((s, k) => {
-    const i = k + 1, lp = s && !s.broken && RUN_LOOPS.find(q => q.id === (s.mode || 'normal')), c = s && !s.broken && (CLASSES[s.cls] || CLASSES.greatsword), mp = s && !s.broken && (s.mapName || RECALL_HUBS[s.mapId]);
+    const i = k + 1, lp = s && !s.broken && RUN_LOOPS.find(q => q.id === (s.mode || 'normal')), c = s && !s.broken && (CLASSES[s.cls] || CLASSES.greatsword), mp = s && !s.broken && (lgName(s.mapName) || RECALL_HUBS[s.mapId]);
     const t = !s ? '<em>+</em><b>빈 칸</b><span>새 캐릭터를 만들 수 있습니다</span>' : s.broken ? '<em>!</em><b>읽을 수 없는 저장</b><span>지우면 빈 칸이 됩니다</span>'
       : `<b>${esc(s.name)}</b><span class="lj"><i>Lv ${s.lv | 0}</i> ${esc(c.name)}</span><span>${lp ? esc(lp.name) : ''}${mp ? ' · ' + esc(mp) : ''}</span><span class="wh">플레이 ${slotPlay(s.playTime)}${s.savedAt ? ' · ' + slotWhen(s.savedAt) : ''}</span>`;
     return `<button class="tm tsc ${s ? '' : 'emp'}" data-slot="${i}"><u>${i}</u><div class="tsi">${t}</div></button>`; }).join('');

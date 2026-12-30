@@ -1,0 +1,369 @@
+ko	en	zh-CN	ja
+영웅 연대기	Hero Chronicle	英雄编年史	英雄年代記
+초보자	Novice	初心者	初心者
+전사	Warrior	战士	戦士
+마법사	Mage	法师	魔法使い
+암살자	Rogue	刺客	暗殺者
+궁수	Archer	弓箭手	弓使い
+투사	Fighter	斗士	闘士
+대검전사	Greatsword	大剑战士	大剣戦士
+마검사	Spellblade	魔剑士	魔剣士
+나이트	Knight	骑士	ナイト
+엘레멘탈	Elementalist	元素师	エレメンタル
+서먼	Summoner	召唤师	サモナー
+시프	Thief	盗贼	シーフ
+어쌔신	Assassin	暗杀者	アサシン
+레인저	Ranger	游侠	レンジャー
+거너	Gunner	枪手	ガンナー
+해비거너	Heavy Gunner	重炮手	ヘビーガンナー
+격투가	Brawler	格斗家	格闘家
+무승	Battle Monk	武僧	武僧
+인술사	Shinobi	忍者	忍び
+광전사	Berserker	狂战士	バーサーカー
+디스트로이어	Destroyer	毁灭者	デストロイヤー
+데몬나이트	Demon Knight	恶魔骑士	デーモンナイト
+뱅가드	Vanguard	先锋	ヴァンガード
+랜서	Lancer	枪骑士	ランサー
+팔라딘	Paladin	圣骑士	パラディン
+소서리스	Sorcerer	元素魔导师	ソーサリス
+배틀메이지	Battle Mage	战斗法师	バトルメイジ
+네크로맨서	Necromancer	死灵法师	ネクロマンサー
+컨버전시	Convergence	融灵师	コンバージェンス
+샤프아이	Sharp Eye	锐眼	シャープアイ
+데드아이	Deadeye	死神之眼	デッドアイ
+웨폰마스터	Weapon Master	武器大师	ウェポンマスター
+스핏파이어	Spitfire	喷火枪手	スピットファイア
+메카닉	Mechanic	机械师	メカニック
+런처	Launcher	炮击手	ランチャー
+수라	Asura	修罗	修羅
+브롤러	Pummeler	乱斗家	ブロウラー
+인파이터	Infighter	近身拳手	インファイター
+몽크	Monk	修行僧	モンク
+카게무샤	Kagemusha	影武者	影武者
+인법사	Seal Adept	印法师	印法師
+팬텀	Phantom	幻影怪盗	ファントム
+갬블러	Gambler	赌徒	ギャンブラー
+리퍼	Reaper	收割者	リーパー
+베놈	Venom	毒刃	ヴェノム
+검	Sword	剑	剣
+지팡이	Staff	法杖	杖
+단검	Dagger	匕首	短剣
+활	Bow	弓	弓
+너클	Knuckles	拳套	ナックル
+무기	Weapon	武器	武器
+투구	Helm	头盔	兜
+견갑	Pauldrons	肩甲	肩当て
+상의	Chestplate	上衣	上衣
+하의	Leggings	下装	下衣
+장갑	Gloves	手套	手袋
+신발	Boots	鞋子	靴
+목걸이	Necklace	项链	首飾り
+반지	Ring	戒指	指輪
+귀걸이	Earrings	耳环	耳飾り
+팔찌	Bracelet	手镯	腕輪
+엠블럼	Emblem	徽章	エンブレム
+나무	Wooden	木制	木の
+청동	Bronze	青铜	青銅の
+철	Iron	铁制	鉄の
+강철	Steel	精钢	鋼の
+은빛	Silver	银光	白銀の
+미스릴	Mithril	秘银	ミスリルの
+룬	Rune	符文	ルーン
+용린	Dragonscale	龙鳞	竜鱗の
+일반	Common	普通	ノーマル
+고급	Uncommon	优质	アンコモン
+희귀	Rare	稀有	レア
+영웅	Epic	史诗	エピック
+전설	Legendary	传说	レジェンド
+유물	Relic	遗物	レリック
+고대	Ancient	远古	エンシェント
+신화	Mythic	神话	ミシック
+노말	Normal	普通	ノーマル
+하드	Hard	困难	ハード
+나이트메어	Nightmare	噩梦	ナイトメア
+헬	Hel	赫尔	ヘル
+회차	Loop	轮回	周回
+서막	Prologue	序幕	序章
+막	Act	幕	幕
+종막	Final Act	终幕	終幕
+진 종막	True Final Act	真终幕	真・終幕
+무한 모드	Endless Mode	无限模式	無限モード
+네임드	Elite Boss	首领	ネームド
+보스	Boss	头目	ボス
+엘리트	Elite	精英	エリート
+강화	Enhance	强化	強化
+제작	Craft	制作	製作
+분해	Dismantle	分解	分解
+룬 부여	Rune Imbue	符文附魔	ルーン付与
+인챈트	Enchant	附魔	エンチャント
+전직	Class Change	转职	転職
+강화석	Enhancement Stone	强化石	強化石
+연금 가루	Alchemy Dust	炼金粉	錬金の粉
+골드	Gold	金币	ゴールド
+경험치	EXP	经验值	経験値
+공격력	ATK	攻击力	攻撃力
+마법 공격력	Magic ATK	魔法攻击力	魔法攻撃力
+방어력	DEF	防御力	防御力
+공격 속도	Attack Speed	攻击速度	攻撃速度
+이동 속도	Move Speed	移动速度	移動速度
+치명타 확률	Crit Chance	暴击率	クリティカル率
+치명타 피해	Crit Damage	暴击伤害	クリティカルダメージ
+방어 무시	DEF Penetration	无视防御	防御無視
+최대 HP	Max HP	最大HP	最大HP
+최대 MP	Max MP	最大MP	最大MP
+재사용 대기시간	Cooldown	冷却时间	クールタイム
+세계수	World Tree	世界树	世界樹
+주신	All-Father	主神	主神
+되감기	the Rewind	回溯	巻き戻し
+루프	loop	轮回	ループ
+연대기 석판	Chronicle Tablet	编年史石板	年代記の石板
+운명의 실	Thread of Fate	命运之线	運命の糸
+베틀	Loom	织机	織機
+운명의 베틀	Loom of Fate	命运织机	運命の織機
+풀린 룬	Unraveled Rune	解开的符文	ほどけたルーン
+금이 간 룬	Cracked Rune	龟裂的符文	ひび割れたルーン
+기억 조각	Memory Fragment	记忆碎片	記憶の欠片
+오딘의 룬 조각	Odin’s Rune Fragment	奥丁的符文碎片	オーディンのルーンの欠片
+노른	Norn	诺伦	ノルン
+노른의 공방	Norns’ Workshop	诺伦的工坊	ノルンの工房
+캐시상점	Cash Shop	现金商店	キャッシュショップ
+스쿨드	Skuld	斯库尔德	スクルド
+우르드	Urd	乌尔德	ウルズ
+베르단디	Verdandi	薇尔丹蒂	ヴェルザンディ
+오딘	Odin	奥丁	オーディン
+토르	Thor	托尔	トール
+로키	Loki	洛基	ロキ
+발드르	Baldr	巴德尔	バルドル
+프레이야	Freyja	芙蕾雅	フレイヤ
+프레이르	Freyr	弗雷	フレイ
+뇨르드	Njord	尼约德	ニョルズ
+티르	Tyr	提尔	テュール
+전쟁의 신 티르	Tyr, God of War	战神提尔	戦神テュール
+헤임달	Heimdall	海姆达尔	ヘイムダル
+모디	Modi	摩迪	モージ
+마그니	Magni	曼尼	マグニ
+시그룬	Sigrun	西格伦	シグルーン
+헤르모드	Hermod	赫尔莫德	ヘルモーズ
+오딘의 전령 헤르모드	Hermod, Odin’s Herald	奥丁的使者赫尔莫德	オーディンの使者ヘルモーズ
+수르트	Surt	苏尔特	スルト
+불의 거인 수르트	Surt the Fire Giant	火巨人苏尔特	炎の巨人スルト
+대장장이 수르트	Surt the Smith	铁匠苏尔特	鍛冶師スルト
+신마라	Sinmara	辛玛拉	シンモラ
+로기	Logi	罗吉	ロギ
+이스카	Iska	伊斯卡	イスカ
+스카디	Skadi	斯卡蒂	スカジ
+사냥꾼 스카디	Skadi the Huntress	猎人斯卡蒂	狩人スカジ
+그뤼드	Grid	格丽德	グリーズ
+뫼크	Mokk	默克	メック
+솔비	Solbi	索尔比	ソルビ
+미나	Mina	米娜	ミナ
+호빈	Hobin	霍宾	ホビン
+촌장 호빈	Chief Hobin	村长霍宾	村長ホビン
+도리	Dori	多里	ドリ
+상인 도리	Dori the Merchant	商人多里	商人ドリ
+브론	Bron	布隆	ブロン
+대장장이 브론	Bron the Blacksmith	铁匠布隆	鍛冶屋ブロン
+레아	Lea	蕾娅	レア
+전직 교관 레아	Class Instructor Lea	转职教官蕾娅	転職教官レア
+틈지기	Riftkeeper	裂隙守护者	狭間の番人
+떠도는 상인	Wandering Merchant	流浪商人	流れの商人
+엘라라	Elara	艾拉拉	エララ
+요정 수호자 엘라라	Elara the Elven Guardian	精灵守护者艾拉拉	妖精の守護者エララ
+피오	Fio	菲奥	フィオ
+요정 상인 피오	Fio the Elven Merchant	精灵商人菲奥	妖精商人フィオ
+리엘	Riel	里埃尔	リエル
+음유시인 리엘	Riel the Bard	吟游诗人里埃尔	吟遊詩人リエル
+에이트리	Eitri	艾特里	エイトリ
+명장 에이트리	Master Smith Eitri	名匠艾特里	名匠エイトリ
+드발린	Dvalin	德瓦林	ドヴァリン
+상인 드발린	Dvalin the Merchant	商人德瓦林	商人ドヴァリン
+나르	Nar	纳尔	ナル
+이발디	Ivaldi	伊瓦尔迪	イーヴァルディ
+모드구드	Modgud	莫德古德	モーズグズ
+프로스티	Frosti	弗罗斯蒂	フロスティ
+시그니	Signy	西格妮	シグニー
+그리마	Grima	格丽玛	グリマ
+토르발	Torvald	托尔瓦德	トルヴァルド
+나무꾼 토르발	Torvald the Woodcutter	樵夫托尔瓦德	木こりトルヴァルド
+라냐	Ranya	拉妮娅	ラーニャ
+뵈르	Bor	伯尔	ボル
+거인 뵈르	Bor the Giant	巨人伯尔	巨人ボル
+에이린	Eirin	艾琳	エイリン
+요정 기사 단장 에이린	Knight-Commander Eirin	精灵骑士团长艾琳	妖精騎士団長エイリン
+브로크	Brokk	布洛克	ブロック
+대장장이 브로크의 망령	Wraith of Brokk the Smith	铁匠布洛克的亡灵	鍛冶師ブロックの亡霊
+그롬	Grom	格罗姆	グロム
+트롤 대장 그롬	Grom the Troll Chief	巨魔首领格罗姆	トロール隊長グロム
+파프니르	Fafnir	法夫纳	ファフニール
+금 탐하는 용 파프니르	Fafnir the Gold-Greedy	贪金之龙法夫纳	黄金を貪る竜ファフニール
+흐룽니르	Hrungnir	赫朗格尼尔	フルングニル
+서리 거인 흐룽니르	Hrungnir the Frost Giant	霜巨人赫朗格尼尔	霜の巨人フルングニル
+브륀힐드	Brynhild	布伦希尔德	ブリュンヒルデ
+발키리 브륀힐드	Valkyrie Brynhild	女武神布伦希尔德	ワルキューレ・ブリュンヒルデ
+발키리	Valkyrie	女武神	ワルキューレ
+레바테인	Laevateinn	莱瓦汀	レーヴァテイン
+수르트의 검 레바테인	Laevateinn, Sword of Surt	苏尔特之剑莱瓦汀	スルトの剣レーヴァテイン
+니드호그	Nidhogg	尼德霍格	ニーズヘッグ
+마왕 헬	Demon Queen Hel	魔王赫尔	魔王ヘル
+헬의 그림자	Hel’s Shadow	赫尔之影	ヘルの影
+지옥의 사냥개 가름	Garm, Hound of Hel	地狱猎犬加尔姆	地獄の番犬ガルム
+가름	Garm	加尔姆	ガルム
+나글파르	Naglfar	纳吉尔法	ナグルファル
+흐림	Hrym	赫列姆	フリュム
+나글파르 선장 흐림	Hrym, Captain of Naglfar	纳吉尔法船长赫列姆	ナグルファルの船長フリュム
+요르문간드	Jormungandr	耶梦加得	ヨルムンガンド
+세계뱀 요르문간드	World Serpent Jormungandr	世界蛇耶梦加得	世界蛇ヨルムンガンド
+펜리르	Fenrir	芬里尔	フェンリル
+슬레이프니르	Sleipnir	斯莱普尼尔	スレイプニル
+후긴	Huginn	福金	フギン
+무닌	Muninn	雾尼	ムニン
+스콜	Skoll	斯库尔	スコル
+불꽃 늑대 스콜	Skoll the Flame Wolf	炎狼斯库尔	炎狼スコル
+스바르트오름	Svartorm	斯瓦托姆	スヴァルトオルム
+용암 뱀 스바르트오름	Svartorm the Lava Serpent	熔岩蛇斯瓦托姆	溶岩蛇スヴァルトオルム
+흐베라	Hvera	赫维拉	フヴェラ
+샘의 정령 흐베라	Hvera, Spirit of the Spring	泉之精灵赫维拉	泉の精霊フヴェラ
+무르크	Murk	穆尔克	ムルク
+안개 거인 무르크	Murk the Mist Giant	雾巨人穆尔克	霧の巨人ムルク
+힐디스빈	Hildisvini	希尔迪斯维尼	ヒルディスヴィーニ
+황금 멧돼지 힐디스빈	Hildisvini the Golden Boar	黄金野猪希尔迪斯维尼	黄金の猪ヒルディスヴィーニ
+글로드	Glod	格洛德	グロズ
+불의 마녀 글로드	Glod the Fire Witch	火之魔女格洛德	炎の魔女グロズ
+프로스타	Frosta	弗萝丝塔	フロスタ
+서리 마녀 프로스타	Frosta the Frost Witch	冰霜魔女弗萝丝塔	霜の魔女フロスタ
+베르그리시	Bergrisi	贝格里希	ベルグリシ
+산의 거인 베르그리시	Bergrisi the Mountain Giant	山巨人贝格里希	山の巨人ベルグリシ
+우트가르드의 환술사	Illusionist of Utgard	乌特加德的幻术师	ウートガルドの幻術師
+용광로 골렘	Furnace Golem	熔炉魔像	溶鉱炉ゴーレム
+왕 말랑이	King Mallow	史莱王	キングプルン
+말랑이	Mallow	软软怪	プルン
+동굴 박쥐 우두머리	Cave Bat Alpha	洞穴蝙蝠首领	洞窟コウモリの頭領
+빛을 먹는 나방 여왕	Light-Eating Moth Queen	噬光蛾后	光を喰らう蛾の女王
+가시덩굴 수호자	Bramble Guardian	荆棘守护者	茨の守護者
+가시 골렘	Thorn Golem	荆刺魔像	トゲゴーレム
+에인헤랴르	Einherjar	英灵战士	エインヘリャル
+다시 일어난 시그룬	Sigrun Risen	再起的西格伦	再び立つシグルーン
+이름 없는 수리	Nameless Eagle	无名之鹰	名もなき大鷲
+지난 루프의 나	Myself of a Past Loop	上一轮回的我	前のループの私
+드베르그	Dverg	矮人	ドヴェルグ
+바니르	Vanir	华纳神族	ヴァン神族
+무스펠	Muspel	穆斯贝尔	ムスペル
+트롤	Troll	巨魔	トロール
+고블린	Goblin	哥布林	ゴブリン
+요정	Elf	精灵	妖精
+정령	Spirit	元素精灵	精霊
+망령	Wraith	亡灵	亡霊
+망자	the Dead	亡者	亡者
+미드가르드	Midgard	米德加尔特	ミズガルズ
+알프헤임	Alfheim	亚尔夫海姆	アルフヘイム
+스바르트알프헤임	Svartalfheim	斯瓦塔尔夫海姆	スヴァルトアルフヘイム
+요툰헤임	Jotunheim	约顿海姆	ヨトゥンヘイム
+바나헤임	Vanaheim	华纳海姆	ヴァナヘイム
+무스펠헤임	Muspelheim	穆斯贝尔海姆	ムスペルヘイム
+니플헤임	Niflheim	尼福尔海姆	ニヴルヘイム
+헬헤임	Helheim	海姆冥界	ヘルヘイム
+아스가르드	Asgard	阿斯加德	アースガルズ
+비프로스트	Bifrost	彩虹桥	ビフレスト
+라그나로크	Ragnarok	诸神黄昏	ラグナロク
+발할라	Valhalla	瓦尔哈拉	ヴァルハラ
+긴눙가가프	Ginnungagap	金伦加鸿沟	ギンヌンガガプ
+걀라르호른	Gjallarhorn	加拉尔号角	ギャラルホルン
+묠니르	Mjolnir	妙尔尼尔	ミョルニル
+궁니르	Gungnir	冈格尼尔	グングニル
+새싹 마을	Sprout Village	新芽村	若葉の村
+햇살 들판	Sunny Meadow	阳光原野	陽だまりの野
+이끼 동굴	Mossy Cave	苔藓洞穴	苔の洞窟
+그롬의 진영	Grom’s Camp	格罗姆的营地	グロムの陣営
+리오스	Ljos	里奥斯	リョース
+요정 마을 리오스	Elven Village Ljos	精灵村里奥斯	妖精の村リョース
+빛꽃 들판	Lightbloom Field	光花原野	光花の野
+가시덩굴 숲	Bramble Forest	荆棘森林	茨の森
+빛의 전당 수련장	Hall of Light Training Ground	光之殿堂修炼场	光の殿堂 修練場
+니다벨리르	Nidavellir	尼达维勒	ニダヴェリール
+드베르그 지하 도시 니다벨리르	Nidavellir, the Dverg Undercity	矮人地下城尼达维勒	ドヴェルグの地下都市ニダヴェリール
+잿빛 광산 협곡	Ashen Mine Gorge	灰烬矿山峡谷	灰色の鉱山峡谷
+용암 강 기슭	Lava Riverbank	熔岩河畔	溶岩川の岸辺
+용광로 갱도	Furnace Tunnels	熔炉坑道	溶鉱炉の坑道
+브로크의 옛 대장간	Brokk’s Old Forge	布洛克的旧锻炉	ブロックの古い鍛冶場
+파프니르의 황금 둥지	Fafnir’s Golden Nest	法夫纳的黄金巢穴	ファフニールの黄金の巣
+스림헤임	Thrymheim	索列姆海姆	スリュムヘイム
+스카디의 산장 마을 스림헤임	Thrymheim, Skadi’s Lodge Village	斯卡蒂的山庄村索列姆海姆	スカジの山荘村スリュムヘイム
+오로라 설원	Aurora Snowfield	极光雪原	オーロラの雪原
+거인의 뼈 빙하	Giant’s Bone Glacier	巨人之骨冰川	巨人の骨の氷河
+산의 거인의 동굴	Mountain Giant’s Cave	山巨人的洞穴	山の巨人の洞窟
+우트가르드 환술 성	Utgard, Castle of Illusions	乌特加德幻术城	ウートガルド幻術城
+흐룽니르의 돌 심장 결투장	Hrungnir’s Stoneheart Arena	赫朗格尼尔的石心决斗场	フルングニルの石の心臓の決闘場
+노아툰	Noatun	诺阿通	ノーアトゥーン
+바니르의 꽃항구 노아툰	Noatun, Vanir Harbor of Flowers	华纳花港诺阿通	ヴァン神族の花の港ノーアトゥーン
+황금빛 보리 평원	Golden Barley Plains	金色麦田平原	黄金の麦の平原
+안개 해안 절벽	Misty Sea Cliffs	雾海悬崖	霧の海岸の断崖
+힐디스빈의 황금 숲 굴	Hildisvini’s Golden Den	希尔迪斯维尼的黄金林穴	ヒルディスヴィーニの黄金の森の巣穴
+쌍둥이 마녀의 갈대 늪	Twin Witches’ Reed Marsh	双子魔女的芦苇沼泽	双子の魔女の葦の沼
+발키리의 구름 결투장	Valkyrie’s Cloud Arena	女武神的云端决斗场	ワルキューレの雲の決闘場
+엘드보르	Eldborg	埃尔德堡	エルドボルグ
+불꽃 성채 엘드보르	Eldborg, the Flame Citadel	烈焰城塞埃尔德堡	炎の城塞エルドボルグ
+용암 강 협곡	Lava River Canyon	熔岩河峡谷	溶岩川の峡谷
+재의 흑요석 사막	Obsidian Desert of Ash	灰烬黑曜石沙漠	灰の黒曜石砂漠
+스콜의 불타는 굴	Skoll’s Burning Den	斯库尔的燃烧巢穴	スコルの燃える巣穴
+용암 뱀의 마그마 굴	Lava Serpent’s Magma Den	熔岩蛇的岩浆洞	溶岩蛇のマグマ洞
+수르트의 옥좌	Throne of Surt	苏尔特的王座	スルトの玉座
+엘리바가르	Elivagar	埃利伐加尔	エーリヴァーガル
+엘리바가르 나루	Elivagar Landing	埃利伐加尔渡口	エーリヴァーガルの渡し場
+서리 안개 숲	Frostmist Forest	霜雾森林	霜霧の森
+엘리바가르 얼음 강	Elivagar Ice River	埃利伐加尔冰河	エーリヴァーガルの氷の川
+흐베르겔미르	Hvergelmir	赫瓦格密尔	フヴェルゲルミル
+얼어붙은 샘 흐베르겔미르	Hvergelmir, the Frozen Spring	冰封之泉赫瓦格密尔	凍てつく泉フヴェルゲルミル
+안개 거인의 골짜기	Mist Giant’s Vale	雾巨人的山谷	霧の巨人の谷
+세계수의 세 번째 뿌리	Third Root of the World Tree	世界树的第三条根	世界樹の三番目の根
+헬그린드	Helgrind	赫尔格林德	ヘルグリンド
+회색 망자의 들	Gray Fields of the Dead	灰色亡者原野	灰色の亡者の野
+슬리드	Slid	斯利德	スリーズ
+칼날 강 슬리드	Slid, the River of Blades	刀刃河斯利德	刃の川スリーズ
+그니파헬리르	Gnipahellir	格尼帕洞窟	グニパヘリル
+가름의 굴 그니파헬리르	Gnipahellir, Garm’s Cave	加尔姆的洞穴格尼帕洞窟	ガルムの洞窟グニパヘリル
+나글파르 선착장	Naglfar Dock	纳吉尔法码头	ナグルファルの船着き場
+그림자 회랑	Shadow Corridor	暗影回廊	影の回廊
+엘류드니르	Eljudnir	埃琉德尼尔	エーリューズニル
+엘류드니르 성 해자	Eljudnir Castle Moat	埃琉德尼尔城护城河	エーリューズニル城の堀
+헬의 옥좌 엘류드니르	Eljudnir, Throne of Hel	赫尔的王座埃琉德尼尔	ヘルの玉座エーリューズニル
+무너지는 비프로스트	Crumbling Bifrost	崩塌的彩虹桥	崩れゆくビフレスト
+세계수 꼭대기	Crown of the World Tree	世界树之巅	世界樹の頂
+바람의 둥지	Nest of Winds	风之巢	風の巣
+발할라의 들	Fields of Valhalla	瓦尔哈拉原野	ヴァルハラの野
+걀라르 망루	Gjallar Watchtower	加拉尔瞭望塔	ギャラルの物見塔
+에인헤랴르 연병장	Einherjar Drill Yard	英灵战士练兵场	エインヘリャルの練兵場
+빌스키르니르	Bilskirnir	毕尔斯基尔尼尔	ビルスキールニル
+빌스키르니르 앞뜰	Bilskirnir Forecourt	毕尔斯基尔尼尔前庭	ビルスキールニルの前庭
+무너진 발할라 회랑	Ruined Halls of Valhalla	崩塌的瓦尔哈拉回廊	崩れたヴァルハラの回廊
+빌스키르니르 — 토르의 궁	Bilskirnir — Hall of Thor	毕尔斯基尔尼尔 — 托尔之宫	ビルスキールニル — トールの宮
+흘리드스캴프	Hlidskjalf	赫利德斯基亚夫	フリズスキャールヴ
+흘리드스캴프 계단	Hlidskjalf Stairs	赫利德斯基亚夫阶梯	フリズスキャールヴの階段
+흘리드스캴프 — 운명의 베틀	Hlidskjalf — the Loom of Fate	赫利德斯基亚夫 — 命运织机	フリズスキャールヴ — 運命の織機
+긴눙가가프의 밑바닥	Bottom of Ginnungagap	金伦加鸿沟之底	ギンヌンガガプの底
+끊어진 시간의 뜰	Garden of Severed Time	断裂时间之庭	断たれた時の庭
+틈의 쉼터	Rift Refuge	裂隙休憩所	狭間の憩い場
+기억의 섬	Isle of Memory	记忆之岛	記憶の島
+티르빙	Tyrfing	提尔锋	ティルヴィング
+에기스햘름	Aegishjalmr	敬畏之盔	エーギスヒャールム
+스키드블라드니르	Skidbladnir	斯基德布拉德尼尔	スキーズブラズニル
+브리싱가멘	Brisingamen	布里希嘉曼	ブリーシンガメン
+드라우프니르	Draupnir	德罗普尼尔	ドラウプニル
+메깅요르드	Megingjord	梅金吉奥德	メギンギョルズ
+발크누트	Valknut	瓦尔克努特	ヴァルクヌート
+흐림팍시	Hrimfaxi	赫利姆法克西	フリームファクシ
+야른그레이프르	Jarngreipr	雅恩格利佩尔	ヤールングレイプル
+비다르	Vidar	维达	ヴィーザル
+망각의 계약	Pact of Oblivion	遗忘契约	忘却の契約
+스킬	Skill	技能	スキル
+패시브 스킬북	Passive Skillbook	被动技能书	パッシブスキルブック
+패시브	Passive	被动	パッシブ
+오의	Ultimate	奥义	奥義
+네임드의 각인	Elite Boss Sigil	首领刻印	ネームドの刻印
+불의 인	Seal of Fire	火之印	火の印
+물의 인	Seal of Water	水之印	水の印
+번개의 인	Seal of Lightning	雷之印	雷の印
+시작의	Starter’s 	起始之	始まりの
+단축키	hotkey	快捷键	ショートカット
+새싹 마을 꿀빵	Sprout Village Honey Bun	新芽村蜂蜜面包	若葉の村のはちみつパン
+고대 파편	Ancient Shard	远古碎片	古代の破片
+시간의 모래시계	Hourglass	沙漏	砂時計

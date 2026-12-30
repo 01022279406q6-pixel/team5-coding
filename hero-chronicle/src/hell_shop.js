@@ -102,7 +102,7 @@ function helShopOpen() {
   const old = $('#dialog .helshop'), top = old ? old.scrollTop : 0;
   const h = `<div style="margin-bottom:6px">망자에게는 쓸모없는 것들이다. 산 자에게는 값을 조금 더 받지.</div>
 <div style="margin:2px 0 6px;color:#6b4a1e;font-weight:800">💰 ${P.gold.toLocaleString()} G</div><div class="helshop" style="max-height:48vh;overflow:auto">${HELS_GOODS.map(([id, pr]) => { const c = CONSUMABLES[id];
-    return `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id }), c.icon)}</span><span class="nm">${c.name}<small>${c.desc.replace(/ \(제작.*\)$/, '')} · 가진 것 ${bagCount(id)}</small></span><span class="pr" style="color:#8a5a10;font-weight:800">${pr.toLocaleString()} G</span>${[1, 10].map(n => `<button class="btn sm" onclick="helShopBuy('${id}',${n})">${n}개</button>`).join('')}</div>`; }).join('')}</div>`;
+    return `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id }), c.icon)}</span><span class="nm">${c.name}<small>${(id === 'hp_x' || id === 'mp_x' ? c.desc.replace(/ ?[(（][^()（）]*[)）]$/, '') : c.desc)} · 가진 것 ${bagCount(id)}</small></span><span class="pr" style="color:#8a5a10;font-weight:800">${pr.toLocaleString()} G</span>${[1, 10].map(n => `<button class="btn sm" onclick="helShopBuy('${id}',${n})">${n}개</button>`).join('')}</div>`; }).join('')}</div>`;
   UI.face = 'hel_2'; UI.dialog(NPCS.hel_rest.name + ' — 망자의 물약 단지', h, [{ label: '닫기', fn: () => UI.closeModal() }]);
   $('#dialog .helshop').scrollTop = top;
 }

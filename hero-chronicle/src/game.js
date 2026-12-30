@@ -192,7 +192,7 @@ function makeEquip(slot, ilv, rarity, wtype, act, craft) {
   if (slot === 'weapon') wtype = wtype || Object.keys(WEAPON_TYPES)[Math.floor(Math.random() * 5)];
   const base = equipBase(slot, L, R.mult, wtype);
   const opts = rollOpts(slot, L, rarity);
-  let name = slot === 'weapon' ? `${tierName(L)} ${WEAPON_TYPES[wtype].name}` : `${tierName(L)} ${SLOT_NAMES[slot]}`;
+  let name = slot === 'weapon' ? lgJoin(tierName(L), WEAPON_TYPES[wtype].name) : lgJoin(tierName(L), SLOT_NAMES[slot]);
   const it = { uid: UID++, kind: 'equip', slot, wtype: slot === 'weapon' ? wtype : null, lv: L, rarity, base, opts, enh: 0, name, optV: 2 };
   if (rarity === RAR_ANCIENT) it.set = ACT_SET[act >= 0 && act < ACT_SET.length ? act : Math.floor(Math.random() * ACT_SET.length)];
   if (rarity === RAR_MYTHIC) { const M = MYTHICS[slot]; it.myth = M.id; it.name = M.name; }
@@ -202,12 +202,12 @@ function makeEquip(slot, ilv, rarity, wtype, act, craft) {
 const GROW_MIN = 20, GROW_MAX = 35;
 function growLv() { return Math.min(GROW_MAX, GROW_MIN + Math.floor(((P ? P.lv : 1) - 1) * 0.75)); }
 // v0.28: 특전 시작의 무기는 지금 직업의 무기로 모양이 바뀜(시작의 검 → 지팡이·단검·활·너클). 전직 스크롤로 직업을 바꿔도 그대로 착용
-function isStartWeapon(it) { return it.slot === 'weapon' && (it.evStart || (it.noEnh && it.rarity === 3 && /^시작의 /.test(it.name))); }
+function isStartWeapon(it) { return it.slot === 'weapon' && (it.evStart || (it.noEnh && it.rarity === 3 && lgStart(it.name))); }
 function adaptStartWeapon(it) {
   if (!isStartWeapon(it)) return;
   it.evStart = true; it.allCls = true; it.grow = true;
   const w = CLASS_WEAPON[P && P.cls] || 'sword';
-  if (it.wtype !== w) { it.wtype = w; it.name = '시작의 ' + WEAPON_TYPES[w].name; it.growSynced = false; }
+  if (it.wtype !== w) { it.wtype = w; it.name = lgJoin('시작의 ', WEAPON_TYPES[w].name); it.growSynced = false; }
 }
 function adaptStartGearAll() { if (!P) return; if (P.equip.weapon) adaptStartWeapon(P.equip.weapon); for (const e of P.bag) if (e.kind === 'equip') adaptStartWeapon(e); recalc(); }
 function syncGrow(it) {
@@ -495,7 +495,7 @@ function convertWeapon(uid) {
   const w = CLASS_WEAPON[P.cls] || 'sword', oldName = WEAPON_TYPES[it.wtype].name, L = Math.max(1, it.lv);
   syncGrow(it); fixXpOpt(it);
   it.wtype = w; it.base = equipBase('weapon', L, RARITY[it.rarity].mult, w);
-  it.name = it.name.includes(oldName) ? it.name.split(oldName).join(WEAPON_TYPES[w].name) : `${tierName(L)} ${WEAPON_TYPES[w].name}`;
+  it.name = it.name.includes(oldName) ? it.name.split(oldName).join(WEAPON_TYPES[w].name) : lgJoin(tierName(L), WEAPON_TYPES[w].name);
   const [mk, sk] = clsStats(P.cls); const STAT = ['str', 'dex', 'int', 'luk'];
   const fixOpt = k => { const o = OPT_POOL.find(q => q.k === k); return { k, v: optVal(o, L, it.rarity, 1, 1), r: 1, g: 1, lock: true }; };
   let opts = it.opts.filter(o => o.k !== mk && o.k !== sk);
@@ -2042,7 +2042,7 @@ function npcMarker(npc) { for (const id in P.quests) if (questActive(id) && qTur
 // ---------- 저장 ----------
 let SAVE_KEY = 'heroChronicle.save.v1';   // v1.02 저장 칸마다 다름 (saveslot.js slotSet)
 let saveLock = false;   // v0.91: 불러오기 · 처음부터 다시 뒤에는 지금 캐릭터가 덮어쓰지 않게
-function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; o.savedAt = Date.now(); if (G.map) o.mapName = G.map.name; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
+function saveGame() { if (!P || saveLock) return; P.x = PS.x; P.y = PS.y; try { const o = Object.assign({}, P); delete o.d; o.savedAt = Date.now(); if (G.map) o.mapName = G.map.name; localStorage.setItem(SAVE_KEY, lgSave(o)); saveGame.warned = false; } catch (e) { if (!saveGame.warned) { saveGame.warned = true; toast('⚠ 저장에 실패했습니다 — 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. (설정 → 저장 파일 내보내기로 백업해 두세요)', 'warn', 6000); } } }   // v0.51: 실패를 알림
 let saveSoonT = 0; function saveSoon() { if (!saveSoonT) saveSoonT = setTimeout(() => { saveSoonT = 0; if (G.running) saveGame(); }, 1000); }   // v0.91: 장착 · 매매 · 찍기 뒤 1초
 // v0.91 저장 검사: 꼭 필요한 것(직업 · 능력치)이 없으면 읽을 수 없는 저장, 나머지 빈칸은 새 캐릭터 값으로 채움
 function saveOk(o) { return !!(o && typeof o === 'object' && o.stats && typeof o.stats === 'object' && o.lv >= 1 && (CLASSES[o.cls] || o.cls === 'berserker')); }
@@ -2060,7 +2060,7 @@ function saveBackup(tag, raw) { try { if (raw && localStorage.getItem(SAVE_KEY +
 let saveBroken = false;
 function loadSave() {
   saveBroken = false; let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { } if (!raw) return null;
-  try { const o = JSON.parse(raw); if (saveOk(o)) { if (saveFill(o)) saveBackup('.broken', raw); return o; } } catch (e) { }
+  try { const o = JSON.parse(raw); if (saveOk(o)) { if (saveFill(o)) saveBackup('.broken', raw); return lgLoad(o); } } catch (e) { }
   saveBroken = true; saveBackup('.broken', raw); return null;   // 원문은 따로 보관
 }
 const MAP_VER = 2;

@@ -129,7 +129,7 @@ function nmMapEnter(m) {
 
 // ---------- 인챈트 (대장간, 예전 이름 「변이 각인」 — 속 이름 nmEngr* 은 저장 호환 때문에 그대로) ----------
 // 인챈트한 장비 이름 앞 접두 (game.js itemLabel 에서 부름)
-function nmEnchPre(it) { const M = it && it.nmEngr && NM_MUT[it.nmEngr]; return M ? M.pre + ' ' : ''; }
+function nmEnchPre(it) { const M = it && it.nmEngr && NM_MUT[it.nmEngr]; return M ? M.pre + lgSp : ''; }
 function nmEngraved(k) { if (!P || !P.equip) return false; for (const sl of SLOTS) { const it = P.equip[sl]; if (it && it.nmEngr === k) return true; } return false; }
 function nmEngrGold() { return Math.max(1, P.lv) * 2000; }
 function nmEngrave(slot, k) {

@@ -1,6 +1,6 @@
 // ══ v1.07 시스템 로그: 획득 · 경험치 · 골드 · 퀘스트 · 상태 알림을 화면 왼쪽에 쌓아 둠 (대사 · 보스 경고는 가운데 그대로) ══
 const SLOG_MAX = 200, SLOG = { n: 0, xp: 0, gold: null, who: null, last: null, stick: true };
-function slogTalk(t) { return /[:：]\s*["“]/.test(t); }   // 이름: "대사"
+function slogTalk(t) { return /[:：]\s*["“「]/.test(t); }   // 이름: "대사"
 function slogFight() { return G.mobs && G.mobs.some(m => !m.dead && m.aggro && m.d && (m.d.boss || m.d.named)); }
 // 알림 하나를 어디에 보일지: 로그에 적고, 가운데에도 띄워야 하면 true
 function slogRoute(html, kind) {

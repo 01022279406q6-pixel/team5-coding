@@ -447,7 +447,7 @@ const UI = {
   },
   skillRow(id, hot) {
     let h = ''; [id].forEach((id, i) => { const s = SKILLS[id]; const lv = P.skills[id] || 0; const nm = skillMult(s, Math.max(1, lv)); const mp = skillMp(s, Math.max(1, lv)), cap = skillCap(id);
-      h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b>${P.hot2.includes(id) ? `<u title="단축키 묶음 ${P.hotPage ? 1 : 2}">${P.hotPage ? '①' : '②'}${HOT_KEYS[P.hot2.indexOf(id)]}</u>` : ''}</div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">${s.slot ? '무기에 따라 바뀜' : `Lv ${lv}/${cap || '—'}`}</span>${s.ult ? ' <small>궁극기</small>' : ''}</div><div class="sd">${s.desc}</div><div class="sd">${s.j3 ? j3RowInfo(id, lv) : (s.kind === 'buff' ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `) + `MP ${mp} · 재사용 ${s.cd}초`}</div></div><div class="hkset">${s.kind === 'always' ? '' : HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}${autoOk(id) ? `<button class="hk au ${lv && P.auto && P.auto[id] ? 'on' : ''}" ${lv ? '' : 'disabled'} title="싸우는 동안 꺼지면 알아서 다시 씀" onclick="autoSet('${id}')">🔁 자동 ${lv && P.auto && P.auto[id] ? '켬' : '끔'}</button>` : ''}</div>${s.slot ? '' : `<button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < cap ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button>`}</div>`; });
+      h += `<div class="skrow"><div class="skic">${skillIco(id)}<b>${hot.indexOf(id) >= 0 ? HOT_KEYS[hot.indexOf(id)] : ''}</b>${P.hot2.includes(id) ? `<u title="단축키 묶음 ${P.hotPage ? 1 : 2}">${P.hotPage ? '①' : '②'}${HOT_KEYS[P.hot2.indexOf(id)]}</u>` : ''}</div><div class="skinfo"><div><b>${s.name}</b> <span class="lv">${s.slot ? '무기에 따라 바뀜' : `Lv ${lv}/${cap || '—'}`}</span>${s.ult ? ' <small>궁극기</small>' : ''}</div><div class="sd">${s.desc}</div><div class="sd">${s.j3 ? j3RowInfo(id, lv) : (s.kind === 'buff' || !(nm > 0) ? '' : s.kind === 'heal' ? `회복 ${(nm * 100).toFixed(0)}% · ` : `배율 ${(nm * 100).toFixed(0)}% · `) + `MP ${mp} · 재사용 ${s.cd}초`}</div></div><div class="hkset">${s.kind === 'always' ? '' : HOT_KEYS.map((k, j) => `<button class="hk ${hot[j] === id ? 'on' : hot[j] ? 'used' : ''}" title="${hot[j] && hot[j] !== id ? SKILLS[hot[j]].name + ' 자리' : ''}" onclick="assignHot(${j},'${id}')">${k}</button>`).join('')}${autoOk(id) ? `<button class="hk au ${lv && P.auto && P.auto[id] ? 'on' : ''}" ${lv ? '' : 'disabled'} title="싸우는 동안 꺼지면 알아서 다시 씀" onclick="autoSet('${id}')">🔁 자동 ${lv && P.auto && P.auto[id] ? '켬' : '끔'}</button>` : ''}</div>${s.slot ? '' : `<button class="btn sm" onclick="learnSkill('${id}')" ${P.sp > 0 && lv < cap ? '' : 'disabled'}>${lv ? '+1' : '배우기'}</button>`}</div>`; });
     return h;
   },
   questHtml() {
@@ -714,7 +714,7 @@ const UI = {
   openClear(after) { this._clr = after || null; this.modal = 'clear'; const el = $('#clearModal'); el.style.display = 'flex'; return el; },
   showFinalClear() {
     const d = STORY_CLEAR.final[P.mode] || STORY_CLEAR.final.normal;
-    const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
+    const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: `${L.emblem.name}의 엠블럼` });
     const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
     const thx = cosOwned('sup') ? `<br><br><i>이 연대기는 「${esc(P.name)}」의 후원으로 이어졌습니다. 감사합니다.</i>` : '';
     jingle(d.jingle); this.openClear().innerHTML = this.clearHtml(d, d.body.replace('{emb}', emb) + thx, 'UI.closeModal();endingRewind()');
@@ -956,7 +956,7 @@ function chooseJob2(j) {   // v0.33 2차 전직
   const c = CLASSES[j]; if (!c || c.parent !== P.cls || P.lv < JOB2_LV) return;
   P.cls = j; const first = c.skills[0]; if (!P.skills[first]) P.skills[first] = 1;
   P.hot = null; ensureHot();
-  const gift = makeEquip('weapon', JOB2_LV, 3, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; P.bag.push(gift);   // v0.91: 가방이 가득 차도 선물은 받음
+  const gift = makeEquip('weapon', JOB2_LV, 3, CLASS_WEAPON[j]); gift.name = lgJoin('교관의 ', gift.name); P.bag.push(gift);   // v0.91: 가방이 가득 차도 선물은 받음
   P.buffs = {}; G.allies = []; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
   toast(`🌟 ${c.name}(으)로 2차 전직했습니다! 새 스킬 ${c.skills.length}종(K: 스킬창) · 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}](영웅)`, 'good', 5000);
@@ -978,7 +978,7 @@ function chooseJob(j, free) {
   // 무기가 안 맞으면 해제
   if (P.equip.weapon && !WEAPON_TYPES[P.equip.weapon.wtype].cls.includes(j)) { const w = P.equip.weapon; delete P.equip.weapon; P.bag.push(w); }
   // 전직 선물: 직업 무기
-  const gift = makeEquip('weapon', 10, 2, CLASS_WEAPON[j]); gift.name = '교관의 ' + gift.name; P.bag.push(gift);   // v0.91: 가방이 가득 차도 선물은 받음
+  const gift = makeEquip('weapon', 10, 2, CLASS_WEAPON[j]); gift.name = lgJoin('교관의 ', gift.name); P.bag.push(gift);   // v0.91: 가방이 가득 차도 선물은 받음
   P.buffs = {}; G.allies = []; recalc(); P.hp = P.d.maxHp; P.mp = P.d.maxMp;
   UI.closeModal(); addFx({ k: 'levelup', x: PS.x, y: PS.y, max: 1.4 }); jingle('jobchange');
   toast(`⭐ ${CLASSES[j].name}(으)로 전직했습니다! 가방의 [교관의 ${WEAPON_TYPES[CLASS_WEAPON[j]].name}]을 장착해 보세요`, 'good', 4500);

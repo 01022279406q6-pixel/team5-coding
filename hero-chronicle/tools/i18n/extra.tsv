@@ -1,0 +1,12 @@
+# 한국어	English	简体中文	日本語   (나중에 더한 글 · 고친 번역. 줄바꿈은 ⏎)
+언어를 바꾸지 못했습니다 — 저장 공간이 막혀 있습니다	Couldn’t change the language — storage is blocked	无法更改语言 — 存储空间不可用	言語を変更できませんでした — 保存領域が使用できません
+언어 · Language	Language	语言 · Language	言語 · Language
+게임에 나오는 모든 글의 언어를 고릅니다. 바꾸면 저장한 뒤 타이틀 화면부터 다시 시작합니다.	Choose the language for all in-game text. Changing it saves your game and returns you to the title screen.	选择游戏内所有文字的语言。更改后会先保存，再从标题画面重新开始。	ゲーム内のすべての文字の言語を選びます。変更するとセーブしてからタイトル画面に戻ります。
+베틀을 부순 자	Loom-Breaker	粉碎织机之人	織機を砕いた者
+실을 끊은 자	Thread-Cutter	断线之人	糸を断った者
+준비의 문	Gate of Readiness	准备之门	準備の扉
+축복의 가루 꾸러미 (5개)	Blessed Powder Bundle (5)	祝福之粉包（5个）	祝福の粉の包み（5個）
+강철 주먹뼈	Steel Knucklebone	钢铁拳骨	鋼の拳骨
+전직 스크롤 — 자유 전직	Free Class Change	自由转职	自由転職
+<div class="tq wpTog" onclick="toggleWaypoint()" title="메인 퀘스트 이정표 켜기 / 끄기">🧭 메인 퀘스트 이정표 <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="Main quest waypoint on / off">🧭 Main Quest Waypoint <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="开启 / 关闭主线任务路标">🧭 主线任务路标 <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="メインクエストの道しるべ オン / オフ">🧭 メインクエスト案内 <i class="{0}">{1}</i></div>
+소리 확인	Sound Check	试听	サウンド確認

@@ -137,7 +137,7 @@ function hlEnding() {
 function hlShowHellClear() {
   const d0 = STORY_CLEAR.final.hell, free = hlKnotN() >= HLE.KNOTS;
   const d = Object.assign({}, d0, free && d0.free ? d0.free : {});
-  const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
+  const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: `${L.emblem.name}의 엠블럼` });
   const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
   G.storyBgm = 'ending_newworld'; jingle(d.jingle || 'hellclear');
   UI.openClear(hlNewWorld).innerHTML = UI.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();hlNewWorld()');

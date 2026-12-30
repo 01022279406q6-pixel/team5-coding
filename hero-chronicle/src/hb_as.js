@@ -305,7 +305,7 @@ HB.eagle = {
     if (W) {   // 가지 뒤 고요한 자리 (바람 반대편)
       for (const b of hasBranches()) { if (b.broken) continue; const lx = b.x + W.dx * 0.9, ly = b.y + W.dy * 0.9; ctx.save(); ctx.globalAlpha = (W.ph === 'blow' ? 0.32 : 0.18) + 0.06 * Math.sin(G.time * 4); ctx.fillStyle = '#eafff2'; ctx.beginPath(); ctx.arc(lx, ly, EG_LEE_R * 0.75, 0, 7); ctx.fill(); ctx.globalAlpha = 0.7; ctx.strokeStyle = '#f4fff8'; ctx.lineWidth = 0.07; ctx.setLineDash([0.3, 0.2]); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
     }
-    for (const t of S.torn) {
+    for (const t of S.torn || []) {
       ctx.save(); for (let i = 0; i < 3; i++) { const r = 0.4 + i * 0.25 + 0.08 * Math.sin(G.time * 9 + t.seed + i); ctx.globalAlpha = 0.45 - i * 0.1; ctx.strokeStyle = '#e6f4ff'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(t.x, t.y, r, G.time * 7 + i, G.time * 7 + i + 4.5); ctx.stroke(); } ctx.restore();
     }
     if (m.asLand > 0) { ctx.save(); ctx.globalAlpha = 0.35 + 0.15 * Math.sin(G.time * 10); ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(m.x, m.y, mobRadius(m) + 0.5, 0, 7); ctx.stroke(); ctx.restore(); }
@@ -322,7 +322,7 @@ HB.eagle = {
         if (W && W.ph === 'blow' && b.used && Math.random() < 0.3) addPx('poof', b.x + rand(-0.4, 0.4), b.y + rand(-0.4, 0.4), { sc: 0.5 });
         ctx.restore();
       }
-      for (const t of S.torn) { const [sx, sy] = W2S(t.x, t.y); ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#f2f8ff'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = sy - i * 13, rx = 6 + i * 4; ctx.beginPath(); ctx.ellipse(sx + Math.sin(G.time * 6 + i + t.seed) * 3, y, rx, rx * 0.35, 0, G.time * 8 + i, G.time * 8 + i + 4.6); ctx.stroke(); } ctx.restore(); }
+      for (const t of S.torn || []) { const [sx, sy] = W2S(t.x, t.y); ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#f2f8ff'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = sy - i * 13, rx = 6 + i * 4; ctx.beginPath(); ctx.ellipse(sx + Math.sin(G.time * 6 + i + t.seed) * 3, y, rx, rx * 0.35, 0, G.time * 8 + i, G.time * 8 + i + 4.6); ctx.stroke(); } ctx.restore(); }
     });
   },
   top(m) {

@@ -283,7 +283,7 @@ function nmBossMsg(m) {
   if (!m.inf && nmbQuiet(m.id)) return [null, NMB_QUIET[m.id][1]];
   if (nmbRfHell() && m.id === 'nidroot' && m.bossRoom) return [null, RF_HELL_TXT.enter];   // v0.68 헬 (스크립트_헬 8-5)
   if (!nmbOn() || !m.uniques || !m.bossRoom) return null;
-  for (const u of m.uniques) { const B = NM_BOSS[nmbSwap(m, u.type)]; if (B && B.enter) return [B.enter[0], (B.enter[1].includes('"') && !B.enter[1].startsWith('⚔️') ? '⚔️ ' : '') + B.enter[1]]; }
+  for (const u of m.uniques) { const B = NM_BOSS[nmbSwap(m, u.type)]; if (B && B.enter) return [B.enter[0], (/["“「]/.test(B.enter[1]) && !B.enter[1].startsWith('⚔️') ? '⚔️ ' : '') + B.enter[1]]; }
   return null;
 }
 // 스스로 분노 대사 (game.js loopMon 이 부름)
