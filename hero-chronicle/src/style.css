@@ -739,3 +739,5 @@ body.hasboss #mapName{display:none}
 .stfoot{display:flex;align-items:center;gap:12px;padding:8px 4px 2px;border-top:1px solid #5a4429}.stfoot .snote{flex:1;color:#a5987d}.stfoot #sClose{min-width:120px}
 #stResetAll{min-width:104px}#stResetAll.arm{background:linear-gradient(#d65a40,#962a16);color:#fff6e6;text-shadow:0 1px 2px #2a0600;border-color:#4a1208}
 @media (max-width:680px){#stNav{width:142px;padding-right:8px}.stpane{padding-left:10px}#stBody .srow{grid-template-columns:minmax(0,1fr) 110px 52px}#stBody .srow:has(>select){grid-template-columns:1fr;padding:6px 4px;gap:4px}#stBody .kbl,.iask{grid-template-columns:1fr}.stfoot .snote{display:none}.stfoot{justify-content:space-between}}
+/* v1.17 긴 맵 이름이 낱말 가운데에서 끊기지 않게 */
+#zoneBanner{white-space:nowrap;text-align:center;font-size:min(44px,4.2vw)}

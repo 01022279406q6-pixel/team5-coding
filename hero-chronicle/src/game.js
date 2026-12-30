@@ -1851,7 +1851,7 @@ function update(dt) {
     if (onPortal.asNext && !asPortalOpen(onPortal)) { G.portalLock = true; toast('🔒 금빛 실이 길을 막고 있다.', 'warn', 2400); }
     else if (onPortal.asOut && !PS.dead && G.mobs.some(o => o.asBoss && !o.dead && o.aggro)) { G.portalLock = true; toast('🔒 싸우는 중에는 물러설 수 없다!', 'warn', 2400); }
     else if (bossRoomLocked() && !msPass) { G.portalLock = true; toast('🔒 보스를 쓰러뜨리기 전에는 나갈 수 없다!' + (G.map.id === 'valkyrie' ? ' (무스펠헤임 자격이 생기면 동쪽 불꽃 비프로스트만은 지나갈 수 있음)' : G.map.id === 'surtthrone' ? ' (5막을 마치면 옥좌 뒤 동굴 길만은 지나갈 수 있음)' : G.map.id === 'moat' ? ' (「옥좌」 퀘스트를 받으면 성문만은 지나갈 수 있음)' : ''), 'warn', 2600); sfx('nope'); }
-    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } if (onPortal.asOut) asLeave(); loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
+    else if (p_req(onPortal)) { if (actBossOf(onPortal.to) && !PS.dead) { G.portalLock = true; UI.bossConfirm(onPortal); return; } if (onPortal.asOut) { asLeave(); return; } loadMap(onPortal.to, onPortal.tx, onPortal.ty); return; }
     else { G.portalLock = true; toast(onPortal.lockMsg || '🔒 아직 들어갈 수 없다.', 'warn', 3000); }
   }
   // 몬스터

@@ -133,7 +133,12 @@ function asEnter() {
   loadMap(S.cp, ...AP(S.cp, S.cp === 'as_nest' ? 'start' : 'in_back'));
   toast(S.cp === 'as_nest' ? '🌅 아스가르드 — 멈춘 하루의 신들' : '🧵 베틀 실 표식에서 다시 시작한다', 'boss', 3200);
 }
-function asLeave() { asg().out = true; }
+// v1.17 「돌아가는 무지개」: 들어온 곳 — 헬 회차는 비프로스트 끝(준비의 문 앞), 제작자 모드로 다른 회차에서 들어갔으면 새싹 마을
+function asLeave() {
+  asg().out = true;
+  if (isHell() && P.flags.hlg7_1) { const e = AP('bifrost', 'end'); loadMap('bifrost', e[0] + 3, e[1] + 3); }
+  else loadMap('town', TOWN_ART.eastIn[0], TOWN_ART.eastIn[1]);
+}
 
 // ---------- 맵에 들어설 때 ----------
 function asMapEnter(m) {
