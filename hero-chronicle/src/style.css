@@ -741,3 +741,13 @@ body.hasboss #mapName{display:none}
 @media (max-width:680px){#stNav{width:142px;padding-right:8px}.stpane{padding-left:10px}#stBody .srow{grid-template-columns:minmax(0,1fr) 110px 52px}#stBody .srow:has(>select){grid-template-columns:1fr;padding:6px 4px;gap:4px}#stBody .kbl,.iask{grid-template-columns:1fr}.stfoot .snote{display:none}.stfoot{justify-content:space-between}}
 /* v1.17 긴 맵 이름이 낱말 가운데에서 끊기지 않게 */
 #zoneBanner{white-space:nowrap;text-align:center;font-size:min(44px,4.2vw)}
+/* v1.19 캐시상점 (겉모습 상품) */
+.cosc{background:rgba(160,110,40,.12);border:1px solid rgba(140,100,40,.45);border-radius:10px;padding:10px 12px;margin-top:10px}
+.cosh{display:flex;align-items:center;gap:10px}.cosh>div{flex:1}.cosh b{font-size:15px}.cosh small{display:block;font-size:12px;opacity:.85;margin-top:2px;line-height:1.5}.cosh .ci{font-size:26px}.cosh em{font-style:normal;font-weight:800;font-size:12px;padding:4px 10px;border-radius:12px;background:#2f6b3a;color:#e9ffe6;white-space:nowrap}.cosh .btn{white-space:nowrap}
+.cosr{display:flex;gap:8px;margin-top:8px;font-size:12.5px;align-items:flex-start}.cosr>span{flex:none;width:62px;font-weight:800;padding-top:5px}.cosr>div{flex:1;display:flex;flex-wrap:wrap;gap:5px;line-height:2}
+.cosb{background:linear-gradient(#3a2c1f,#261b12);border:1px solid #6b5233;color:#e8d3a2;border-radius:6px;padding:4px 9px;font:700 12.5px Pretendard,sans-serif;cursor:pointer;line-height:1.5}
+.cosb.on{background:linear-gradient(#7a5a30,#4a3418);color:#fff1c0;box-shadow:0 0 0 2px #ffd86a}.cosb.sw i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:linear-gradient(135deg,var(--b),var(--a))}
+.cosa{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}.cosa span{flex:1}#cosPv{display:block;width:100%;margin-top:10px;border-radius:8px;background:#17131c}
+#slBg[data-cos=aurora]{filter:hue-rotate(95deg) saturate(1.15) brightness(.82)}#slBg[data-cos=dusk]{filter:sepia(.55) hue-rotate(-38deg) saturate(1.75) brightness(.86)}
+#slBg[data-cos=aurora]::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 34% at 30% 4%,rgba(255,120,160,.5),transparent 70%),radial-gradient(55% 30% at 74% 6%,rgba(255,90,210,.42),transparent 70%);mix-blend-mode:screen;animation:cosau 9s ease-in-out infinite alternate}
+@keyframes cosau{to{opacity:.45;transform:translateX(3%)}}

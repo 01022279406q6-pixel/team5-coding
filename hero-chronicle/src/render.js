@@ -646,7 +646,7 @@ function drawPx(f) {
     th = Math.atan2(Math.sin(th), Math.cos(th)); const lim = f.rot ? 1.6 : 0.9; th = Math.max(-lim, Math.min(lim, th));
     if (f.rot === 'p') ctx.rotate(th); else if (f.rot) { ctx.translate(0, -24 * cs); ctx.rotate(th); ctx.translate(0, 24 * cs); } else ctx.rotate(th);   // 끝까지 도는 것은 몸 가운데를 축으로
   }
-  ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, (-M.px + (f.dx || 0)) * S, (-M.py + (f.dy || 0)) * S, M.w * S, M.h * S);
+  ctx.drawImage(cosImg(f.key, im, fr, f.own), (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, (-M.px + (f.dx || 0)) * S, (-M.py + (f.dy || 0)) * S, M.w * S, M.h * S);
   ctx.restore();
 }
 function drawAirFx(f) {
@@ -666,7 +666,7 @@ function drawProj(p) {
       const cs = (G.map && G.map.charScale) || 1, S = 1.45 * cs * p.px[1], fr = Math.floor((G.time + (p.x0 || (p.x0 = Math.random()))) * M.fps) % M.n;
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.max(0.5, fxAlpha()); ctx.translate(sx, sy - 24 * cs);
       const va = Math.atan2((p.vx + p.vy) * HH, (p.vx - p.vy) * HW); if (Math.cos(va) < 0) { ctx.scale(-1, 1); ctx.rotate(Math.PI - va); } else ctx.rotate(va);
-      ctx.drawImage(im, (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S); ctx.restore(); return;
+      ctx.drawImage(cosImg(p.px[0], im, fr, p.own), (fr % M.cols) * M.w, Math.floor(fr / M.cols) * M.h, M.w, M.h, -M.px * S, -M.py * S, M.w * S, M.h * S); ctx.restore(); return;
     }
   }
   ctx.save(); ctx.translate(sx, hy); ctx.rotate(ang);
@@ -777,7 +777,7 @@ function render() {
   if (typeof infMetaDrawList === 'function') infMetaDrawList(list);   // v0.57 무한: 쉼터 「틈의 비석」
   for (const o of G.drops) list.push({ s: o.x + o.y - 0.3, f: () => drawDrop(o) });
   for (const p of G.projs) list.push({ s: p.x + p.y, f: () => drawProj(p) });
-  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[jobRoot(P.cls)] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (buffSum('manaShield')) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; strokeText(P.name, sx, sy + 16, '#fff'); if (P.title) { ctx.font = '700 10px Pretendard, sans-serif'; strokeText('「' + P.title + '」', sx, sy + 3, '#ffd86a'); ctx.font = '700 12px Pretendard, sans-serif'; } const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });
+  list.push({ s: PS.x + PS.y, f: () => { const [sx, sy0] = W2S(PS.x, PS.y); const lift = PS.cc && PS.cc.k === 'air' ? Math.sin(Math.PI * (1 - PS.cc.t / PS.cc.max)) * 46 : 0; if (lift) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 16, 6, 0, 0, 7); ctx.fill(); } const sy = sy0 - lift; const look = Object.assign(playerLook(), { size: m.charScale || 1, moving: PS.moving, walk: PS.walk, flip: faceFlip(PS.face), swing: PS.swing, hurt: PS.hurtT }); if (!(HERO_SPR_CLS[jobRoot(P.cls)] && drawHeroSprite(sx, sy, look))) drawHumanoid(sx, sy, look); if (buffSum('manaShield')) { ctx.strokeStyle = 'rgba(150,130,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 28, 26, 0, 7); ctx.stroke(); } ctx.font = '700 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; const nc = cosNameplate(sx, sy); strokeText(P.name, sx, sy + 16, nc); const ti = cosTitle() || P.title; if (ti) { ctx.font = '700 10px Pretendard, sans-serif'; strokeText('「' + ti + '」', sx, sy + (cosPlate() ? 0 : 3), '#ffd86a'); ctx.font = '700 12px Pretendard, sans-serif'; } const ccTag = PS.cc ? (PS.cc.k === 'air' ? '에어본' : '경직') : PS.status ? PS.status.name : ''; if (ccTag) { ctx.font = '800 13px Pretendard, sans-serif'; strokeText(ccTag, sx, sy - 78, PS.cc ? (PS.cc.k === 'air' ? '#ffd84d' : '#ff6b6b') : ({ burn: '#ff9a3c', poison: '#8be04a' }[PS.status.k] || '#7fb6ff')); } } });
   list.sort((a, b) => a.s - b.s);
   for (const it of list) it.f();
   for (const f of G.fx) if (f.k === 'px' && !f.gl) drawPx(f);

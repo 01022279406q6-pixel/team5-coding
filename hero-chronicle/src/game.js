@@ -477,7 +477,7 @@ function useItem(idx) {
   if (u.recall) { const home = G.map.home || 'town'; if (G.map.id === home) { toast('이미 마을입니다'); return; } loadMap(home); toast(`📜 ${getMap(home).name}(으)로 귀환했습니다`); }
   if (u.recallTo) { const h = u.recallTo; if (G.map.id === h) { toast('이미 그 마을입니다'); return; } if (loopIdx() && !P.flags['visit_' + h]) { toast(`🔒 이번 회차에서는 아직 ${getMap(h).name}에 가 본 적이 없다`, 'warn', 2600); sfx('nope'); return; } loadMap(h); toast(`🗺️ ${getMap(h).name}(으)로 귀환했습니다`); }   // v0.42 지역 귀환서 · v0.51 하드는 그 회차에 가 본 곳만
   if (u.wconv) { UI.openWconv(); return; }   // v0.42 무기 변환권: 고른 뒤에 소모
-  if (u.apsp) { UI.confirmApsp(); return; }   // v0.47 캐시상점 상품: 고른 뒤에 소모
+  if (u.apsp) { UI.confirmApsp(); return; }   // v0.47 노른의 공방 상품: 고른 뒤에 소모
   if (u.optRand) { UI.openOptChange('rand'); return; }
   if (u.optPick) { UI.openOptChange('pick'); return; }
   if (u.enh5) { UI.openOptChange('enh5'); return; }
@@ -509,7 +509,7 @@ function convertWeapon(uid) {
   toast(`🔁 무기 변환 완료! ${itemLabel ? itemLabel(it) : it.name} — ${mk.toUpperCase()} · ${sk.toUpperCase()} 옵션(중급)`, 'good', 4200);
   UI.refresh(); saveGame(); return true;
 }
-// ---------- v0.47 캐시상점 (정식 출시 전까지는 골드) · 쿠폰 ----------
+// ---------- v0.47 노른의 공방 (골드 전용) · 쿠폰 ----------
 function useCashTicket(id) { const i = P.bag.findIndex(e => e.kind === 'cons' && e.id === id); if (i < 0) { toast(`${CONSUMABLES[id].name}이(가) 없습니다`, 'warn'); return false; } P.bag[i].n--; if (P.bag[i].n <= 0) P.bag.splice(i, 1); return true; }
 function buyCash(id, n) {
   const c = CASH_SHOP.find(q => q.id === id); if (!c) return; n = n || 1; const cost = c.gold * n;

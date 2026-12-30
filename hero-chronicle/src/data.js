@@ -1,5 +1,5 @@
 // ===== 영웅 연대기 — 데이터 =====
-const GAME_VERSION = 'v1.18';
+const GAME_VERSION = 'v1.19';
 const RELEASE = false;   // 출시용 판에서만 true (build.py --release 가 바꿈): 제작자 모드 · 제작자 퀘스트 없음
 const LEVEL_CAP = 100; // 노말 회차 상한 (v0.50부터 실제 상한은 lvCap() — 연 회차 중 가장 높은 회차 기준)
 // ===== v0.50 회차(루프) =====
@@ -686,14 +686,15 @@ const CONSUMABLES = {
   stone: { name: '강화석', icon: '💎', color: '#9ff', price: 150, mat: true, desc: '장비 강화 재료' },
   elixir: { name: '엘릭서', icon: '⚗️', color: '#ffb347', price: 0, use: { hpP: 0.5, mpP: 0.5 }, desc: 'HP · MP 를 각각 최대치의 50% 만큼 동시에 회복' },
   dust: { name: '축복의 가루', icon: '✨', color: '#fff3a0', price: 0, mat: true, desc: '+11 이상 강화 실패 시 단계 하락을 막는다' },
-  // v0.47 캐시상점 상품 (정식 출시 전까지는 골드로 판매)
+  // v0.47 · v1.19 「노른의 공방」 상품 (골드 전용)
   apsp_reset: { name: 'AP / SP 초기화권', icon: '♻️', color: '#7dffb0', price: 0, cash: true, use: { apsp: 1 }, desc: '직업은 그대로 두고 AP · SP 를 모두 되돌려 받는다(패시브 스킬북으로 익힌 상한은 그대로).' },
   opt_rand: { name: '장비 옵션 변경권 (랜덤)', icon: '🎲', color: '#9ad0ff', price: 0, cash: true, use: { optRand: 1 }, desc: '장비 하나의 옵션을 모두 새로 굴린다(옵션 개수 · 등급도 새로).' },
   opt_pick: { name: '장비 옵션 변경권 (선택)', icon: '🎯', color: '#ffb36b', price: 0, cash: true, use: { optPick: 1 }, desc: '장비 하나의 옵션 한 줄을 원하는 옵션으로 바꾼다(그 줄의 등급은 그대로).' },
   enh5: { name: '+5 강화 주문서', icon: '⚒️', color: '#ffd84d', price: 0, cash: true, use: { enh5: 1 }, desc: '0강 장비 하나를 바로 +5 로 만든다. 0강인 장비에만 쓸 수 있다.' },
   wconv: { name: '무기 변환권', icon: '🔁', color: '#ffd84d', price: 0, use: { wconv: 1 }, desc: '영웅 등급 이상 무기 하나를 지금 직업이 쓰는 무기로 바꾼다. 레벨 · 등급 · 강화 단계는 그대로, 옵션 중 2종은 무조건 지금 직업의 주스탯 · 부스탯 옵션(중급 등급)으로 바뀐다 (전직 스크롤로 직업을 바꾸면 받음)' },
 };
-// v0.47 캐시상점 (정식 출시 전까지는 골드로 대체) · 임시 쿠폰
+// v0.47 · v1.19 골드 전용 상점 (이름은 여기 한 곳만 고치면 됨) · 임시 쿠폰
+const GOLD_SHOP = '노른의 공방';
 const CASH_SHOP = [{ id: 'apsp_reset', gold: 100000 }, { id: 'opt_rand', gold: 30000 }, { id: 'opt_pick', gold: 150000 }, { id: 'enh5', gold: 200000 }];
 const COUPONS = {
   HCWELCOME: { name: '환영 쿠폰', gold: 50000, items: [['elixir', 100]] },

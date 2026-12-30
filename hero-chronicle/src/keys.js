@@ -4,7 +4,7 @@
 const KB_ACTS = [
   ['스킬', [['KeyQ', '스킬 1'], ['KeyW', '스킬 2'], ['KeyE', '스킬 3'], ['KeyR', '스킬 4'], ['KeyA', '스킬 5'], ['KeyS', '스킬 6'], ['KeyD', '스킬 7'], ['KeyF', '스킬 8'], ['Tab', '스킬 묶음 바꾸기'], ['KeyV', '고유 장치 (3차)']]],
   ['행동', [['Space', '대쉬'], ['KeyG', '대화'], ['KeyZ', '자동전투 (무한)'], ['Digit1', 'HP 물약'], ['Digit2', 'MP 물약'], ['Digit3', '귀환 주문서'], ['Digit4', '특산품']]],
-  ['창', [['KeyI', '가방'], ['KeyC', '능력치'], ['KeyK', '스킬'], ['KeyJ', '퀘스트'], ['KeyN', '제작'], ['KeyP', '캐시상점'], ['KeyM', '미니맵']]],
+  ['창', [['KeyI', '가방'], ['KeyC', '능력치'], ['KeyK', '스킬'], ['KeyJ', '퀘스트'], ['KeyN', '제작'], ['KeyP', '상점'], ['KeyM', '미니맵']]],
 ];
 const KB_ALL = KB_ACTS.flatMap(g => g[1].map(a => a[0]));
 const KB_FIXED = /^(Escape|Enter|NumpadEnter|Arrow\w+|Shift\w+|Control\w+|Alt\w+|Meta\w+|F\d+|ContextMenu|CapsLock|Lang\d|Convert|NonConvert|KanaMode|PrintScreen|Unidentified|)$/;   // 바꿀 수 없는 키

@@ -384,7 +384,7 @@ const UI = {
     else if (n === 'smith') el.innerHTML = head(this.smithForge ? '🔥 무스펠의 담금질 — 대장장이 수르트' : G.map.home === 'hlhub' ? '🔨 망자의 대장간 — 그리마' : G.map.home === 'nfhub' ? '🔨 서리 대장간 — 프로스티' : G.map.home === 'mshub' ? '🔨 불꽃 대장간 — 로기' : G.map.home === 'vnhub' ? '🔨 선착장 대장간 — 뇨르드' : G.map.home === 'svhub' ? '🔨 명장의 대장간 — 에이트리' : G.map.home === 'alfhub' ? '🔨 요정 공방 — 피오' : '🔨 대장간 — 브론') + this.smithHtml();
     else if (n === 'craft') el.innerHTML = head(`${hIc('craft')}제작 <small>(${kbLabel('KeyN')})</small>`) + this.craftHtml();
     else if (n === 'menu') el.innerHTML = head(mIc('gear') + '메뉴') + this.menuHtml();
-    else if (n === 'cash') el.innerHTML = head(`${hIc('cash')}캐시상점 <small>(${kbLabel('KeyP')})</small>`) + this.cashHtml();
+    else if (n === 'cash') el.innerHTML = head(`${hIc('cash')}${this.cashTab === 'cos' ? '캐시상점' : GOLD_SHOP} <small>(${kbLabel('KeyP')})</small>`) + `<div class="btabs">${[['gold', '🧵 ' + GOLD_SHOP + ' <small>골드</small>'], ['cos', '💎 캐시상점']].map(([k, t]) => `<button class="${this.cashTab === k ? 'on' : ''}" onclick="UI.cashTab='${k}';sfx('click');UI.renderPanel()">${t}</button>`).join('')}</div>` + (this.cashTab === 'cos' ? this.cosHtml() : this.cashHtml());
     else if (n === 'showroom') el.innerHTML = head('🧪 쇼룸 — 몬스터 소환') + this.showroomHtml();
     el.scrollTop = sc; this.bindTips();
   },
@@ -626,8 +626,8 @@ const UI = {
     this.modal = 'job'; const el = $('#jobModal'); el.style.display = 'flex'; const root = P.cls; const list = JOB2[root] || [];
     el.innerHTML = jobBox(`2차 전직 — ${CLASSES[root].name}의 ${list.length} 갈래`, '하나를 고르세요. 1차 · 초보자 스킬과 SP · AP는 그대로 이어지고, 2차 스킬과 2차 직업 패시브가 열립니다.', list.map(j => { const c = CLASSES[j]; return jobCard(j, `chooseJob2('${j}')`, jobMedal(c, skillIco(c.skills[0])), `<small>${c.desc}</small><div class="jsk">${c.skills.map(s => `<div>${skillIco(s)} ${SKILLS[s].name}</div>`).join('')}${(c.passives || []).map(p => `<div>${icoImg('sk_' + p, '🧠', 'sk')} ${PASSIVES[p].name} <small>패시브</small></div>`).join('')}</div><div class="jst">무기: ${WEAPON_TYPES[CLASS_WEAPON[j]].name}</div>`); }), { n: list.length, cls: 'j2box' });
   },
-  cashHtml() {   // v0.47 캐시상점: 정식 출시 전까지는 골드로 판매
-    let h = `<div class="qbox">💎 정식 출시 전까지는 <b>골드</b>로 살 수 있습니다. 산 상품은 가방 「소비」 칸에 들어가고, 가방에서 사용합니다.${P.cheat ? '<br>🛠 제작자 모드: 무료' : ''}</div>`;
+  cashHtml() {   // v1.19 노른의 공방: 골드 전용 (현금으로 팔지 않음)
+    let h = `<div class="qbox">🧵 이미 짜인 운명도 고쳐 짤 수 있는 곳입니다. <b>골드</b>로만 살 수 있습니다. 산 물건은 가방 「소비」 칸에 들어가고, 가방에서 사용합니다.${P.cheat ? '<br>🛠 제작자 모드: 무료' : ''}</div>`;
     for (const q of CASH_SHOP) { const c = CONSUMABLES[q.id]; const can = P.cheat || P.gold >= q.gold;
       h += `<div class="shopi"><span class="ic">${icoImg(itemIconKey({ id: q.id }), c.icon)}</span><span class="nm" style="color:${c.color}">${c.name}<small>${c.desc} · 보유 ${bagCount(q.id)}개</small></span><span class="pr">💰 ${q.gold.toLocaleString()}</span><button class="btn sm" ${can ? '' : 'disabled'} onclick="buyCash('${q.id}',1)">구매</button><button class="btn sm alt" ${P.cheat || P.gold >= q.gold * 10 ? '' : 'disabled'} onclick="buyCash('${q.id}',10)">x10</button></div>`; }
     return h + `<div class="sub">보유 골드 💰 ${P.cheat ? '∞' : P.gold.toLocaleString()}</div>`;
@@ -716,7 +716,8 @@ const UI = {
     const d = STORY_CLEAR.final[P.mode] || STORY_CLEAR.final.normal;
     const L = curLoop(), E = d.emblem || (L.emblem && { flag: L.emblem.flag, name: L.emblem.name + '의 엠블럼' });
     const emb = E && (P.flags || {})[E.flag] ? `<br>전설 엠블럼 <b>「${E.name}」</b>을 받았다.` : '';
-    jingle(d.jingle); this.openClear().innerHTML = this.clearHtml(d, d.body.replace('{emb}', emb), 'UI.closeModal();endingRewind()');
+    const thx = cosOwned('sup') ? `<br><br><i>이 연대기는 「${esc(P.name)}」의 후원으로 이어졌습니다. 감사합니다.</i>` : '';
+    jingle(d.jingle); this.openClear().innerHTML = this.clearHtml(d, d.body.replace('{emb}', emb) + thx, 'UI.closeModal();endingRewind()');
   },
   showActClear(n) {
     const d = (isNightmare() && STORY_CLEAR.nmAct && STORY_CLEAR.nmAct[n]) || STORY_CLEAR.act[n] || STORY_CLEAR.act[1];   // v0.63 나이트메어 막 클리어
@@ -725,7 +726,7 @@ const UI = {
     const el = this.openClear(); if (d.sfx) sfx(d.sfx);
     el.innerHTML = this.clearHtml(d, d.body, 'UI.closeModal()');
   },
-  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#b5520f">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> 마우스 오른쪽(누르고 있기) 또는 방향키 이동 · 마우스 왼쪽 공격(누르고 있기) · ${kbLabel('Space')} 대쉬<br>${kbRow(0, 4)} · ${kbRow(4, 8)} 스킬 · ${kbLabel('Digit1')} HP 물약 · ${kbLabel('Digit2')} MP 물약 · ${kbLabel('Digit3')} 귀환 주문서 · ${kbLabel('Digit4')} 특산품 (칸을 오른쪽 클릭하면 다른 등급으로 바꿈) · Ctrl+1~4 계약(나이트메어 · 헬)<br>${kbLabel('KeyG')} 또는 클릭 NPC 대화 · ${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyP')} 캐시상점 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴<br>단축키는 Esc 메뉴 → 설정 → ⌨ 단축키에서 바꿀 수 있습니다.</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
+  intro() { this.dialog('📖 영웅 연대기 — 서막', `인간의 세계 미드가르드 끝자락, 평화로운 <b>새싹 마을</b>. 오늘은 견습 모험가 <b>${esc(P.name)}</b>의 첫 모험 날이다.<br><br>그런데 마을 촌장님이 무언가 걱정스러운 얼굴로 기다리고 있다. 머리 위에 <b style="color:#b5520f">!</b> 가 뜬 <b>촌장 호빈</b>에게 가서 말을 걸어 보자.<div class="qbox"><b>조작</b> 마우스 오른쪽(누르고 있기) 또는 방향키 이동 · 마우스 왼쪽 공격(누르고 있기) · ${kbLabel('Space')} 대쉬<br>${kbRow(0, 4)} · ${kbRow(4, 8)} 스킬 · ${kbLabel('Digit1')} HP 물약 · ${kbLabel('Digit2')} MP 물약 · ${kbLabel('Digit3')} 귀환 주문서 · ${kbLabel('Digit4')} 특산품 (칸을 오른쪽 클릭하면 다른 등급으로 바꿈) · Ctrl+1~4 계약(나이트메어 · 헬)<br>${kbLabel('KeyG')} 또는 클릭 NPC 대화 · ${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyP')} 상점 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴<br>단축키는 Esc 메뉴 → 설정 → ⌨ 단축키에서 바꿀 수 있습니다.</div>`, [{ label: '모험 시작!', fn: () => UI.closeModal() }]); },
   help() { this.close(); this.dialog('❔ 조작법', `<div class="qbox helpg"><b>이동</b><span>마우스 오른쪽 버튼 (누른 곳으로 이동, 누른 채 끌면 따라감) · 방향키</span><b>달리기</b><span>Shift 를 누른 채 이동</span><b>대쉬</b><span>${kbLabel('Space')} — 커서 방향(방향키를 누르고 있으면 그 방향)으로 빠르게 4칸, 도중 무적 · 재사용 3초 (모든 직업 공통)</span><b>기본 공격</b><span>마우스 왼쪽 버튼 (누르고 있으면 연속 공격, 커서 방향)</span><b>스킬</b><span>${kbRow(0, 4)} / ${kbRow(4, 8)} — 8칸 × 2묶음, <b>${kbLabel('Tab')}</b> 키로 묶음 바꾸기 (${kbLabel('KeyK')} 스킬창에서 등록 · 버프는 「자동」을 켜면 싸우는 동안 알아서 다시 씀)</span><b>물약</b><span>${kbLabel('Digit1')} HP · ${kbLabel('Digit2')} MP · ${kbLabel('Digit3')} 귀환 스크롤 · ${kbLabel('Digit4')} 특산품</span><b>계약</b><span>Ctrl+1 · 2 · 3 — 나이트메어에서 맺은 계약 스킬 (보스전에서 계약 게이지를 씀 · 스킬 바 위 계약 칸을 눌러도 됨)</span><b>대화</b><span>NPC 근처에서 ${kbLabel('KeyG')}, 또는 NPC 클릭 (멀면 걸어가서 말 걸기)</span><b>창</b><span>${kbLabel('KeyI')} 가방 · ${kbLabel('KeyC')} 능력치 · ${kbLabel('KeyK')} 스킬 · ${kbLabel('KeyJ')} 퀘스트 · ${kbLabel('KeyN')} 제작 · ${kbLabel('KeyM')} 미니맵 · Esc 메뉴</span><b>팁</b><span>보스의 <span style="color:#c62f1c;font-weight:800">붉은 장판</span>이 차오르면 피하세요!</span></div>`, [{ label: '확인', fn: () => UI.closeModal() }]); },
 };
 function goalText(q) { const g = q.goal; { const nt = nmGoalText(q); if (nt) return nt; } { const nb = nmbGoalText(q); if (nb) return nb; } if (g.nx) return q.goalTxt || '실 매듭 끊기'; if (g.talk && q.goalTxt) return q.goalTxt; if (g.trial) return '헬의 시험 통과'; if (g.hx) return q.goalTxt || '목표 달성'; if (g.kill === 'twinwitch') return '쌍둥이 마녀 함께 처치'; if (g.kill) return MONSTERS[g.kill].name + ' 처치'; if (g.talk) return NPCS[g.talk].name + ' 찾기'; if (g.item) return LOOT[g.item].name; if (g.job) return '1차 전직'; if (g.guide) return '안내 듣기'; if (g.visit) return getMap(g.visit).name + ' 도착'; if (g.event) return '이벤트'; return ''; }
