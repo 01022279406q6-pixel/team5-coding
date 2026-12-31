@@ -1,8 +1,8 @@
 {
   "env": "LIVE",
-  "game_id": "",
+  "game_id": "GM-36A6-6B33A95E_IND",
   "packs": {
-    "sup": { "game_id": "", "url": "" },
-    "fx": { "game_id": "", "url": "" }
+    "sup": { "game_id": "GM-36A6-6B35EF63_IND", "url": "https://store.onstove.com/ko/games/109678" },
+    "fx": { "game_id": "GM-36A6-6B35EF8A_IND", "url": "https://store.onstove.com/ko/games/109679" }
   }
 }

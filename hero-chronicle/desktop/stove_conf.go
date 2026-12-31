@@ -57,10 +57,10 @@ func (c stoveConf) owned(l []stoveOwn) []string {
 	return r
 }
 
-// 상품 페이지 주소. 스토브 주소가 아니면 열지 않음
+// 상품 페이지 주소. 구매자용 상점 주소가 아니면(관리 화면 studio 등) 열지 않음
 func (c stoveConf) store(id string) string {
 	u, err := url.Parse(c.Packs[id].URL)
-	if err != nil || u.Scheme != "https" || !strings.HasSuffix(u.Hostname(), ".onstove.com") {
+	if err != nil || u.Scheme != "https" || u.Hostname() != "store.onstove.com" {
 		return ""
 	}
 	return u.String()

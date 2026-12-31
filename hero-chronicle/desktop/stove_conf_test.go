@@ -31,6 +31,9 @@ func TestStoveConf(t *testing.T) {
 	if c.store("fx") != "" || c.store("없음") != "" || !reflect.DeepEqual(c.shops(), []string{"sup"}) {
 		t.Fatal("주소 검사")
 	}
+	if (stoveConf{Packs: map[string]stovePack{"sup": {"D1", "https://studio.onstove.com/ko/a"}}}).store("sup") != "" {
+		t.Fatal("관리 화면 주소가 열림")
+	}
 	p := filepath.Join(t.TempDir(), "k.txt")
 	os.WriteFile(p, []byte("\ufeff# 설명\r\n\r\n  abc-123 \r\n"), 0o644)
 	if readStoveKey(p) != "abc-123" || readStoveKey(p+"x") != "" {
