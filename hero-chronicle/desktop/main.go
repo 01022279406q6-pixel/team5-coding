@@ -23,6 +23,10 @@ func msgBox(title, text string) {
 	u.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x40)
 }
 
+func alreadyRunning() {
+	msgBox("영웅 연대기", "영웅 연대기가 이미 실행 중입니다.\n작업 표시줄에서 열린 창을 찾아 주세요.\n\nHero Chronicle is already running. Look for its window on the taskbar.")
+}
+
 func main() {
 	save := filepath.Join(os.Getenv("LOCALAPPDATA"), "HeroChronicle")
 	exe, _ := os.Executable()
@@ -31,9 +35,17 @@ func main() {
 		msgBox("영웅 연대기", dataMsg(found))
 		return
 	}
+	if ours(ports[0]) { // 이미 켜져 있으면 스토브 확인을 다시 하지 않음
+		alreadyRunning()
+		return
+	}
+	if !platformStart(filepath.Dir(exe)) {
+		return
+	}
+	defer platformStop()
 	url, running, err := serve(pack)
 	if running {
-		msgBox("영웅 연대기", "영웅 연대기가 이미 실행 중입니다.\n작업 표시줄에서 열린 창을 찾아 주세요.\n\nHero Chronicle is already running. Look for its window on the taskbar.")
+		alreadyRunning()
 		return
 	}
 	if err != nil {
@@ -58,6 +70,7 @@ func main() {
 	defer w.Destroy()
 	// 메인 메뉴 「EXIT」: 페이지에서 appQuit() 를 부르면 창을 닫음
 	w.Bind("appQuit", func() { w.Dispatch(func() { w.Terminate() }) })
+	platformBind(w)
 	w.Navigate(url)
 	w.Run()
 }

@@ -1,6 +1,6 @@
 // ===== v1.19 캐시상점: 겉모습 상품 2종 (서포터 팩 · 스킬 이펙트 색상 팩) =====
 // 원칙: 능력치 · 피해 · 범위 · 드롭에는 아무 영향이 없다. 여기서는 그리는 색과 글자만 바꾼다.
-// 구매 여부는 스토브 DLC 로 정한다: exe 가 산 상품의 id 를 window.STOVE_OWNED 배열(['sup', 'fx'])로 넘기면 열린다 (SDK 연결 전이라 지금은 비어 있음).
+// 구매 여부는 스토브 DLC 로 정한다: exe 가 산 상품의 id 를 window.STOVE_OWNED 배열(['sup', 'fx'])로 넘기면 열린다 (stove.js · desktop/stove_sdk.go).
 // 개발용 판의 제작자 모드(9406M)는 모두 가진 것으로 친다. 출시용 판(RELEASE)에는 그 길이 없다.
 const COS_PACKS = {   // url: 스토브 상품 페이지 주소가 정해지면 넣음
   sup: { n: '서포터 팩', ico: '🏅', won: 5500, url: '', d: '전용 칭호 3종 · 이름표 장식 3종 · 캐릭터 선택 화면 배경 2종 · 엔딩과 크레딧의 감사 글' },
@@ -29,7 +29,8 @@ function cosTitle() { const t = cosGet('title'); return t && COS_TITLES[t] && co
 function cosPlate() { const t = cosGet('plate'); return t && COS_PLATES[t] && cosOwned('sup') ? COS_PLATES[t] : null; }
 function cosBuy(id) {
   const k = COS_PACKS[id]; sfx('click'); if (!k || cosOwned(id)) return;
-  if (k.url) { saveGame(); window.open(k.url, '_blank'); } else toast('스토브 상품 페이지가 열리면 여기에서 바로 갈 수 있습니다', 'warn', 2800);
+  if (stShops.includes(id)) { saveGame(); window.stoveShop(id); toast('스토브 상품 페이지를 엽니다. 구매한 뒤 게임으로 돌아오면 바로 열립니다', '', 4000); }
+  else if (k.url) { saveGame(); window.open(k.url, '_blank'); } else toast('스토브 상품 페이지가 열리면 여기에서 바로 갈 수 있습니다', 'warn', 2800);
 }
 
 // ---------- 색 바꾸기: 그림의 밝기를 고른 빛깔의 어두운 곳 → 밝은 곳으로 옮김 ----------

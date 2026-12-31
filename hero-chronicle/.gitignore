@@ -9,3 +9,6 @@ downloads/
 # 스토브용 완성본 (build_stove.sh)
 dist-stove/
 dist-stove.new/
+# 스토브 SDK 파일과 앱 키 — 공개 저장소에 올리지 않음
+desktop/stove_sdk/
+desktop/stove_key.txt

@@ -1,0 +1,8 @@
+{
+  "env": "LIVE",
+  "game_id": "",
+  "packs": {
+    "sup": { "game_id": "", "url": "" },
+    "fx": { "game_id": "", "url": "" }
+  }
+}

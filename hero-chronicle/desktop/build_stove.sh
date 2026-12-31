@@ -12,9 +12,19 @@ VER=$(grep -o "GAME_VERSION = '[^']*'" ../src/data.js | cut -d"'" -f2); N=${VER#
 rm -rf "$NEW"; mkdir -p "$NEW" "$T/web"
 cp ./*.go go.mod go.sum "$T/"; cp -r winres "$T/"
 python3 ../build.py --release "$T/web/index.html"
+# 스토브 SDK: stove.json 에 본편 게임 ID 가 있으면 DLL 두 개와 앱 키 파일을 함께 넣음 (비어 있으면 SDK 없는 판)
+CFG=${STOVE_CFG:-stove.json}; cp "$CFG" "$T/web/stove.json"
+if [ -n "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["game_id"])' "$CFG")" ]; then
+  Z="$PWD/stove_sdk/StovePCSDK_Studio_Cpp_3.4.2.zip"; SUM=03d3dfb051619dc94973b8f6302e0e4dea5b1e46c35ce07299fedfc05f08ed9d
+  mkdir -p stove_sdk
+  [ -f "$Z" ] || curl -fsSL -o "$Z" "https://static-resource.onstove.com/live/application_no/STATIC/developer-center/PC/${Z##*/}"
+  echo "$SUM  $Z" | sha256sum -c - >/dev/null
+  unzip -qjo "$Z" dll/x64/BaseSDK.dll dll/x64/OwnershipSDK.dll -d "$NEW"
+  if [ -f stove_key.txt ]; then cp stove_key.txt "$NEW/"; else sed 's/$/\r/' stove_key_empty.txt > "$NEW/stove_key.txt"; echo "주의: stove_key.txt 가 비어 있음 — 올리기 전에 앱 키를 적어야 게임이 켜짐" >&2; fi
+fi
 python3 pack_media.py stove "$NEW" | tee "$T/web/data_version.txt"
 # 자체 업데이트 · 바깥 주소 검사: 스토브 상품 페이지와 WebView2 설치 안내 말고는 바깥으로 나가는 주소가 없어야 함
-BAD=$( { grep -ohE "https?://[A-Za-z0-9.-]+" "$T/web/index.html" "$T"/{main,data,server,edition_stove,webview_stove}.go || true; } | sort -u | grep -vE '^http://(127\.0\.0\.1|www\.w3\.org)$|^https://([a-z0-9-]+\.)*onstove\.com$|^https://go\.microsoft\.com$' || true)
+BAD=$( { grep -ohE "https?://[A-Za-z0-9.-]+" "$T/web/index.html" "$T"/{main,data,server,edition_stove,webview_stove,stove_conf,stove_sdk}.go "$T/web/stove.json" || true; } | sort -u | grep -vE '^http://(127\.0\.0\.1|www\.w3\.org)$|^https://([a-z0-9-]+\.)*onstove\.com$|^https://go\.microsoft\.com$' || true)
 [ -z "$BAD" ] || { echo "빌드 중단 — 허락하지 않은 바깥 주소: $BAD" >&2; exit 1; }
 grep -q "const RELEASE = true;" "$T/web/index.html" || { echo "빌드 중단 — 출시용 판이 아님" >&2; exit 1; }
 sed -i -E "s/\"(file_version|product_version)\": \"[0-9.]+\"/\"\1\": \"$N.0\"/; s/\"version\": \"[0-9.]+\"/\"version\": \"$N.0\"/; s/\"(ProductVersion|FileVersion)\": \"[^\"]*\"/\"\1\": \"${VER#v}\"/" "$T/winres/winres.json"

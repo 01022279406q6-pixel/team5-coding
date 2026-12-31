@@ -764,3 +764,7 @@ body.hasboss #mapName{display:none}
 .lgl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.lgb{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-radius:8px;border:1px solid #6b5233;background:rgba(20,14,9,.5);color:#eadbb8;font:inherit;font-size:16px;cursor:pointer}
 .lgb:hover{border-color:#b98f4e}.lgb.on{border-color:#ffd27a;background:rgba(120,84,34,.45);color:#fff3d0}.lgb i{font-style:normal;color:#9be36b}.lgo{margin-top:16px;text-align:center}
 html:not([lang=ko]) .btabs button{font-size:.88em;letter-spacing:-.01em;padding-left:3px;padding-right:3px}
+/* v1.24 스토브 이용 시간 알림 */
+.stnote{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:9500;max-width:min(680px,86vw);padding:16px 26px;border-radius:10px;background:rgba(16,14,20,.94);border:1px solid #c9a35a;color:#fff3d8;font-size:17px;font-weight:600;line-height:1.6;text-align:center;white-space:pre-line;pointer-events:none}
+.stnote.end{inset:0;top:0;left:0;transform:none;max-width:none;border:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-size:20px;pointer-events:auto}
+.stnote.end button{align-self:center;width:auto;min-width:260px;flex:none}

@@ -10,3 +10,7 @@
 전직 스크롤 — 자유 전직	Free Class Change	自由转职	自由転職
 <div class="tq wpTog" onclick="toggleWaypoint()" title="메인 퀘스트 이정표 켜기 / 끄기">🧭 메인 퀘스트 이정표 <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="Main quest waypoint on / off">🧭 Main Quest Waypoint <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="开启 / 关闭主线任务路标">🧭 主线任务路标 <i class="{0}">{1}</i></div>	<div class="tq wpTog" onclick="toggleWaypoint()" title="メインクエストの道しるべ オン / オフ">🧭 メインクエスト案内 <i class="{0}">{1}</i></div>
 소리 확인	Sound Check	试听	サウンド確認
+을 쓸 수 있습니다	 unlocked	 已可使用	が使えるようになりました
+게임 이용 시간이 끝났습니다.	Your play time has ended.	游戏时间已结束。	ゲームの利用時間が終了しました。
+저장하고 게임 끝내기	Save and Quit	保存并退出游戏	保存してゲームを終了
+스토브 상품 페이지를 엽니다. 구매한 뒤 게임으로 돌아오면 바로 열립니다	Opening the STOVE store page. Return to the game after your purchase and it unlocks right away	正在打开STOVE商品页面。购买后返回游戏即可立即解锁	STOVEの商品ページを開きます。購入後ゲームに戻るとすぐに使えます
