@@ -29,8 +29,10 @@ function lgLoad(o) {
   (function w(v, top) { if (!v || typeof v !== 'object') return; for (const k in v) { if (typeof v[k] === 'string') { if (LG_SAVE_KEYS.has(k) && !(top && k === 'name')) v[k] = lgName(v[k], false); } else w(v[k]); } })(o, true);
   return o;
 }
+const lgLogo = `media/ui/title_logo${LANG === 'ko' ? '' : '_' + LANG}.webp`;   // v1.23: 언어별 타이틀 로고 (타이틀 · 크레딧)
 // --- 화면에 박혀 있는 글(index.template.html)
 if (LANG !== 'ko') {
+  document.querySelector('#tLogo img').src = lgLogo;
   document.documentElement.lang = LANG;
   const M = new Map(); for (const i of _hx) M.set(_ko[i], _k[i]);
   const tr = t => { const s = t.trim(), r = M.get(s); return r == null ? null : t.replace(s, () => r); };

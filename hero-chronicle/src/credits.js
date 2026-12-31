@@ -13,7 +13,7 @@ const CREDITS = [
 let crRun = 0, crY = 0, crLast = 0;
 function creditsHtml() {
   const sup = cosOwned('sup') ? `<section><h3>함께해 주신 분</h3>${P ? `<p class="crs">${esc(P.name)}</p>` : ''}<p>서포터 팩으로 이 연대기를 응원해 주셔서 감사합니다.</p></section>` : '';
-  return `<img src="media/ui/title_logo.webp" alt="영웅 연대기">` + CREDITS.map(([h, L]) => `<section><h3>${h}</h3>${L.map(t => `<p>${esc(t)}</p>`).join('')}</section>`).join('') + sup
+  return `<img src="${lgLogo}" alt="${'영웅 연대기'}">` + CREDITS.map(([h, L]) => `<section><h3>${h}</h3>${L.map(t => `<p>${esc(t)}</p>`).join('')}</section>`).join('') + sup
     + `<section class="crn"><p>이 게임의 그림 · 영상 · 음악 · 효과음은 생성형 AI 도구를 사용해 만들고,<br>제작자가 고르고 다듬어 게임에 넣었습니다.</p><p>라이선스 전문은 게임 폴더의 「오픈소스_고지.txt」에 있습니다.</p></section><section class="cre"><p>플레이해 주셔서 감사합니다.</p></section>`;
 }
 function creditsOn() { return $('#credits').classList.contains('show'); }
