@@ -18,7 +18,7 @@ func TestStoveConf(t *testing.T) {
 	}{
 		{nil, []string{}},
 		{[]stoveOwn{{"MAIN", 3, 1}}, []string{}},
-		{[]stoveOwn{{"MAIN", 3, 1}, {"D2", 5, 1}, {"D1", 5, 1}}, []string{"sup", "fx"}},
+		{[]stoveOwn{{"MAIN", 3, 1}, {" D2", 5, 1}, {"D1", 5, 1}}, []string{"sup", "fx"}},
 		{[]stoveOwn{{"D1", 5, 2}, {"D2", 5, 1}}, []string{"fx"}}, // 환불한 팩은 빠짐
 		{[]stoveOwn{{"D1", 3, 1}, {"", 5, 1}}, []string{}},       // 본편 코드 · 빈 번호는 팩이 아님
 	} {

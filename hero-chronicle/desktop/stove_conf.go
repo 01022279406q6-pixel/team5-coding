@@ -49,7 +49,7 @@ func (c stoveConf) owned(l []stoveOwn) []string {
 	r := []string{}
 	for _, k := range []string{"sup", "fx"} {
 		for _, o := range l {
-			if p := c.Packs[k]; p.GameID != "" && o.id == p.GameID && o.game == 5 && o.code == 1 {
+			if p := c.Packs[k]; p.GameID != "" && strings.TrimSpace(o.id) == p.GameID && o.game == 5 && o.code == 1 {
 				r = append(r, k)
 				break
 			}
