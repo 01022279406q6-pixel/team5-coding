@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -33,6 +34,9 @@ func TestStoveConf(t *testing.T) {
 	}
 	if (stoveConf{Packs: map[string]stovePack{"sup": {"D1", "https://studio.onstove.com/ko/a"}}}).store("sup") != "" {
 		t.Fatal("관리 화면 주소가 열림")
+	}
+	if h := launcherHelp(stoveFail{87, 3, " IPC Connect Failed\nFunctions: x"}); !strings.HasSuffix(h, "[STOVE 87 / 3] IPC Connect Failed") || !strings.Contains(h, "연결하지 못했습니다") || !strings.HasSuffix(launcherHelp(stoveFail{}), "[STOVE 0 / 0]") {
+		t.Fatal(h)
 	}
 	p := filepath.Join(t.TempDir(), "k.txt")
 	os.WriteFile(p, []byte("\ufeff# 설명\r\n\r\n  abc-123 \r\n"), 0o644)

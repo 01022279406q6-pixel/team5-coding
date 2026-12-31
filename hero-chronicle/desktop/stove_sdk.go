@@ -66,6 +66,8 @@ var (
 	stvRes [72]byte
 	stvPar [3]*uint16
 	stvURL *uint16
+
+	stvFail stoveFail // 런처 확인에 실패한 까닭 (first 로 알리기 전에 채움)
 )
 
 // StoveAPIResult = sdk_name[32](64) · method(4) · result(4)
@@ -92,7 +94,7 @@ func stoveBegin(exeDir string) bool {
 	case stQuit:
 		return false
 	case stNoLauncher:
-		msgBox("영웅 연대기", "스토브 런처에서 게임을 확인하지 못했습니다.\n잠시 뒤 게임이 저절로 켜지지 않으면, 스토브에 로그인한 다음 스토브에서 게임을 실행해 주세요.\n\nThe game could not be confirmed with the STOVE launcher. If it does not start by itself shortly, sign in to STOVE and start the game from there.")
+		msgBox("영웅 연대기", launcherHelp(stvFail))
 		return false
 	case stMissing:
 		msgBox("영웅 연대기", "스토브에 연결하는 파일이 빠졌거나 열리지 않습니다.\n스토브에서 게임을 지우고 다시 설치해 주세요. 저장된 모험은 지워지지 않습니다.\n\n그래도 같으면 [Microsoft Visual C++ 재배포 가능 패키지(x64)]를 설치해 주세요.\n\nThe STOVE files are missing or could not be loaded. Please reinstall the game from STOVE, or install the Microsoft Visual C++ Redistributable (x64). Your saves will not be deleted.")
@@ -192,6 +194,7 @@ func stoveLoop(dir string, first chan int) {
 			gone = stQuit
 			if cbCode(r) != 0 {
 				gone = stNoLauncher
+				stvFail = stoveFail{cbCode(r), u32(r + 80), wstr(ptr(r + 72))}
 			}
 		} else {
 			call("BaseInitializeEx", onInit, 0)
