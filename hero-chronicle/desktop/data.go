@@ -15,7 +15,10 @@ import (
 const dataName = "HeroChronicle.dat"
 const dataMark = "HeroChronicle data "
 
-type entry struct{ off, size int64 }
+type entry struct {
+	f         *os.File
+	off, size int64
+}
 type dataPack struct {
 	f     *os.File
 	ver   string
@@ -51,7 +54,7 @@ func openPack(p string) (*dataPack, error) {
 			f.Close()
 			return nil, err
 		}
-		d.files[e.Name] = entry{o, int64(e.UncompressedSize64)}
+		d.files[e.Name] = entry{f, o, int64(e.UncompressedSize64)}
 	}
 	return d, nil
 }
@@ -64,7 +67,7 @@ func (d *dataPack) open(name string) io.ReadSeeker {
 	if !ok {
 		return nil
 	}
-	return io.NewSectionReader(d.f, e.off, e.size)
+	return io.NewSectionReader(e.f, e.off, e.size)
 }
 
 // 이 exe 가 필요로 하는 데이터 버전 (build_exe.sh 가 web/data_version.txt 에 적음)
